@@ -52,3 +52,12 @@ def test_applicability_audit_labels_and_legacy_target_snapshots():
         assert target({'primary_field':'record_number','type_id':7,'type_name':'Historical type'})=='Record number · Historical type'
         assert target({'primary_field':'record_number','applies_to':'untyped'})=='Record number · Untyped items only'
     Context().run(exercise)
+
+
+def test_retirement_history_displays_status_transition():
+    def exercise():
+        set_active_messages({})
+        rows = change_rows(dict(operation='UPDATE', changed_fields=['status'],
+                                before_state={'status':'disabled'}, after_state={'status':'retired'}), str)
+        assert rows == [{'field':'Status','before':'Disabled','after':'Retired'}]
+    Context().run(exercise)

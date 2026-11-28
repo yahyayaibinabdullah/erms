@@ -15,7 +15,7 @@ SCOPES = {'generator':'scope_generator','parent_aggregation':'scope_parent',
 LABELS = {'id':'audit_entity','applies_to':'applies_to','name':'name_header','kind':'resource','primary_field':'field',
           'type_id':'type','field_id':'field','pattern':'pattern_header','start':'start','increment':'increment',
           'scope':'scope','reset_frequency':'reset','padding_width':'padding','max_code_length':'maximum',
-          'enabled':'enabled','target_snapshot':'target','next_number':'next_number'}
+          'status':'status','enabled':'enabled','target_snapshot':'target','next_number':'next_number'}
 
 
 def field_label(key):
@@ -62,6 +62,7 @@ def change_rows(event, format_timestamp):
         if key=='primary_field':return render_message_plain(PRIMARY[v])
         if key=='scope':return t(SCOPES[v])
         if key=='reset_frequency':return t(v)
+        if key=='status':return t(v)
         if key=='enabled':return t('enabled' if v else 'disabled')
         if key=='target_snapshot':return target(v)
         if key in ('type_id','field_id'):

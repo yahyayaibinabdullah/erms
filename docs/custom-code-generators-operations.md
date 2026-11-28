@@ -11,16 +11,14 @@ instruction; feature completion is not a claim that the strict latency gate pass
 ## Upgrade
 
 Use `database/schema.sql` alone for a new empty database, followed by the normal
-separate seeds. For an existing installation at the preceding schema version,
-apply `database/migrations/126_custom_code_generators.sql`, then
-`database/migrations/127_code_generator_applicability.sql`, through the normal
-migration procedure after a backup. An installation already at 126 needs only
-127. Migration 127 preserves existing all-items and selected-type meanings;
-none becomes untyped-only automatically. It preserves counters, versions, stored
-codes and audit history while rebuilding the generator-population constraint.
-It takes an access-exclusive lock on `code_generators` for its transaction. The migration is transactional. It creates
-the shared definition, counter and completed-request tables and their indexes;
-it neither enables generators nor rewrites existing resource codes.
+separate seeds. For upgrades, apply outstanding migrations in order through
+129. Migration 126 introduces the shared tables. Migration 127 preserves
+existing applicability and adds untyped-only numbering. Migration 128 adds field
+codes. Migration 129 adds permanent retirement and named field protection. It
+preserves existing definitions, counters and audit events. A previously detached
+generator stays disabled until explicitly reassigned or retired. Retirement
+recovers its former target from audit history where available. Run migrations
+with the normal backup and maintenance procedure before starting the updated API.
 
 The database must support ICU and the existing deterministic
 `erms_code_natural` collation. The migration installs `btree_gist` for the
@@ -60,10 +58,17 @@ variable, vector-storage rewrite or server-wide planner change is required.
    reviewing how the separate series are distinguished.
 5. Save. A creation reason is optional; all later edits require one. History
    preserves the name and target at the time of each change.
-6. To continue imported or legacy numbering, open Next numbers, select the exact
-   scope and period, load its next number and advance it with a reason. The
-   adjustment is versioned and forward-only. Check every relevant retained
-   scope/period; advancing one does not advance the others.
+6. To continue an existing series, open **Next numbers**. For a generator that
+   counts separately by classification, parent aggregation or organization unit,
+   select the item by name or code. Annual numbering asks for the year and
+   monthly numbering asks for the month and year. The current period is selected
+   initially. The dialog displays the next serial and the full code available
+   for the selected context. Choose any additional item the pattern needs.
+   Date placeholders use today in the working timezone, or the first day of a
+   different selected period. **Close** dismisses the dialog without saving.
+   To adjust the counter, expand **Change next number**, enter a higher whole
+   number and a reason, then choose **Set next number**. For example, enter
+   `501` if an import used numbers through `500`.
 
 Changes affect future final creations. Existing resources and ordinary edits
 are not backfilled. Saved draft values stay as entered; finishing a draft uses
@@ -87,8 +92,13 @@ When the API confirms that no creation occurred, the user may correct inputs
 and make a new logical submission.
 
 Disable a generator to stop future generation while retaining its history and
-counters. Re-enable it to continue the retained series. Removing its binding
-also removes natural-sort attachment semantics; disablement alone does not.
+counters. Re-enable it to continue the retained series.
+
+For permanent withdrawal, use **Retire** in System settings → Code generation.
+Confirm with a reason. The retired entry retains its former target, settings,
+counters and history for inspection. A linked field can be deleted or changed
+from Text after every linked generator is retired, subject to normal field rules.
+Retirement releases the live target for replacement generators and natural sorting.
 Never delete or rewind counter rows to repair a series. Use a reasoned forward
 adjustment. A deleted resource's available code may be reused manually with
 normal permissions; the generator itself keeps moving forward.

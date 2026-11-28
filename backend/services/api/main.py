@@ -521,6 +521,11 @@ async def database_error_handler(_, exception: psycopg.Error):
     }
     constraint_name = exception.diag.constraint_name
     primary = exception.diag.message_primary or "database constraint violated"
+    if primary == "code_generator_field_protected":
+        return JSONResponse(status_code=409, content={"detail": {
+            "code": primary, "message_key": "code_generation.error.field_protected",
+            "parameters": json.loads(exception.diag.message_detail),
+        }})
     hold_failure_codes = {
         "effective_hold_prevents_deletion", "effective_hold_prevents_component_addition",
         "effective_hold_prevents_component_deletion", "effective_hold_prevents_component_reordering",

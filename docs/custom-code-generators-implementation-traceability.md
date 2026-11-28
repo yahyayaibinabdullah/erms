@@ -1,6 +1,6 @@
 # Custom Code Generators Implementation Traceability
 
-**Authority:** [Approved specification revision 0.6](../specs/custom-code-generators.md).
+**Authority:** [Approved specification revision 0.8](../specs/custom-code-generators.md).
 
 **Updated:** 28 November 2026.
 
@@ -117,3 +117,30 @@ The [28 November check repair report](verification/outdated-checks-2026-11-28.md
 records the six relocated source references, unchanged fingerprints and historical
 audit upgrade test, 166 passing affected-suite tests and disposal of both test
 databases. The original full-run evidence remains unchanged.
+
+## Revision 0.7 retirement
+
+CG-02 protects linked fields and gives retirement its own confirmation in Code
+generation. CG-12 records the actor, reason and status change in the retirement
+transaction. Migration 129 and the canonical schema enforce finality and preserve
+historical targets and counters. The administration API and WebUI expose the
+retired definition for inspection. Field edits report the names of every remaining
+generator through the existing localized API error display.
+
+The retirement cases in `test_code_generator_routes.py` cover both field
+operations on record and aggregation types, disabled blockers, live replacements,
+independent audit entries and conflicts with issued numbers. The database suite
+covers populated upgrades, rollback and stale counter writers. The administration
+interaction suite covers read-only details, counters and history in English and
+Arabic. The ordering suite verifies the effect of retiring the last attachment.
+
+On 28 November 2026, the administration, database, applicability and policy
+run passed 126 cases. The final creation, file-drop, ordering, field-code and
+catalogue run passed 51 cases. Three older upgrade cases across those runs
+require their historical fixtures and were skipped. The populated 128-to-129
+upgrade passed separately. The final WebUI, audit display and terminology run
+passed 51 cases. Chrome verified confirmation, cancellation, reason validation
+and read-only inspection in English and Arabic. A replacement issued FIN/20
+after the retired generator issued FIN/10. The stale counter writer and audit
+rollback tests passed. All nine disposable databases were dropped. Migration
+129 was applied to local demo and its existing enabled definition was verified.

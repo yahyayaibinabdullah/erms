@@ -1,6 +1,7 @@
 # Custom Code Generators Implementation Plan
 
-**Status:** Phases 0–6 and the approved specification revision 0.6
+**Status:** The approved revision 0.7 retirement workflow is implemented.
+Phases 0–6 and the approved specification revision 0.6
 applicability extension are complete. The full maintained test suites were
 rerun; generator regressions were corrected and verified. The two outdated
 verification checks found in that run were subsequently repaired without
@@ -11,14 +12,26 @@ All changes remain local and uncommitted; no deployment/publication is authorize
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.19
+**Revision:** 0.21
 
 **Updated:** 28 November 2026
 
 **Authority:** [Custom Code Generators](custom-code-generators.md), approved
-specification revision 0.6, requirements CG-01–15. The specification was initially
+specification revision 0.8, requirements CG-01–15. The specification was initially
 approved on 26 November 2026; its ICU clarification and applicability extension
 were approved on 27 November 2026. This plan records implementation and verification.
+
+**Retirement implementation and verification (revisions 0.7–0.8).** Phase 1 stores an immutable
+retirement snapshot, protects counters and releases live references. Phase 2
+exposes versioned retirement and records its reason and status transition.
+The field editor identifies each blocking generator. It must never invoke
+retirement, including during a confirmed field deletion. The separate decision
+in Code generation is intentional because it permanently ends a numbering series.
+Phase 5 shows the irreversible consequences in the Retire dialog before the
+reason and confirmation controls. It provides read-only inspection and localizes
+the field protection message. Verify both resource
+kinds, replacement generators, denied access, stale updates, audit history,
+and canonical and upgraded databases.
 
 **UI reference:** The clickable Custom Code Generator dialog reviewed in this
 chat. Section 3 records its implementation mapping so the plan remains usable
@@ -330,7 +343,7 @@ application creation paths consume them. No unrelated schema/search regression.
 **Deliverables**
 
 - Provide bounded generator listing, target discovery and configuration
-  create/read/edit/binding operations under `app.settings.manage`. Accept and
+  create/read/edit/retire operations under `app.settings.manage`. Accept and
   return the required name and include it beside the target in listing results.
   Expose only definition information needed to configure generators; do not
   fetch business resource values or grant type-definition editing privileges
@@ -649,3 +662,5 @@ revision and is aligned with specification revision 0.2.
 | 0.17 | 27 November 2026 | Aligned with approved specification revision 0.6 and reopened implementation/verification for the three-option applicability extension. Added untyped-only coexistence, explicit storage and compatible populated upgrade, shared creation/hint/suggestion matching, listing/audit/UI changes and full regression coverage. |
 | 0.18 | 28 November 2026 | Completed the revision 0.6 applicability extension, migration 127, English/Arabic selector and all creation/hint/suggestion paths. Reran every maintained test suite; corrected fixtures and a message-capture transaction defect, then verified the affected complete files, broader draft paths and assembled UI. Exact case coverage records 5,450 distinct maintained cases, with two unrelated pre-existing failures retained and all generator requirements verified. All 39 explicitly observed disposable databases were absent at cleanup. No unrelated search source changed. |
 | 0.19 | 28 November 2026 | Corrected the two previously retained verification failures at the user’s request: updated six shifted source line references while preserving every section hash and prior requirement evidence; corrected the historical audit-upgrade fixture and added explicit redaction/restoration checks. All 166 affected-suite tests passed; both disposable databases were dropped. No application, schema, migration or search behavior changed. Original full-run results remain retained. |
+| 0.20 | 28 November 2026 | Added the approved retirement workflow and its database, API, field editor, audit and verification requirements. |
+| 0.21 | 28 November 2026 | Aligned the retirement dialog and its English and Arabic verification with specification revision 0.8. |

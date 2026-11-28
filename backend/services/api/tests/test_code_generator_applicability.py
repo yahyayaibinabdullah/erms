@@ -99,7 +99,7 @@ def test_api_coexistence_list_audit_retarget_reason_and_legacy_bodies(client,c):
     event=c.execute("SELECT before_state,after_state,reason,changed_fields FROM event_history WHERE entity_type='code_generator' AND entity_id=%s ORDER BY id DESC LIMIT 1",(u['id'],)).fetchone()
     assert event['before_state']['applies_to']=='untyped' and event['after_state']['applies_to']=='all'
     assert 'applies_to' in event['changed_fields'] and event['reason']==headers['X-Change-Reason']
-    assert client.delete(f"{PATH}/{u['id']}/binding",headers={'If-Match':str(result.json()['version']),
+    assert client.post(f"{PATH}/{u['id']}/retire",headers={'If-Match':str(result.json()['version']),
         'X-Change-Reason':'Detach target'}).json()['applies_to']=='all'
 
 

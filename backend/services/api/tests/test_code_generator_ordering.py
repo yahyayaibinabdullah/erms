@@ -54,9 +54,9 @@ def test_primary_code_order_and_browse_cursors_follow_attachment_even_when_disab
         found.extend(row[number] for row in page['items'])
         cursor=page['next_cursor']
     assert found==expected and cursor is None
-    actor(c,reason='Remove the field attachment')
-    c.execute('UPDATE code_generators SET primary_field=NULL WHERE id=%s',(definition['id'],))
     c.commit()
+    ok(client.post(f"/api/v1/code-generators/{definition['id']}/retire",
+                   headers={'If-Match':str(definition['version']), 'X-Change-Reason':'End series'}))
     assert [r[number] for r in search()['items']]==sorted(codes)
     assert c.execute('SELECT count(*) AS n FROM code_generator_counters').fetchone()['n']==0
 

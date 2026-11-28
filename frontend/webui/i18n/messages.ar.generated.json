@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "40c61cd45ceefeabd5d4e4755fcc6b0c736032a435959d0c8040940bf292e681",
+  "catalogue_sha256": "91b4ce37dd1c2d08b0e1948b1888ac4293a08a68c5307ce3d9c21a373e3c9f25",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261126113650",
   "generated_at": "2026-11-26T11:36:50.051766+04:00",
@@ -5461,6 +5461,26 @@
       }
     },
     {
+      "message_key": "code_generation.error.field_protected",
+      "translated_text": "قبل حذف الحقل {field} أو تغيير نوع بياناته، أنهِ خدمة المولّدات التالية في إعدادات النظام ← توليد الرموز، ثم حاول مجددًا. {generators}",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107546+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
       "message_key": "code_generation.error.in_use",
       "translated_text": "يحتوي هذا المولّد على عدّادات محفوظة. عطّله أو أزل ارتباطه بالحقل عند إيقاف استخدامه.",
       "quality_flags": [
@@ -5661,6 +5681,26 @@
       }
     },
     {
+      "message_key": "code_generation.error.retired",
+      "translated_text": "أُنهيت خدمة هذا المولّد وأصبح للقراءة فقط.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107535+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
       "message_key": "code_generation.error.submission_conflict",
       "translated_text": "اكتمل هذا الطلب بالفعل بتفاصيل مختلفة. تحقّق من العنصر المُنشأ قبل الإرسال مجددًا.",
       "quality_flags": [
@@ -5821,26 +5861,6 @@
       }
     },
     {
-      "message_key": "code_generation.ui.advance",
-      "translated_text": "تقديم الرقم التالي",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
       "message_key": "code_generation.ui.all",
       "translated_text": "الكل",
       "quality_flags": [
@@ -5961,8 +5981,8 @@
       }
     },
     {
-      "message_key": "code_generation.ui.bucket_help",
-      "translated_text": "دون إعادة بدء: 0001-01-01. سنويًا: 1 يناير من العام. شهريًا: اليوم الأول من الشهر.",
+      "message_key": "code_generation.ui.available_serial",
+      "translated_text": "الرموز السابقة مستخدمة. الرقم المتسلسل المتاح التالي هو {serial}.",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -5972,12 +5992,12 @@
         "generator": "OpenAI Codex",
         "model": "GPT-6",
         "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:50:06.626454+00:00",
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+        "catalogue_sha256": "98b44cce8938d5c4c6ac035c898aba5fca7a74ce222eadecf67340d8eb898735"
       }
     },
     {
@@ -6021,6 +6041,26 @@
       }
     },
     {
+      "message_key": "code_generation.ui.change_next_number",
+      "translated_text": "تغيير الرقم التالي",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.299988+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
+      }
+    },
+    {
       "message_key": "code_generation.ui.characters",
       "translated_text": "المحارف",
       "quality_flags": [
@@ -6041,6 +6081,46 @@
       }
     },
     {
+      "message_key": "code_generation.ui.choose_code_context",
+      "translated_text": "اختر الحقول المتبقية لعرض الرمز كاملًا.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.300819+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.choose_counter_item",
+      "translated_text": "اختر عنصرًا لعرض رقمه التالي.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.520963+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
       "message_key": "code_generation.ui.classification_token",
       "translated_text": "رمز التصنيف",
       "quality_flags": [
@@ -6058,6 +6138,46 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.close",
+      "translated_text": "إغلاق",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.300631+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.code_date",
+      "translated_text": "التاريخ المستخدم لهذا الرمز: {date}",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.300965+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
       }
     },
     {
@@ -6141,8 +6261,8 @@
       }
     },
     {
-      "message_key": "code_generation.ui.counter_empty",
-      "translated_text": "لم تُستخدم عدادات بعد. يمكنك اختيار نطاق وفترة لم يُستخدما أدناه.",
+      "message_key": "code_generation.ui.context_mismatch",
+      "translated_text": "تنتمي العناصر المحددة إلى تصنيفات أو وحدات تنظيمية مختلفة. راجع اختيارك.",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -6152,17 +6272,17 @@
         "generator": "OpenAI Codex",
         "model": "GPT-6",
         "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.300891+00:00",
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
       }
     },
     {
-      "message_key": "code_generation.ui.counter_help",
-      "translated_text": "قدّم عدادًا واحدًا لنطاق وفترة محددين. تبقى الرموز الحالية دون تغيير. لا يمكن إرجاع العداد إلى الوراء.",
+      "message_key": "code_generation.ui.counter_month",
+      "translated_text": "الشهر",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -6172,12 +6292,12 @@
         "generator": "OpenAI Codex",
         "model": "GPT-6",
         "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.520696+00:00",
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
       }
     },
     {
@@ -6198,6 +6318,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.counter_year",
+      "translated_text": "السنة",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.501542+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
       }
     },
     {
@@ -6401,6 +6541,66 @@
       }
     },
     {
+      "message_key": "code_generation.ui.enter_higher_number",
+      "translated_text": "أدخل عددًا صحيحًا أكبر من الرقم التالي الحالي.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.521038+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.enter_month",
+      "translated_text": "اختر الشهر والسنة.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.520888+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.enter_year",
+      "translated_text": "أدخل السنة بأربعة أرقام.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.520810+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
       "message_key": "code_generation.ui.field",
       "translated_text": "حقل نصي",
       "quality_flags": [
@@ -6581,8 +6781,8 @@
       }
     },
     {
-      "message_key": "code_generation.ui.inspect",
-      "translated_text": "تحميل الرقم التالي الحالي",
+      "message_key": "code_generation.ui.invalid_field",
+      "translated_text": "تحقق من هذا الإعداد: {field}.",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -6601,8 +6801,8 @@
       }
     },
     {
-      "message_key": "code_generation.ui.invalid_field",
-      "translated_text": "تحقق من هذا الإعداد: {field}.",
+      "message_key": "code_generation.ui.last_serial",
+      "translated_text": "آخر رقم تسلسلي صادر",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -6612,12 +6812,12 @@
         "generator": "OpenAI Codex",
         "model": "GPT-6",
         "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107530+00:00",
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
       }
     },
     {
@@ -6841,6 +7041,46 @@
       }
     },
     {
+      "message_key": "code_generation.ui.new_next_number",
+      "translated_text": "الرقم التالي الجديد",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.521113+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.next_code",
+      "translated_text": "الرمز التالي",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-code-v1",
+        "batch_id": "next-code-20261128",
+        "generated_at": "2026-11-28T15:49:10.300743+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "86187ad88d9023325af09bbe830cba2f9fa949e58d1bc3b01c703a8e7ca97ced"
+      }
+    },
+    {
       "message_key": "code_generation.ui.next_number",
       "translated_text": "الرقم المتسلسل التالي",
       "quality_flags": [
@@ -6858,6 +7098,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.no_used_periods",
+      "translated_text": "لم تُستخدم أرقام لهذا الاختيار بعد.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.521335+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
       }
     },
     {
@@ -7321,26 +7581,6 @@
       }
     },
     {
-      "message_key": "code_generation.ui.removed",
-      "translated_text": "حُدّث المولّد.",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
       "message_key": "code_generation.ui.required",
       "translated_text": "أكمل كل الحقول المطلوبة باستخدام أعداد صحيحة صالحة.",
       "quality_flags": [
@@ -7438,6 +7678,86 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.retire",
+      "translated_text": "إنهاء الخدمة",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107306+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.retire_help",
+      "translated_text": "يؤدي إنهاء خدمة هذا المولّد إلى إيقاف إصدار الرموز منه نهائيًا. يمكنك الاستمرار في عرض إعداداته وعدّاداته وسجل تغييراته.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107521+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.retire_warning",
+      "translated_text": "لا يمكن التراجع عن إنهاء الخدمة. لن تتمكن بعد ذلك من تعديل هذا المولّد أو إعادة تفعيله أو إسناده إلى حقل آخر.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "retirement-confirmation-v1",
+        "batch_id": "retirement-confirmation-20261128",
+        "generated_at": "2026-11-28T19:03:12.472196+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "91b4ce37dd1c2d08b0e1948b1888ac4293a08a68c5307ce3d9c21a373e3c9f25"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.retired",
+      "translated_text": "منتهي الخدمة",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107517+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
       }
     },
     {
@@ -7561,6 +7881,26 @@
       }
     },
     {
+      "message_key": "code_generation.ui.saved_counters",
+      "translated_text": "العدّادات المحفوظة",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107527+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
       "message_key": "code_generation.ui.scenario",
       "translated_text": "حالة المحاكاة",
       "quality_flags": [
@@ -7681,26 +8021,6 @@
       }
     },
     {
-      "message_key": "code_generation.ui.scope_empty",
-      "translated_text": "لا توجد نطاقات مطابقة.",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
       "message_key": "code_generation.ui.scope_generator",
       "translated_text": "المولّد بأكمله",
       "quality_flags": [
@@ -7723,46 +8043,6 @@
     {
       "message_key": "code_generation.ui.scope_help",
       "translated_text": "تعتمد العدادات المستقلة على هوية ثابتة للحاوي أو التصنيف أو الوحدة المالكة. للأرقام الفريدة، أدرج العناصر النائبة لرموزها؛ ويتطلب نطاق التصنيف رمز نظام التصنيف أيضًا.",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
-      "message_key": "code_generation.ui.scope_id",
-      "translated_text": "هوية النطاق",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
-      "message_key": "code_generation.ui.scope_id_help",
-      "translated_text": "استخدم المعرّف الثابت للملف الحاوي أو التصنيف أو الوحدة التنظيمية المالكة. يبقى صالحًا إذا تغيّر رمزها.",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -7878,6 +8158,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.set_next_number",
+      "translated_text": "تعيين الرقم التالي",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.521189+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
       }
     },
     {
@@ -8061,46 +8361,6 @@
       }
     },
     {
-      "message_key": "code_generation.ui.unbind",
-      "translated_text": "إزالة ارتباط الحقل",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
-      "message_key": "code_generation.ui.unbind_help",
-      "translated_text": "أوقف التوليد وأزل ارتباط الحقل. احتفظ بهذا المولّد وسجله وعداداته. يلزم ذكر السبب.",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
       "message_key": "code_generation.ui.unbound",
       "translated_text": "لا يوجد حقل مرتبط",
       "quality_flags": [
@@ -8158,6 +8418,46 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.used_periods",
+      "translated_text": "الفترات المستخدمة سابقًا",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-next-number-v2",
+        "batch_id": "next-number-dialog-20261128",
+        "generated_at": "2026-11-28T15:34:56.521261+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "10f2ee912d29cf37ffb70f862093165d0122d78d41afee6d6dfbe54340418d58"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.view_details",
+      "translated_text": "عرض التفاصيل",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-retirement-v1",
+        "batch_id": "generator-retirement-20261128",
+        "generated_at": "2026-11-28T18:16:18.107524+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
       }
     },
     {

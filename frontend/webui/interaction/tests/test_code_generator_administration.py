@@ -49,6 +49,7 @@ class Api:
         self.save_error=None
         self.history=AsyncMock(return_value=[])
         self.counter_version=0
+        self.next_number='10'
         self.counter_error=None
         self.field_handler=None
         self.save_handler=None
@@ -74,11 +75,13 @@ class Api:
         if path.endswith('/counter/advance'):
             if self.counter_error:raise self.counter_error
             self.counter_version+=1
+            self.next_number=kwargs['json']['next_number']
             return {**kwargs['json'],'version':self.counter_version}
         if path.endswith('/counters'):
             return {'items':[],'total':0}
         if path.endswith('/counter'):
-            return {**params,'version':self.counter_version,'next_number':'10','last_serial':None,'forward_next':None}
+            return {**params,'version':self.counter_version,'next_number':self.next_number,'last_serial':None,'forward_next':None,
+                    'preview':{'code':'R'+self.next_number,'fields':[]}}
         if path==BASE and method=='GET':
             rows=[v for v in self.rows if params.get('q','').casefold() in v['name'].casefold()
                   and (params.get('kind') is None or v['kind']==params['kind'])
@@ -361,11 +364,20 @@ async def test_counter_adjustment_preserves_exact_strings_and_requires_reason_an
     @ui.page('/generator-counter')
     async def page():
         set_locale_context('en','UTC');set_active_messages({})
-        holder['form']=await counter_dialog(api=api,row=definition(),active=lambda:True,on_error=str,direction=lambda:'ltr')
+        holder['form']=await counter_dialog(api=api,row=definition(),active=lambda:True,on_error=str,direction=lambda:'ltr',
+            bind_relationship=build_relationship_selector(api,error_message=str), scope_browsers={}, working_timezone='UTC')
     await user.open('/generator-counter')
     form=holder['form']
+    assert [(method,path) for method,path,_ in api.calls]==[('GET',f'{BASE}/1/counter')]
+    await user.should_see('Next serial number · 10')
+    assert form['selector'] is None and form['period'] is None and form['history'] is None
+    assert not form['adjustments'].value
+    form['adjustments'].open()
+    form['desired'].value='10'
     with form['dialog']:
-        await form['load']()
+        await form['apply']()
+    await user.should_see('Enter a whole number greater than the current next number.')
+    assert form['state']['loaded']['number']=='10'
     form['desired'].value='9'*300
     with form['dialog']:
         await form['apply']()
@@ -386,6 +398,143 @@ async def test_counter_adjustment_preserves_exact_strings_and_requires_reason_an
         await form['load']()
         await form['apply']()
     assert [v['headers']['If-Match'] for _,p,v in api.calls if p.endswith('/advance')]==['0','1']
+    await user.should_see('Next serial number · '+'9'*300)
+
+
+@pytest.mark.parametrize('scope,resource,reset,display,bucket', [
+    ('classification','classifications','yearly','2026','2026-01-01'),
+    ('org_unit','org-units','monthly','2026-11','2026-11-01'),
+    ('parent_aggregation','aggregations','never',None,'0001-01-01'),
+])
+async def test_counter_uses_configured_scope_and_period_and_loads_after_selection(user,scope,resource,reset,display,bucket):
+    api=Api()
+    holder={}
+    binder=build_relationship_selector(api,error_message=str)
+    from unittest.mock import Mock
+    bind=Mock(wraps=binder)
+    @ui.page('/scoped-counter')
+    async def page():
+        set_locale_context('en','UTC')
+        set_active_messages({})
+        holder['form']=await counter_dialog(api=api,row=definition(scope=scope, reset_frequency=reset),
+            active=lambda:True,on_error=str,direction=lambda:'ltr',bind_relationship=bind,
+            scope_browsers={},working_timezone='Asia/Dubai')
+    await user.open('/scoped-counter')
+    form=holder['form']
+    selector=form['selector']
+    assert bind.call_args.args[1]==resource
+    assert not api.calls
+    assert not any(c.label in ('Count separately for','Restart numbering') for c in user.find(ui.select).elements)
+    if display is None:
+        assert form['period'] is None
+    else:
+        form['period'].value=display
+    selector.set_options({1242:'HR · Human resources'},value=1242)
+    await user.should_see('Next serial number · 10')
+    params=dict(scope_kind=scope,scope_id=1242,reset_frequency=reset,period_bucket=bucket)
+    assert api.calls[-1]==('GET',f'{BASE}/1/counter',{'params':{**params,'include_code':True}})
+    assert not any(path.endswith('/counters') for _,path,_ in api.calls)
+    form['adjustments'].open()
+    form['desired'].value='501'
+    form['reason'].value='Continue numbering after import'
+    with form['dialog']:
+        await form['apply']()
+    assert [args['json'] for method,path,args in api.calls if method=='POST']==[{**params,'next_number':'501'}]
+    assert not form['adjustments'].value
+    await user.should_see('R501')
+    await user.should_see('Next serial number · 501')
+    if display:
+        with form['dialog']:
+            form['history'].open()
+        await user.should_see('No numbers have been used for this selection yet.')
+        assert api.calls[-1][2]['params']==dict(scope_kind=scope,scope_id=1242,reset_frequency=reset,limit=25,offset=0)
+    selector.set_value(None)
+    await user.should_see('Select an item to see its next number.')
+    assert form['state']['loaded'] is None and form['desired'].value==''
+
+
+async def test_extra_role_for_preview_refreshes_code_without_opening_adjustment(user):
+    api=Api()
+    original=api.request
+    async def request(method,path,**kwargs):
+        result=await original(method,path,**kwargs)
+        role=kwargs['params'].get('role_id')
+        result['preview']={'fields':['role'],'code':'OPS-0010' if role else None}
+        return result
+    api.request=request
+    @ui.page('/counter-role')
+    async def page():
+        set_locale_context('en','UTC')
+        set_active_messages({})
+        await counter_dialog(api=api,row=definition(pattern='{ROLE_CODE}-{SERIAL}'),
+            active=lambda:True,on_error=str,direction=lambda:'ltr',
+            bind_relationship=build_relationship_selector(api,error_message=str),
+            scope_browsers={},working_timezone='UTC')
+    await user.open('/counter-role')
+    await user.should_see('Choose the remaining fields to see the full code.')
+    role=next(iter(user.find(ui.select).elements))
+    role.set_options({23:'OPS · Operations'},value=23)
+    await user.should_see('OPS-0010')
+    role.set_value(None)
+    await user.should_see('Choose the remaining fields to see the full code.')
+    await user.should_not_see('OPS-0010')
+    assert [kwargs['params'].get('role_id') for _,_,kwargs in api.calls]==[None,23,None]
+
+
+async def test_viewing_code_and_closing_with_an_unsubmitted_edit_only_reads_counter(user):
+    api=Api()
+    @ui.page('/view-next-code')
+    async def page():
+        set_locale_context('en','UTC')
+        set_active_messages({})
+        await counter_dialog(api=api,row=definition(),active=lambda:True,on_error=str,direction=lambda:'ltr',
+            bind_relationship=None,scope_browsers={},working_timezone='UTC')
+    await user.open('/view-next-code')
+    await user.should_see('R10')
+    user.find('Change next number').click()
+    await user.should_see('New next number')
+    user.find('New next number').type('501')
+    user.find('Reason for change *').type('Unused draft')
+    dialog=next(iter(user.find(ui.dialog).elements))
+    user.find(ui.button,content='Close').click()
+    assert not dialog.value
+    assert [method for method,_,_ in api.calls]==['GET']
+
+
+async def test_late_counter_response_cannot_overwrite_a_different_year(user):
+    api=Api()
+    original=api.request
+    pending=asyncio.Event()
+    started=asyncio.Event()
+    async def request(method,path,**kwargs):
+        result=await original(method,path,**kwargs)
+        if kwargs['params']['period_bucket']=='2001-01-01':
+            started.set()
+            await pending.wait()
+            result['next_number']='404'
+        return result
+    api.request=request
+    holder={}
+    @ui.page('/annual-counter')
+    async def page():
+        set_locale_context('en','UTC')
+        set_active_messages({})
+        holder['form']=await counter_dialog(api=api,row=definition(reset_frequency='yearly'),
+            active=lambda:True,on_error=str,direction=lambda:'ltr',bind_relationship=None,
+            scope_browsers={},working_timezone='Asia/Dubai')
+    await user.open('/annual-counter')
+    form=holder['form']
+    form['period'].value='2001'
+    await asyncio.wait_for(started.wait(),1)
+    form['period'].value='2030'
+    await user.should_see('Next serial number · 10')
+    pending.set()
+    await asyncio.sleep(.03)
+    assert form['state']['loaded']['key']['period_bucket']=='2030-01-01'
+    await user.should_not_see('Next serial number · 404')
+    form['period'].value=''
+    await user.should_see('Enter a four-digit year.')
+    assert form['state']['loaded'] is None
 
 
 @pytest.mark.parametrize('language',['en','ar'])
@@ -428,3 +577,34 @@ async def test_editing_selected_type_to_untyped_clears_type_and_preserves_reason
     request=next(v for m,_,v in api.calls if m=='PUT')
     assert request['json']['applies_to']=='untyped' and request['json']['type_id'] is None
     assert request['headers']['X-Change-Reason']=='Separate untyped numbering'
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_retired_generator_opens_read_only_settings_and_history(user, language):
+    api = Api()
+    row = definition(status="retired", type_id=13, field_id=17, primary_field=None,
+                     target_snapshot={"field_name": "Employee code", "type_name": "Employee",
+                                      "applies_to": "type"})
+    api.rows = [row]
+    @ui.page('/retired-generator')
+    async def page():
+        set_locale_context(language, 'UTC')
+        set_active_messages(AR if language == 'ar' else {})
+        view = await code_generation_page(api=api, container=ui.column(), active=lambda: True,
+            on_error=str, bind_relationship=build_relationship_selector(api,error_message=str),
+            render_history=lambda events, host: None, can_audit=lambda: True)
+        await view['edit'](row)
+
+    await user.open('/retired-generator')
+    await user.should_see('Employee code')
+    await user.should_see('R{SERIAL}')
+    def label(key):
+        return AR['code_generation.ui.' + key] if language == 'ar' else t(key)
+    await user.should_not_see(kind=ui.button, content=label('save'))
+    await user.should_not_see(kind=ui.button, content=label('set_next_number'))
+    user.find(kind=ui.expansion, content=label('history')).elements.pop().open()
+    await asyncio.sleep(.03)
+    api.history.assert_awaited_once()
+    user.find(kind=ui.expansion, content=label('saved_counters')).elements.pop().open()
+    await user.should_see(label('no_used_periods'))
+    assert all(method == 'GET' for method, path, args in api.calls)

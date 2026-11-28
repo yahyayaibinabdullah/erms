@@ -6105,6 +6105,23 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.field_protected",
+    "context_group": "code_generation.error",
+    "default_text": "Before deleting {field} or changing its data type, retire the following generators in System settings → Code generation, then try again. {generators}",
+    "semantic_meaning": "Generator retirement. Before deleting {field} or changing its data type, retire the following generators in System settings → Code generation, then try again. {generators}",
+    "common_locations": [
+      "Record type and aggregation type field editors"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {
+      "field": "text",
+      "generators": "text"
+    },
+    "rendered_example": "Before deleting Employee code or changing its data type, retire the following generators in System settings → Code generation, then try again. Employee numbering",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.in_use",
     "context_group": "code_generation.error",
     "default_text": "This generator has saved counters. Disable it or remove its field binding before retiring it.",
@@ -6245,6 +6262,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.retired",
+    "context_group": "code_generation.error",
+    "default_text": "This generator has been retired and is read-only.",
+    "semantic_meaning": "Generator retirement. This generator has been retired and is read-only.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {},
+    "rendered_example": "This generator has been retired and is read-only.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.submission_conflict",
     "context_group": "code_generation.error",
     "default_text": "This request already completed with different details. Check the created item before submitting again.",
@@ -6357,20 +6388,6 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.advance",
-    "context_group": "code_generation.ui",
-    "default_text": "Advance next number",
-    "semantic_meaning": "Custom code generator administration: Advance next number",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Advance next number",
-    "is_html": false
-  },
-  {
     "message_key": "code_generation.ui.all",
     "context_group": "code_generation.ui",
     "default_text": "All",
@@ -6457,17 +6474,19 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.bucket_help",
+    "message_key": "code_generation.ui.available_serial",
     "context_group": "code_generation.ui",
-    "default_text": "Never: 0001-01-01. Yearly: 1 January of that year. Monthly: the first day of that month.",
-    "semantic_meaning": "Custom code generator administration: Never: 0001-01-01. Yearly: 1 January of that year. Monthly: the first day of that month.",
+    "default_text": "Earlier codes are in use. The next available serial is {serial}.",
+    "semantic_meaning": "Next numbers dialog. Earlier codes are in use. The next available serial is {serial}.",
     "common_locations": [
       "Administration → Settings → Code generation"
     ],
     "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
     "grammatical_role": "guidance",
-    "parameter_schema": {},
-    "rendered_example": "Never: 0001-01-01. Yearly: 1 January of that year. Monthly: the first day of that month.",
+    "parameter_schema": {
+      "serial": "text"
+    },
+    "rendered_example": "Earlier codes are in use. The next available serial is 11.",
     "is_html": false
   },
   {
@@ -6501,6 +6520,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.change_next_number",
+    "context_group": "code_generation.ui",
+    "default_text": "Change next number",
+    "semantic_meaning": "Next numbers dialog. Change next number",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change next number",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.characters",
     "context_group": "code_generation.ui",
     "default_text": "Characters",
@@ -6515,6 +6548,34 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.choose_code_context",
+    "context_group": "code_generation.ui",
+    "default_text": "Choose the remaining fields to see the full code.",
+    "semantic_meaning": "Next numbers dialog. Choose the remaining fields to see the full code.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Choose the remaining fields to see the full code.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.choose_counter_item",
+    "context_group": "code_generation.ui",
+    "default_text": "Select an item to see its next number.",
+    "semantic_meaning": "Next numbers dialog. Select an item to see its next number.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Select an item to see its next number.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.classification_token",
     "context_group": "code_generation.ui",
     "default_text": "Classification code",
@@ -6526,6 +6587,36 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Classification code",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.close",
+    "context_group": "code_generation.ui",
+    "default_text": "Close",
+    "semantic_meaning": "Next numbers dialog. Close",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Close",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.code_date",
+    "context_group": "code_generation.ui",
+    "default_text": "Date used for this code: {date}",
+    "semantic_meaning": "Next numbers dialog. Date used for this code: {date}",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "date": "text"
+    },
+    "rendered_example": "Date used for this code: 2026-11-28",
     "is_html": false
   },
   {
@@ -6585,31 +6676,31 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.counter_empty",
+    "message_key": "code_generation.ui.context_mismatch",
     "context_group": "code_generation.ui",
-    "default_text": "No counters have been used yet. You can select an unused scope and period below.",
-    "semantic_meaning": "Custom code generator administration: No counters have been used yet. You can select an unused scope and period below.",
+    "default_text": "The selected items belong to different classifications or organization units. Check your selection.",
+    "semantic_meaning": "Next numbers dialog. The selected items belong to different classifications or organization units. Check your selection.",
     "common_locations": [
       "Administration → Settings → Code generation"
     ],
     "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
     "grammatical_role": "guidance",
     "parameter_schema": {},
-    "rendered_example": "No counters have been used yet. You can select an unused scope and period below.",
+    "rendered_example": "The selected items belong to different classifications or organization units. Check your selection.",
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.counter_help",
+    "message_key": "code_generation.ui.counter_month",
     "context_group": "code_generation.ui",
-    "default_text": "Advance one counter for a selected scope and period. Existing codes stay unchanged. A counter cannot move backwards.",
-    "semantic_meaning": "Custom code generator administration: Advance one counter for a selected scope and period. Existing codes stay unchanged. A counter cannot move backwards.",
+    "default_text": "Month",
+    "semantic_meaning": "Next numbers dialog. Month",
     "common_locations": [
       "Administration → Settings → Code generation"
     ],
     "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "guidance",
+    "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Advance one counter for a selected scope and period. Existing codes stay unchanged. A counter cannot move backwards.",
+    "rendered_example": "Month",
     "is_html": false
   },
   {
@@ -6624,6 +6715,20 @@
     "grammatical_role": "guidance",
     "parameter_schema": {},
     "rendered_example": "This counter changed. Your entries are kept. Load its current next number before trying again.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.counter_year",
+    "context_group": "code_generation.ui",
+    "default_text": "Year",
+    "semantic_meaning": "Next numbers dialog. Year",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Year",
     "is_html": false
   },
   {
@@ -6767,6 +6872,48 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.enter_higher_number",
+    "context_group": "code_generation.ui",
+    "default_text": "Enter a whole number greater than the current next number.",
+    "semantic_meaning": "Next numbers dialog. Enter a whole number greater than the current next number.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Enter a whole number greater than the current next number.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.enter_month",
+    "context_group": "code_generation.ui",
+    "default_text": "Choose a month and year.",
+    "semantic_meaning": "Next numbers dialog. Choose a month and year.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Choose a month and year.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.enter_year",
+    "context_group": "code_generation.ui",
+    "default_text": "Enter a four-digit year.",
+    "semantic_meaning": "Next numbers dialog. Enter a four-digit year.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Enter a four-digit year.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.field",
     "context_group": "code_generation.ui",
     "default_text": "Text field",
@@ -6895,20 +7042,6 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.inspect",
-    "context_group": "code_generation.ui",
-    "default_text": "Load current next number",
-    "semantic_meaning": "Custom code generator administration: Load current next number",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Load current next number",
-    "is_html": false
-  },
-  {
     "message_key": "code_generation.ui.invalid_field",
     "context_group": "code_generation.ui",
     "default_text": "Check this setting: {field}.",
@@ -6922,6 +7055,20 @@
       "field": "text"
     },
     "rendered_example": "Check this setting: {field}.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.last_serial",
+    "context_group": "code_generation.ui",
+    "default_text": "Last serial number issued",
+    "semantic_meaning": "Generator retirement. Last serial number issued",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Last serial number issued",
     "is_html": false
   },
   {
@@ -7079,6 +7226,34 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.new_next_number",
+    "context_group": "code_generation.ui",
+    "default_text": "New next number",
+    "semantic_meaning": "Next numbers dialog. New next number",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New next number",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.next_code",
+    "context_group": "code_generation.ui",
+    "default_text": "Next code",
+    "semantic_meaning": "Next numbers dialog. Next code",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Next code",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.next_number",
     "context_group": "code_generation.ui",
     "default_text": "Next serial number",
@@ -7090,6 +7265,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Next serial number",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.no_used_periods",
+    "context_group": "code_generation.ui",
+    "default_text": "No numbers have been used for this selection yet.",
+    "semantic_meaning": "Next numbers dialog. No numbers have been used for this selection yet.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "No numbers have been used for this selection yet.",
     "is_html": false
   },
   {
@@ -7418,20 +7607,6 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.removed",
-    "context_group": "code_generation.ui",
-    "default_text": "Generator updated.",
-    "semantic_meaning": "Custom code generator administration: Generator updated.",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "guidance",
-    "parameter_schema": {},
-    "rendered_example": "Generator updated.",
-    "is_html": false
-  },
-  {
     "message_key": "code_generation.ui.required",
     "context_group": "code_generation.ui",
     "default_text": "Complete all required fields using valid whole numbers.",
@@ -7499,6 +7674,62 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Resource",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.retire",
+    "context_group": "code_generation.ui",
+    "default_text": "Retire",
+    "semantic_meaning": "Generator retirement. Retire",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retire",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.retire_help",
+    "context_group": "code_generation.ui",
+    "default_text": "Retiring this generator permanently stops it issuing codes. You can still view its settings, counters and history.",
+    "semantic_meaning": "Generator retirement. Retiring this generator permanently stops it issuing codes. You can still view its settings, counters and history.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retiring this generator permanently stops it issuing codes. You can still view its settings, counters and history.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.retire_warning",
+    "context_group": "code_generation.ui",
+    "default_text": "You cannot undo retirement. You will never be able to edit, reactivate or reassign this generator.",
+    "semantic_meaning": "Warn the administrator of the irreversible consequences before confirming Retire.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Convey that retirement is final and that editing, reactivating and assigning this generator to another field are permanently unavailable.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "You cannot undo retirement. You will never be able to edit, reactivate or reassign this generator.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.retired",
+    "context_group": "code_generation.ui",
+    "default_text": "Retired",
+    "semantic_meaning": "Generator retirement. Retired",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retired",
     "is_html": false
   },
   {
@@ -7586,6 +7817,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.saved_counters",
+    "context_group": "code_generation.ui",
+    "default_text": "Saved counters",
+    "semantic_meaning": "Generator retirement. Saved counters",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Saved counters",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.scenario",
     "context_group": "code_generation.ui",
     "default_text": "Simulation scenario",
@@ -7670,20 +7915,6 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.scope_empty",
-    "context_group": "code_generation.ui",
-    "default_text": "No matching scopes.",
-    "semantic_meaning": "Custom code generator administration: No matching scopes.",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "No matching scopes.",
-    "is_html": false
-  },
-  {
     "message_key": "code_generation.ui.scope_generator",
     "context_group": "code_generation.ui",
     "default_text": "The whole generator",
@@ -7709,34 +7940,6 @@
     "grammatical_role": "guidance",
     "parameter_schema": {},
     "rendered_example": "Separate counters use stable parent, classification or owning-unit identities. For unique numbers, include the corresponding code placeholders; classification scope also needs the scheme code.",
-    "is_html": false
-  },
-  {
-    "message_key": "code_generation.ui.scope_id",
-    "context_group": "code_generation.ui",
-    "default_text": "Scope identity",
-    "semantic_meaning": "Custom code generator administration: Scope identity",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Scope identity",
-    "is_html": false
-  },
-  {
-    "message_key": "code_generation.ui.scope_id_help",
-    "context_group": "code_generation.ui",
-    "default_text": "Use the stable ID of the parent aggregation, classification or owning organization unit. It stays valid if its code changes.",
-    "semantic_meaning": "Custom code generator administration: Use the stable ID of the parent aggregation, classification or owning organization unit. It stays valid if its code changes.",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "guidance",
-    "parameter_schema": {},
-    "rendered_example": "Use the stable ID of the parent aggregation, classification or owning organization unit. It stays valid if its code changes.",
     "is_html": false
   },
   {
@@ -7808,6 +8011,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Serial number",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.set_next_number",
+    "context_group": "code_generation.ui",
+    "default_text": "Set next number",
+    "semantic_meaning": "Next numbers dialog. Set next number",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Set next number",
     "is_html": false
   },
   {
@@ -7939,34 +8156,6 @@
     "is_html": false
   },
   {
-    "message_key": "code_generation.ui.unbind",
-    "context_group": "code_generation.ui",
-    "default_text": "Remove field binding",
-    "semantic_meaning": "Custom code generator administration: Remove field binding",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Remove field binding",
-    "is_html": false
-  },
-  {
-    "message_key": "code_generation.ui.unbind_help",
-    "context_group": "code_generation.ui",
-    "default_text": "Stop generation and detach the field. Keep this generator, its history and counters. A reason is required.",
-    "semantic_meaning": "Custom code generator administration: Stop generation and detach the field. Keep this generator, its history and counters. A reason is required.",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "guidance",
-    "parameter_schema": {},
-    "rendered_example": "Stop generation and detach the field. Keep this generator, its history and counters. A reason is required.",
-    "is_html": false
-  },
-  {
     "message_key": "code_generation.ui.unbound",
     "context_group": "code_generation.ui",
     "default_text": "No field attached",
@@ -8007,6 +8196,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select this counter",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.used_periods",
+    "context_group": "code_generation.ui",
+    "default_text": "Previously used periods",
+    "semantic_meaning": "Next numbers dialog. Previously used periods",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Previously used periods",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.view_details",
+    "context_group": "code_generation.ui",
+    "default_text": "View details",
+    "semantic_meaning": "Generator retirement. View details",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View details",
     "is_html": false
   },
   {

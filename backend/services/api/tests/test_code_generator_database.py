@@ -181,7 +181,7 @@ def test_simultaneous_existing_definition_changes_cannot_overlap(c, operation):
     assert c.execute("SELECT count(*) AS n FROM code_generators WHERE enabled AND primary_field='record_number'").fetchone()["n"] == 1
 
 
-def test_text_binding_length_guards_unbinding_and_historical_names(c):
+def test_text_binding_length_guards_retirement_and_historical_names(c):
     type_id = resource_type(c)
     field_id = c.execute("""INSERT INTO resource_type_fields(kind,type_id,name,display_order,data_type,max_length)
                             VALUES('record',%s,'Employee code',1,'text',20) RETURNING id""", (type_id,)).fetchone()["id"]
@@ -198,7 +198,7 @@ def test_text_binding_length_guards_unbinding_and_historical_names(c):
             c.execute(statement, (field_id,))
     with pytest.raises(psycopg.IntegrityError), c.transaction():
         c.execute("UPDATE code_generators SET max_code_length=21 WHERE id=%s", (definition["id"],))
-    c.execute("UPDATE code_generators SET field_id=NULL,type_id=NULL,enabled=false,applies_to='all' WHERE id=%s", (definition["id"],))
+    c.execute("UPDATE code_generators SET retired_target='{}' WHERE id=%s", (definition["id"],))
     c.execute("DELETE FROM resource_type_fields WHERE id=%s", (field_id,))
     assert c.execute("SELECT last_serial FROM code_generator_counters WHERE generator_id=%s", (definition["id"],)).fetchone()["last_serial"] == 10
     event = c.execute("SELECT after_state FROM event_history WHERE entity_type='code_generator' AND entity_id=%s AND operation='CREATE'", (definition["id"],)).fetchone()
@@ -306,6 +306,7 @@ def test_audit_failure_rolls_back_definition_and_adjustment(c):
     actor(c, reason="Audited edit")
     for statement in (
         "UPDATE code_generators SET name='Must roll back' WHERE id=%s",
+        "UPDATE code_generators SET retired_target='{}' WHERE id=%s",
         "UPDATE code_generator_counters SET forward_next=501 WHERE generator_id=%s",
     ):
         with pytest.raises(psycopg.errors.RaiseException, match="audit failure fixture"), c.transaction():
@@ -407,3 +408,49 @@ def test_populated_generator_upgrade_is_atomic_and_preserves_records_and_drafts(
     assert client.get(f"/api/v1/records/{record['id']}").json()["record_number"]==record["record_number"]
     preserved = client.get(f"/api/v1/record-drafts/{draft['id']}").json()
     assert preserved["title"] == draft["title"] and preserved["record_number"] is None
+
+
+@pytest.mark.skipif(not os.environ.get("ERMS_TEST_DEFERRED_MIGRATIONS", "").endswith("129_code_generator_retirement.sql"),
+                    reason="requires populated 128-to-129 upgrade")
+def test_retirement_upgrade_preserves_definitions_and_detached_target_history():
+    migration = Path(os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"])
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row, autocommit=True) as connection:
+        with connection.transaction():
+            actor(connection, reason="Existing configuration")
+            current = generator(connection)
+            detached = generator(connection, enabled=False)
+            initialize_counter(connection, current["id"])
+            connection.execute("UPDATE code_generators SET primary_field=NULL WHERE id=%s", (detached["id"],))
+        events = connection.execute("SELECT count(*) AS total FROM event_history").fetchone()
+        connection.execute(migration.read_text(), prepare=False)
+        assert connection.execute("SELECT count(*) AS total FROM event_history").fetchone() == events
+        states = connection.execute("""SELECT code_generator_snapshot(g) AS item
+                                       FROM code_generators g ORDER BY id""").fetchall()
+        assert [r["item"]["status"] for r in states] == ["enabled", "disabled"]
+        with connection.transaction():
+            actor(connection, reason="End legacy series")
+            restored = connection.execute("""UPDATE code_generators g SET retired_target='{}' WHERE id=%s
+                                             RETURNING code_generator_snapshot(g) AS item""",
+                                          (detached["id"],)).fetchone()["item"]
+            assert restored["status"] == "retired"
+            assert restored["target_snapshot"]["primary_field"] == "record_number"
+            assert connection.execute("SELECT generator_id FROM code_generator_counters").fetchone()["generator_id"] == current["id"]
+
+
+def test_old_snapshot_cannot_write_a_counter_after_retirement():
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as writer, \
+         psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as administrator:
+        actor(administrator)
+        row = generator(administrator)
+        administrator.commit()
+        writer.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        actor(writer)
+        assert writer.execute("SELECT enabled FROM code_generators WHERE id=%s", (row["id"],)).fetchone()["enabled"]
+        actor(administrator, reason="End series")
+        administrator.execute("UPDATE code_generators SET retired_target='{}' WHERE id=%s", (row["id"],))
+        administrator.commit()
+        with pytest.raises(psycopg.errors.SerializationFailure):
+            initialize_counter(writer, row["id"])
+        writer.rollback()
+        with pytest.raises(psycopg.errors.CheckViolation, match="code_generator_retired"):
+            initialize_counter(writer, row["id"])

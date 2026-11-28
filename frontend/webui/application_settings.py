@@ -157,7 +157,7 @@ def disposition_warning_panel(warnings, *, can_manage, open_settings):
 
 async def settings_page(*, api, container, bind_relationship, active, on_error,
                         direction=lambda: 'ltr', initial_category='general', initial_setting_key=None,
-                        on_category=lambda value: None, render_history=None, can_audit=lambda: False):
+                        on_category=lambda value: None, render_history=None, can_audit=lambda: False, scope_browsers=None):
     state = {'revision': 0, 'items': {}, 'references': {}, 'hosts': {}, 'forms': {}, 'loading': False}
     generator_page = None
     generator_loading = False
@@ -535,7 +535,8 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
                 from .code_generator_administration import code_generation_page
                 generator_page = await code_generation_page(api=api, container=state['hosts']['code_generation'],
                     bind_relationship=bind_relationship, active=lambda: current() and tabs.value == 'code_generation',
-                    on_error=on_error, direction=direction, render_history=render_history, can_audit=can_audit)
+                    on_error=on_error, direction=direction, render_history=render_history, can_audit=can_audit,
+                    scope_browsers=scope_browsers, working_timezone=lambda:state['items']['DEFAULT_WORKING_TIMEZONE']['value'])
             else:
                 await generator_page['refresh']()
         finally:

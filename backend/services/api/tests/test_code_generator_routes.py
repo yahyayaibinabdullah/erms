@@ -140,7 +140,7 @@ def test_invalid_definitions_are_localized_without_writes(client,change):
         assert c.execute("SELECT count(*) AS n FROM event_history WHERE entity_type='code_generator'").fetchone()["n"]==0
 
 
-def test_overlap_disable_enable_binding_removal_and_permitted_deletion(client):
+def test_overlap_disable_enable_and_permanent_retirement(client):
     first=create(client)
     rejected=client.post(PATH,json=configuration(name="Overlapping definition"))
     assert rejected.status_code==409,rejected.text
@@ -150,11 +150,12 @@ def test_overlap_disable_enable_binding_removal_and_permitted_deletion(client):
     disabled=edit(client,first,enabled=False)
     assert disabled.status_code==200,disabled.text
     assert edit(client,second,enabled=True).status_code==200
-    unbound=client.delete(f"{PATH}/{first['id']}/binding",headers={"If-Match":"2","X-Change-Reason":"Detach unused target"})
-    assert unbound.status_code==200,unbound.text
-    assert unbound.json()["primary_field"] is None and unbound.json()["enabled"] is False
-    assert client.delete(f"{PATH}/{first['id']}",headers={"If-Match":"3","X-Change-Reason":"Delete unused definition"}).status_code==204
-    assert client.get(f"{PATH}/{first['id']}").status_code==404
+    retired=client.post(f"{PATH}/{first['id']}/retire",headers={"If-Match":"2","X-Change-Reason":"Close the old numbering series"})
+    assert retired.status_code==200,retired.text
+    assert retired.json()["primary_field"] == "record_number" and retired.json()["enabled"] is False
+    assert client.delete(f"{PATH}/{first['id']}",headers={"If-Match":"3","X-Change-Reason":"Delete unused definition"}).status_code==409
+    assert client.get(f"{PATH}/{first['id']}").json()['status']=='retired'
+    assert edit(client,retired.json(),enabled=True,primary_field='record_number').status_code==409
 
 
 @pytest.mark.parametrize("scenario,settings,expected",[
@@ -233,7 +234,7 @@ def test_counter_peek_unused_version_zero_adjustment_and_protected_retirement(cl
     assert client.post(path+"/advance",json={"next_number":"601"},headers={"If-Match":"0","X-Change-Reason":"Stale import"}).status_code==412
     assert client.post(path+"/advance",json={"next_number":"500"},headers={"If-Match":"1","X-Change-Reason":"Wrong direction"}).status_code==422
     assert client.delete(f"{PATH}/{row['id']}",headers={"If-Match":"1","X-Change-Reason":"Try deletion"}).status_code==409
-    assert client.delete(f"{PATH}/{row['id']}/binding",headers={"If-Match":"1","X-Change-Reason":"Retire binding"}).status_code==200
+    assert client.post(f"{PATH}/{row['id']}/retire",headers={"If-Match":"1","X-Change-Reason":"Retire binding"}).status_code==200
     assert client.get(path).json()["next_number"]=="501"
 
 
@@ -243,12 +244,13 @@ def test_every_administration_route_denies_a_signed_in_nonadministrator(client):
         c.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='INFO_GOV_OFFICER') WHERE id=1")
     calls=[("GET",PATH,None),("GET",f"{PATH}/{row['id']}",None),("POST",PATH,configuration()),
         ("PUT",f"{PATH}/{row['id']}",configuration()),("DELETE",f"{PATH}/{row['id']}",None),
-        ("DELETE",f"{PATH}/{row['id']}/binding",None),("POST",f"{PATH}/preview",simulation()),
+        ("POST",f"{PATH}/{row['id']}/retire",None),("POST",f"{PATH}/preview",simulation()),
         ("GET",f"{PATH}/targets/primary?kind=record",None),("GET",f"{PATH}/targets/types?kind=record",None),
         ("GET",f"{PATH}/targets/fields?kind=record&type_id=1",None),
         ("GET",f"{PATH}/targets/types?kind=record&descending=true",None),
         ("GET",f"{PATH}/targets/fields?kind=record&type_id=1&descending=true",None),
         ("GET",f"{PATH}/{row['id']}/counters",None),
+        ("GET",f"{PATH}/{row['id']}/counter?include_code=true",None),
         ("GET",f"{PATH}/{row['id']}/counter",None),("POST",f"{PATH}/{row['id']}/counter/advance",{"next_number":"501"})]
     for method,path,body in calls:
         response=client.request(method,path,json=body,headers={"If-Match":"1","X-Change-Reason":"Denied operation"})
@@ -302,6 +304,10 @@ def test_settings_administrator_can_select_definitions_without_business_or_type_
     assert row["target_snapshot"]["field_name"]=="Contract number"
     assert client.get("/api/v1/event-history",params={"entity_type":"code_generator","entity_id":row["id"]}).status_code==403
     assert client.post(PATH,json=configuration(primary_field=None,type_id=type_id,field_id=integer)).status_code==422
+    protected = create(client, primary_field="title", pattern="{PARENT_AGGREGATION_NUMBER}-{SERIAL}")
+    denied = client.get(f"{PATH}/{protected['id']}/counter",params={
+        'include_code':True,'parent_aggregation_id':record['aggregation_id']})
+    assert denied.status_code==404,denied.text
     assert client.get(f"/api/v1/records/{record['id']}").status_code==404
     assert client.put(f"/api/v1/record-types/{type_id}",json={"name":"Unauthorized rename"},headers={"If-Match":"1"}).status_code==403
 
@@ -365,6 +371,52 @@ def test_adjustment_is_specific_to_scope_and_full_month(client):
         assert c.execute("SELECT count(*) AS n FROM code_generator_counters").fetchone()["n"]==1
 
 
+def test_counter_code_uses_real_scope_date_and_role_without_allocating(client, aggregation):
+    generator = create(client, scope="classification", reset_frequency="yearly", padding_width=4,
+        pattern="{{HR}}/{CLASSIFICATION_SCHEME_CODE}/{CLASSIFICATION_CODE}/{PARENT_AGGREGATION_NUMBER}/"
+                "{ORG_UNIT_CODE}/{ROLE_CODE}/{YYYY}-{YY}-{MM}-{DD}/{DATE}/{SERIAL}")
+    url = f"{PATH}/{generator['id']}/counter"
+    key = dict(include_code=True, scope_kind="classification", scope_id=aggregation['classification_id'],
+               reset_frequency="yearly", period_bucket="2004-01-01")
+    incomplete = client.get(url,params=key)
+    assert incomplete.status_code == 200, incomplete.text
+    assert incomplete.json()['preview'] == {'fields':['parent_aggregation','role'],'code':None}
+    params = {**key, 'parent_aggregation_id':aggregation['id'], 'role_id':1}
+    result = client.get(url,params=params)
+    assert result.status_code == 200, result.text
+    with db() as c:
+        data = c.execute("""SELECT s.code AS scheme,cl.code AS classification,u.code AS unit,r.code AS role
+            FROM classifications cl JOIN classification_schemes s ON s.id=cl.classification_scheme_id
+            JOIN roles r ON r.id=1 JOIN org_units u ON u.id=r.org_unit_id WHERE cl.id=%s""",
+            (aggregation['classification_id'],)).fetchone()
+        assert c.execute("SELECT count(*) AS n FROM code_generator_counters").fetchone()['n'] == 0
+    assert result.json()['preview'] == dict(fields=['parent_aggregation','role'], date='2004-01-01',
+        code=f"{{HR}}/{data['scheme']}/{data['classification']}/AGG-001/{data['unit']}/{data['role']}/2004-04-01-01/20040101/0010")
+    mismatch = client.get(url,params={**params, 'scope_id':aggregation['classification_id']+1})
+    assert mismatch.json()['preview']['issue'] == 'context_mismatch'
+
+
+def test_classification_code_preview_needs_only_classification_and_year(client, aggregation):
+    generator = create(client,kind='aggregation',primary_field='aggregation_number',scope='classification',
+        pattern='{CLASSIFICATION_SCHEME_CODE}/{CLASSIFICATION_CODE}/{YYYY}/{SERIAL}',reset_frequency='yearly',
+        start='1',padding_width=4)
+    result=client.get(f"{PATH}/{generator['id']}/counter",params={'include_code':True,'scope_kind':'classification',
+        'scope_id':aggregation['classification_id'],'reset_frequency':'yearly','period_bucket':'2026-01-01'})
+    assert result.status_code==200,result.text
+    assert result.json()['preview']=={'fields':[],'code':'TEST/TEST-01/2026/0001'}
+
+
+def test_next_code_skips_occupied_number_and_refreshes_after_adjustment(client, record):
+    generator = create(client, pattern='REC-{SERIAL}', start='1', increment='10', padding_width=3)
+    url = f"{PATH}/{generator['id']}/counter"
+    result = client.get(url,params={'include_code':True}).json()
+    assert result['next_number']=='1' and result['preview']=={'code':'REC-011','fields':[],'available_serial':'11'}
+    changed=client.post(url+'/advance',json={'next_number':'501'},
+        headers={'If-Match':'0','X-Change-Reason':'Continue imported serials'})
+    assert changed.status_code==200,changed.text
+    assert client.get(url,params={'include_code':True}).json()['preview']['code']=='REC-501'
+
+
 def test_audit_failure_rolls_back_api_creation_edit_and_adjustment(client):
     row=create(client)
     with db() as c:
@@ -415,3 +467,85 @@ def test_counter_listing_reaches_every_saved_scope_with_server_pagination(client
         scopes.extend(item["scope_id"] for item in response.json()["items"])
         assert all(item["next_number"]=="20" for item in response.json()["items"])
     assert scopes==list(range(1,126))
+
+
+@pytest.mark.parametrize("kind", ["record", "aggregation"])
+@pytest.mark.parametrize("operation", ["delete", "change_type"])
+def test_retirement_protects_fields_and_preserves_history(client, kind, operation):
+    types = f"/api/v1/{kind}-types"
+    owner = client.post(types, json={"name": "Employee file"}).json()
+    fields = f"{types}/{owner['id']}/fields"
+    field = client.post(fields, json={"name": "Employee code", "data_type": "text", "max_length": 40},
+                        headers={"If-Match": str(owner["version"])}).json()
+    path = f"{fields}/{field['id']}"
+    headers = {"If-Match": str(field["type_version"]), "X-Change-Reason": "Change field definition"}
+    target = dict(kind=kind, field_id=field["id"], type_id=owner["id"], primary_field=None, max_code_length=40)
+    first = create(client, name="Current numbering", **target)
+    second = create(client, name="Previous numbering", enabled=False, **target)
+
+    def change():
+        if operation == "delete":
+            return client.delete(path, headers=headers)
+        return client.put(path, json={"name": "Employee code", "data_type": "integer"}, headers=headers)
+
+    def retire(row):
+        return client.post(f"{PATH}/{row['id']}/retire",
+                           headers={"If-Match": str(row["version"]), "X-Change-Reason": "Series closed"})
+
+    blocked = change()
+    assert blocked.status_code == 409, blocked.text
+    assert blocked.json()["detail"]["parameters"] == {
+        "field": "Employee code", "generators": "Current numbering, Previous numbering"}
+    endpoint = f"{PATH}/{first['id']}/retire"
+    assert client.post(endpoint, headers={"If-Match": "1"}).status_code == 422
+    assert client.post(endpoint, headers={"If-Match": "2", "X-Change-Reason": "Stale"}).status_code == 412
+    assert retire(first).json()["status"] == "retired"
+    assert change().json()["detail"]["parameters"]["generators"] == second["name"]
+    assert retire(second).json()["status"] == "retired"
+    replacement = create(client, name="Replacement", **target)
+    assert change().json()["detail"]["parameters"]["generators"] == "Replacement"
+    assert retire(replacement).status_code == 200
+    changed = change()
+    assert changed.status_code in {200, 204}, changed.text
+    assert client.get(PATH, params={"retired": True}).json()["total"] == 3
+    assert client.get(PATH, params={"enabled": False}).json()["total"] == 0
+    for row in (first, second):
+        saved = client.get(f"{PATH}/{row['id']}").json()
+        assert saved["target_snapshot"] == row["target_snapshot"]
+        assert saved["pattern"] == row["pattern"] and saved["status"] == "retired"
+        advance = client.post(f"{PATH}/{row['id']}/counter/advance", json={"next_number": "200"},
+                              headers={"If-Match": "0", "X-Change-Reason": "Already retired"})
+        assert advance.status_code == 409, advance.text
+    with db() as c:
+        for row in (first, second):
+            events = c.execute("""SELECT * FROM event_history WHERE entity_type='code_generator'
+                                  AND entity_id=%s ORDER BY id""", (row["id"],)).fetchall()
+            assert len(events) == 2
+            event = events[-1]
+            assert event["before_state"]["status"] == row["status"]
+            assert event["after_state"]["status"] == "retired" and event["reason"] == "Series closed"
+            assert event["actor_user_id"] and "status" in event["changed_fields"]
+        assert c.execute("""SELECT operation FROM event_history WHERE entity_type='resource_type_field'
+                            AND entity_id=%s ORDER BY id DESC LIMIT 1""", (field["id"],)).fetchone()["operation"] == (
+            "DELETE" if operation == "delete" else "UPDATE")
+
+
+def test_replacement_skips_issued_record_number_and_preserves_retired_counter(client, aggregation):
+    original = create(client)
+    def make_record(title):
+        result = client.post("/api/v1/records", json={"aggregation_id": aggregation["id"], "title": title})
+        assert result.status_code == 201, result.text
+        return result.json()
+
+    first = make_record("First employee")
+    assert first["record_number"] == "FIN/10"
+    retired = client.post(f"{PATH}/{original['id']}/retire",
+                          headers={"If-Match": "1", "X-Change-Reason": "Replace series"})
+    assert retired.status_code == 200, retired.text
+    replacement = create(client, name="Replacement series")
+    assert make_record("Second employee")["record_number"] == "FIN/20"
+    assert client.get(f"/api/v1/records/{first['id']}").json()["record_number"] == "FIN/10"
+    old = client.get(f"{PATH}/{original['id']}/counters").json()["items"]
+    new = client.get(f"{PATH}/{replacement['id']}/counters").json()["items"]
+    assert [r["last_serial"] for r in old] == ["10"]
+    assert [r["last_serial"] for r in new] == ["20"]

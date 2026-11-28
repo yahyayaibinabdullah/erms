@@ -3956,6 +3956,11 @@ def index(q: str = "") -> None:
         persist_category=persist_application_settings_category,
         guard=guarded_page_navigation, bind_relationship=bind_remote_relationship_select,
         direction=lambda: current_direction["value"], on_error=error_message,
+        scope_browsers={
+            "classification": browse_classification_tree,
+            "parent_aggregation": browse_advanced_aggregation,
+            "org_unit": lambda control: show_organization_structure(selection_mode="org_unit", target_control=control),
+        },
         render_history=lambda events, container: audit_workspace.render_event_timeline(events, container),
     )
 

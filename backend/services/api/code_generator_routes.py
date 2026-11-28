@@ -1,8 +1,8 @@
 """Governed, uncached administration of custom code generators."""
 
 from contextlib import contextmanager
-from dataclasses import asdict
-from datetime import date, datetime, timezone
+from dataclasses import asdict, replace
+from datetime import date, datetime, time, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
@@ -13,9 +13,12 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, Strict
 from .authorization_policy import require_global_privilege
 from .code_generation import (
     CodeGenerationError, CounterKey, GenerationContext, GeneratorConfig, is_blank_text,
-    next_serial, preview_sequence, serial_text,
+    counter_key, next_serial, preview_sequence, render, serial_text, whole_number,
 )
-from .code_generation_store import PRIMARY_TEXT_FIELDS, advance_counter, read_counter, read_definition
+from .code_generation_creation import generation_context
+from .code_generation_store import PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
+from .crud import get_or_404
+from .operation_policy import operation_policy
 from .concurrency import expected_version
 from .config import default_working_timezone
 from .continuity_lock import acquire_continuity_shared_lock
@@ -45,6 +48,7 @@ messages = {
     "code_generator_backward_adjustment": "code_generation.error.backward_adjustment",
     "code_generator_stale_version": "common.error.stale_version",
     "code_generator_in_use": "code_generation.error.in_use",
+    "code_generator_retired": "code_generation.error.retired",
     "code_generator_access_denied": "common.error.forbidden",
     "code_generator_required_value": "code_generation.error.required_value",
     "code_generator_recommendation_conflict": "code_generation.error.recommendation_conflict",
@@ -57,7 +61,7 @@ messages = {
 
 def generator_error(error: CodeGenerationError) -> HTTPException:
     status = {"code_generator_overlap":409, "code_generator_not_found":404,
-              "code_generator_stale_version":412, "code_generator_in_use":409,
+              "code_generator_retired":409, "code_generator_stale_version":412, "code_generator_in_use":409,
               "code_generator_recommendation_conflict":409,"creation_submission_key_required":428,
               "creation_submission_conflict":409,"creation_submission_unavailable":410,
               "code_generator_access_denied":403}.get(error.code,422)
@@ -171,16 +175,17 @@ def pattern_warnings(c, values, identity=None):
 
 @router.get("")
 def definitions(c: Database, q: str="", kind: Kind | None=None, enabled: bool | None=None,
-                limit: PageSize=25, offset: Offset=0, descending: bool=False):
+                limit: PageSize=25, offset: Offset=0, descending: bool=False, retired: bool | None=None):
     direction = sql.SQL("DESC" if descending else "ASC")
     rows = c.execute(sql.SQL("""WITH matching AS MATERIALIZED (
         SELECT g FROM code_generators g WHERE (%s='' OR strpos(lower(name),lower(%s))>0)
-          AND (%s::text IS NULL OR kind=%s) AND (%s::boolean IS NULL OR enabled=%s)
+          AND (%s::text IS NULL OR kind=%s) AND (%s::boolean IS NULL OR (enabled=%s AND retired_target IS NULL))
+          AND (%s::boolean IS NULL OR (retired_target IS NOT NULL)=%s)
         ), total AS (SELECT count(*) AS total FROM matching), page AS (
         SELECT g FROM matching ORDER BY (g).name COLLATE "C" {direction},(g).id {direction} LIMIT %s OFFSET %s)
         SELECT total.total,code_generator_snapshot(page.g) AS item FROM total LEFT JOIN page ON true
         ORDER BY (page.g).name COLLATE "C" {direction},(page.g).id {direction}""").format(direction=direction),
-        (q,q,kind,kind,enabled,enabled,limit,offset)).fetchall()
+        (q,q,kind,kind,enabled,enabled,retired,retired,limit,offset)).fetchall()
     return {"items":[row["item"] for row in rows if row["item"] is not None and row["item"]["id"] is not None],"total":rows[0]["total"]}
 
 
@@ -274,8 +279,11 @@ def update(generator_id: int, body: Configuration, version: Version, c: Database
     with checked(c):
         acquire_continuity_shared_lock(c)
         require_reason(c)
-        definition_result(c,generator_id)
-        _,values = configuration(c,body,allow_unbound=True)
+        current = definition_result(c,generator_id)
+        if current['status'] == 'retired':
+            raise CodeGenerationError("code_generator_retired")
+        # Preserve previously detached definitions until reassigned or retired.
+        _,values = configuration(c,body,allow_unbound=not (current['primary_field'] or current['field_id']))
         row = c.execute(sql.SQL("UPDATE code_generators SET {} WHERE id=%s AND version=%s RETURNING id").format(
             sql.SQL(",").join(sql.SQL("{}=%s").format(sql.Identifier(key)) for key in values)),
             (*values.values(),generator_id,version)).fetchone()
@@ -286,13 +294,13 @@ def update(generator_id: int, body: Configuration, version: Version, c: Database
         return result
 
 
-@router.delete("/{generator_id}/binding")
-def remove_binding(generator_id: int, version: Version, c: Database):
+@router.post("/{generator_id}/retire")
+def retire(generator_id: int, version: Version, c: Database):
     with checked(c):
         acquire_continuity_shared_lock(c)
         require_reason(c)
         definition_result(c,generator_id)
-        row = c.execute("""UPDATE code_generators SET enabled=false,primary_field=NULL,type_id=NULL,field_id=NULL,applies_to='all'
+        row = c.execute("""UPDATE code_generators SET retired_target='{}'::jsonb
                          WHERE id=%s AND version=%s RETURNING id""",(generator_id,version)).fetchone()
         if row is None:
             raise CodeGenerationError("code_generator_stale_version")
@@ -365,14 +373,74 @@ def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scop
                 "total":rows[0]["total"]}
 
 
+def next_code_preview(c, definition, key, serial, selections):
+    """Resolve only the context this pattern needs, then peek using the allocation rules."""
+    config = definition.config
+    if (config.scope, config.reset_frequency) != (key.scope_kind, key.reset_frequency):
+        raise CodeGenerationError("code_generator_stale_version")
+    tokens = {part.token for part in config.parts}
+    needs_parent = config.scope == "parent_aggregation" or "PARENT_AGGREGATION_NUMBER" in tokens
+    needs_role = "ROLE_CODE" in tokens
+    needed = {
+        "parent_aggregation": needs_parent,
+        "classification": bool(tokens & {"CLASSIFICATION_CODE", "CLASSIFICATION_SCHEME_CODE"}) and not needs_parent,
+        "role": needs_role,
+        "org_unit": "ORG_UNIT_CODE" in tokens and not needs_parent and not needs_role,
+    }
+    fields = [field for field, required in needed.items() if required and field != config.scope]
+    ids = {field: selections.get(field) for field in fields}
+    ids[config.scope] = key.scope_id
+    preview = {"fields": fields, "code": None}
+    if any(ids[field] is None for field in fields):
+        return preview
+
+    parent = ids.get("parent_aggregation")
+    if parent is not None:
+        get_or_404(c, "aggregations", parent)
+    role_id = ids.get("role")
+    owner = ids.get("org_unit")
+    role = get_or_404(c, "roles", role_id) if role_id is not None else None
+    context = generation_context(c, parent_id=parent, classification_id=ids.get("classification"),
+        owner_org_unit_id=owner or (role["org_unit_id"] if role else None), role_id=role_id)
+    if (role and role["org_unit_id"] != context.org_unit_id
+        or (config.scope != "generator" and getattr(context, config.scope + "_id") != key.scope_id)):
+        return {**preview, "issue": "context_mismatch"}
+
+    if counter_key(config, context).period_bucket != key.period_bucket:
+        # A different period has no actual creation date yet. Use its first day.
+        context = replace(context, instant=datetime.combine(key.period_bucket, time(12), context.zone))
+    if tokens & {"DD", "MM", "DATE"}:
+        preview["date"] = context.local_date
+    try:
+        candidate = available_serial(c, definition, context, whole_number(serial, "next_number"))
+        preview["code"] = render(config, context, candidate)
+        if serial_text(candidate) != serial:
+            preview["available_serial"] = serial_text(candidate)
+    except CodeGenerationError as error:
+        if error.code not in {"code_generator_length_exceeded", "code_generator_missing_context"}:
+            raise
+        preview["error"] = generator_error(error).detail
+    return preview
+
+
 @router.get("/{generator_id}/counter")
+@operation_policy("globally_privileged", "app.settings.manage", conditional_resource_authorization={
+    "full_code_preview": "Viewing a full code derived from a parent aggregation requires visibility of that aggregation."
+})
 def counter(generator_id: int, c: Database, scope_kind: Scope="generator",
             scope_id: Annotated[int,Query(ge=0,le=2**63-1)]=0,
-            reset_frequency: Reset="never",period_bucket: date=date(1,1,1)):
+            reset_frequency: Reset="never",period_bucket: date=date(1,1,1), include_code: bool=False,
+            parent_aggregation_id: int | None=None, classification_id: int | None=None,
+            org_unit_id: int | None=None, role_id: int | None=None):
     with checked(c):
         definition = read_definition(c,generator_id)
         key = CounterKey(scope_kind,scope_id,reset_frequency,period_bucket)
-        return counter_result(definition,read_counter(c,generator_id,key))
+        result = counter_result(definition,read_counter(c,generator_id,key))
+        if include_code:
+            result["preview"] = next_code_preview(c, definition, key, result["next_number"], {
+                "parent_aggregation": parent_aggregation_id, "classification": classification_id,
+                "org_unit": org_unit_id, "role": role_id})
+        return result
 
 
 @router.post("/{generator_id}/counter/advance")

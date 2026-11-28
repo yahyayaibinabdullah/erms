@@ -44,6 +44,10 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+Apply [migration 129](migrations/129_code_generator_retirement.sql) after 128
+and before deploying the retirement workflow. Existing enabled, disabled and
+previously detached definitions retain their state and history.
+
 Apply [migration 128](migrations/128_resource_field_codes.sql) after migrations
 126 and 127 and before deploying the type field editor. Take a backup first.
 The migration locks the type and field definitions, assigns codes in place,

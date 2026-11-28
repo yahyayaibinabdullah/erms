@@ -6,11 +6,11 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.6
+**Revision:** 0.8
 
-**Updated:** 27 November 2026
+**Updated:** 28 November 2026
 
-**Approved:** 27 November 2026
+**Approved:** 28 November 2026
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -54,9 +54,34 @@ codes. Names do not decide which generator applies. Treat a rename as a
 configuration edit, including its required reason and audit evidence.
 
 Reject overlapping enabled generators for the same target field and resource
-population. A field with an attached generator must remain Text; remove the
-binding before deleting the field or making it ineligible. Generators do not
-share counters with other generators.
+population. Disabling pauses generation and keeps the target, settings, counters
+and history. Re-enabling checks for overlap. Generators have independent counters.
+
+**Retire** replaces **Detach field** in System settings → Code generation. An
+administrator can retire an enabled or disabled generator by confirming and giving
+a reason. Retirement is permanent. Keep its former field, type, settings, counters
+and change history available for inspection, including after the field is deleted.
+Prevent edits, reactivation, reassignment, deletion, further allocation and counter
+adjustments. Preserve issued codes. Exclude retired generators from overlap checks.
+A replacement can use the same settings and field, subject to existing code
+uniqueness rules.
+
+Block deletion of a type-specific field and changes from Text to another data
+type while any enabled or disabled generator targets it. Name every such generator
+and direct the user to retire them in System settings → Code generation before
+retrying. Once all are retired, apply the usual field rules.
+
+**Why retirement requires a separate action.** Someone deleting a field or
+changing its data type may intend only to change the form. Retiring a carefully
+configured generator permanently ends its numbering series. The extra step is
+deliberate. The field editor blocks the change and names the affected generators.
+In Code generation, the administrator chooses the specific generator, sees that
+retirement is permanent, gives a reason and confirms **Retire**. Only that
+confirmation authorizes retirement. Before the reason field and confirmation button,
+the dialog must say that retirement cannot be undone. It must explain that the
+generator can never issue another code, be edited, reactivated or assigned to
+another field. Its settings, counters and history remain available to view.
+Saving or deleting a field can never trigger retirement.
 
 For the same primary field on the same resource kind, apply these examples:
 
@@ -407,7 +432,9 @@ as defined in CG-10.
 **CG-12.** Capture generator creation and every successful configuration change
 in the existing immutable `event_history` audit trail, including name,
 target/binding, pattern, start, increment, scope, reset frequency, padding width,
-maximum code length, enable/disable, binding removal and any permitted deletion.
+maximum code length, enable/disable, permanent retirement and any permitted deletion.
+Record the actor, time, reason and transition from Enabled or Disabled to Retired
+when retirement commits. A subsequent field edit or deletion has its own audit event.
 Record the stable generator identity, name at the time of the event, actor,
 timestamp, before/after configuration, version and existing
 request/correlation/source context. A change reason is optional when
@@ -502,7 +529,11 @@ records earlier use without preventing an otherwise valid assignment.
 
 Use a unique B-tree key on
 `(generator_id, scope_kind, scope_id, reset_frequency, period_bucket)`
-with no ambiguous null buckets. Index enabled target lookups and enforce the
+with no ambiguous null buckets. At retirement, snapshot the former target IDs, names and type selection before
+releasing the live field references. Keep this snapshot with the generator so
+that its historical settings remain readable after a field is renamed or deleted.
+
+Index enabled target lookups and enforce the
 binding-overlap rules under concurrent configuration edits. Store an explicit
 `applies_to` value (`all`, `untyped`, or `type`); require a positive `type_id`
 only for `type`, including type-specific fields. Both `all` and `untyped` have
@@ -600,3 +631,5 @@ releases.
 | 0.4 | 26 November 2026 | Added the user-approved required generator name to configuration, storage, dialog, listing and audit history. Renaming preserves stable identity, bindings, counters and stored codes; name changes require the existing edit reason and audit protections. Added validation and rename verification and aligned the implementation plan. |
 | 0.5 | 27 November 2026 | Documented the user-approved ICU limit: numeric ordering is guaranteed for runs of up to 254 significant digits; longer runs retain ICU ordering. Kept `erms_code_natural`, one stored Text value, optional padding and no additional digit cap. Verified the boundary in a disposable PostgreSQL database and aligned implementation-plan verification. |
 | 0.6 | 27 November 2026 | Added the user-approved three-option Applies to selector: All items, Untyped items only, or One selected type. Allowed untyped-only and individual-type generators to coexist, retained overlap rejection for All items, and required consistent creation/recommendation/hint matching, explicit storage, audit display and compatible upgrades. |
+| 0.7 | 28 November 2026 | Approved permanent retirement, read-only history, named field protection and replacement generators. Recorded why explicit confirmation belongs in Code generation. |
+| 0.8 | 28 November 2026 | Required explicit wording about irreversible consequences in the retirement confirmation. |

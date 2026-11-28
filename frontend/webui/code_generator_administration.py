@@ -1,20 +1,30 @@
 """Custom code generator settings; page/dialog state only, no configuration cache."""
-from datetime import date
+from datetime import date, datetime
+from decimal import Decimal
 from html import escape
 import asyncio
+import json
 import re
 
 from nicegui import ui
 
 from .api_client import ApiError
 from .code_generator_messages import t
-from .entity_selectors import relationship_options
+from .locale_services import current_locale_context, format_local_date, working_zone
 from .i18n_catalogue import render_message_plain
 from .relationship_select import relationship_select
 from .resource_relationships import PageTable
 from .type_controls import pick
 
 BASE = '/api/v1/code-generators'
+# Share the editor width. Let the shorter counter form fit its content.
+DIALOG_WIDTH = (
+    'width: max(min(40rem, calc(100vw - 32px)), calc((100vw - 48px) / 2)); '
+    'max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); '
+)
+DIALOG_SIZE = DIALOG_WIDTH + (
+    'height: calc(max(min(26rem, calc(100vh - 32px)), calc((100vh - 48px) * 2 / 3)) + 150px); '
+)
 PRIMARY_LABELS = {
     'record_number': 'entity_metadata.field.record_number',
     'aggregation_number': 'entity_metadata.field.aggregation_number',
@@ -45,7 +55,7 @@ FIELD_LABELS = {'name': 'name', 'kind': 'resource', 'pattern': 'pattern', 'start
                 'padding_width': 'padding', 'max_code_length': 'maximum',
                 'applies_to': 'applies_to', 'primary_field': 'field', 'type_id': 'type', 'field_id': 'field',
                 'reason': 'reason_edit', 'sample_date': 'sample_date',
-                'scope_id': 'scope_id', 'period_bucket': 'period', 'next_number': 'next_number'}
+                'period_bucket': 'period', 'next_number': 'next_number'}
 
 
 class InvalidForm(ValueError):
@@ -102,6 +112,8 @@ def column(name, title, direction, sortable=False):
 
 def target_label(row):
     snapshot = row.get('target_snapshot') or {}
+    if row.get('status') == 'retired':
+        row = {**row, **snapshot}
     field = (render_message_plain(PRIMARY_LABELS[row['primary_field']]) if row.get('primary_field')
              else snapshot.get('field_name') or t('unbound'))
     applies_to = row.get('applies_to') or ('type' if row.get('type_id') else 'all')
@@ -138,16 +150,8 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
     # language or identity data; failed loads are not retained. Reopening or
     # explicitly reloading the form reads it again. Generator settings are fresh.
     primary_catalogue = {}
-    # NiceGUI Dialog has no dimensions API. Its minimized QDialog card cap
-    # overrides width classes, so size only this card through supported style().
-    # Desktop: half the former full width; the reduced height plus 150px. The
-    # viewport-bounded floors keep fields and scrolling usable on small screens.
     dialog = ui.dialog()
-    with dialog, ui.card().classes('application-settings-page w-full overflow-hidden gap-3').style(
-        'width: max(min(40rem, calc(100vw - 32px)), calc((100vw - 48px) / 2)); '
-        'max-width: calc(100vw - 32px); '
-        'height: calc(max(min(26rem, calc(100vh - 32px)), calc((100vh - 48px) * 2 / 3)) + 150px); '
-        'max-height: calc(100vh - 32px)') as card:
+    with dialog, ui.card().classes('application-settings-page w-full overflow-hidden gap-3').style(DIALOG_SIZE) as card:
         with ui.row().classes('w-full items-center gap-2'):
             ui.label(t('new' if creating else 'edit')).classes('text-xl font-semibold grow')
             if row:
@@ -175,8 +179,22 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                     with ui.row().classes('w-full gap-2 items-center'):
                         token = ui.select({key: t(value) for key, value in TOKENS.items()}, value='SERIAL',
                                           label=t('placeholder')).props('outlined dense').classes('grow')
-                        ui.button(t('insert'), icon='add', on_click=lambda: controls['pattern'].set_value(
-                            (controls['pattern'].value or '') + '{' + token.value + '}')).props('outline no-caps')
+                        pattern = controls['pattern']
+                        # The native input retains its selection while the picker or button has focus.
+                        pattern.on('focus', js_handler='e => { e.target.dataset.hadCaret = "1" }')
+                        token.on('update:model-value', js_handler=f'''option => {{
+                            getHtmlElement({pattern.id}).dataset.placeholder = {json.dumps(list(TOKENS))}[option.value];
+                        }}''')
+                        ui.button(t('insert'), icon='add').props('outline no-caps').on('click', js_handler=f'''() => {{
+                            const input = getHtmlElement({pattern.id});
+                            if (!input || input.disabled || input.readOnly) return;
+                            const start = input.dataset.hadCaret ? input.selectionStart : input.value.length;
+                            const end = input.dataset.hadCaret ? input.selectionEnd : start;
+                            const placeholder = '{{' + (input.dataset.placeholder || 'SERIAL') + '}}';
+                            input.focus();
+                            input.setRangeText(placeholder, start, end, 'end');
+                            input.dispatchEvent(new Event('input', {{bubbles: true}}));
+                        }}''')
                     ui.label(t('pattern_help')).classes('text-xs text-slate-500')
                     with ui.grid(columns='repeat(auto-fit,minmax(min(100%,260px),1fr))').classes('w-full gap-3'):
                         controls['scope'] = ui.select({k: t(v) for k, v in SCOPES.items()}, value=initial.get('scope', 'generator'),
@@ -633,200 +651,348 @@ async def generator_history(*, api, row, host, active, on_error, render_history,
     return load
 
 
-async def counter_dialog(*, api, row, active, on_error, direction):
-    """One scope/period, exact serial strings and optimistic counter versions."""
+async def counter_dialog(*, api, row, active, on_error, direction, bind_relationship,
+                         scope_browsers, working_timezone):
+    scope, reset = row['scope'], row['reset_frequency']
+    today = datetime.now(working_zone(working_timezone)).date()
     state = dict(loaded=None, revision=0, busy=False)
-    dialog = ui.dialog().props('full-width')
-    with dialog, ui.card().classes('messaging-workspace w-full max-h-[calc(100vh-32px)] overflow-y-auto gap-3'):
-        with ui.row().classes('w-full items-center'):
-            ui.label(t('counters') + ' · ' + row['name']).classes('text-xl font-semibold grow')
-            ui.button(icon='close', on_click=dialog.close).props('flat round dense').tooltip(t('cancel'))
-        ui.label(t('counter_help')).classes('text-sm text-slate-600')
-        with ui.grid(columns='repeat(auto-fit,minmax(min(100%,260px),1fr))').classes('w-full gap-3'):
-            scope = ui.select({k: t(v) for k, v in SCOPES.items()}, value=row['scope'], label=t('scope')).props('outlined dense')
-            scope_id = ui.input(t('scope_id'), value='0' if row['scope'] == 'generator' else '').props('outlined dense inputmode=numeric')
-            reset = ui.select({k: t(v) for k, v in RESETS.items()}, value=row['reset_frequency'], label=t('reset')).props('outlined dense')
-            period = ui.input(t('period'), value='0001-01-01' if row['reset_frequency'] == 'never' else '').props('outlined dense type=date')
-        scope_name = ui.label('').classes('text-sm text-primary')
-        ui.label(t('scope_id_help')).classes('text-xs text-slate-500')
-        ui.label(t('bucket_help')).classes('text-xs text-slate-500')
-        with ui.row().classes('w-full gap-2'):
-            browse = ui.button(render_message_plain('settings.action.browse'), icon='search').props('outline no-caps')
-            inspect = ui.button(t('inspect'), icon='refresh').props('outline no-caps')
-        current_next = ui.label('').props('role=status').classes('text-sm text-slate-600 break-all')
-        desired = ui.input(t('next_number')).props('outlined dense inputmode=numeric').classes('w-full')
-        reason = ui.textarea(t('reason_edit')).props('outlined dense rows=2').classes('w-full')
-        feedback = ui.label('').props('role=alert').classes('text-negative text-sm')
-        with ui.row().classes('w-full justify-end gap-2'):
-            ui.button(t('cancel'), on_click=dialog.close).props('flat no-caps')
-            advance = ui.button(t('advance'), icon='trending_up').props('unelevated no-caps')
-        table_host = ui.column().classes('w-full gap-2')
-    dialog.open()
+    selector = period = browse = history = None
+    resource_fields = {
+        'role': ('roles', 'webui.open_editor.select.create_for_ab95b7b7', ('code', 'name'), 'badge'),
+        'classification': ('classifications', 'entity_metadata.field.classification', ('code', 'title'), 'schema'),
+        'parent_aggregation': ('aggregations', 'entity_metadata.field.parent_aggregation', ('aggregation_number', 'title'), 'folder'),
+        'org_unit': ('org-units', 'entity_metadata.field.organization_unit', ('code', 'name'), 'corporate_fare'),
+    }
+    dialog = ui.dialog()
 
     def live():
-        return active() and dialog.value and not table_host.is_deleted
+        return active() and dialog.value and not card.is_deleted
 
-    def key():
-        identity = whole_text(scope_id.value, 'scope_id', maximum=2**63-1)
-        if scope.value == 'generator' and identity != 0 or scope.value != 'generator' and identity == 0:
-            raise InvalidForm('scope_id')
-        try:
-            day = date.fromisoformat(period.value or '')
-        except ValueError:
-            raise InvalidForm('period_bucket') from None
-        if (reset.value == 'never' and day != date(1,1,1) or
-            reset.value == 'yearly' and (day.month,day.day) != (1,1) or
-            reset.value == 'monthly' and day.day != 1):
-            raise InvalidForm('period_bucket')
-        return dict(scope_kind=scope.value, scope_id=identity,
-                    reset_frequency=reset.value, period_bucket=day.isoformat())
+    context_controls = {}
 
-    def invalidate(*_):
-        state['revision'] += 1
-        state['loaded'] = None
-        current_next.text = ''
-        scope_name.text = ''
-        advance.disable()
-        browse.set_enabled(scope.value != 'generator' and not state['busy'])
-        scope_id.set_enabled(scope.value != 'generator' and not state['busy'])
-        period.set_enabled(reset.value != 'never' and not state['busy'])
+    def relationship_field(kind):
+        resource, label, fields, icon = resource_fields[kind]
+        control = relationship_select(render_message_plain(label), {}, remote=True, icon=icon)
+        control.classes(remove='w-full', add='grow min-w-48').props('dense')
+        search_fields = ('code','title','description','keywords') if kind == 'classification' else fields
+        bind_relationship(control, resource, search_fields, fields,
+                          eligible_classifications=kind == 'classification', active=live)
+        browse_button = None
+        if kind in scope_browsers:
+            browse_button = ui.button(render_message_plain('settings.action.browse'), icon='account_tree',
+                on_click=lambda:scope_browsers[kind](control)).props('outline dense no-caps')
+        return control, browse_button
 
-    def change_scope(*_):
-        scope_id.value = '0' if scope.value == 'generator' else ''
-        desired.value = ''
-        invalidate()
-    def change_reset(*_):
-        period.value = '0001-01-01' if reset.value == 'never' else ''
-        desired.value = ''
-        invalidate()
-    scope.on_value_change(change_scope); reset.on_value_change(change_reset)
-    scope_id.on_value_change(invalidate); period.on_value_change(invalidate)
+    def display_preview(preview):
+        fields = preview['fields']
+        if list(context_controls) != fields:
+            context_host.clear()
+            context_controls.clear()
+            with context_host:
+                for field in fields:
+                    with ui.row().classes('w-full items-center gap-2'):
+                        control, button = relationship_field(field)
+                    control.on_value_change(changed)
+                    context_controls[field] = (control, button)
+        context_host.set_visibility(bool(fields))
+        code = preview['code']
+        code_value.text = code or ''
+        code_value.set_visibility(code is not None)
+        note = ''
+        if preview.get('error'):
+            note = on_error(ApiError(422, preview['error']))
+        elif preview.get('issue') == 'context_mismatch':
+            note = t('context_mismatch')
+        elif code is None:
+            note = t('choose_code_context')
+        elif preview.get('date'):
+            note = t('code_date', date=format_local_date(preview['date'], current_locale_context()[0]))
+        if preview.get('available_serial'):
+            note = ' '.join(filter(None, (note, t('available_serial', serial=preview['available_serial']))))
+        code_note.text = note
+        code_note.set_visibility(bool(note))
+        preview_host.set_visibility(True)
+
+    def selection():
+        identity = selector.value if selector is not None else 0
+        if identity is None:
+            return None
+        bucket = date.min
+        if period is not None:
+            value = period.value or ''
+            if reset == 'yearly':
+                value += '-01'
+            try:
+                bucket = date.fromisoformat(value + '-01')
+            except ValueError:
+                raise InvalidForm('period_bucket') from None
+        return dict(scope_kind=scope, scope_id=identity, reset_frequency=reset, period_bucket=bucket.isoformat())
+
+    def show_feedback(message):
+        feedback.text = message
+        feedback.set_visibility(bool(message))
 
     async def load():
         if not live() or state['busy']:
             return
-        invalidate()
+        state['revision'] += 1
         revision = state['revision']
+        state['loaded'] = None
+        save.disable()
+        retry.set_visibility(False)
+        current_next.set_visibility(False)
+        preview_host.set_visibility(False)
+        show_feedback('')
         try:
-            params = key()
-            result = await api.request('GET', f"{BASE}/{row['id']}/counter", params=params)
+            key = selection()
+            if key is None:
+                context_host.set_visibility(False)
+                current_next.text = t('choose_counter_item')
+                current_next.set_visibility(True)
+                return
+            current_next.text = render_message_plain('webui.render_collection_status.label.loading_9be967d2')
+            current_next.set_visibility(True)
+            context = {field + '_id':control.value for field,(control,_) in context_controls.items()
+                       if control.value is not None}
+            result = await api.request('GET', f"{BASE}/{row['id']}/counter",
+                                       params={**key, 'include_code':True, **context})
             if not live() or revision != state['revision']:
                 return
-            state['loaded'] = dict(key=params, version=result['version'])
+            state['loaded'] = dict(key=key, version=result['version'], number=result['next_number'])
             current_next.text = t('next_number') + ' · ' + result['next_number']
-            if not desired.value:
-                desired.value = result['next_number']
-            feedback.text = ''
-            advance.enable()
-        except (InvalidForm, ApiError) as error:
+            display_preview(result['preview'])
+            adjustments.set_visibility(True)
+            save.enable()
+        except InvalidForm:
+            show_feedback(t('enter_year' if reset == 'yearly' else 'enter_month'))
+        except ApiError as error:
             if live() and revision == state['revision']:
-                feedback.text = form_error(error, on_error)
-    inspect.on_click(load)
+                current_next.set_visibility(False)
+                retry.set_visibility(True)
+                show_feedback(on_error(error))
 
-    async def browse_scope():
-        resource, fields = {'parent_aggregation': ('aggregations', ('aggregation_number','title')),
-            'classification': ('classifications', ('code','title')), 'org_unit': ('org-units', ('code','name'))}[scope.value]
-        captured = scope.value
-        submitted = ''
-        with ui.dialog() as picker, ui.card().classes('messaging-workspace w-full max-w-3xl'):
-            ui.label(t(SCOPES[captured])).classes('text-lg font-semibold')
-            with ui.row().classes('w-full items-center'):
-                query = ui.input(t('apply')).props('outlined dense clearable').classes('grow')
-                async def search():
-                    nonlocal submitted
-                    submitted = (query.value or '').strip()
-                    await choices.load(reset=True)
-                ui.button(t('apply'), icon='search', on_click=search).props('outline no-caps')
-                query.on('keydown.enter', search)
-            async def fetch(p):
-                page = await api.relationship_page(resource, fields, submitted, limit=p.size, offset=(p.page-1)*p.size)
-                labels = relationship_options(page['items'], fields)
-                for item in page['items']:
-                    item['display_name'] = labels[item['id']]
-                return page
-            choices = PageTable(columns=[column('display_name', 'scope_id', direction)], fetch=fetch,
-                active=lambda: live() and picker.value and scope.value == captured,
-                on_error=on_error, empty='', empty_text=lambda:t('scope_empty'), selection='single', wrap_cells=True)
-            async def choose():
-                if choices.table.selected and live() and scope.value == captured:
-                    selected = choices.table.selected[0]
-                    scope_id.value = str(selected['id'])
-                    picker.close()
-                    await load()
-                    if live():
-                        scope_name.text = selected['display_name']
-            with ui.row().classes('w-full justify-end gap-2'):
-                ui.button(t('cancel'), on_click=picker.close).props('flat no-caps')
-                ui.button(t('use_counter'), on_click=choose).props('unelevated no-caps')
-        picker.open()
-        await choices.load()
-    browse.on_click(browse_scope)
-
-    async def fetch(p):
-        page = await api.request('GET', f"{BASE}/{row['id']}/counters", params={'limit':p.size,'offset':(p.page-1)*p.size})
-        for item in page['items']:
-            item['id'] = '|'.join(str(item[name]) for name in ('scope_kind','scope_id','reset_frequency','period_bucket'))
-            item['scope_id'] = str(item['scope_id'])
-            item['scope_label'], item['reset_label'] = t(SCOPES[item['scope_kind']]), t(RESETS[item['reset_frequency']])
-        return page
-    with table_host:
-        page = PageTable(columns=[column('scope_label','scope',direction), column('scope_id','scope_id',direction),
-            column('reset_label','reset',direction), column('period_bucket','period',direction),
-            column('next_number','next_number',direction), column('actions','actions',direction)],
-            fetch=fetch, active=live, on_error=on_error, empty='', empty_text=lambda:t('counter_empty'), wrap_cells=True)
-        page.table.add_slot('body-cell-actions', '<q-td :props="props"><q-btn flat dense icon="edit" aria-label="'+escape(t('use_counter'))+
-            '" @click="$parent.$emit(\'choose-counter\', props.row.id)"><q-tooltip>'+escape(t('use_counter'))+'</q-tooltip></q-btn></q-td>')
-    async def choose_counter(event):
-        selected = next((v for v in page.table.rows if v['id']==event.args),None)
-        if selected and live() and not state['busy']:
-            scope.value, reset.value = selected['scope_kind'], selected['reset_frequency']
-            scope_id.value, period.value = str(selected['scope_id']), selected['period_bucket']
-            desired.value = ''
-            await load()
-    page.table.on('choose-counter', choose_counter)
+    async def changed():
+        if not live() or state['busy']:
+            return
+        desired.value = ''
+        reason.value = ''
+        adjustments.close()
+        adjustments.set_visibility(False)
+        if history is not None:
+            history.close()
+            history.set_visibility(selector is None or selector.value is not None)
+            page.revision += 1
+            page.table.rows = []
+        await load()
 
     async def apply():
-        if not live() or state['busy'] or state['loaded'] is None:
+        loaded = state['loaded']
+        if not live() or state['busy'] or loaded is None or not adjustments.value:
             return
         try:
-            selection = key()
-            if selection != state['loaded']['key']:
-                raise InvalidForm('scope_id')
+            if selection() != loaded['key']:
+                return
             value = whole_text(desired.value, 'next_number')
-            if not (reason.value or '').strip():
-                raise InvalidForm('reason')
-        except InvalidForm as error:
-            feedback.text = form_error(error, on_error)
+        except InvalidForm:
+            show_feedback(t('enter_higher_number'))
+            return
+        if Decimal(value) <= Decimal(loaded['number']):
+            show_feedback(t('enter_higher_number'))
+            return
+        if not (reason.value or '').strip():
+            show_feedback(render_message_plain('code_generation.error.reason_required'))
             return
         state['busy'] = True
-        for control in (scope,scope_id,reset,period,desired,reason,advance,inspect,browse):
+        editable = [control for control in (selector, browse, period, desired, reason, save, history) if control is not None]
+        editable.extend(control for pair in context_controls.values() for control in pair if control is not None)
+        for control in editable:
             control.disable()
+        show_feedback('')
         try:
             await api.request('POST', f"{BASE}/{row['id']}/counter/advance",
-                json={**selection,'next_number':value},
-                headers={'If-Match':str(state['loaded']['version']),'X-Change-Reason':reason.value})
+                json={**loaded['key'], 'next_number':value},
+                headers={'If-Match':str(loaded['version']), 'X-Change-Reason':reason.value})
             if live():
-                ui.notify(t('adjusted'),color='positive')
+                state['loaded'] = None
+                preview_host.set_visibility(False)
+                adjustments.close()
+                desired.value = ''
                 reason.value = ''
-                await page.load()
+                ui.notify(t('adjusted'), color='positive')
+                if history is not None and history.value:
+                    await page.load()
         except ApiError as error:
             if live():
-                feedback.text = t('counter_stale') if error.status_code==412 else on_error(error)
+                state['loaded'] = None
+                current_next.set_visibility(False)
+                preview_host.set_visibility(False)
+                show_feedback(t('counter_stale') if error.status_code == 412 else on_error(error))
+                retry.set_visibility(True)
+            return
         finally:
             state['busy'] = False
             if live():
-                for control in (scope,reset,desired,reason,inspect):
+                for control in editable:
                     control.enable()
-                invalidate()  # A success or unknown response must be reread.
-    advance.on_click(apply)
-    invalidate()
-    await page.load()
-    return dict(dialog=dialog, state=state, page=page, scope=scope, scope_id=scope_id,
-                reset=reset, period=period, desired=desired, reason=reason, load=load, apply=apply)
+                save.set_enabled(state['loaded'] is not None)
+        if live():
+            await load()
+
+    with dialog, ui.card().classes('application-settings-page w-full gap-2 overflow-y-auto').style(DIALOG_WIDTH) as card:
+        with ui.row().classes('w-full items-start no-wrap gap-2'):
+            with ui.column().classes('grow min-w-0 gap-0'):
+                ui.label(t('counters') + ' · ' + row['name']).classes('text-xl font-semibold break-words')
+                summary = t(SCOPES[scope])
+                if reset != 'never':
+                    summary += ' · ' + t(RESETS[reset])
+                ui.label(summary).classes('text-sm text-slate-600')
+            ui.button(icon='close', on_click=dialog.close).props('flat round dense').tooltip(t('cancel'))
+        if scope != 'generator' or reset != 'never':
+            with ui.row().classes('w-full items-center gap-2'):
+                if scope != 'generator':
+                    selector, browse = relationship_field(scope)
+                if reset == 'yearly':
+                    period = ui.input(t('counter_year'), value=str(today.year)).props(
+                        'outlined dense inputmode=numeric maxlength=4').classes('w-24')
+                elif reset == 'monthly':
+                    period = ui.input(t('counter_month'), value=today.isoformat()[:7]).props(
+                        'outlined dense type=month').classes('w-44')
+        current_next = ui.label('').props('role=status').classes('text-lg font-semibold break-all')
+        current_next.set_visibility(False)
+        context_host = ui.column().classes('w-full gap-2')
+        context_host.set_visibility(False)
+        with ui.column().classes('w-full gap-0') as preview_host:
+            ui.label(t('next_code')).classes('text-sm text-slate-600')
+            code_value = ui.label('').props('role=status dir=auto').classes('text-lg font-semibold whitespace-pre-wrap break-all')
+            code_note = ui.label('').props('role=status').classes('text-sm text-slate-600')
+        preview_host.set_visibility(False)
+        with ui.expansion(t('change_next_number'), value=False).props('dense').classes('w-full') as adjustments:
+            with ui.column().classes('w-full gap-2'):
+                desired = ui.input(t('new_next_number')).props('outlined dense inputmode=numeric').classes('w-full')
+                reason = ui.input(t('reason_edit')).props('outlined dense').classes('w-full')
+                save = ui.button(t('set_next_number'), icon='save', on_click=apply).props('outline no-caps').classes('self-end')
+        adjustments.set_visibility(False)
+        feedback = ui.label('').props('role=alert').classes('text-negative text-sm')
+        feedback.set_visibility(False)
+        retry = ui.button(t('refresh'), icon='refresh', on_click=load).props('outline dense no-caps')
+        retry.set_visibility(False)
+        if reset != 'never':
+            with ui.expansion(t('used_periods')).classes('w-full').props('dense') as history:
+                async def fetch(p):
+                    result = await api.request('GET', f"{BASE}/{row['id']}/counters", params={
+                        'scope_kind':scope, 'scope_id':selector.value if selector is not None else 0,
+                        'reset_frequency':reset, 'limit':p.size, 'offset':(p.page-1)*p.size})
+                    for item in result['items']:
+                        item['id'] = item['period_bucket']
+                        item['display_period'] = item['period_bucket'][:4 if reset == 'yearly' else 7]
+                    return result
+                page = PageTable(columns=[column('display_period','counter_year' if reset == 'yearly' else 'counter_month',direction),
+                    column('next_number','next_number',direction), column('actions','actions',direction)],
+                    fetch=fetch, active=lambda:live() and history.value, on_error=on_error,
+                    empty='', empty_text=lambda:t('no_used_periods'), wrap_cells=True)
+                page.table.add_slot('body-cell-actions','<q-td :props="props"><q-btn flat dense icon="check" aria-label="'+escape(t('use_counter'))+
+                    '" @click="$parent.$emit(\'choose-period\', props.row.id)"><q-tooltip>'+escape(t('use_counter'))+'</q-tooltip></q-btn></q-td>')
+                def choose_period(event):
+                    if live() and not state['busy']:
+                        selected = next((item for item in page.table.rows if item['id'] == event.args), None)
+                        if selected:
+                            history.close()
+                            period.value = selected['display_period']
+                page.table.on('choose-period', choose_period)
+            history.set_visibility(selector is None)
+            async def show_periods(event):
+                if live() and event.value:
+                    await page.load(reset=True)
+            history.on_value_change(show_periods)
+        with ui.row().classes('w-full justify-end'):
+            ui.button(t('close'), on_click=dialog.close).props('unelevated no-caps')
+        for control in (selector, period):
+            if control is not None:
+                control.on_value_change(changed)
+    dialog.open()
+    await load()
+    return dict(dialog=dialog, state=state, selector=selector, period=period, history=history,
+                desired=desired, reason=reason, adjustments=adjustments, load=load, apply=apply)
+
+
+async def retired_details(*, api, row, active, on_error, render_history, can_audit):
+    dialog = ui.dialog()
+
+    def live():
+        return active() and dialog.value
+
+    with dialog, ui.card().classes('application-settings-page bg-white w-full gap-2').style(DIALOG_WIDTH):
+        ui.label(row['name'] + ' · ' + t('retired')).classes('text-lg font-semibold')
+        ui.label(target_label(row))
+        with ui.grid(columns=2).classes('w-full gap-2'):
+            for label, value in (
+                ('pattern', row['pattern']), ('scope', t(SCOPES[row['scope']])),
+                ('reset', t(RESETS[row['reset_frequency']])), ('start', row['start']),
+                ('increment', row['increment']), ('padding', row['padding_width']),
+                ('maximum', row['max_code_length']),
+            ):
+                ui.label(t(label)).classes('text-slate-600')
+                ui.label(str(value)).classes('break-all')
+        with ui.expansion(t('saved_counters')).props('dense').classes('w-full') as counters:
+            counter_rows = ui.column().classes('w-full gap-1')
+            offset = 0
+            async def load_counters(delta=0):
+                nonlocal offset
+                requested = max(0, offset + delta * 25)
+                previous.disable()
+                following.disable()
+                try:
+                    result = await api.request('GET', f"{BASE}/{row['id']}/counters",
+                                               params={'offset': requested, 'limit': 25})
+                except ApiError as error:
+                    if live():
+                        ui.notify(on_error(error), color='negative')
+                    return
+                if not live():
+                    return
+                offset = requested
+                counter_rows.clear()
+                with counter_rows:
+                    if not result['items']:
+                        ui.label(t('no_used_periods'))
+                    for item in result['items']:
+                        parts = [t(SCOPES[item['scope_kind']])]
+                        if item['scope_kind'] != 'generator':
+                            parts.append(str(item['scope_id']))
+                        if item['reset_frequency'] != 'never':
+                            end = 4 if item['reset_frequency'] == 'yearly' else 7
+                            parts.append(item['period_bucket'][:end])
+                        if item['last_serial'] is not None:
+                            parts.append(t('last_serial') + ' · ' + item['last_serial'])
+                        if item['forward_next'] is not None:
+                            parts.append(t('next_number') + ' · ' + item['forward_next'])
+                        ui.label(' · '.join(parts))
+                previous.set_enabled(offset > 0)
+                following.set_enabled(offset + 25 < result['total'])
+            with ui.row():
+                previous = ui.button(render_message_plain('relationships.ui.previous'),
+                                     on_click=lambda: load_counters(-1)).props('flat dense no-caps')
+                following = ui.button(render_message_plain('relationships.ui.next'),
+                                      on_click=lambda: load_counters(1)).props('flat dense no-caps')
+            async def toggle_counters(event):
+                if event.value:
+                    await load_counters()
+            counters.on_value_change(toggle_counters)
+        with ui.expansion(t('history')).props('dense').classes('w-full') as history:
+            load_history = await generator_history(api=api, row=row, host=history, active=live,
+                on_error=on_error, render_history=render_history, allowed=can_audit)
+            async def toggle_history(event):
+                if event.value and load_history:
+                    await load_history()
+            history.on_value_change(toggle_history)
+        ui.button(t('close'), on_click=dialog.close).props('flat no-caps')
+    dialog.open()
+    return dialog
 
 
 async def code_generation_page(*, api, container, bind_relationship, active, on_error,
-                               direction=lambda:'ltr', render_history=None, can_audit=lambda:False):
+                               direction=lambda:'ltr', render_history=None, can_audit=lambda:False,
+                               scope_browsers=None, working_timezone=lambda:'UTC'):
     """Server-paged named generators with submitted filters and local dialogs."""
     submitted = dict(q='',kind=None,enabled=None)
     with container:
@@ -835,13 +1001,17 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
         return active() and not host.is_deleted
     async def search():
         submitted.update(q=(query.value or '').strip(),kind=None if kind.value=='all' else kind.value,
-                         enabled=None if enabled.value=='all' else enabled.value=='enabled')
+                         enabled=None if enabled.value in {'all','retired'} else enabled.value=='enabled',
+                         retired=True if enabled.value=='retired' else None)
         await page.load(reset=True)
     async def edit(row=None):
         if not live():
             return
         try:
             fresh = await api.request('GET',f"{BASE}/{row['id']}") if row else None
+            if live() and fresh and fresh.get('status') == 'retired':
+                return await retired_details(api=api, row=fresh, active=live, on_error=on_error,
+                                             render_history=render_history, can_audit=can_audit)
             if live():
                 return await edit_generator(api=api,row=fresh,active=live,on_error=on_error,
                     bind_relationship=bind_relationship,direction=direction,on_saved=page.load,
@@ -855,7 +1025,7 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
             query = ui.input(t('search')).props('outlined dense clearable').classes('grow')
             kind = ui.select({'all':t('all'),**{k:render_message_plain(v) for k,v in KINDS.items()}},
                              value='all',label=t('resource')).props('outlined dense')
-            enabled = ui.select({'all':t('all'),'enabled':t('enabled'),'disabled':t('disabled')},
+            enabled = ui.select({'all':t('all'),'enabled':t('enabled'),'disabled':t('disabled'),'retired':t('retired')},
                                 value='all',label=t('status')).props('outlined dense')
             ui.button(t('apply'),icon='search',on_click=search).props('outline no-caps')
             ui.button(t('new'),icon='add',on_click=lambda:edit()).props('unelevated no-caps')
@@ -864,40 +1034,46 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
             result = await api.request('GET',BASE,params={k:v for k,v in {
                 **submitted,'limit':p.size,'offset':(p.page-1)*p.size,'descending':p.descending}.items() if v is not None})
             for row in result['items']:
+                row['is_retired'] = row.get('status') == 'retired'
                 row['reference'] = str(row['id'])
                 row['target_label'] = target_label(row)
-                row['status_label'] = t('enabled' if row['enabled'] else 'disabled')
-                row['bound'] = bool(row.get('primary_field') or row.get('field_id'))
+                row['status_label'] = t(row.get('status') or ('enabled' if row['enabled'] else 'disabled'))
             return result
         page = PageTable(columns=[column('name','name_header',direction,True),column('target_label','target',direction),
             column('pattern','pattern_header',direction),column('status_label','status',direction),
             column('actions','actions',direction)],fetch=fetch,active=live,on_error=on_error,empty='',
             empty_text=lambda:t('empty'),loading_text=lambda:t('loading'),wrap_cells=True,initial={'sort':'name'})
         page.table.props('row-key=reference')
-        actions = [('edit','edit','edit'),('counters','tag','counters'),('unbind','link_off','unbind'),('delete','delete','delete')]
+        actions = [('edit','edit','edit'),('counters','tag','counters'),('retire','archive','retire'),('inspect','visibility','view_details'),('delete','delete','delete')]
         page.table.add_slot('body-cell-actions','<q-td :props="props"><div class="row no-wrap items-center gap-1">'+''.join(
             '<q-btn flat dense icon="'+icon+'" aria-label="'+escape(t(title))+'" '+
-            ('v-if="props.row.bound" ' if action=='unbind' else '')+
+            ('v-if="props.row.is_retired" ' if action=='inspect' else 'v-if="!props.row.is_retired" ')+
             '@click="$parent.$emit(\''+action+'\', props.row.reference)"><q-tooltip>'+escape(t(title))+'</q-tooltip></q-btn>'
             for action,icon,title in actions)+'</div></q-td>')
         ui.button(t('refresh'),icon='refresh',on_click=page.load).props('outline no-caps')
 
     def selected(identity):
         return next((row for row in page.table.rows if str(row['id'])==str(identity)),None)
+    page.table.on('inspect',lambda event:edit(selected(event.args)) if selected(event.args) else None)
     page.table.on('edit',lambda event:edit(selected(event.args)) if selected(event.args) else None)
     async def counters(event):
         row = selected(event.args)
         if row and live():
             try:
                 fresh = await api.request('GET',f"{BASE}/{row['id']}")
+                if live() and fresh.get('status') == 'retired':
+                    await page.load()
+                    ui.notify(t('retired'))
+                    return
                 if live():
-                    await counter_dialog(api=api,row=fresh,active=live,on_error=on_error,direction=direction)
+                    await counter_dialog(api=api,row=fresh,active=live,on_error=on_error,direction=direction,
+                        bind_relationship=bind_relationship, scope_browsers=scope_browsers or {}, working_timezone=working_timezone())
             except ApiError as error:
                 if live():
                     ui.notify(on_error(error),color='negative')
     page.table.on('counters',counters)
 
-    async def remove(event, *, unbind):
+    async def remove(event, *, retire):
         row = selected(event.args)
         if not row or not live():
             return
@@ -907,10 +1083,17 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
         except ApiError as error:
             if live():ui.notify(on_error(error),color='negative')
             return
-        if not live():return
+        if not live():
+            return
+        if fresh.get('status') == 'retired':
+            await page.load()
+            ui.notify(t('retired'))
+            return
         with ui.dialog() as dialog, ui.card().classes('messaging-workspace w-full max-w-xl gap-3'):
-            ui.label(t('unbind' if unbind else 'delete')+' · '+fresh['name']).classes('text-lg font-semibold')
-            ui.label(t('unbind_help' if unbind else 'delete_help')).classes('text-sm')
+            ui.label(t('retire' if retire else 'delete')+' · '+fresh['name']).classes('text-lg font-semibold')
+            if retire:
+                ui.label(t('retire_warning')).classes('text-sm font-semibold')
+            ui.label(t('retire_help' if retire else 'delete_help')).classes('text-sm')
             reason = ui.textarea(t('reason_edit')).props('outlined dense rows=2').classes('w-full')
             feedback = ui.label('').props('role=alert').classes('text-negative text-sm')
             busy = False
@@ -922,11 +1105,11 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
                     return
                 busy=True;button.disable()
                 try:
-                    await api.request('DELETE',f"{BASE}/{fresh['id']}"+('/binding' if unbind else ''),
+                    await api.request('POST' if retire else 'DELETE',f"{BASE}/{fresh['id']}"+('/retire' if retire else ''),
                         headers={'If-Match':str(fresh['version']),'X-Change-Reason':reason.value})
                     dialog.close()
                     if live():
-                        if unbind:ui.notify(t('removed'),color='positive')
+                        if retire:ui.notify(t('retired'),color='positive')
                         await page.load()
                 except ApiError as error:
                     if dialog.value and live():feedback.text=on_error(error)
@@ -935,10 +1118,10 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
                     if dialog.value and live():button.enable()
             with ui.row().classes('w-full justify-end gap-2'):
                 ui.button(t('cancel'),on_click=dialog.close).props('flat no-caps')
-                button=ui.button(t('unbind' if unbind else 'delete'),on_click=apply).props('unelevated no-caps')
+                button=ui.button(t('retire' if retire else 'delete'),on_click=apply).props('unelevated no-caps')
         dialog.open()
-    page.table.on('unbind',lambda event:remove(event,unbind=True))
-    page.table.on('delete',lambda event:remove(event,unbind=False))
+    page.table.on('retire',lambda event:remove(event,retire=True))
+    page.table.on('delete',lambda event:remove(event,retire=False))
     await page.load()
     return dict(page=page,host=host,submitted=submitted,query=query,kind=kind,enabled=enabled,
                 search=search,edit=edit,refresh=page.load)

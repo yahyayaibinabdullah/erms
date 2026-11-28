@@ -21,7 +21,7 @@ from .code_generation_store import (
 
 def generation_context(
     c: Connection, *, parent_id: int | None, classification_id: int | None,
-    owner_org_unit_id: int, role_id: int,
+    owner_org_unit_id: int | None, role_id: int | None,
 ) -> GenerationContext:
     """One server snapshot/instant, existing owning unit and selected Create for."""
     row=c.execute("""WITH RECURSIVE lineage AS (

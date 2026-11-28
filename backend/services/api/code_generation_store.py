@@ -54,6 +54,8 @@ def read_definition(connection: Connection, generator_id: int, *, for_adjustment
     row = connection.execute(statement, (generator_id,)).fetchone()
     if row is None:
         raise CodeGenerationError("code_generator_not_found")
+    if for_adjustment and row["retired_target"] is not None:
+        raise CodeGenerationError("code_generator_retired")
     return LockedGenerator(
         row["id"], row["kind"], row["primary_field"], row["field_id"], row["type_id"], row["version"],
         GeneratorConfig.from_mapping(

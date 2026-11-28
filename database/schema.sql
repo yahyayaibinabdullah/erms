@@ -13970,6 +13970,7 @@ CREATE TABLE public.code_generators (
              WHEN applies_to='untyped' THEN int8range(0,1,'[)')
              WHEN type_id=9223372036854775807 THEN int8range(type_id,NULL,'[)')
              ELSE int8range(type_id,type_id+1,'[)') END) STORED,
+    retired_target jsonb,
     CONSTRAINT code_generators_applicability CHECK (
         applies_to IN ('all','untyped','type') AND
         ((applies_to='type')=(type_id IS NOT NULL))),
@@ -14076,7 +14077,37 @@ BEGIN
     ]) key WHERE key IS NOT NULL ORDER BY key LOOP
         PERFORM pg_advisory_xact_lock(guard_key);
     END LOOP;
+    IF TG_OP<>'INSERT' AND OLD.retired_target IS NOT NULL THEN
+        RAISE EXCEPTION 'code_generator_retired' USING ERRCODE='23514';
+    END IF;
     IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+    IF NEW.retired_target IS NOT NULL THEN
+        IF TG_OP<>'UPDATE' THEN
+            RAISE EXCEPTION 'code_generator_invalid_target' USING ERRCODE='23514';
+        END IF;
+        -- Wait for any final counter write after acquiring the target locks.
+        PERFORM id FROM code_generators WHERE id=OLD.id FOR UPDATE;
+        -- Use the stored definition, never caller-supplied historical settings.
+        NEW:=OLD;
+        NEW.retired_target:=code_generator_snapshot(OLD)->'target_snapshot';
+        IF OLD.primary_field IS NULL AND OLD.field_id IS NULL THEN
+            -- An older installation may already have detached this definition.
+            SELECT coalesce((
+                SELECT before_state->'target_snapshot' FROM event_history
+                WHERE entity_type='code_generator' AND entity_id=OLD.id
+                  AND (before_state->>'primary_field' IS NOT NULL OR before_state->>'field_id' IS NOT NULL)
+                ORDER BY id DESC LIMIT 1
+            ),NEW.retired_target) INTO NEW.retired_target;
+        END IF;
+        NEW.enabled:=false;
+        NEW.primary_field:=NULL;
+        NEW.type_id:=NULL;
+        NEW.field_id:=NULL;
+        NEW.applies_to:='all';
+    ELSIF TG_OP='UPDATE' AND (OLD.primary_field IS NOT NULL OR OLD.field_id IS NOT NULL)
+           AND NEW.primary_field IS NULL AND NEW.field_id IS NULL THEN
+        RAISE EXCEPTION 'code_generator_invalid_target' USING ERRCODE='23514';
+    END IF;
     IF TG_OP='UPDATE' AND NEW.id IS DISTINCT FROM OLD.id THEN
         RAISE EXCEPTION 'code_generator_identity_immutable' USING ERRCODE='23514';
     END IF;
@@ -14121,12 +14152,15 @@ CREATE TRIGGER code_generators_guard BEFORE INSERT OR UPDATE OR DELETE ON public
 
 CREATE FUNCTION public.code_generator_snapshot(definition public.code_generators) RETURNS jsonb
 LANGUAGE sql STABLE STRICT AS $$
-    SELECT (to_jsonb(definition)-'type_population'-'field_data_type') || jsonb_build_object(
+    SELECT (to_jsonb(definition)-'type_population'-'field_data_type'-'retired_target') || coalesce(definition.retired_target - 'type_name' - 'field_name','{}'::jsonb)
+        || jsonb_build_object(
         'start',trunc(definition.start)::text,'increment',trunc(definition.increment)::text,
-        'target_snapshot',jsonb_build_object('kind',definition.kind,'primary_field',definition.primary_field,
+        'status',CASE WHEN definition.retired_target IS NOT NULL THEN 'retired'
+                          WHEN definition.enabled THEN 'enabled' ELSE 'disabled' END,
+        'target_snapshot',coalesce(definition.retired_target,jsonb_build_object('kind',definition.kind,'primary_field',definition.primary_field,
             'applies_to',definition.applies_to,
             'type_id',definition.type_id,'type_name',(SELECT name FROM resource_types WHERE kind=definition.kind AND id=definition.type_id),
-            'field_id',definition.field_id,'field_name',(SELECT name FROM resource_type_fields WHERE id=definition.field_id)))
+            'field_id',definition.field_id,'field_name',(SELECT name FROM resource_type_fields WHERE id=definition.field_id))))
 $$;
 
 CREATE FUNCTION public.audit_code_generator() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -14151,6 +14185,7 @@ CREATE TRIGGER code_generators_history AFTER INSERT OR UPDATE OR DELETE ON publi
     FOR EACH ROW EXECUTE FUNCTION public.audit_code_generator();
 
 CREATE FUNCTION public.guard_generated_field_definition() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE blockers text;
 BEGIN
     IF TG_OP='UPDATE' AND (NEW.data_type,NEW.max_length) IS NOT DISTINCT FROM (OLD.data_type,OLD.max_length) THEN
         RETURN NEW;
@@ -14164,9 +14199,14 @@ BEGIN
         RAISE EXCEPTION 'code_generator_current_snapshot_required' USING ERRCODE='40001';
     END IF;
     PERFORM pg_advisory_xact_lock(code_generator_binding_key(OLD.kind,NULL,OLD.id));
-    IF EXISTS(SELECT FROM code_generators WHERE field_id=OLD.id) AND
-       (TG_OP='DELETE' OR NEW.data_type<>'text' OR EXISTS(
-            SELECT FROM code_generators WHERE field_id=OLD.id AND max_code_length>NEW.max_length)) THEN
+    IF TG_OP='DELETE' OR NEW.data_type<>'text' THEN
+        SELECT string_agg(name, ', ' ORDER BY name,id) INTO blockers
+          FROM code_generators WHERE field_id=OLD.id;
+        IF blockers IS NOT NULL THEN
+            RAISE EXCEPTION 'code_generator_field_protected' USING ERRCODE='23514',
+                DETAIL=jsonb_build_object('field',OLD.name,'generators',blockers)::text;
+        END IF;
+    ELSIF EXISTS(SELECT FROM code_generators WHERE field_id=OLD.id AND max_code_length>NEW.max_length) THEN
         RAISE EXCEPTION 'code_generator_incompatible_field' USING ERRCODE='23514';
     END IF;
     RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
@@ -14177,7 +14217,10 @@ CREATE TRIGGER resource_fields_generator_guard BEFORE DELETE OR UPDATE OF data_t
 CREATE FUNCTION public.guard_code_generator_counter() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE definition public.code_generators; expected numeric; installer boolean; consumed_override boolean;
 BEGIN
-    SELECT * INTO STRICT definition FROM code_generators WHERE id=NEW.generator_id;
+    SELECT * INTO STRICT definition FROM code_generators WHERE id=NEW.generator_id FOR KEY SHARE;
+    IF definition.retired_target IS NOT NULL THEN
+        RAISE EXCEPTION 'code_generator_retired' USING ERRCODE='23514';
+    END IF;
     installer:=current_user_id() IS NULL AND coalesce(current_setting('app.event_source',true),'') IN ('seeding','migration');
     IF TG_OP='UPDATE' THEN
         IF (NEW.generator_id,NEW.scope_kind,NEW.scope_id,NEW.reset_frequency,NEW.period_bucket) IS DISTINCT FROM
