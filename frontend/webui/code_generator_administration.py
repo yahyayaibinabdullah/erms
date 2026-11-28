@@ -157,7 +157,9 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
             if row:
                 ui.label(t('generator_identity', identity=row['id'])).classes('text-sm text-slate-500')
             ui.button(icon='close', on_click=dialog.close).props('flat round dense').tooltip(t('cancel'))
-        controls['name'] = ui.input(t('name'), value=initial.get('name', '')).props('outlined dense').classes('w-full')
+        with ui.row().classes('w-full items-center gap-3'):
+            controls['name'] = ui.input(t('name'), value=initial.get('name', '')).props('outlined dense').classes('flex-1 min-w-0')
+            controls['enabled'] = ui.checkbox(t('enabled'), value=initial.get('enabled', True)).classes('shrink-0 font-semibold')
         pattern_warning = ui.label('').props('role=status').classes('text-sm text-amber-800')
         with ui.tabs().props('no-caps outside-arrows mobile-arrows').classes('w-full') as tabs:
             ui.tab('settings', label=t('settings'))
@@ -173,7 +175,6 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                         mode = ui.select({'primary': t('primary'), 'specific': t('specific')},
                                          value=target['mode'], label=t('metadata')).props('outlined dense').classes('grow')
                     target_host = ui.column().classes('w-full gap-2')
-                    controls['enabled'] = ui.checkbox(t('enabled'), value=initial.get('enabled', True))
                     controls['pattern'] = ui.input(t('pattern'), value=initial.get('pattern', '{SERIAL}')).props(
                         'outlined dense input-style="direction:ltr; unicode-bidi:isolate"').classes('w-full')
                     with ui.row().classes('w-full gap-2 items-center'):
