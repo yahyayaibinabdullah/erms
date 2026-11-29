@@ -2,7 +2,7 @@
 
 **Authority:** [Approved specification revision 0.8](../specs/custom-code-generators.md).
 
-**Updated:** 28 November 2026.
+**Updated:** 29 November 2026.
 
 **Status:** Phases 0–6 and the approved revision 0.6 applicability extension are complete. The two outdated checks recorded in the original applicability run are now repaired, with 166 affected-suite tests passing and application behavior unchanged. Functional, browser, upgrade, permission,
 translation and final measurement/close-out evidence is recorded.
@@ -11,6 +11,8 @@ user's direction, without claiming a strict latency pass.
 Unrelated search optimizations were removed at the user's direction. Current
 search changes implement attached-field natural ordering only; performance
 optimization is reserved for a separate session. See the phase 6 scope correction.
+
+See the [settings regression matrix](verification/custom-code-generator-settings-matrix.md) for the categorical coverage, numeric boundaries, creation results and reproduction commands.
 
 ## Phase status
 
