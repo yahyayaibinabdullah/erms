@@ -1333,6 +1333,20 @@
     "is_html": false
   },
   {
+    "message_key": "audit.entity.aggregation_type",
+    "context_group": "audit.entities",
+    "default_text": "Aggregation type",
+    "semantic_meaning": "Catalogue definition identified by this audit event.",
+    "common_locations": [
+      "Audit Trail filters, timeline and event details"
+    ],
+    "translator_guidance": "Use the singular catalogue type label. The audit trail shows its ID and name separately.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregation type",
+    "is_html": false
+  },
+  {
     "message_key": "audit.entity.application_setting",
     "context_group": "audit.entities",
     "default_text": "Application Setting",
@@ -1374,6 +1388,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Disposition task",
+    "is_html": false
+  },
+  {
+    "message_key": "audit.entity.record_type",
+    "context_group": "audit.entities",
+    "default_text": "Record type",
+    "semantic_meaning": "Catalogue definition identified by this audit event.",
+    "common_locations": [
+      "Audit Trail filters, timeline and event details"
+    ],
+    "translator_guidance": "Use the singular catalogue type label. The audit trail shows its ID and name separately.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Record type",
     "is_html": false
   },
   {

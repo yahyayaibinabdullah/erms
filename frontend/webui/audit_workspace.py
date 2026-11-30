@@ -50,6 +50,20 @@ def event_reference_value(event: dict[str, Any], side: str, field: str, value: A
     return identity or event_value(value)
 
 
+def historical_type_label(before: dict, after: dict) -> str:
+    if not (before.get("type_id") or after.get("type_id")):
+        return ""
+    names = []
+    for side in (before, after):
+        if "type_id" in side:
+            name = side.get("type_name")
+            if not name:
+                name = f"#{side['type_id']}" if side["type_id"] else render_message_plain("resource_types.ui.untyped")
+            if name not in names:
+                names.append(name)
+    return " → ".join(names)
+
+
 def event_entity_identity(event: dict[str, Any]) -> tuple[str, str]:
     entity_type = event["entity_type"]
     if entity_type in ('disposition_job', 'disposition_task'):
@@ -59,11 +73,21 @@ def event_entity_identity(event: dict[str, Any]) -> tuple[str, str]:
     if event.get("operation") == "EXPORT" and entity_type == "classification_scheme":
         snapshot = (event.get("metadata") or {}).get("scheme") or snapshot
     current = event.get("_current_entity") or event.get("_historical_entity") or {}
+    metadata = event.get("metadata") or {}
+    entity_title = entity_type.replace('_', ' ').title()
+    if entity_type in ("aggregation_type", "record_type", "code_generator", "application_setting"):
+        entity_title = audit_entity_type_label(entity_type)
+    heading = render_message("webui.event_entity_identity.text.title_entity_id_3be1e8f8",
+                             title=entity_title, entity_id=event['entity_id'])
+    if metadata.get("redacted"):
+        return heading, ""
+    type_name = (event.get("display_references") or {}).get("type_name")
     if entity_type == "code_generator":
-        name = snapshot.get('name') or (event.get('metadata') or {}).get('generator_name') or current.get('name') or ''
-        heading = render_message("webui.event_entity_identity.text.title_entity_id_3be1e8f8",
-            title=audit_entity_type_label(entity_type), entity_id=event['entity_id'])
-        return heading, name
+        return heading, snapshot.get("name") or metadata.get("generator_name") or current.get("name") or ""
+    if entity_type in ("aggregation_type", "record_type"):
+        return heading, snapshot.get("name") or type_name or ""
+    if entity_type in ("resource_type_field", "resource_field_choice"):
+        return heading, " — ".join(part for part in (type_name, snapshot.get("name")) if part)
 
     if entity_type == "user_role_assignment":
         parties = (event.get("metadata") or {}).get("assignment_parties") or {}
@@ -91,8 +115,14 @@ def event_entity_identity(event: dict[str, Any]) -> tuple[str, str]:
     }
     primary, secondary = identities.get(entity_type, (None, None))
     identity = " — ".join(str(value) for value in (primary, secondary) if value)
-    entity_title = audit_entity_type_label(entity_type) if entity_type == "application_setting" else entity_type.replace('_', ' ').title()
-    heading = render_message("webui.event_entity_identity.text.title_entity_id_3be1e8f8", title=entity_title, entity_id=event['entity_id'])
+    if entity_type in ("aggregation", "record"):
+        before, after = event.get("before_state") or {}, event.get("after_state") or {}
+        if event.get("operation") == "TYPE_METADATA_CHANGED":
+            before, after = metadata.get("before") or before, metadata.get("after") or after
+        # Never fill a withheld side with a title borrowed from another event.
+        if (after or before).get("values_withheld") or (not snapshot and before.get("values_withheld")):
+            identity = ""
+        identity = " — ".join(part for part in (identity, historical_type_label(before, after)) if part)
     return heading, identity
 
 

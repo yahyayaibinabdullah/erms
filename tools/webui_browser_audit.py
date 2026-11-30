@@ -4,7 +4,10 @@ from urllib.parse import parse_qs
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support import expected_conditions as EC
 
+from tools.check_webui_browser import plain
+
 CORRELATION = '66666666-6666-4666-8666-666666666666'
+CATALOGUE_CORRELATION = 'aaaabbbb-2222-4333-8444-555555555555'
 
 
 def check_audit(page):
@@ -33,6 +36,23 @@ with psycopg.connect(url) as c:
                       'automated_process','seeding'
                  FROM generate_series(0,202) i""", (record,))
 '''], check=True, timeout=30)
+    headers = {'X-Correlation-ID': CATALOGUE_CORRELATION}
+    subjects = []
+    for kind, name in [('aggregation', 'Employee File'), ('record', 'Salary Certificate')]:
+        row = page.api.post(f'/api/v1/{kind}-types', json={'name': name}, headers=headers).raise_for_status().json()
+        subjects.append((f'audit.entity.{kind}_type', row['id'], name))
+    config = {'name': 'Original payroll series', 'kind': 'record', 'primary_field': 'record_number',
+              'pattern': 'PAY-{SERIAL}', 'max_code_length': 50}
+    generator = page.api.post('/api/v1/code-generators', json=config, headers=headers).raise_for_status().json()
+    path = f"/api/v1/code-generators/{generator['id']}"
+    def mutation(version):
+        return {**headers, 'X-Change-Reason': 'Audit identity regression', 'If-Match': str(version)}
+    page.api.post(path + '/counter/advance', json={'next_number': '10'}, headers=mutation(0)).raise_for_status()
+    renamed = page.api.put(path, json={**config, 'name': 'Payroll series'},
+                           headers=mutation(generator['version'])).raise_for_status().json()
+    page.api.post(path + '/retire', headers=mutation(renamed['version'])).raise_for_status()
+    for name in (config['name'], config['name'], renamed['name'], renamed['name']):
+        subjects.append(('code_generation.ui.audit_entity', generator['id'], name))
     def key(s): return page.t('webui.select_audit_trail.' + s)
     correlation = lambda: key('input.correlation_id_e6872415')
     apply = lambda: key('button.apply_filters_bf49489c')
@@ -55,10 +75,25 @@ with psycopg.connect(url) as c:
         cards=page.visible('.q-dialog__inner > .q-card')
         card=cards[-1]
         buttons=card.find_elements('css selector','button')
-        next(b for b in buttons if 'close' in b.text).click()
+        next(b for b in buttons if 'close' in b.text).send_keys(Keys.ENTER)
         page.wait.until(lambda _:len(page.visible('.q-dialog__inner > .q-card')) < len(cards))
     for language in ('en','ar'):
         if language=='ar': page.settings();page.language_change('ar')
+        with page.check('catalogue and generator events show the historic name and ID in timeline and detail'):
+            page.drawer('audit_trail');loaded()
+            page.fill(correlation(), CATALOGUE_CORRELATION)
+            replace_results(lambda: page.click(apply()))
+            identifier = 'webui.event_entity_identity.text.title_entity_id_3be1e8f8'
+            expected = [(page.t(identifier).format(title=page.t(label), entity_id=identity), name)
+                        for label, identity, name in reversed(subjects)]
+            cards = page.wait.until(lambda _: page.visible('.audit-event') if len(page.visible('.audit-event')) == len(expected) else False)
+            for card, (heading, name) in zip(cards, expected, strict=True):
+                assert heading in plain(card.text).splitlines() and name in card.text.splitlines(), card.text
+                page.activate(card.find_elements('css selector','button')[-1])
+                dialog = page.one('.q-dialog__inner > .q-card')
+                assert page.one('.line-clamp-1', scope=dialog).text == name
+                assert heading in plain(dialog.text).splitlines()
+                close()
         with page.check('audit drawer entry, bounded pagination, reset and keyboard focus'):
             page.drawer('audit_trail');loaded();filtered()
             assert len(page.visible('.audit-event'))==50
@@ -115,23 +150,39 @@ with psycopg.connect(url) as c:
             page.click(page.t('webui.select_record_details.button.event_history_89d2205e'))
             page.see(page.t('webui.show_entity_history.label.event_history_670b1156'))
             page.see('Audit fixture 54')
-            for offset in range(25, 251, 25):
+            history_path = next(e['path'] for e in page.events()[start:] if e['path'].endswith('/history'))
+            record_id = int(history_path.split('/')[-2])
+            offsets = [0]
+            while page.one('.entity-history-next').is_enabled():
                 old = page.visible('.audit-event')[0]
                 page.activate(page.one('.entity-history-next'))
                 page.wait.until(EC.staleness_of(old))
-                page.wait.until(lambda _: page.visible('.audit-event'))
-            page.see('Record history fixture 000')
-            assert not page.one('.entity-history-next').is_enabled()
-            badge = page.one('.entity-history-range')
-            assert badge.text.startswith('251–')
-            assert page.driver.execute_script('return getComputedStyle(arguments[0]).direction', badge) == 'ltr'
-            capture('history-past-200')
-            page.activate(page.one('.entity-history-previous'))
+                offset = offsets[-1] + 25
+                offsets.append(offset)
+                badge = page.one('.entity-history-range')
+                page.wait.until(lambda _: badge.text.startswith(f'{offset + 1}–'))
+                if offset == 250:
+                    page.see('Record history fixture 000')
+                    assert page.driver.execute_script('return getComputedStyle(arguments[0]).direction', badge) == 'ltr'
+                    capture('history-past-200')
+                assert offset < 500, 'Unexpected extra pages in the disposable fixture'
+            # Viewing history with a governance bypass can itself add an audit
+            # event. Compare the last page against the count after reading it.
+            count = page.api.post('/api/v1/event-history/search', json={'limit': 1, 'where': {'and': [
+                {'field': 'entity_type', 'operator': 'eq', 'value': 'record'},
+                {'field': 'entity_id', 'operator': 'eq', 'value': record_id},
+            ]}}).raise_for_status().json()['total']
+            assert count >= 258 and offsets == list(range(0, count, 25))
+            assert page.one('.entity-history-range').text == f'{offsets[-1] + 1}–{count}'
+            back_to_fixture = range(offsets[-1] - 25, 224, -25)
+            for offset in back_to_fixture:
+                page.activate(page.one('.entity-history-previous'))
+                page.wait.until(lambda _: page.one('.entity-history-range').text.startswith(f'{offset + 1}–'))
             page.see('Record history fixture 031')
             reads = [e for e in page.events()[start:] if e['path'].endswith('/history')]
             assert all(e['status'] == 200 for e in reads)
             assert [parse_qs(e['query']) for e in reads] == [
-                {'limit': ['26'], 'offset': [str(offset)]} for offset in [*range(0, 251, 25), 225]
+                {'limit': ['26'], 'offset': [str(offset)]} for offset in [*offsets, *back_to_fixture]
             ]
             close();close()
         with page.check('audit empty search, read errors, abandoned responses and restoration'):
@@ -177,7 +228,7 @@ with psycopg.connect(url) as c:
             replace_results(lambda:page.click(apply()))
             label=page.t('webui.render_event_timeline.tooltip.open_current_entity_208e2a65')
             page.wait.until(lambda _: [b for b in page.visible('button[aria-label]') if b.get_attribute('aria-label')==label])[0].click()
-            page.wait.until(lambda _:len(page.driver.find_elements('css selector','[role=tab]'))==7)
+            page.one('.application-settings-page [role=tab][aria-selected=true]')
     with page.check('restricted identity has no audit administration and server denies audit search'):
         page.sign_out();page.login('viewer@test.invalid')
         assert not [b for b in page.visible('button.erms-nav-link') if page.t('navigation.item.audit_trail') in b.text]
