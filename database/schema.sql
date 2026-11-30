@@ -13485,6 +13485,22 @@ CREATE TYPE public.resource_field_literal AS (
     choice_id bigint
 );
 
+CREATE FUNCTION public.resource_unique_text(input text) RETURNS text
+LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE
+RETURN nullif(normalize(btrim(input, U&'\0009\000A\000B\000C\000D\0020\0085\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000')), '');
+
+CREATE TYPE public.resource_unique_key AS (field_id bigint, literal public.resource_field_literal);
+
+CREATE FUNCTION public.resource_unique_value(field bigint, literal public.resource_field_literal)
+RETURNS public.resource_unique_key LANGUAGE plpgsql IMMUTABLE STRICT PARALLEL SAFE AS $$
+BEGIN
+    IF literal.text_value IS NOT NULL THEN
+        literal.text_value := public.resource_unique_text(literal.text_value);
+        IF literal.text_value IS NULL THEN RETURN NULL; END IF;
+    END IF;
+    RETURN ROW(field,literal)::public.resource_unique_key;
+END $$;
+
 CREATE FUNCTION public.resource_field_valid(data_type text, max_length integer, required boolean,
                                             literal public.resource_field_literal) RETURNS boolean
 LANGUAGE sql IMMUTABLE PARALLEL SAFE
@@ -13524,6 +13540,11 @@ CREATE TABLE public.resource_type_fields (
     default_choice_id bigint GENERATED ALWAYS AS ((default_value).choice_id) STORED,
     text_capacity integer GENERATED ALWAYS AS (coalesce(max_length, 0)) STORED,
     code text NOT NULL,
+    unique_values boolean NOT NULL DEFAULT false,
+    CONSTRAINT resource_field_unique_default CHECK
+        (NOT unique_values OR default_value IS NOT DISTINCT FROM NULL OR
+         public.resource_unique_value(id,default_value) IS NOT DISTINCT FROM NULL),
+    CONSTRAINT resource_field_unique_setting UNIQUE (id,unique_values),
     CONSTRAINT resource_field_code_format CHECK (code <> '' AND code = public.resource_field_code(code)),
     CONSTRAINT resource_field_code_unique UNIQUE (kind,type_id,code),
     CHECK ((data_type = 'text' AND max_length IS NOT NULL AND max_length > 0) OR
@@ -13587,6 +13608,10 @@ CREATE TABLE public.resource_type_values (
     text_capacity integer NOT NULL,
     value public.resource_field_literal NOT NULL,
     choice_id bigint GENERATED ALWAYS AS ((value).choice_id) STORED,
+    unique_values boolean NOT NULL DEFAULT false,
+    -- Propagate setting changes atomically to existing values and coordinate concurrent writes.
+    CONSTRAINT resource_value_unique_setting FOREIGN KEY (field_id,unique_values)
+        REFERENCES public.resource_type_fields (id,unique_values) ON UPDATE CASCADE,
     PRIMARY KEY (kind, resource_id, field_id),
     CHECK (public.resource_field_valid(data_type, text_capacity, false, value)),
     FOREIGN KEY (kind, type_id, field_id, data_type)
@@ -14058,6 +14083,13 @@ RETURNS bigint LANGUAGE sql IMMUTABLE PARALLEL SAFE
 RETURN CASE WHEN primary_key IS NULL AND typed_field IS NULL THEN NULL ELSE
     hashtextextended(resource_kind || '/' || coalesce('primary/' || primary_key,'field/' || typed_field::text),1260001) END;
 
+CREATE FUNCTION public.code_generator_unique_scope_ok(scope text, tokens text[]) RETURNS boolean
+LANGUAGE sql IMMUTABLE PARALLEL SAFE
+RETURN CASE scope
+    WHEN 'parent_aggregation' THEN coalesce('PARENT_AGGREGATION_NUMBER'=ANY(tokens),false)
+    WHEN 'classification' THEN coalesce(tokens @> ARRAY['CLASSIFICATION_SCHEME_CODE','CLASSIFICATION_CODE'],false)
+    ELSE true END;
+
 CREATE FUNCTION public.guard_code_generator() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE old_field bigint; old_kind text; old_primary text; guard_key bigint; tokens text[]; minimum_length integer;
         field public.resource_type_fields%ROWTYPE; installer boolean; source_codes text[];
@@ -14150,9 +14182,8 @@ BEGIN
     IF NEW.scope='org_unit' AND NOT 'ORG_UNIT_CODE'=ANY(tokens) THEN
         RAISE EXCEPTION 'code_generator_invalid_scope' USING ERRCODE='23514';
     END IF;
-    IF NEW.primary_field IN ('record_number','aggregation_number') AND
-       ((NEW.scope='parent_aggregation' AND NOT 'PARENT_AGGREGATION_NUMBER'=ANY(tokens)) OR
-        (NEW.scope='classification' AND NOT tokens @> ARRAY['CLASSIFICATION_SCHEME_CODE','CLASSIFICATION_CODE'])) THEN
+    IF (NEW.primary_field IN ('record_number','aggregation_number') OR field.unique_values)
+       AND NOT public.code_generator_unique_scope_ok(NEW.scope,tokens) THEN
         RAISE EXCEPTION 'code_generator_invalid_scope' USING ERRCODE='23514';
     END IF;
     NEW.version:=CASE WHEN TG_OP='INSERT' THEN 1 ELSE OLD.version+1 END;
@@ -14447,5 +14478,42 @@ LANGUAGE sql STABLE STRICT AS $$
         AND (SELECT public.closed_record_creation_allowed(id,aggregation_id,security_level_id)
              FROM records WHERE id=p_record),false)
 $$;
+
+CREATE FUNCTION public.resource_value_inherit_uniqueness() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    SELECT unique_values INTO NEW.unique_values
+    FROM public.resource_type_fields WHERE id=NEW.field_id FOR KEY SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Unknown type field' USING ERRCODE='23503';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.resource_field_check_unique_generator() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM public.code_generators g WHERE g.field_id=NEW.id
+        AND NOT public.code_generator_unique_scope_ok(g.scope,
+            ARRAY(SELECT placeholder FROM public.code_generator_parts(g.pattern) WHERE placeholder IS NOT NULL))) THEN
+        RAISE EXCEPTION 'Incompatible generator scope' USING ERRCODE='23514', CONSTRAINT='resource_field_unique_scope';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER check_unique_generator AFTER UPDATE OF unique_values ON public.resource_type_fields
+    FOR EACH ROW WHEN (NEW.unique_values AND NOT OLD.unique_values)
+    EXECUTE FUNCTION public.resource_field_check_unique_generator();
+
+CREATE TRIGGER inherit_value_uniqueness BEFORE INSERT OR UPDATE OF field_id ON public.resource_type_values
+    FOR EACH ROW EXECUTE FUNCTION public.resource_value_inherit_uniqueness();
+
+-- A hash exclusion index stores a fixed-size key and PostgreSQL rechecks
+-- equality against the complete typed value, even on a hash collision.
+ALTER TABLE public.record_type_values ADD CONSTRAINT record_type_value_taken
+    EXCLUDE USING hash (public.resource_unique_value(field_id,value) WITH =)
+    WHERE (unique_values AND public.resource_unique_value(field_id,value) IS DISTINCT FROM NULL);
+ALTER TABLE public.aggregation_type_values ADD CONSTRAINT aggregation_type_value_taken
+    EXCLUDE USING hash (public.resource_unique_value(field_id,value) WITH =)
+    WHERE (unique_values AND public.resource_unique_value(field_id,value) IS DISTINCT FROM NULL);
 
 COMMIT;

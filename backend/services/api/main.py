@@ -565,6 +565,13 @@ async def database_error_handler(_, exception: psycopg.Error):
             "code": "duplicate_resource_number",
             "resource": "aggregations" if constraint_name.startswith("aggregations_") else "records",
         }})
+    if constraint_name == "resource_field_unique_scope":
+        return JSONResponse(status_code=422, content={"detail": {
+            "code": "unique_scope", "message_key": "resource_types.ui.unique_scope"}})
+    if constraint_name in {"record_type_value_taken", "aggregation_type_value_taken", "resource_field_unique_default"}:
+        key = "unique_default" if constraint_name == "resource_field_unique_default" else "unique_existing"
+        return JSONResponse(status_code=422 if key == "unique_default" else 409,
+                            content={"detail": {"code": key, "message_key": "resource_types.ui." + key}})
     if constraint_name == "resource_field_code_unique":
         return JSONResponse(status_code=409, content={"detail": {"code": "resource_field_code_taken"}})
     if constraint_name == "resource_field_code_format":

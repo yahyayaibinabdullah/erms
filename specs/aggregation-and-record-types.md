@@ -19,6 +19,8 @@ approved. See the [pre-feature baseline](../docs/verification/aggregation-record
 
 **30 November 2026 amendment (approved).** Section 8.1 defines single-file drop targets for zero, one or multiple usable record types on an aggregation.
 
+**Approved subsidiary specification · 30 November 2026.** Revision 0.2 defines the optional Unique setting, when another resource can reuse a value, and how generators handle a value already in use. [Unique values in type-specific fields](unique-type-specific-field-values.md)
+
 ## 1. Purpose and scope
 
 Aggregations and records shall support optional administrator-defined types,

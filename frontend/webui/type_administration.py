@@ -463,6 +463,7 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                         t("required"), value=row.get("required", False)
                     )
                     ui.label(t("required_help")).bind_visibility_from(required, "value")
+                    unique_values = ui.checkbox(t("unique"), value=row.get("unique_values", False))
                     maximum = _integer_input(
                         t("maximum"), row.get("max_length") or 255, MAX_INT32, select_initial=not row,
                     )
@@ -580,6 +581,7 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                                 body.update(
                                     data_type=dtype,
                                     required=required.value,
+                                    unique_values=unique_values.value,
                                     max_length=length,
                                     default=(
                                         choice_value

@@ -20,7 +20,7 @@ from psycopg.types.json import Jsonb
 
 from .code_generation import (
     CodeGenerationError, CounterKey, GenerationContext, GeneratorConfig,
-    RESETS, SCOPES, code_affixes, counter_key, next_serial, render, whole_number,
+    RESETS, SCOPES, add_serial, code_affixes, counter_key, next_serial, render, whole_number,
 )
 
 
@@ -40,6 +40,7 @@ class LockedGenerator:
     version: int
     config: GeneratorConfig
     source_fields: dict[str, int] = field(default_factory=dict)
+    unique_field: bool = False
 
 
 def read_definition(connection: Connection, generator_id: int, *, for_adjustment: bool = False) -> LockedGenerator:
@@ -48,7 +49,7 @@ def read_definition(connection: Connection, generator_id: int, *, for_adjustment
     Creation must use lock_creation_bindings instead. Taking a definition row
     lock after a binding guard would invert the configuration-writer order.
     """
-    statement = """SELECT g.*,f.max_length AS field_max_length FROM code_generators g
+    statement = """SELECT g.*,f.unique_values, f.max_length AS field_max_length FROM code_generators g
                    LEFT JOIN resource_type_fields f ON f.id=g.field_id WHERE g.id=%s"""
     if for_adjustment:
         statement += " FOR SHARE OF g"
@@ -63,7 +64,7 @@ def read_definition(connection: Connection, generator_id: int, *, for_adjustment
             row, globally_unique_number=row["primary_field"] in {"record_number", "aggregation_number"},
             field_max_length=row["field_max_length"] if row["field_id"] is not None else
                 200 if row["primary_field"] in {"assigned_location", "current_location"} else None,
-        ),
+        ), unique_field=bool(row["unique_values"]),
     )
 
 
@@ -71,7 +72,7 @@ def lock_creation_bindings(connection: Connection, kind: str, type_id: int | Non
     if kind not in PRIMARY_TEXT_FIELDS:
         raise CodeGenerationError("code_generator_invalid", field="kind")
     fields = connection.execute(
-        """SELECT id,code,data_type,max_length FROM resource_type_fields
+        """SELECT id,code,data_type,max_length,unique_values FROM resource_type_fields
            WHERE kind=%s AND type_id=%s ORDER BY id FOR SHARE""", (kind, type_id),
     ).fetchall()
     targets = [{"kind": kind, "primary_field": name, "field_id": None}
@@ -91,6 +92,7 @@ def lock_creation_bindings(connection: Connection, kind: str, type_id: int | Non
         """SELECT * FROM code_generators WHERE kind=%s AND enabled
            AND type_population @> coalesce(%s::bigint,0) ORDER BY id""", (kind, type_id),
     ).fetchall()
+    unique_fields = {field["id"] for field in fields if field["unique_values"]}
     lengths = {field["id"]: field["max_length"] for field in fields}
     source_fields = {f"TYPE.{row['code']}": row["id"] for row in fields if row["data_type"] == "text"}
     return [LockedGenerator(
@@ -99,7 +101,7 @@ def lock_creation_bindings(connection: Connection, kind: str, type_id: int | Non
             row, globally_unique_number=row["primary_field"] in {"record_number", "aggregation_number"},
             field_max_length=lengths.get(row["field_id"]) if row["field_id"] is not None else
                 200 if row["primary_field"] in {"assigned_location", "current_location"} else None,
-        ), source_fields,
+        ), source_fields, row["field_id"] in unique_fields,
     ) for row in definitions]
 
 
@@ -191,10 +193,43 @@ def lock_counters(
     return result
 
 
+def available_type_serial(connection, kind, field_id, config, context, candidate, reserved=()):
+    """Probe indexed, complete values in expanding windows. Reads never reserve a value."""
+    prefix, suffix = code_affixes(config, context)
+    window = 1
+    while True:
+        row = connection.execute("""WITH candidates AS (
+            SELECT n, %(prefix)s || lpad(trunc(n)::text, greatest(%(width)s, length(trunc(n)::text)), '0')
+                   || %(suffix)s AS code
+            FROM generate_series(%(start)s::numeric, %(start)s::numeric
+                + (%(window)s-1)*%(step)s::numeric, %(step)s::numeric) n
+        ), reserved AS MATERIALIZED (
+            SELECT resource_unique_text(v) AS code FROM unnest(%(reserved)s::text[]) v
+        )
+        SELECT n FROM candidates c
+        WHERE NOT EXISTS (SELECT FROM reserved r WHERE r.code=resource_unique_text(c.code))
+          AND NOT EXISTS (
+            SELECT FROM resource_type_values v WHERE v.kind=%(kind)s AND v.unique_values
+              AND resource_unique_value(v.field_id,v.value) IS DISTINCT FROM NULL
+              AND resource_unique_value(v.field_id,v.value)=resource_unique_value(%(field)s,
+                  ROW(c.code,NULL,NULL,NULL,NULL,NULL,NULL)::resource_field_literal))
+        ORDER BY n LIMIT 1""", {
+            "prefix": prefix, "suffix": suffix, "width": config.padding_width, "step": config.increment,
+            "kind": kind, "field": field_id, "reserved": list(reserved), "start": candidate, "window": window,
+        }).fetchone()
+        if row:
+            return row["n"]
+        # Advance exactly even for serials beyond Decimal's default precision.
+        candidate = add_serial(candidate, int(config.increment) * window)
+        window = min(window * 8, 1024)
+
+
 def available_serial(
-    connection: Connection, definition: LockedGenerator, context: GenerationContext, candidate: Decimal,
+    connection: Connection, definition: LockedGenerator, context: GenerationContext, candidate: Decimal, *, reserved=(),
 ) -> Decimal:
     """Find the first unoccupied forward candidate; never mutate a counter."""
+    if definition.unique_field:
+        return available_type_serial(connection, definition.kind, definition.field_id, definition.config, context, candidate, reserved)
     column = definition.primary_field
     if column not in {"record_number", "aggregation_number"}:
         return candidate
@@ -237,7 +272,7 @@ def available_serial(
 
 def allocate_locked(
     connection: Connection, definition: LockedGenerator, context: GenerationContext, state: CounterState,
-    *, chosen_code: str | None = None,
+    *, chosen_code: str | None = None, reserved=(),
 ) -> tuple[str, CounterState]:
     """The caller holds all needed counters; commit only with the resource.
 
@@ -247,7 +282,7 @@ def allocate_locked(
     if state.key != counter_key(definition.config, context):
         raise CodeGenerationError("code_generator_recommendation_conflict")
     candidate = next_serial(definition.config, state.last_serial, state.forward_next)
-    candidate = available_serial(connection, definition, context, candidate)
+    candidate = available_serial(connection, definition, context, candidate, reserved=reserved)
     value = render(definition.config, context, candidate)
     if chosen_code is not None and value != chosen_code:
         raise CodeGenerationError("code_generator_recommendation_conflict")

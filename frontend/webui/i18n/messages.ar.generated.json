@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "97004815082cc63a7070001266e5d53abdaee2ef3a742607ac0c63bc0f67f2ec",
+  "catalogue_sha256": "add5dd4db9512389fedd518bad586b6e534c4f7a29d3c2de47d5f5f6c54a995d",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261130125419",
   "generated_at": "2026-11-30T12:54:19.604729+04:00",
@@ -27803,6 +27803,76 @@
         "date_reviewed": "2026-11-26T06:36:57.831341+00:00",
         "date_published": "2026-11-26T06:36:57.831341+00:00"
       }
+    },
+    {
+      "message_key": "resource_types.ui.unique",
+      "translated_text": "فريد",
+      "quality_flags": [],
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "unique-type-fields-v1",
+        "batch_id": "unique-type-fields-20261130"
+      },
+      "origin": "generated",
+      "status": "draft"
+    },
+    {
+      "message_key": "resource_types.ui.unique_default",
+      "translated_text": "امسح القيمة الافتراضية الثابتة قبل جعل هذا الحقل فريدًا.",
+      "quality_flags": [],
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "unique-type-fields-v1",
+        "batch_id": "unique-type-fields-20261130"
+      },
+      "origin": "generated",
+      "status": "draft"
+    },
+    {
+      "message_key": "resource_types.ui.unique_existing",
+      "translated_text": "توجد قيم مكررة في هذا الحقل. صحّح القيم المكررة قبل تفعيل خيار «فريد».",
+      "quality_flags": [],
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "unique-type-fields-v1",
+        "batch_id": "unique-type-fields-20261130"
+      },
+      "origin": "generated",
+      "status": "draft"
+    },
+    {
+      "message_key": "resource_types.ui.unique_scope",
+      "translated_text": "يجب أن يتضمن مولّد هذا الحقل معرّفات نطاق العدّاد.",
+      "quality_flags": [],
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "unique-type-fields-v1",
+        "batch_id": "unique-type-fields-20261130"
+      },
+      "origin": "generated",
+      "status": "draft"
+    },
+    {
+      "message_key": "resource_types.ui.unique_taken",
+      "translated_text": "القيمة المُدخلة في حقل {field} مستخدمة بالفعل.",
+      "quality_flags": [],
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "unique-type-fields-v1",
+        "batch_id": "unique-type-fields-20261130"
+      },
+      "origin": "generated",
+      "status": "draft"
     },
     {
       "message_key": "resource_types.ui.unset",
