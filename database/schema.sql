@@ -13925,7 +13925,10 @@ BEGIN
             IF ending=0 THEN RAISE EXCEPTION 'code_generator_invalid_pattern' USING ERRCODE='23514'; END IF;
             token:=substr(pattern,pos+1,ending-1);
             IF token NOT IN ('YYYY','YY','MM','DD','DATE','PARENT_AGGREGATION_NUMBER',
-                             'CLASSIFICATION_CODE','CLASSIFICATION_SCHEME_CODE','ORG_UNIT_CODE','ROLE_CODE','SERIAL') THEN
+                             'CLASSIFICATION_CODE','CLASSIFICATION_SCHEME_CODE','ORG_UNIT_CODE','ROLE_CODE','SERIAL') AND NOT (
+                split_part(token,'.',1) IN ('PRIMARY','TYPE') AND
+                token = split_part(token,'.',1) || '.' || public.resource_field_code(split_part(token,'.',2)) AND
+                split_part(token,'.',2) <> '') THEN
                 RAISE EXCEPTION 'code_generator_invalid_pattern' USING ERRCODE='23514';
             END IF;
             IF token='SERIAL' THEN serials:=serials+1; END IF;
@@ -13936,7 +13939,7 @@ BEGIN
         END IF;
     END LOOP;
     IF buffer<>'' THEN literal:=buffer; placeholder:=NULL; RETURN NEXT; END IF;
-    IF serials<>1 THEN RAISE EXCEPTION 'code_generator_invalid_pattern' USING ERRCODE='23514'; END IF;
+    IF serials>1 OR NOT public.resource_type_has_text(pattern) THEN RAISE EXCEPTION 'code_generator_invalid_pattern' USING ERRCODE='23514'; END IF;
 END $$;
 
 CREATE FUNCTION public.code_generator_whole(value numeric, minimum numeric DEFAULT 0)
@@ -14057,7 +14060,7 @@ RETURN CASE WHEN primary_key IS NULL AND typed_field IS NULL THEN NULL ELSE
 
 CREATE FUNCTION public.guard_code_generator() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE old_field bigint; old_kind text; old_primary text; guard_key bigint; tokens text[]; minimum_length integer;
-        field public.resource_type_fields%ROWTYPE; installer boolean;
+        field public.resource_type_fields%ROWTYPE; installer boolean; source_codes text[];
 BEGIN
     installer:=current_user_id() IS NULL AND coalesce(current_setting('app.event_source',true),'') IN ('seeding','migration');
     IF NOT installer AND (NOT coalesce(user_has_global_privilege(current_user_id(),'app.settings.manage'),false) OR
@@ -14068,9 +14071,15 @@ BEGIN
         RAISE EXCEPTION 'code_generator_reason_required' USING ERRCODE='23514';
     END IF;
     IF TG_OP<>'INSERT' THEN old_field:=OLD.field_id; old_kind:=OLD.kind; old_primary:=OLD.primary_field; END IF;
-    -- Lock fields before target guards, matching direct field-edit protection.
+    -- Lock targets and source fields in the same order as creation, before binding guards.
+    IF TG_OP<>'DELETE' AND NEW.retired_target IS NULL AND strpos(NEW.pattern,'{TYPE.')>0 THEN
+        SELECT array_agg(split_part(placeholder,'.',2)) INTO source_codes
+          FROM code_generator_parts(NEW.pattern) WHERE split_part(placeholder,'.',1)='TYPE';
+    END IF;
     PERFORM id FROM resource_type_fields WHERE id=ANY(array_remove(ARRAY[old_field,
-        CASE WHEN TG_OP<>'DELETE' THEN NEW.field_id END],NULL)) ORDER BY id FOR SHARE;
+        CASE WHEN TG_OP<>'DELETE' THEN NEW.field_id END],NULL))
+        OR (kind=NEW.kind AND type_id=NEW.type_id AND code=ANY(source_codes))
+        ORDER BY id FOR SHARE;
     FOR guard_key IN SELECT DISTINCT key FROM unnest(ARRAY[
         code_generator_binding_key(old_kind,old_primary,old_field),
         CASE WHEN TG_OP<>'DELETE' THEN code_generator_binding_key(NEW.kind,NEW.primary_field,NEW.field_id) END
@@ -14128,6 +14137,9 @@ BEGIN
                     WHEN placeholder='YYYY' THEN 4 WHEN placeholder IN ('YY','MM','DD') THEN 2
                     WHEN placeholder='DATE' THEN 8 ELSE 1 END)
       INTO tokens,minimum_length FROM code_generator_parts(NEW.pattern);
+    IF NOT coalesce('SERIAL'=ANY(tokens),false) THEN
+        NEW.scope:='generator'; NEW.reset_frequency:='never'; NEW.start:=1; NEW.increment:=1; NEW.padding_width:=0;
+    END IF;
     IF minimum_length>NEW.max_code_length THEN RAISE EXCEPTION 'code_generator_length_exceeded' USING ERRCODE='23514'; END IF;
     IF NEW.reset_frequency IN ('yearly','monthly') AND NOT tokens && ARRAY['YYYY','YY','DATE'] THEN
         RAISE EXCEPTION 'code_generator_invalid_reset' USING ERRCODE='23514';
@@ -14184,10 +14196,54 @@ END $$;
 CREATE TRIGGER code_generators_history AFTER INSERT OR UPDATE OR DELETE ON public.code_generators
     FOR EACH ROW EXECUTE FUNCTION public.audit_code_generator();
 
+CREATE TABLE public.code_generator_field_sources (
+    generator_id bigint NOT NULL REFERENCES public.code_generators(id) ON DELETE CASCADE,
+    kind text NOT NULL,
+    type_id bigint NOT NULL,
+    field_id bigint NOT NULL,
+    code text NOT NULL,
+    data_type text NOT NULL DEFAULT 'text' CHECK (data_type='text'),
+    PRIMARY KEY (generator_id,field_id),
+    FOREIGN KEY (kind,type_id,field_id,data_type) REFERENCES public.resource_type_fields(kind,type_id,id,data_type),
+    FOREIGN KEY (kind,type_id,code) REFERENCES public.resource_type_fields(kind,type_id,code)
+);
+CREATE INDEX code_generator_field_sources_field ON public.code_generator_field_sources(field_id);
+
+CREATE FUNCTION public.sync_code_generator_field_sources() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE token text; source_id bigint; code_value text;
+BEGIN
+    IF TG_OP='UPDATE' AND (OLD.pattern,OLD.kind,OLD.type_id,OLD.field_id,OLD.primary_field,OLD.retired_target)
+        IS NOT DISTINCT FROM (NEW.pattern,NEW.kind,NEW.type_id,NEW.field_id,NEW.primary_field,NEW.retired_target)
+    THEN RETURN NEW; END IF;
+    DELETE FROM public.code_generator_field_sources WHERE generator_id=NEW.id;
+    IF NEW.retired_target IS NOT NULL OR strpos(NEW.pattern,'.')=0 THEN RETURN NEW; END IF;
+    FOR token IN SELECT DISTINCT placeholder FROM public.code_generator_parts(NEW.pattern)
+                 WHERE strpos(placeholder,'.')>0 ORDER BY placeholder LOOP
+        code_value := split_part(token,'.',2);
+        IF split_part(token,'.',1)='PRIMARY' THEN
+            IF code_value=upper(NEW.primary_field) OR NOT (
+                code_value IN ('TITLE','DESCRIPTION') OR
+                (NEW.kind='record' AND code_value='RECORD_NUMBER') OR
+                (NEW.kind='aggregation' AND code_value IN ('AGGREGATION_NUMBER','ASSIGNED_LOCATION','CURRENT_LOCATION'))
+            ) THEN RAISE EXCEPTION 'code_generator_invalid_target' USING ERRCODE='23514'; END IF;
+        ELSE
+            SELECT id INTO source_id FROM public.resource_type_fields
+                WHERE kind=NEW.kind AND type_id=NEW.type_id AND code=code_value AND data_type='text'
+                  AND id IS DISTINCT FROM NEW.field_id FOR SHARE;
+            IF NOT FOUND THEN RAISE EXCEPTION 'code_generator_invalid_target' USING ERRCODE='23514'; END IF;
+            INSERT INTO public.code_generator_field_sources(generator_id,kind,type_id,field_id,code)
+                VALUES(NEW.id,NEW.kind,NEW.type_id,source_id,code_value);
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER code_generators_field_sources AFTER INSERT OR UPDATE ON public.code_generators
+    FOR EACH ROW EXECUTE FUNCTION public.sync_code_generator_field_sources();
+
 CREATE FUNCTION public.guard_generated_field_definition() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE blockers text;
 BEGIN
-    IF TG_OP='UPDATE' AND (NEW.data_type,NEW.max_length) IS NOT DISTINCT FROM (OLD.data_type,OLD.max_length) THEN
+    IF TG_OP='UPDATE' AND (NEW.data_type,NEW.max_length,NEW.code) IS NOT DISTINCT FROM (OLD.data_type,OLD.max_length,OLD.code) THEN
         RETURN NEW;
     END IF;
     -- An old snapshot can miss a committed generator-limit increase. Only a
@@ -14199,19 +14255,23 @@ BEGIN
         RAISE EXCEPTION 'code_generator_current_snapshot_required' USING ERRCODE='40001';
     END IF;
     PERFORM pg_advisory_xact_lock(code_generator_binding_key(OLD.kind,NULL,OLD.id));
-    IF TG_OP='DELETE' OR NEW.data_type<>'text' THEN
+    IF TG_OP='DELETE' OR NEW.data_type<>'text' OR NEW.code<>OLD.code THEN
         SELECT string_agg(name, ', ' ORDER BY name,id) INTO blockers
-          FROM code_generators WHERE field_id=OLD.id;
+          FROM code_generators g WHERE
+            (g.field_id=OLD.id AND (TG_OP='DELETE' OR NEW.data_type<>'text')) OR
+            EXISTS(SELECT FROM code_generator_field_sources s WHERE s.field_id=OLD.id AND s.generator_id=g.id);
         IF blockers IS NOT NULL THEN
-            RAISE EXCEPTION 'code_generator_field_protected' USING ERRCODE='23514',
+            RAISE EXCEPTION USING MESSAGE=CASE WHEN TG_OP='UPDATE' AND NEW.code<>OLD.code AND NEW.data_type=OLD.data_type
+                THEN 'code_generator_field_code_protected' ELSE 'code_generator_field_protected' END, ERRCODE='23514',
                 DETAIL=jsonb_build_object('field',OLD.name,'generators',blockers)::text;
         END IF;
-    ELSIF EXISTS(SELECT FROM code_generators WHERE field_id=OLD.id AND max_code_length>NEW.max_length) THEN
+    END IF;
+    IF TG_OP='UPDATE' AND EXISTS(SELECT FROM code_generators WHERE field_id=OLD.id AND max_code_length>NEW.max_length) THEN
         RAISE EXCEPTION 'code_generator_incompatible_field' USING ERRCODE='23514';
     END IF;
     RETURN CASE WHEN TG_OP='DELETE' THEN OLD ELSE NEW END;
 END $$;
-CREATE TRIGGER resource_fields_generator_guard BEFORE DELETE OR UPDATE OF data_type,max_length ON public.resource_type_fields
+CREATE TRIGGER resource_fields_generator_guard BEFORE DELETE OR UPDATE OF data_type,max_length,code ON public.resource_type_fields
     FOR EACH ROW EXECUTE FUNCTION public.guard_generated_field_definition();
 
 CREATE FUNCTION public.guard_code_generator_counter() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -14220,6 +14280,10 @@ BEGIN
     SELECT * INTO STRICT definition FROM code_generators WHERE id=NEW.generator_id FOR KEY SHARE;
     IF definition.retired_target IS NOT NULL THEN
         RAISE EXCEPTION 'code_generator_retired' USING ERRCODE='23514';
+    END IF;
+    IF strpos(definition.pattern,'{SERIAL}')=0 OR (strpos(definition.pattern,'{{')>0 AND
+        NOT EXISTS(SELECT FROM code_generator_parts(definition.pattern) WHERE placeholder='SERIAL')) THEN
+        RAISE EXCEPTION 'code_generator_no_counter' USING ERRCODE='23514';
     END IF;
     installer:=current_user_id() IS NULL AND coalesce(current_setting('app.event_source',true),'') IN ('seeding','migration');
     IF TG_OP='UPDATE' THEN

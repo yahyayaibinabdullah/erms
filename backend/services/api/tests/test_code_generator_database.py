@@ -100,7 +100,7 @@ def test_optional_creation_reason_and_denied_direct_configuration(c):
     {"name": "\u00a0 \t"}, {"primary_field": "medium"}, {"primary_field": "date_created"},
     {"primary_field": "destruction_number"}, {"start": -1}, {"start": "NaN"},
     {"increment": 0}, {"increment": "Infinity"}, {"padding_width": -1},
-    {"pattern": "{{SERIAL}}"}, {"pattern": "{SERIAL}/{SERIAL}"},
+    {"pattern": "  "}, {"pattern": "{SERIAL}/{SERIAL}"},
     {"pattern": "{UNKNOWN}/{SERIAL}"}, {"reset_frequency": "monthly", "pattern": "{YYYY}/{SERIAL}"},
     {"scope": "org_unit"}, {"scope": "parent_aggregation"},
     {"scope": "classification", "pattern": "{CLASSIFICATION_CODE}/{SERIAL}"},
@@ -211,7 +211,7 @@ def test_sql_parser_matches_shared_renderer_parts(c):
     for pattern in ("{SERIAL}", "{{literal}}/{YYYY}/{SERIAL}", "{{{SERIAL}}}", "عقد-{ROLE_CODE}-{SERIAL}"):
         rows = c.execute("SELECT * FROM code_generator_parts(%s)", (pattern,)).fetchall()
         assert [(r["literal"], r["placeholder"]) for r in rows] == [(p.text, p.token) for p in parse_pattern(pattern)]
-    for pattern in ("{SERIAL", "{UNKNOWN}", "{{SERIAL}}", "{SERIAL}-{SERIAL}"):
+    for pattern in ("{SERIAL", "{UNKNOWN}", "", "{SERIAL}-{SERIAL}"):
         with pytest.raises(psycopg.errors.CheckViolation), c.transaction():
             c.execute("SELECT * FROM code_generator_parts(%s)", (pattern,)).fetchall()
 

@@ -39,6 +39,8 @@ router = APIRouter(prefix="/api/v1/code-generators", tags=["code generation"],
 
 messages = {
     "code_generator_invalid": "code_generation.error.invalid",
+    "code_generator_no_counter": "code_generation.error.no_counter",
+    "code_generator_number_taken": "code_generation.error.number_taken",
     "code_generator_invalid_target": "code_generation.error.invalid_target",
     "code_generator_overlap": "code_generation.error.overlap",
     "code_generator_not_found": "code_generation.error.not_found",
@@ -60,12 +62,19 @@ messages = {
 
 
 def generator_error(error: CodeGenerationError) -> HTTPException:
-    status = {"code_generator_overlap":409, "code_generator_not_found":404,
+    status = {"code_generator_number_taken":409, "code_generator_overlap":409, "code_generator_not_found":404,
               "code_generator_retired":409, "code_generator_stale_version":412, "code_generator_in_use":409,
               "code_generator_recommendation_conflict":409,"creation_submission_key_required":428,
               "creation_submission_conflict":409,"creation_submission_unavailable":410,
               "code_generator_access_denied":403}.get(error.code,422)
     detail = {"code":error.code,"message_key":messages.get(error.code,"code_generation.error.invalid"),"parameters":{}}
+    if error.parameters.get("repeated_serial"):
+        detail.update({"message_key": "code_generation.error.repeated_serial"})
+    if "placeholder" in error.parameters:
+        detail.update({"message_key": "code_generation.error.invalid_placeholder",
+                       "parameters": {"placeholder": "{" + error.parameters["placeholder"] + "}"}})
+    if error.code == "code_generator_missing_context" and error.field and "." in error.field:
+        detail.update({"message_key": "code_generation.error.source_required", "parameters": {"field": "{" + error.field + "}"}})
     if error.field is not None:
         detail["field"] = error.field
     if error.parameters:
@@ -139,7 +148,20 @@ def configuration(c, body: Configuration, *, allow_unbound=False):
             raise CodeGenerationError("code_generator_invalid_target",field="field_id")
         capacity = row["max_length"]
     config = GeneratorConfig.from_mapping(values,globally_unique_number=primary in {"record_number","aggregation_number"},field_max_length=capacity)
-    values.update(start=config.start,increment=config.increment,padding_width=config.padding_width)
+    type_codes = [token.split(".")[1] for token in config.source_tokens if token.startswith("TYPE.")]
+    eligible_types = set()
+    if type_codes and type_id is not None:
+        eligible_types = {row["code"] for row in c.execute(
+            """SELECT code FROM resource_type_fields WHERE kind=%s AND type_id=%s AND code=ANY(%s)
+               AND data_type='text' AND id IS DISTINCT FROM %s""", (kind, type_id, type_codes, field))}
+    primary_codes = {key.upper() for key in PRIMARY_TEXT_FIELDS[kind] if key != primary}
+    for token in config.source_tokens:
+        namespace, code = token.split(".")
+        valid = code in (primary_codes if namespace == 'PRIMARY' else eligible_types)
+        if not valid:
+            raise CodeGenerationError("code_generator_invalid", field="pattern", placeholder=token)
+    values.update(start=config.start,increment=config.increment,padding_width=config.padding_width,
+                  scope=config.scope,reset_frequency=config.reset_frequency)
     return config,values
 
 
@@ -214,9 +236,9 @@ def type_targets(c: Database, kind: Kind, q: str="", selected: int | None=None, 
 
 
 @router.get("/targets/fields")
-def field_targets(c: Database, kind: Kind, type_id: int, q: str="", selected: int | None=None, limit: PageSize=25, offset: Offset=0, descending: bool=False):
-    return target_page(c,"""SELECT id,name,translations,display_order,max_length FROM resource_type_fields
-                      WHERE kind=%s AND type_id=%s AND data_type='text'""",(kind,type_id),q,selected,limit,offset,descending)
+def field_targets(c: Database, kind: Kind, type_id: int, exclude: int | None=None, q: str="", selected: int | None=None, limit: PageSize=25, offset: Offset=0, descending: bool=False):
+    return target_page(c,"""SELECT id,name,code,translations,display_order,max_length FROM resource_type_fields
+                      WHERE kind=%s AND type_id=%s AND data_type='text' AND id IS DISTINCT FROM %s""",(kind,type_id,exclude),q,selected,limit,offset,descending)
 
 
 class SampleContext(BaseModel):
@@ -226,6 +248,8 @@ class SampleContext(BaseModel):
     classification_scheme_code: StrictStr | None = None
     org_unit_code: StrictStr | None = None
     role_code: StrictStr | None = None
+
+    source_values: dict[str, StrictStr | None] = Field(default_factory=dict)
 
     def context(self, day, identity, working_timezone):
         return GenerationContext(instant=datetime(day.year,day.month,day.day,tzinfo=timezone.utc),working_timezone=working_timezone,
@@ -345,6 +369,8 @@ def counter_version(if_match: Annotated[str | None,Header(alias="If-Match")]=Non
 
 
 def counter_result(definition, state):
+    if not definition.config.has_serial:
+        raise CodeGenerationError("code_generator_no_counter")
     return {**asdict(state.key),"version":state.version,
         "last_serial":None if state.last_serial is None else serial_text(state.last_serial),
         "forward_next":None if state.forward_next is None else serial_text(state.forward_next),
@@ -373,7 +399,7 @@ def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scop
                 "total":rows[0]["total"]}
 
 
-def next_code_preview(c, definition, key, serial, selections):
+def next_code_preview(c, definition, key, serial, selections, source_values=None):
     """Resolve only the context this pattern needs, then peek using the allocation rules."""
     config = definition.config
     if (config.scope, config.reset_frequency) != (key.scope_kind, key.reset_frequency):
@@ -391,6 +417,10 @@ def next_code_preview(c, definition, key, serial, selections):
     ids = {field: selections.get(field) for field in fields}
     ids[config.scope] = key.scope_id
     preview = {"fields": fields, "code": None}
+    if config.source_tokens:
+        preview["source_tokens"] = sorted(config.source_tokens)
+        if not source_values or any(is_blank_text(source_values.get(token)) for token in config.source_tokens):
+            return preview
     if any(ids[field] is None for field in fields):
         return preview
 
@@ -402,6 +432,8 @@ def next_code_preview(c, definition, key, serial, selections):
     role = get_or_404(c, "roles", role_id) if role_id is not None else None
     context = generation_context(c, parent_id=parent, classification_id=ids.get("classification"),
         owner_org_unit_id=owner or (role["org_unit_id"] if role else None), role_id=role_id)
+    if source_values:
+        context = replace(context, source_values=source_values)
     if (role and role["org_unit_id"] != context.org_unit_id
         or (config.scope != "generator" and getattr(context, config.scope + "_id") != key.scope_id)):
         return {**preview, "issue": "context_mismatch"}
@@ -440,6 +472,28 @@ def counter(generator_id: int, c: Database, scope_kind: Scope="generator",
             result["preview"] = next_code_preview(c, definition, key, result["next_number"], {
                 "parent_aggregation": parent_aggregation_id, "classification": classification_id,
                 "org_unit": org_unit_id, "role": role_id})
+        return result
+
+
+class CounterPreview(CounterSelection):
+    parent_aggregation_id: Identity | None = None
+    classification_id: Identity | None = None
+    org_unit_id: Identity | None = None
+    role_id: Identity | None = None
+    source_values: dict[str, StrictStr | None] = Field(default_factory=dict)
+
+
+@router.post("/{generator_id}/counter/preview")
+@operation_policy("globally_privileged", "app.settings.manage", conditional_resource_authorization={
+    "full_code_preview": "Viewing a full code derived from a parent aggregation requires visibility of that aggregation."
+})
+def preview_counter(generator_id: int, body: CounterPreview, c: Database):
+    with checked(c):
+        definition = read_definition(c, generator_id)
+        key = body.key()
+        result = counter_result(definition, read_counter(c, generator_id, key))
+        selections = {field: getattr(body, field + "_id") for field in ("parent_aggregation", "classification", "org_unit", "role")}
+        result["preview"] = next_code_preview(c, definition, key, result["next_number"], selections, body.source_values)
         return result
 
 

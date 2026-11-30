@@ -92,17 +92,41 @@ def configuration(controls, target, *, allow_unbound=False):
         raise InvalidForm('type_id')
     if not unbound and (not target.get('ready') or not primary and not field):
         raise InvalidForm('field_id')
-    padding = str(controls['padding_width'].value or '').strip()
+    numbered = has_serial(pattern)
+    padding = str(controls['padding_width'].value or '').strip() if numbered else ''
     return dict(name=name, kind=target['kind'], primary_field=primary,
         applies_to='type' if target['mode']=='specific' else target['applies_to'],
         type_id=owner['id'] if owner else None, field_id=field['id'] if field else None,
-        pattern=pattern, start=whole_text(controls['start'].value, 'start'),
-        increment=whole_text(controls['increment'].value, 'increment', positive=True),
-        scope=controls['scope'].value, reset_frequency=controls['reset_frequency'].value,
+        pattern=pattern, start=whole_text(controls['start'].value, 'start') if numbered else '1',
+        increment=whole_text(controls['increment'].value, 'increment', positive=True) if numbered else '1',
+        scope=controls['scope'].value if numbered else 'generator',
+        reset_frequency=controls['reset_frequency'].value if numbered else 'never',
         padding_width=whole_text(padding, 'padding_width', maximum=2_147_483_647) if padding else None,
         max_code_length=whole_text(controls['max_code_length'].value, 'max_code_length',
                                   positive=True, maximum=2_147_483_647),
         enabled=bool(controls['enabled'].value))
+
+
+def has_serial(pattern):
+    return any(match[0] == '{SERIAL}' for match in re.finditer(r"\{\{|\}\}|\{SERIAL\}", pattern or ""))
+
+
+def source_tokens(pattern):
+    # Skip escaped braces just as the server parser does. Validation is server-side.
+    return list(dict.fromkeys(match[1] for match in re.finditer(
+        r"\{\{|\}\}|\{((?:PRIMARY|TYPE)\.[\w]+)\}", pattern or "") if match[1]))
+
+
+def insert_at_caret(element_id, token_expression):
+    return f"""() => {{
+        const input = getHtmlElement({element_id});
+        if (!input || input.disabled || input.readOnly) return;
+        const start = input.dataset.hadCaret ? input.selectionStart : input.value.length;
+        const end = input.dataset.hadCaret ? input.selectionEnd : start;
+        input.focus();
+        input.setRangeText('{{' + ({token_expression}) + '}}', start, end, 'end');
+        input.dispatchEvent(new Event('input', {{bubbles: true}}));
+    }}"""
 
 
 def column(name, title, direction, sortable=False):
@@ -145,7 +169,8 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
         field=({'id': initial['field_id'], 'name': snapshot.get('field_name') or str(initial['field_id'])}
                if initial.get('field_id') else None), ready=False, revision=0)
     state = dict(busy=False, stale=False, preview_revision=0, preview_requested=False, timer=None)
-    controls, sample_controls = {}, {}
+    controls, sample_controls, source_hosts = {}, {}, {}
+    sample_sources = {"A": {}, "B": {}}
     # Immutable primary-key catalogue snapshot: this dialog/kind only, no
     # language or identity data; failed loads are not retained. Reopening or
     # explicitly reloading the form reads it again. Generator settings are fresh.
@@ -184,35 +209,34 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                         # The native input retains its selection while the picker or button has focus.
                         pattern.on('focus', js_handler='e => { e.target.dataset.hadCaret = "1" }')
                         token.on('update:model-value', js_handler=f'''option => {{
-                            getHtmlElement({pattern.id}).dataset.placeholder = {json.dumps(list(TOKENS))}[option.value];
+                            getHtmlElement({pattern.id}).dataset.placeholder = option.label.startsWith('{{')
+                                ? option.label.slice(1, option.label.indexOf('}}')) : {json.dumps(list(TOKENS))}[option.value];
                         }}''')
-                        ui.button(t('insert'), icon='add').props('outline no-caps').on('click', js_handler=f'''() => {{
-                            const input = getHtmlElement({pattern.id});
-                            if (!input || input.disabled || input.readOnly) return;
-                            const start = input.dataset.hadCaret ? input.selectionStart : input.value.length;
-                            const end = input.dataset.hadCaret ? input.selectionEnd : start;
-                            const placeholder = '{{' + (input.dataset.placeholder || 'SERIAL') + '}}';
-                            input.focus();
-                            input.setRangeText(placeholder, start, end, 'end');
-                            input.dispatchEvent(new Event('input', {{bubbles: true}}));
-                        }}''')
+                        ui.button(t('insert'), icon='add').props('outline no-caps').on(
+                            'click', js_handler=insert_at_caret(pattern.id, "input.dataset.placeholder || 'SERIAL'"))
+                        source_button = ui.button(t('insert_type_source'), icon='add', on_click=lambda: browse_source()).props('outline no-caps')
+                        source_button.set_visibility(False)
                     ui.label(t('pattern_help')).classes('text-xs text-slate-500')
-                    with ui.grid(columns='repeat(auto-fit,minmax(min(100%,260px),1fr))').classes('w-full gap-3'):
-                        controls['scope'] = ui.select({k: t(v) for k, v in SCOPES.items()}, value=initial.get('scope', 'generator'),
-                                                      label=t('scope')).props('outlined dense').classes('w-full')
-                        controls['reset_frequency'] = ui.select({k: t(v) for k, v in RESETS.items()},
-                            value=initial.get('reset_frequency', 'never'), label=t('reset')).props('outlined dense').classes('w-full')
-                        controls['start'] = ui.input(t('start'), value=str(initial.get('start', '1'))).props(
-                            'outlined dense inputmode=numeric').classes('w-full')
-                        controls['increment'] = ui.input(t('increment'), value=str(initial.get('increment', '1'))).props(
-                            'outlined dense inputmode=numeric').classes('w-full')
-                        controls['padding_width'] = ui.input(t('padding'),
-                            value='' if initial.get('padding_width') is None else str(initial['padding_width'])).props(
-                            'outlined dense inputmode=numeric').classes('w-full')
-                        controls['max_code_length'] = ui.input(t('maximum'), value=str(initial.get('max_code_length', ''))).props(
-                            'outlined dense inputmode=numeric').classes('w-full')
-                    for key in ('start_help', 'padding_help', 'maximum_help', 'scope_help', 'reset_help'):
-                        ui.label(t(key)).classes('text-xs text-slate-500')
+                    with ui.column().classes('w-full gap-2') as serial_settings:
+                        heading = ui.label(t('serial_settings', placeholder='{SERIAL}')).classes('text-base font-semibold')
+                        serial_settings.props(f'role=group aria-labelledby=c{heading.id}')
+                        with ui.grid(columns='repeat(auto-fit,minmax(min(100%,260px),1fr))').classes('w-full gap-3'):
+                            controls['scope'] = ui.select({k: t(v) for k, v in SCOPES.items()}, value=initial.get('scope', 'generator'),
+                                                          label=t('scope')).props('outlined dense').classes('w-full')
+                            controls['reset_frequency'] = ui.select({k: t(v) for k, v in RESETS.items()},
+                                value=initial.get('reset_frequency', 'never'), label=t('reset')).props('outlined dense').classes('w-full')
+                            controls['start'] = ui.input(t('start'), value=str(initial.get('start', '1'))).props(
+                                'outlined dense inputmode=numeric').classes('w-full')
+                            controls['increment'] = ui.input(t('increment'), value=str(initial.get('increment', '1'))).props(
+                                'outlined dense inputmode=numeric').classes('w-full')
+                            controls['padding_width'] = ui.input(t('padding'),
+                                value='' if initial.get('padding_width') is None else str(initial['padding_width'])).props(
+                                'outlined dense inputmode=numeric').classes('w-full')
+                        for key in ('start_help', 'padding_help', 'scope_help', 'reset_help'):
+                            ui.label(t(key)).classes('text-xs text-slate-500')
+                    controls['max_code_length'] = ui.input(t('maximum'), value=str(initial.get('max_code_length', ''))).props(
+                        'outlined dense inputmode=numeric').classes('w-full')
+                    ui.label(t('maximum_help')).classes('text-xs text-slate-500')
                     capacity = ui.label('').classes('text-xs text-slate-500')
                     target_retry = ui.button(render_message_plain('settings.action.retry'), icon='refresh',
                         on_click=lambda:build_targets()).props('outline dense no-caps')
@@ -230,6 +254,7 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                                 sample_controls[identity] = {
                                     key: ui.input(t(text), value=f'{prefix}-{identity}').props('outlined dense').classes('w-full')
                                     for key, (text, prefix) in SAMPLES.items()}
+                                source_hosts[identity] = ui.column().classes('w-full gap-2')
                     preview_status = ui.label(t('preview_prompt')).props('role=status').classes('text-sm text-slate-500')
                     warning = ui.label('').props('role=status').classes('text-sm text-amber-800')
                     timezone = ui.label('').classes('text-xs text-slate-500')
@@ -261,7 +286,35 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
             choices['combined'] = t('combined')
         return choices
 
+    async def browse_source():
+        owner = target.get('type')
+        if not owner or not target['ready']:
+            return
+        revision = target['revision']
+        params = {'kind': target['kind'], 'type_id': owner['id']}
+        if target.get('field'):
+            params['exclude'] = target['field']['id']
+        try:
+            field = await pick(api, BASE + '/targets/fields', t('specific'), params=params)
+            if field and live() and revision == target['revision']:
+                await ui.run_javascript('(' + insert_at_caret(pattern.id, json.dumps('TYPE.' + field['code'])) + ')()')
+        except ApiError as error:
+            target_error(error)
+
     def update_capacity():
+        options = {key: t(value) for key, value in TOKENS.items()}
+        for item in primary_catalogue.get(target['kind'], {}).get('items', []):
+            key = item['key']
+            if target['mode'] == 'primary' and target['primary'] == key:
+                continue
+            code = 'PRIMARY.' + key.upper()
+            options[code] = '{' + code + '} · ' + render_message_plain(PRIMARY_LABELS[key])
+        if token.options != options:
+            selected = token.value if token.value in options else 'SERIAL'
+            if selected != token.value:
+                ui.run_javascript(f'getHtmlElement({pattern.id}).dataset.placeholder = {json.dumps(selected)}')
+            token.set_options(options, value=selected)
+        source_button.set_visibility(bool(target.get('type')) and target['ready'])
         maximum = ((target.get('field') or {}).get('max_length') if target['mode'] == 'specific' else
                    200 if target.get('primary') in {'assigned_location', 'current_location'} else None)
         capacity.text = t('capacity', maximum=maximum) if maximum is not None else ''
@@ -269,6 +322,19 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
     def changed(*_):
         if not live():
             return
+        serial_settings.set_visibility(has_serial(pattern.value))
+        tokens = source_tokens(pattern.value)
+        for identity, inputs in sample_sources.items():
+            if list(inputs) == tokens:
+                continue
+            values = {key: control.value for key, control in inputs.items()}
+            source_hosts[identity].clear()
+            inputs.clear()
+            with source_hosts[identity]:
+                for key in tokens:
+                    control = ui.input('{' + key + '}', value=values.get(key, identity)).props('outlined dense').classes('w-full')
+                    control.on_value_change(changed)
+                    inputs[key] = control
         state['preview_revision'] += 1
         if state['timer']:
             state['timer'].active = False
@@ -491,6 +557,9 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                         sample_date=sample_date.value,
                         context_a={k: c.value or None for k, c in sample_controls['A'].items()},
                         context_b={k: c.value or None for k, c in sample_controls['B'].items()})
+            for identity, inputs in sample_sources.items():
+                if inputs:
+                    body['context_' + identity.lower()]['source_values'] = {key: control.value for key, control in inputs.items()}
             if row:
                 body['generator_id'] = row['id']
             preview_status.text = t('preview_loading')
@@ -506,7 +575,7 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
             timezone.text = t('timezone', timezone=result['working_timezone'])
             warning.text = t('yy_warning') if 'two_digit_year_repeats' in result.get('warnings', []) else ''
             pattern_warning.text = t('independent_pattern') if 'independent_number_pattern' in result.get('warnings', []) else ''
-            unique = body['configuration']['primary_field'] in {'record_number', 'aggregation_number'}
+            unique = has_serial(pattern.value) and body['configuration']['primary_field'] in {'record_number', 'aggregation_number'}
             occupied.set_visibility(unique)
             if unique:
                 occupied_text.text = t('occupied_help', occupied=result['items'][0]['value'], next=result['items'][1]['value'])
@@ -670,6 +739,7 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
         return active() and dialog.value and not card.is_deleted
 
     context_controls = {}
+    source_controls = {}
 
     def relationship_field(kind):
         resource, label, fields, icon = resource_fields[kind]
@@ -695,6 +765,16 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
                         control, button = relationship_field(field)
                     control.on_value_change(changed)
                     context_controls[field] = (control, button)
+        tokens = preview.get('source_tokens', [])
+        if list(source_controls) != tokens:
+            sources_host.clear()
+            source_controls.clear()
+            with sources_host:
+                for key in tokens:
+                    control = ui.input('{' + key + '}').props('outlined dense debounce=300').classes('w-full')
+                    control.on_value_change(changed)
+                    source_controls[key] = control
+        sources_host.set_visibility(bool(tokens))
         context_host.set_visibility(bool(fields))
         code = preview['code']
         code_value.text = code or ''
@@ -748,6 +828,7 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
             key = selection()
             if key is None:
                 context_host.set_visibility(False)
+                sources_host.set_visibility(False)
                 current_next.text = t('choose_counter_item')
                 current_next.set_visibility(True)
                 return
@@ -755,8 +836,12 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
             current_next.set_visibility(True)
             context = {field + '_id':control.value for field,(control,_) in context_controls.items()
                        if control.value is not None}
-            result = await api.request('GET', f"{BASE}/{row['id']}/counter",
-                                       params={**key, 'include_code':True, **context})
+            path = f"{BASE}/{row['id']}/counter"
+            if source_controls:
+                result = await api.request('POST', path + '/preview', _cancellable_read=True, json={
+                    **key, **context, 'source_values': {k: control.value for k, control in source_controls.items()}})
+            else:
+                result = await api.request('GET', path, params={**key, 'include_code': True, **context})
             if not live() or revision != state['revision']:
                 return
             state['loaded'] = dict(key=key, version=result['version'], number=result['next_number'])
@@ -806,6 +891,7 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
         state['busy'] = True
         editable = [control for control in (selector, browse, period, desired, reason, save, history) if control is not None]
         editable.extend(control for pair in context_controls.values() for control in pair if control is not None)
+        editable.extend(source_controls.values())
         for control in editable:
             control.disable()
         show_feedback('')
@@ -862,6 +948,8 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
         current_next.set_visibility(False)
         context_host = ui.column().classes('w-full gap-2')
         context_host.set_visibility(False)
+        sources_host = ui.column().classes('w-full gap-2')
+        sources_host.set_visibility(False)
         with ui.column().classes('w-full gap-0') as preview_host:
             ui.label(t('next_code')).classes('text-sm text-slate-600')
             code_value = ui.label('').props('role=status dir=auto').classes('text-lg font-semibold whitespace-pre-wrap break-all')
@@ -932,6 +1020,8 @@ async def retired_details(*, api, row, active, on_error, render_history, can_aud
                 ('increment', row['increment']), ('padding', row['padding_width']),
                 ('maximum', row['max_code_length']),
             ):
+                if label in {'scope', 'reset', 'start', 'increment', 'padding'} and not has_serial(row['pattern']):
+                    continue
                 ui.label(t(label)).classes('text-slate-600')
                 ui.label(str(value)).classes('break-all')
         with ui.expansion(t('saved_counters')).props('dense').classes('w-full') as counters:
@@ -1036,6 +1126,7 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
                 **submitted,'limit':p.size,'offset':(p.page-1)*p.size,'descending':p.descending}.items() if v is not None})
             for row in result['items']:
                 row['is_retired'] = row.get('status') == 'retired'
+                row['has_serial'] = has_serial(row['pattern'])
                 row['reference'] = str(row['id'])
                 row['target_label'] = target_label(row)
                 row['status_label'] = t(row.get('status') or ('enabled' if row['enabled'] else 'disabled'))
@@ -1048,7 +1139,7 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
         actions = [('edit','edit','edit'),('counters','tag','counters'),('retire','archive','retire'),('inspect','visibility','view_details'),('delete','delete','delete')]
         page.table.add_slot('body-cell-actions','<q-td :props="props"><div class="row no-wrap items-center gap-1">'+''.join(
             '<q-btn flat dense icon="'+icon+'" aria-label="'+escape(t(title))+'" '+
-            ('v-if="props.row.is_retired" ' if action=='inspect' else 'v-if="!props.row.is_retired" ')+
+            ('v-if="props.row.is_retired" ' if action=='inspect' else 'v-if="!props.row.is_retired && props.row.has_serial" ' if action=='counters' else 'v-if="!props.row.is_retired" ')+
             '@click="$parent.$emit(\''+action+'\', props.row.reference)"><q-tooltip>'+escape(t(title))+'</q-tooltip></q-btn>'
             for action,icon,title in actions)+'</div></q-td>')
         ui.button(t('refresh'),icon='refresh',on_click=page.load).props('outline no-caps')
@@ -1065,6 +1156,9 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
                 if live() and fresh.get('status') == 'retired':
                     await page.load()
                     ui.notify(t('retired'))
+                    return
+                if live() and not has_serial(fresh['pattern']):
+                    await page.load()
                     return
                 if live():
                     await counter_dialog(api=api,row=fresh,active=live,on_error=on_error,direction=direction,

@@ -68,6 +68,8 @@ explicitly edit the code under the existing type-administration permission,
 version check and audit trail. The field ID continues to identify stored
 values, choices, generator targets and saved searches.
 
+A type field used as a source in a custom generator pattern retains its code while that reference exists. The field editor lists the generators that prevent a code change. The administrator can edit the pattern or retire the generator before retrying. See [Text field placeholders](custom-code-generators.md#text-field-placeholders).
+
 Backfill existing definitions in place using the same name conversion. Within
 each type the lowest field ID keeps a shared normalized code. Reserve all
 distinct name-derived codes first, then add the first available numeric

@@ -1,15 +1,18 @@
 """Read-only number suggestions; database uniqueness remains authoritative."""
+import json
 import re
 from dataclasses import asdict
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, StrictStr
 from psycopg import Connection, sql
 
 from .operation_policy import operation_policy
 from .database import get_connection
 from . import typed_metadata
 from .code_generation import CodeGenerationError, counter_key, next_serial, render
-from .code_generation_creation import generation_context
+from .code_generation_creation import generation_context, item_context, normalize_create_text, source_fingerprint
 from .code_generation_store import available_serial, lock_creation_bindings, read_counter
 from .creation_roles import select_creator_role
 from .resource_authorization import require_clearance_for_level, require_global, require_resource_operation
@@ -23,6 +26,29 @@ def suggest_number(resource: str, number: str | None = Query(None, min_length=1)
                    connection: Connection = Depends(get_connection, scope='function'), root: bool = False,
                    parent_aggregation_id: int | None = None, classification_id: int | None = None,
                    type_id: int | None = None, creator_acl_role_id: int | None = None, security_level_id: int | None = None):
+    return _suggest(connection, resource, number, root, parent_aggregation_id, classification_id,
+                    type_id, creator_acl_role_id, security_level_id, {}, {})
+
+
+class SuggestionInputs(BaseModel):
+    number: Annotated[StrictStr, Field(min_length=1)] | None = None
+    primary_values: dict[str, StrictStr | None] = Field(default_factory=dict)
+    field_values: dict[str, StrictStr | None] = Field(default_factory=dict)
+
+
+@router.post('/{resource}')
+@operation_policy("relationship_scoped")
+def suggest_with_inputs(resource: str, inputs: SuggestionInputs,
+                        connection: Connection = Depends(get_connection, scope='function'),
+                        root: bool = False,
+                        parent_aggregation_id: int | None = None, classification_id: int | None = None,
+                        type_id: int | None = None, creator_acl_role_id: int | None = None, security_level_id: int | None = None):
+    return _suggest(connection, resource, inputs.number, root, parent_aggregation_id, classification_id,
+                    type_id, creator_acl_role_id, security_level_id, inputs.primary_values, inputs.field_values)
+
+
+def _suggest(connection, resource, number, root, parent_aggregation_id, classification_id,
+             type_id, creator_acl_role_id, security_level_id, primary_values, field_values):
     if resource not in {'records', 'aggregations'}:
         raise HTTPException(404, detail='unknown resource')
     privileges = ['record.create'] if resource == 'records' else ['aggregation.create_root', 'aggregation.create_child']
@@ -33,7 +59,7 @@ def suggest_number(resource: str, number: str | None = Query(None, min_length=1)
     if not allowed:
         raise HTTPException(403, detail={'code': 'insufficient_privilege'})
     configured=custom_suggestion(connection,resource,parent_aggregation_id,classification_id,type_id,
-                                 creator_acl_role_id,security_level_id)
+                                 creator_acl_role_id,security_level_id,primary_values,field_values)
     if configured is not None:
         return configured
     if number is not None and len(number)>200:
@@ -65,7 +91,7 @@ def suggest_number(resource: str, number: str | None = Query(None, min_length=1)
             if numbers else {'suggested_number':None})
 
 
-def custom_suggestion(c,resource,parent_id,classification_id,type_id,creator_role_id,security_level_id):
+def custom_suggestion(c,resource,parent_id,classification_id,type_id,creator_role_id,security_level_id,primary_values=None,field_values=None):
     kind=resource[:-1]
     number_field="record_number" if kind=="record" else "aggregation_number"
     attached=c.execute("""SELECT id FROM code_generators WHERE enabled AND kind=%s AND primary_field=%s
@@ -93,11 +119,27 @@ def custom_suggestion(c,resource,parent_id,classification_id,type_id,creator_rol
         return None
     context=generation_context(c,parent_id=parent_id,classification_id=classification_id,
         owner_org_unit_id=selected_role["org_unit_id"],role_id=selected_role["role_id"])
+    intent = {"source": "generator", "generator_id": definition.id}
+    if definition.config.source_tokens:
+        raw = json.dumps({"field_values": field_values or {}})
+        if any(token.startswith("TYPE.") for token in definition.config.source_tokens):
+            raw = typed_metadata.creation_defaults(c, kind, type_id, raw)
+        primary = normalize_create_text(kind, dict(primary_values or {}), {})
+        context = item_context(context, definition, primary, raw)
+        intent["source_fingerprint"] = source_fingerprint(context)
+    if not definition.config.has_serial:
+        number = render(definition.config, context)
+        occupied = c.execute(sql.SQL("SELECT 1 FROM {} WHERE {}=%s").format(
+            sql.Identifier(resource), sql.Identifier(number_field)), (number,)).fetchone()
+        if occupied:
+            raise CodeGenerationError("code_generator_number_taken")
+        return {"suggested_number": number, "generation_intent": intent,
+                "context": {"generator_version": definition.version, "working_timezone": context.working_timezone}}
     key=counter_key(definition.config,context)
     state=read_counter(c,definition.id,key)
     serial=available_serial(c,definition,context,next_serial(definition.config,state.last_serial,state.forward_next))
     return {"suggested_number":render(definition.config,context,serial),
-        "generation_intent":{"source":"generator","generator_id":definition.id},
+        "generation_intent":intent,
         "context":{**asdict(key),"generator_version":definition.version,"working_timezone":context.working_timezone}}
 
 

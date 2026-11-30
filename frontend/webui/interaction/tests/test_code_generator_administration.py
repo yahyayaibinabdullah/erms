@@ -66,7 +66,7 @@ class Api:
                 result=await self.field_handler(params['selected'])
                 if result is not None:return result
             prefix='Field' if path.endswith('/fields') else 'Type'
-            rows=[{'id':i,'name':f'{prefix}{i:03}','max_length':128} for i in range(1,131)]
+            rows=[{'id':i,'name':f'{prefix}{i:03}','code':f'FIELD_{i}','max_length':128} for i in range(1,131)]
             selected=params.get('selected')
             rows=[v for v in rows if not params.get('q') or params['q'] in v['name'] or v['id']==selected]
             rows.sort(key=lambda v:(v['id']!=selected,v['name']))
@@ -139,6 +139,36 @@ async def test_create_requires_name_but_not_reason_and_keeps_exact_big_serial(us
     assert payload['json']['increment']=='10' and payload['json']['padding_width']==0
     assert 'X-Change-Reason' not in payload['headers']
     assert saved.await_count==1 and not form['dialog'].value
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_record_title_template_saves_without_serial_settings(user, language):
+    pattern = 'Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}'
+    row = definition(type_id=7, primary_field='title', enabled=True)
+    api, form, _, saved = await open_dialog(user, row=row, language=language)
+    controls = form['controls']
+    serial_settings = ['scope', 'reset_frequency', 'start', 'increment', 'padding_width']
+    group = next(el for el in form['dialog'].descendants()
+                 if el.props.get('role') == 'group' and controls['scope'] in el.descendants())
+    heading = next(el for el in group.descendants() if isinstance(el, ui.label))
+    expected = AR['code_generation.ui.serial_settings'] if language == 'ar' else 'Settings for {placeholder}'
+    assert heading.text == expected.format(placeholder='\u2068{SERIAL}\u2069')
+    assert group.props['aria-labelledby'] == f'c{heading.id}'
+    assert all(controls[key] in group.descendants() for key in serial_settings)
+    assert controls['max_code_length'] not in group.descendants()
+    controls['increment'].value = '7'
+    for template, uses_counter in [('{{SERIAL}}', False), ('{SERIAL}', True), (pattern, False)]:
+        controls['pattern'].value = template
+        assert group.visible == uses_counter
+        assert controls['increment'].value == '7'
+        assert controls['max_code_length'].visible
+    controls['start'].value = ''
+    controls['reason'].value = 'Generate the title from the certificate details'
+    mark(user, form['save_button']).click()
+    await asyncio.sleep(.03)
+    request = next(v['json'] for method, _, v in api.calls if method == 'PUT')
+    assert (request['primary_field'], request['type_id'], request['pattern']) == ('title', 7, pattern)
+    assert saved.await_count == 1
 
 
 @pytest.mark.parametrize('language',['en','ar'])
@@ -639,3 +669,48 @@ async def test_retired_generator_opens_read_only_settings_and_history(user, lang
     user.find(kind=ui.expansion, content=label('saved_counters')).elements.pop().open()
     await user.should_see(label('no_used_periods'))
     assert all(method == 'GET' for method, path, args in api.calls)
+
+
+@pytest.mark.parametrize('language', ['en', 'ar'])
+async def test_text_sources_offer_eligible_fields_and_update_simulation_inputs(user, language):
+    row = definition(type_id=5, pattern='{TYPE.OFFICE}/{PRIMARY.TITLE}/{SERIAL}', enabled=True)
+    api, form, _, _ = await open_dialog(user, language=language, row=row)
+    controls = form['controls']
+    picker = next(v for v in form['dialog'].descendants() if isinstance(v, ui.select)
+                  and 'PRIMARY.TITLE' in v.options)
+    assert 'PRIMARY.RECORD_NUMBER' not in picker.options
+    assert 'PRIMARY.DESCRIPTION' in picker.options
+    await user.should_see(AR['code_generation.ui.insert_type_source'] if language == 'ar' else 'Insert type field')
+    form['tabs'].value = 'preview'
+    inputs = [v for v in form['dialog'].descendants() if isinstance(v, ui.input) and v.props.get('label') == '{TYPE.OFFICE}']
+    assert len(inputs) == 2
+    inputs[0].value = 'East'
+    inputs[1].value = 'West'
+    with form['dialog']:
+        await form['preview']()
+    body = next(v['json'] for _, p, v in api.calls if p == BASE + '/preview')
+    assert body['context_a']['source_values'] == {'TYPE.OFFICE':'East','PRIMARY.TITLE':'A'}
+    assert body['context_b']['source_values'] == {'TYPE.OFFICE':'West','PRIMARY.TITLE':'B'}
+    controls['pattern'].value = '{{TYPE.OFFICE}}/{PRIMARY.TITLE}/{SERIAL}'
+    assert all(v.is_deleted for v in inputs)
+
+
+async def test_next_code_uses_entered_text_without_adjusting_counter(user):
+    calls = []
+    async def request(method, path, **kwargs):
+        calls.append((method, path, kwargs))
+        text = kwargs.get('json', {}).get('source_values', {}).get('PRIMARY.TITLE')
+        return {'version': 0, 'next_number': '10', 'preview': {
+            'fields': [], 'source_tokens': ['PRIMARY.TITLE'], 'code': text + '/10' if text else None}}
+    @ui.page('/counter-text')
+    async def page():
+        set_active_messages({})
+        await counter_dialog(api=SimpleNamespace(request=request), row=definition(pattern='{PRIMARY.TITLE}/{SERIAL}'),
+            active=lambda:True, on_error=str, direction=lambda:'ltr',
+            bind_relationship=None, scope_browsers={}, working_timezone='UTC')
+    await user.open('/counter-text')
+    user.find('{PRIMARY.TITLE}').type('Budget')
+    await user.should_see('Budget/10')
+    assert calls[-1][1].endswith('/counter/preview')
+    assert calls[-1][2]['json']['source_values'] == {'PRIMARY.TITLE': 'Budget'}
+    assert not any(path.endswith('/advance') for _, path, _ in calls)

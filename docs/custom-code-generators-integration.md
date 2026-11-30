@@ -1,15 +1,20 @@
 # Custom Code Generators Integration Design
 
-**Authority:** [Approved specification revision 0.6](../specs/custom-code-generators.md),
+**Authority:** [Approved specification revision 0.9](../specs/custom-code-generators.md),
 CG-01–15, and the [implementation plan](../specs/custom-code-generators-implementation-plan.md).
 
-**Updated:** 27 November 2026.
+**Updated:** 30 November 2026.
 
 This design maps the approved behavior onto the current code. Administration
 APIs, creation/replay adapters and phase 3 dialog safeguards are implemented.
-Natural ordering and the administration UI remain later phases. The table below
-retains the phase 0 behavior for comparison.
+The table below retains the phase 0 behavior for comparison.
 The specification governs product behavior, permissions and acceptance.
+
+## Text sources added in revision 0.9
+
+The read-only `POST /api/v1/number-suggestions/{resource}` accepts the current primary and type-specific field values in its JSON body. It uses the creation permissions, normalization and static defaults used by final creation. For a source-dependent pattern, the returned generation intent includes a fingerprint of the referenced values. Saving the draft retains that intent. The final creation transaction checks the fingerprint and the exact chosen code before issuing the number. An explicit manual number follows normal manual validation.
+
+Migration 130 records each type-field dependency by field ID and code. Configuration writes lock source and target fields in ID order before taking target binding locks. Retirement and pattern edits update the dependencies in the same transaction. Counter inspection accepts example values through the read-only `POST /api/v1/code-generators/{id}/counter/preview`.
 
 ## Existing creation paths
 

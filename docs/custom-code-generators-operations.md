@@ -8,11 +8,19 @@ records test evidence and search timings. Search responses over three seconds
 are reported for separate optimization work under the user's 27 November
 instruction; feature completion is not a claim that the strict latency gate passed.
 
+## Using Text fields in a code
+
+Pick a primary Text field from **Insert placeholder** or choose **Insert type field** for a generator that applies to one selected type. For example, `{TYPE.EMPLOYEE_CODE}/{PRIMARY.TITLE}/{SERIAL}` can produce `E42/Budget/10`. Enter sample field values in **Preview and simulator** or **Next numbers** to see the full code.
+
+During creation, enter each referenced value or use its configured default before requesting a suggestion. If a referenced value changes afterwards, request a fresh suggestion and check any document containing the earlier code before saving. A manual number remains a manual entry. For file drops, each record supplies its own values.
+
+For a Salary Certificate record title, use `Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}`. Two certificates for the same employee and addressee can have the same title. This pattern uses no counter. The record number follows its own settings.
+
 ## Upgrade
 
 Use `database/schema.sql` alone for a new empty database, followed by the normal
 separate seeds. For upgrades, apply outstanding migrations in order through
-129. Migration 126 introduces the shared tables. Migration 127 preserves
+131. Migration 131 makes the serial optional. Migration 130 adds Text field sources. Migration 126 introduces the shared tables. Migration 127 preserves
 existing applicability and adds untyped-only numbering. Migration 128 adds field
 codes. Migration 129 adds permanent retirement and named field protection. It
 preserves existing definitions, counters and audit events. A previously detached
@@ -49,8 +57,8 @@ variable, vector-storage rewrite or server-wide planner change is required.
    Applies to. The last option requires a type. Untyped-only can coexist with
    individual-type generators; All items overlaps both. A type-specific field
    belongs only to its defining type. Enabled bindings must not overlap.
-3. Set the pattern, start, increment, scope, reset and maximum complete-code
-   length. Optional zero-padding is a minimum width, not a serial digit limit.
+3. Set the pattern and maximum complete-code length. Include `{SERIAL}` to
+   configure the start, increment, scope, reset and optional zero-padding width.
    Start 10 and increment 10 gives 10, 20, 30, 40, 50.
 4. Preview all five values and the applicable date/scope transitions. Samples
    use fictional contexts and fresh counters; they neither reserve numbers nor

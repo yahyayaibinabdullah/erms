@@ -44,6 +44,14 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+Apply [migration 131](migrations/131_optional_generator_serial.sql) after 130 to
+support patterns without a running number. It preserves existing definitions and counters.
+
+Apply [migration 130](migrations/130_code_generator_text_sources.sql) after 129
+and before configuring Text field placeholders. It updates the pattern parser and
+tracks type fields used by generator patterns. Existing codes and counter values
+are preserved.
+
 Apply [migration 129](migrations/129_code_generator_retirement.sql) after 128
 and before deploying the retirement workflow. Existing enabled, disabled and
 previously detached definitions retain their state and history.

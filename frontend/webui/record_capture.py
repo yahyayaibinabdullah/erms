@@ -14,7 +14,7 @@ from .entity_editor_controls import field_input
 from .entity_editor_controls import form_payload
 from .creation_bindings import CreationBindings, suggestion_context
 from .creation_submission import CreationAttempt
-from .resource_number_controls import number_state, numbers_busy, set_automatic_number
+from .resource_number_controls import request_suggestion, number_state, numbers_busy, set_automatic_number
 from .entity_editor_controls import medium_options
 from .record_collection_drop import suggested_title
 from .record_editor import record_draft_component_context
@@ -511,8 +511,7 @@ def build_record_capture(
                                     **{key: value for key, value in suggestion_context(controls, typed).items() if value is not None}}
                                 if aggregation_id:
                                     try:
-                                        result = await api.request("GET", "/api/v1/number-suggestions/records",
-                                                                   params=context)
+                                        result = await request_suggestion(api, "records", context)
                                     except ApiError as error:
                                         ui.notify(error_message(error), color="negative")
                                         return

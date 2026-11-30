@@ -2530,6 +2530,26 @@
       "phase_12_enforced": false
     },
     {
+      "id": "POST:/api/v1/code-generators/{generator_id}/counter/preview",
+      "method": "POST",
+      "path": "/api/v1/code-generators/{generator_id}/counter/preview",
+      "current_access_class": "globally_privileged",
+      "target_policy_class": "globally_privileged",
+      "global_privilege": "app.settings.manage",
+      "resource_permission": null,
+      "conditional_resource_authorization": {
+        "full_code_preview": "Viewing a full code derived from a parent aggregation requires visibility of that aggregation."
+      },
+      "phase_0_enforced": false,
+      "phase_4_enforced": true,
+      "phase_5_enforced": false,
+      "phase_7_enforced": false,
+      "phase_8_enforced": false,
+      "phase_9_enforced": false,
+      "phase_11_enforced": false,
+      "phase_12_enforced": false
+    },
+    {
       "id": "GET:/api/v1/code-generators/{generator_id}/counters",
       "method": "GET",
       "path": "/api/v1/code-generators/{generator_id}/counters",
@@ -5915,6 +5935,23 @@
     {
       "id": "GET:/api/v1/number-suggestions/{resource}",
       "method": "GET",
+      "path": "/api/v1/number-suggestions/{resource}",
+      "current_access_class": "authenticated_only",
+      "target_policy_class": "relationship_scoped",
+      "global_privilege": null,
+      "resource_permission": null,
+      "phase_0_enforced": false,
+      "phase_4_enforced": false,
+      "phase_5_enforced": false,
+      "phase_7_enforced": false,
+      "phase_8_enforced": false,
+      "phase_9_enforced": false,
+      "phase_11_enforced": false,
+      "phase_12_enforced": false
+    },
+    {
+      "id": "POST:/api/v1/number-suggestions/{resource}",
+      "method": "POST",
       "path": "/api/v1/number-suggestions/{resource}",
       "current_access_class": "authenticated_only",
       "target_policy_class": "relationship_scoped",

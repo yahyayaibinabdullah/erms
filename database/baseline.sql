@@ -88,6 +88,8 @@ INSERT INTO schema_migrations(version) VALUES
  ('126_custom_code_generators'),
  ('127_code_generator_applicability'),
  ('128_resource_field_codes'),
- ('129_code_generator_retirement');
+ ('129_code_generator_retirement'),
+ ('130_code_generator_text_sources'),
+    ('131_optional_generator_serial');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

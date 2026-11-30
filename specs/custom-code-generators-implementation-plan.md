@@ -1,6 +1,12 @@
 # Custom Code Generators Implementation Plan
 
-**Status:** The approved revision 0.7 retirement workflow is implemented.
+**Status:** The editor groups serial-only settings as specified in revision 0.11. A Chrome regression verifies repeatable generated titles through the Create record dialog.
+
+Revision 0.10 supports generators without a serial, including repeatable record titles. [Regression coverage](../docs/custom-code-generators-implementation-traceability.md#revision-010-optional-serial) includes the Salary Certificate example and migration 131.
+
+Revision 0.9 adds Text field placeholders to configuration, suggestions, creation, previews and counter inspection. [Verification and reproduction](../docs/custom-code-generators-implementation-traceability.md#revision-09-text-field-placeholders) cover both resource kinds and migration 130.
+
+The approved revision 0.7 retirement workflow is implemented.
 Phases 0–6 and the approved specification revision 0.6
 applicability extension are complete. The full maintained test suites were
 rerun; generator regressions were corrected and verified. The two outdated
@@ -12,12 +18,12 @@ All changes remain local and uncommitted; no deployment/publication is authorize
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.21
+**Revision:** 0.24
 
-**Updated:** 28 November 2026
+**Updated:** 30 November 2026
 
 **Authority:** [Custom Code Generators](custom-code-generators.md), approved
-specification revision 0.8, requirements CG-01–15. The specification was initially
+specification revision 0.11, requirements CG-01–15. The specification was initially
 approved on 26 November 2026; its ICU clarification and applicability extension
 were approved on 27 November 2026. This plan records implementation and verification.
 
@@ -41,6 +47,17 @@ defaults, and its local save/history behavior is not a production implementation
 
 **Progress:** [Requirement traceability](../docs/custom-code-generators-implementation-traceability.md)
 and [integration design](../docs/custom-code-generators-integration.md).
+
+## Optional serial implementation
+
+Migration 131 accepts nonblank patterns with zero or one serial. Render serial-free text directly in previews, suggestions and final creation. Keep existing target uniqueness checks, report duplicate unique numbers without retrying an identical value, and hide the unused numbering controls. Verify the Salary Certificate title with two records sharing the same inputs, mixed numbered and unnumbered generators, and migration from 130.
+
+## Text field placeholder implementation
+
+1. Extend both pattern parsers and validate each source against the resource and selected type. Track type-specific references through configuration edits and retirement. Apply an incremental migration to existing installations.
+2. Resolve source values separately for each creation item, including drafts, file drops and static defaults. Carry a fingerprint of referenced values with accepted suggestions. Return a conflict if those values change and preserve the existing explicit recovery dialog.
+3. Offer primary and type-specific Text fields in the editor and sample values in the simulator. Show which item values are needed when inspecting the next number.
+4. Test formatting, eligibility, database field protection, migration, suggestions, conflict rollback and both resource kinds through final creation. Use disposable databases for database-backed verification.
 
 ## 1 Delivery rules
 
@@ -664,3 +681,6 @@ revision and is aligned with specification revision 0.2.
 | 0.19 | 28 November 2026 | Corrected the two previously retained verification failures at the user’s request: updated six shifted source line references while preserving every section hash and prior requirement evidence; corrected the historical audit-upgrade fixture and added explicit redaction/restoration checks. All 166 affected-suite tests passed; both disposable databases were dropped. No application, schema, migration or search behavior changed. Original full-run results remain retained. |
 | 0.20 | 28 November 2026 | Added the approved retirement workflow and its database, API, field editor, audit and verification requirements. |
 | 0.21 | 28 November 2026 | Aligned the retirement dialog and its English and Arabic verification with specification revision 0.8. |
+| 0.22 | 30 November 2026 | Planned Text field placeholders and verification of changes to suggested-number source values. |
+| 0.23 | 30 November 2026 | Added implementation and regression coverage for optional serials under specification revision 0.10. |
+| 0.24 | 30 November 2026 | Added conditional serial settings group and a disposable Chrome regression for two Salary Certificate submissions. |

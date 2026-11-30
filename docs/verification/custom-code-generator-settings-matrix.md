@@ -14,7 +14,7 @@ The tests exercise the same configuration validator used by the administration A
 
 Each primary field is tested for all items, untyped items only, and one selected type. Each resource also has a user-defined Text field tested on its defining type. Each of the 26 targets is crossed with four counter scopes, three reset choices, enabled and disabled, and all 1,024 subsets of the ten optional placeholders. Every pattern contains the required serial placeholder. The invalid combinations include monthly resets without a year and month and classification-scoped unique numbers missing the classification or scheme code.
 
-The categorical coverage is exhaustive for placeholder **presence**. An administrator can also vary literal text, token order and repetition, names, field identities and numeric values. The tests use examples and boundaries for those inputs. The 638,976 cases use start 9, increment 10 and width 3.
+The categorical coverage is exhaustive for **the ten optional built-in placeholders**. Revision 0.9 also accepts user-defined field codes. Their coverage is recorded in the [Text source verification](../custom-code-generators-implementation-traceability.md#revision-09-text-field-placeholders). An administrator can also vary literal text, token order and repetition, names, field identities and numeric values. The tests use examples and boundaries for those inputs. The 638,976 cases use start 9, increment 10 and width 3.
 
 ## Creation and counter coverage
 

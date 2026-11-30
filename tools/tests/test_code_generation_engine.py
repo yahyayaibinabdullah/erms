@@ -52,7 +52,7 @@ def test_specification_examples_and_escaped_braces(pattern, expected):
 
 
 @pytest.mark.parametrize("pattern", [
-    "", "plain", "{{SERIAL}}", "{SERIAL}/{SERIAL}", "{UNKNOWN}-{SERIAL}",
+    "", "  ", "{SERIAL}/{SERIAL}", "{UNKNOWN}-{SERIAL}",
     "{serial}", "{SERIAL", "SERIAL}", "{SERIAL}}", "{SERIAL+1}",
     "{SERIAL}\x00", "{YYYY-{SERIAL}", None,
 ])
@@ -246,3 +246,10 @@ def test_occupied_number_affixes_use_the_same_renderer(pattern):
 @pytest.mark.parametrize("value,blank", [(None,True),("",True),("\t\u00a0\u2003\u3000",True),("0",False),(0,False),(False,False),("\u001c",False)])
 def test_blank_text_uses_existing_unicode_metadata_rules(value,blank):
     assert is_blank_text(value) is blank
+
+
+@pytest.mark.parametrize('pattern,expected',[('plain','plain'),('{{SERIAL}}','{SERIAL}'),('{YYYY}','2026')])
+def test_without_serial_uses_exact_length_and_literal_braces(pattern,expected):
+    settings = config(pattern=pattern, padding_width=100, max_code_length=len(expected))
+    assert not settings.has_serial
+    assert render(settings,context()) == expected

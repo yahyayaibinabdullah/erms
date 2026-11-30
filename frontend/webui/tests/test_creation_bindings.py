@@ -72,3 +72,13 @@ async def test_late_hint_cannot_apply_after_context_edit_and_revert_or_clear_a_c
     assert not fields['record_number']._generator_eligible
     assert fields['record_number'].value=='R10' and state.origin=={'source':'generator','generator_id':1}
     assert state.revision==2
+
+
+def test_suggestion_sends_current_text_and_explicit_clear_without_unrelated_field_types():
+    from frontend.webui.creation_bindings import suggestion_context
+    typed = MetadataForm(None, 'record', row={'type_id': 3, 'field_values': {'1':'Old', '2':'Stored', '3':8}})
+    typed.definitions = {'1': {'data_type':'text'}, '3': {'data_type':'integer'}}
+    typed.changes = {'1':None}
+    context = suggestion_context(controls(), typed)
+    assert context['inputs']['field_values'] == {'1':None, '2':'Stored'}
+    assert context['inputs']['primary_values']['title'] == 'Manual title'

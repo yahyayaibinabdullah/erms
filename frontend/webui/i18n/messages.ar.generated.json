@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "91b4ce37dd1c2d08b0e1948b1888ac4293a08a68c5307ce3d9c21a373e3c9f25",
+  "catalogue_sha256": "2c46937177af363ca424ea86a1320120050bbc371369925bd719d1e8179a7af0",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261126113650",
   "generated_at": "2026-11-26T11:36:50.051766+04:00",
@@ -5461,6 +5461,26 @@
       }
     },
     {
+      "message_key": "code_generation.error.field_code_protected",
+      "translated_text": "تستخدم المولّدات التالية رمز الحقل {field}. أزِل العنصر النائب من أنماطها أو أنهِ خدمتها قبل تغيير رمز الحقل. {generators}",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-text-fields-v1",
+        "batch_id": "generator-text-fields-20261130",
+        "generated_at": "2026-11-30T04:14:34.032535+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "e108c25cf49c1d587c16439b04529dcabe3031f0940b9256d16a0c8c06a19108"
+      }
+    },
+    {
       "message_key": "code_generation.error.field_protected",
       "translated_text": "قبل حذف الحقل {field} أو تغيير نوع بياناته، أنهِ خدمة المولّدات التالية في إعدادات النظام ← توليد الرموز، ثم حاول مجددًا. {generators}",
       "quality_flags": [
@@ -5518,6 +5538,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "catalogue_sha256": "ea8590ccbfe8dd3c2e7830ebe75a03a4f1fea2a02bb22f2c23c15c176a3717fd",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6"
+      }
+    },
+    {
+      "message_key": "code_generation.error.invalid_placeholder",
+      "translated_text": "العنصر النائب {placeholder} غير متاح لهذا الحقل والنوع. اختر عنصرًا نائبًا من المحرر.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "optional-serial-v1",
+        "batch_id": "optional-serial-20261130",
+        "generated_at": "2026-11-30T05:21:46.037826+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "5842f6b8a80fe2bc3557d3eb5b5c62b4ea61fe259bfeed80af992e2ae9f190b3"
       }
     },
     {
@@ -5581,6 +5621,26 @@
       }
     },
     {
+      "message_key": "code_generation.error.no_counter",
+      "translated_text": "لا يتضمن هذا النمط رقمًا تسلسليًا لعرضه أو تغييره.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "optional-serial-v1",
+        "batch_id": "optional-serial-20261130",
+        "generated_at": "2026-11-30T05:21:46.037826+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "5842f6b8a80fe2bc3557d3eb5b5c62b4ea61fe259bfeed80af992e2ae9f190b3"
+      }
+    },
+    {
       "message_key": "code_generation.error.not_found",
       "translated_text": "لم يعد مولّد الرموز متاحًا.",
       "quality_flags": [
@@ -5598,6 +5658,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "catalogue_sha256": "ea8590ccbfe8dd3c2e7830ebe75a03a4f1fea2a02bb22f2c23c15c176a3717fd",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6"
+      }
+    },
+    {
+      "message_key": "code_generation.error.number_taken",
+      "translated_text": "ينتج هذا النمط رقمًا مستخدمًا بالفعل. غيّر قيم الحقول المصدرية أو أدخل رقمًا آخر.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "optional-serial-v1",
+        "batch_id": "optional-serial-20261130",
+        "generated_at": "2026-11-30T05:21:46.037826+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "5842f6b8a80fe2bc3557d3eb5b5c62b4ea61fe259bfeed80af992e2ae9f190b3"
       }
     },
     {
@@ -5661,6 +5741,26 @@
       }
     },
     {
+      "message_key": "code_generation.error.repeated_serial",
+      "translated_text": "يتضمن النمط العنصر النائب للرقم التسلسلي أكثر من مرة. احذف التكرار.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "optional-serial-v1",
+        "batch_id": "optional-serial-20261130",
+        "generated_at": "2026-11-30T05:21:46.037826+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "5842f6b8a80fe2bc3557d3eb5b5c62b4ea61fe259bfeed80af992e2ae9f190b3"
+      }
+    },
+    {
       "message_key": "code_generation.error.required_value",
       "translated_text": "أدخل قيمة للحقل المطلوب.",
       "quality_flags": [
@@ -5698,6 +5798,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "71909ed01613c5ef8c18c7c7b2d6ae2d7d9d20dd3b44bed936aa11804a919213"
+      }
+    },
+    {
+      "message_key": "code_generation.error.source_required",
+      "translated_text": "أدخل قيمة نصية للحقل {field} لتوليد هذا الرمز.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-text-fields-v1",
+        "batch_id": "generator-text-fields-20261130",
+        "generated_at": "2026-11-30T04:14:34.032535+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "e108c25cf49c1d587c16439b04529dcabe3031f0940b9256d16a0c8c06a19108"
       }
     },
     {
@@ -6781,6 +6901,26 @@
       }
     },
     {
+      "message_key": "code_generation.ui.insert_type_source",
+      "translated_text": "إدراج حقل من النوع المحدد",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "generator-text-fields-v1",
+        "batch_id": "generator-text-fields-20261130",
+        "generated_at": "2026-11-30T04:14:34.032535+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "e108c25cf49c1d587c16439b04529dcabe3031f0940b9256d16a0c8c06a19108"
+      }
+    },
+    {
       "message_key": "code_generation.ui.invalid_field",
       "translated_text": "تحقق من هذا الإعداد: {field}.",
       "quality_flags": [
@@ -7161,6 +7301,26 @@
       }
     },
     {
+      "message_key": "code_generation.ui.optional_serial_help",
+      "translated_text": "أضف العنصر النائب للرقم التسلسلي مرة واحدة إذا أردت ترقيمًا متتابعًا. لعرض الأقواس المعقوفة كما هي، اكتبها مرتين.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "optional-serial-v1",
+        "batch_id": "optional-serial-20261130",
+        "generated_at": "2026-11-30T05:21:46.037826+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "5842f6b8a80fe2bc3557d3eb5b5c62b4ea61fe259bfeed80af992e2ae9f190b3"
+      }
+    },
+    {
       "message_key": "code_generation.ui.org_token",
       "translated_text": "رمز الوحدة التنظيمية المالكة",
       "quality_flags": [
@@ -7283,26 +7443,6 @@
     {
       "message_key": "code_generation.ui.pattern_header",
       "translated_text": "النمط",
-      "quality_flags": [
-        "needs_human_review"
-      ],
-      "origin": "generated",
-      "status": "draft",
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "code-generators-phase5-v1",
-        "batch_id": "code-generators-phase5-20261127",
-        "generated_at": "2026-11-27T05:19:05.944261+00:00",
-        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-        "catalogue_sha256": "8e05b9c157e8aba2cb7d477872065e7edefa6f5f85d3cb58b5ac4b716142de2c"
-      }
-    },
-    {
-      "message_key": "code_generation.ui.pattern_help",
-      "translated_text": "استخدم العنصر النائب للرقم المتسلسل مرة واحدة فقط. يُحفظ النص الآخر كما كُتب. الأقواس المزدوجة تُنتج أقواسًا حرفية.",
       "quality_flags": [
         "needs_human_review"
       ],
@@ -8138,6 +8278,26 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
         "catalogue_sha256": "760fd9251c0b2f2fd68c8fac9b86bd8e896e4a444868e5a870af6bf4a11de0c4"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.serial_settings",
+      "translated_text": "إعدادات {placeholder}",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "serial-settings-heading-v1",
+        "batch_id": "serial-settings-20261130",
+        "generated_at": "2026-11-30T05:54:10.774979+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "2c46937177af363ca424ea86a1320120050bbc371369925bd719d1e8179a7af0"
       }
     },
     {

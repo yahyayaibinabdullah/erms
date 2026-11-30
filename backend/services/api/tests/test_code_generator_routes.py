@@ -134,7 +134,8 @@ def test_invalid_definitions_are_localized_without_writes(client,change):
     response=client.post(PATH,json=configuration(**change))
     assert response.status_code==422,response.text
     detail=response.json()["detail"]
-    assert detail["message_key"].startswith("code_generation.error.") and detail["parameters"]=={}
+    assert detail["message_key"].startswith("code_generation.error.")
+    assert detail["parameters"] == ({"placeholder":"{UNKNOWN}"} if change.get("pattern") == "{UNKNOWN}/{SERIAL}" else {})
     with db() as c:
         assert c.execute("SELECT count(*) AS n FROM code_generators").fetchone()["n"]==0
         assert c.execute("SELECT count(*) AS n FROM event_history WHERE entity_type='code_generator'").fetchone()["n"]==0

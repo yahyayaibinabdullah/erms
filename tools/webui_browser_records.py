@@ -98,3 +98,62 @@ def check_records(page):
             started=len(page.events());click('webui.open_record_draft_editor.button.cancel_draft_84ea17b5',d);closed()
             assert any(e['method']=='DELETE' and '/record-drafts/' in e['path'] and e['status']==204 for e in page.events()[started:])
             page.errors()
+
+
+def check_salary_certificates(page):
+    """Exercise the real draft editor, then independently reload both committed records."""
+    api = page.api
+
+    def post(path, body, **kwargs):
+        response = api.post('/api/v1/' + path, json=body, **kwargs)
+        response.raise_for_status()
+        return response.json()
+
+    def matches(resource, field, value):
+        return post(resource + '/search', {
+            'where': {'field': field, 'operator': 'eq', 'value': value}, 'limit': 5, 'offset': 0,
+        })['items']
+
+    with page.check('Configure the Salary Certificate type, Text sources and generators'):
+        owner = post('record-types', {'name': 'Salary Certificate'})
+        type_path = f"record-types/{owner['id']}"
+        for label, code in [('Employee name', 'EMP_NAME'), ('Addressee', 'ADDRESSEE')]:
+            version = api.get('/api/v1/' + type_path).raise_for_status().json()['version']
+            post(type_path + '/fields', {'name': label, 'code': code, 'data_type': 'text', 'max_length': 100},
+                 headers={'If-Match': str(version)})
+        common = {'kind': 'record', 'type_id': owner['id'], 'applies_to': 'type', 'max_code_length': 100}
+        post('code-generators', {**common, 'name': 'Salary Certificate title', 'primary_field': 'title',
+                                 'pattern': 'Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}'})
+        post('code-generators', {**common, 'name': 'Salary Certificate number', 'primary_field': 'record_number',
+                                 'pattern': 'R/{SERIAL}', 'start': '10', 'increment': '10'})
+        parent, = matches('aggregations', 'aggregation_number', 'TEST-AGG')
+        post('aggregations', {'aggregation_number': 'SALARY-FILES', 'title': 'Salary files',
+                              'classification_id': parent['classification_id'], 'medium': 'physical'},
+             headers={'Idempotency-Key': str(uuid4())})
+
+    page.drawer('aggregations')
+    page.fill(page.t('webui.index.input.search_by_number_title_or_description_e21ed520'), 'SALARY-FILES')
+    page.click(page.t('webui.index.button.search_4d02b714'), page.one('.erms-shared-control.items-end'))
+    page.activate(page.one('button[aria-label="Open aggregation"]', scope=page.one('.compact-result-item')))
+    expected_title = 'Salary Certificate for Aisha to Finance'
+    saved = []
+    for number in ('R/10', 'R/20'):
+        with page.check('Submit a Salary Certificate with blank Title and reload ' + number):
+            arrow = page.one('button[aria-haspopup=menu][aria-label="' + page.t('resource_types.ui.record_catalogue') + '"]')
+            page.activate(arrow)
+            page.activate(page.one('.q-menu .q-item', 'Salary Certificate'))
+            dialog = page.one('.q-dialog__inner > .q-card')
+            page.fill('Employee name', 'Aisha')
+            page.fill('Addressee', 'Finance')
+            assert page.field(page.t('entity_metadata.field.title') + ' *').get_property('value') == ''
+            before = len(page.events())
+            page.click(page.t('webui.open_record_draft_editor.button.create_record_dd0193d6'), dialog)
+            page.wait.until(lambda _: not page.visible('.q-dialog__inner > .q-card'))
+            assert any(event['method'] == 'POST' and event['path'].endswith('/commit') and 200 <= event['status'] < 300
+                       for event in page.events()[before:])
+            hit, = matches('records', 'record_number', number)
+            record = api.get(f"/api/v1/records/{hit['id']}").raise_for_status().json()
+            assert (record['type_id'], record['title'], record['record_number']) == (owner['id'], expected_title, number)
+            saved.append({key: record[key] for key in ('id', 'record_number', 'title')})
+    assert saved[0]['id'] != saved[1]['id']
+    page.report['salary_certificates'] = saved

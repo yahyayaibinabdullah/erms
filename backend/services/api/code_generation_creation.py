@@ -5,7 +5,11 @@ before apply(), so a separate-record drop locks all counters in one stable
 order rather than acquiring later counters while holding earlier ones.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from decimal import Decimal
+import hashlib
+import json
+import re
 from typing import Callable
 
 from psycopg import Connection
@@ -51,7 +55,12 @@ def validate_intent(kind: str, intent: dict) -> dict:
         if not isinstance(value,dict) or value.get("source") not in {"generator","legacy"}:
             raise CodeGenerationError("code_generator_invalid",field="generation_intent")
         source=value["source"]
-        if (set(value)!={"source","generator_id"} if source=="generator" else set(value)!={"source"}):
+        allowed = {"source", "generator_id"} if source == "generator" else {"source"}
+        if source == "generator" and "source_fingerprint" in value:
+            if not isinstance(value["source_fingerprint"], str) or not re.fullmatch("[0-9a-f]{64}", value["source_fingerprint"]):
+                raise CodeGenerationError("code_generator_invalid", field="generation_intent")
+            allowed.add("source_fingerprint")
+        if set(value) != allowed:
             raise CodeGenerationError("code_generator_invalid",field="generation_intent")
         if source=="generator" and (type(value["generator_id"]) is not int or value["generator_id"]<=0):
             raise CodeGenerationError("code_generator_invalid",field="generation_intent")
@@ -84,6 +93,30 @@ class RequestedValue:
     item: int
     definition: LockedGenerator
     chosen_code: str | None
+
+
+def item_context(context, definition, primary_values, raw):
+    tokens = definition.config.source_tokens
+    if not tokens:
+        return context
+    typed = (json.loads(raw, parse_int=Decimal, parse_float=Decimal).get("field_values", {})
+             if any(token.startswith("TYPE.") for token in tokens) else {})
+    if not isinstance(typed, dict):
+        raise CodeGenerationError("code_generator_invalid", field="field_values")
+    sources = {}
+    for token in tokens:
+        namespace, code = token.split(".")
+        value = (primary_values.get(code.lower()) if namespace == "PRIMARY" else
+                 typed.get(str(definition.source_fields[token])))
+        sources[token] = value if isinstance(value, str) else None
+    return replace(context, source_values=sources)
+
+
+def source_fingerprint(context):
+    if not context.source_values:
+        return None
+    encoded = json.dumps(context.source_values, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
 
 
 class CreationBatch:
@@ -144,11 +177,28 @@ class CreationBatch:
         if not self.requested:
             return results
         context=self.context
-        desired=[(request.definition,counter_key(request.definition.config,context)) for request in self.requested]
+        keys = {r.definition.id: counter_key(r.definition.config, context)
+                for r in self.requested if r.definition.config.has_serial}
+        desired = [(r.definition, keys[r.definition.id]) for r in self.requested if r.definition.id in keys]
         states=lock_counters(self.c,desired) if allocate else {
             (identity,key):read_counter(self.c,identity,key) for identity,key in
             sorted({(definition.id,key) for definition,key in desired},key=lambda pair:(pair[0],pair[1].scope_kind,pair[1].scope_id,pair[1].reset_frequency,pair[1].period_bucket))}
-        for request,(definition,key) in zip(self.requested,desired,strict=True):
+        for request in self.requested:
+            definition = request.definition
+            item = self.items[request.item]
+            context = item_context(self.context, definition, item.values, item.raw)
+            if request.chosen_code is not None:
+                original = item.intent[definition.primary_field].get("source_fingerprint")
+                if original != source_fingerprint(context):
+                    raise CodeGenerationError("code_generator_recommendation_conflict")
+            target = definition.primary_field or str(definition.field_id)
+            if not definition.config.has_serial:
+                value = render(definition.config, context)
+                if request.chosen_code is not None and request.chosen_code != value:
+                    raise CodeGenerationError("code_generator_recommendation_conflict")
+                results[request.item][target] = value
+                continue
+            key = keys[definition.id]
             state=states[definition.id,key]
             if allocate:
                 code,updated=allocate_locked(self.c,definition,context,state,chosen_code=request.chosen_code)
@@ -159,7 +209,7 @@ class CreationBatch:
                     raise CodeGenerationError("code_generator_recommendation_conflict")
                 updated=CounterState(key,serial,None,state.version)
             states[definition.id,key]=updated
-            results[request.item][definition.primary_field or str(definition.field_id)]=code
+            results[request.item][target]=code
         return results
 
     def preview(self) -> list[dict[str,str]]:
@@ -191,7 +241,9 @@ class CreationBatch:
         requested=next((entry for entry in self.requested if entry.item==index and entry.definition.primary_field==number),None)
         if requested is None:
             return None
-        return "chosen" if requested.chosen_code is not None else "blank"
+        if requested.chosen_code is not None:
+            return "chosen"
+        return "blank" if requested.definition.config.has_serial else "fixed"
 
     def validate_primary(self) -> None:
         number="record_number" if self.kind=="record" else "aggregation_number"
@@ -229,6 +281,8 @@ def persist_batch(c: Connection, batch: CreationBatch, type_id: int | None, stor
             source=batch.number_source(index)
             if source=="chosen" or prepared_values is not None:
                 raise CodeGenerationError("code_generator_recommendation_conflict") from None
+            if source=="fixed":
+                raise CodeGenerationError("code_generator_number_taken") from None
             if source!="blank":
                 raise
             # Recompute the entire batch after the savepoint rollback. This

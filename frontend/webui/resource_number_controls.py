@@ -73,6 +73,19 @@ class NumberControls:
     show_number_conflict: Callable
 
 
+async def request_suggestion(api, resource, context):
+    params = dict(context)
+    inputs = params.pop("inputs", None)
+    path = f"/api/v1/number-suggestions/{resource}"
+    if inputs is not None:
+        # Item text belongs in the body, outside URL/access logs.
+        body = dict(inputs)
+        if "number" in params:
+            body["number"] = params.pop("number")
+        return await api.request("POST", path, params=params, json=body, _cancellable_read=True)
+    return await api.request("GET", path, params=params)
+
+
 def build_number_controls(api: Any, *, show_api_error: Callable[[ApiError], None]):
     def add_number_suggestion(control: Any, resource: str, controls: dict[str, Any],
                               *, creation_context=None, active=None) -> None:
@@ -109,7 +122,7 @@ def build_number_controls(api: Any, *, show_api_error: Callable[[ApiError], None
             revision = state.revision
             button.disable()
             try:
-                result = await api.request("GET", f"/api/v1/number-suggestions/{resource}", params=context)
+                result = await request_suggestion(api, resource, context)
                 if (current() and not state.busy and state.revision == revision
                         and selected_context() == context and result.get("suggested_number")):
                     set_automatic_number(control, result["suggested_number"],
@@ -142,8 +155,7 @@ def build_number_controls(api: Any, *, show_api_error: Callable[[ApiError], None
         attempted = str(control.value or "")
         result = {}
         try:
-            result = await api.request("GET", f"/api/v1/number-suggestions/{resource}",
-                                       params={"number": attempted, "root": root, **context})
+            result = await request_suggestion(api, resource, {"number": attempted, "root": root, **context})
         except ApiError:
             pass
         if not current():

@@ -1,8 +1,8 @@
 # Custom Code Generators Implementation Traceability
 
-**Authority:** [Approved specification revision 0.8](../specs/custom-code-generators.md).
+**Authority:** [Approved specification revision 0.11](../specs/custom-code-generators.md).
 
-**Updated:** 29 November 2026.
+**Updated:** 30 November 2026.
 
 **Status:** Phases 0–6 and the approved revision 0.6 applicability extension are complete. The two outdated checks recorded in the original applicability run are now repaired, with 166 affected-suite tests passing and application behavior unchanged. Functional, browser, upgrade, permission,
 translation and final measurement/close-out evidence is recorded.
@@ -146,3 +146,48 @@ and read-only inspection in English and Arabic. A replacement issued FIN/20
 after the retired generator issued FIN/10. The stale counter writer and audit
 rollback tests passed. All nine disposable databases were dropped. Migration
 129 was applied to local demo and its existing enabled definition was verified.
+
+
+## Revision 0.9 Text field placeholders
+
+| Behavior | Implementation | Regression coverage |
+| --- | --- | --- |
+| Field eligibility, stable type-field references, field protection and release on retirement | Migration 130, canonical schema and generator administration routes | `test_code_generator_text_sources.py` validates both resource kinds and the populated upgrade from 129. A concurrent field edit verifies the order of field and generator locks. |
+| Source values and optimistic suggestions | Shared per-item renderer and creation batch. The creation dialog sends current Text inputs in the request body. | API tests cover direct creation, saved drafts with copied codes and staged files, multi-file drops, static defaults, missing or changed sources, identical-looking stale codes and manual entry. |
+| Pattern editor, simulator and counter inspection | Insert a primary or selected-type field at the caret. Supply example values to view five simulated codes or inspect a counter. | NiceGUI interaction regressions exercise the selectable fields, both simulation contexts and read-only counter preview. A Chrome check selected primary and type-specific fields at the caret in English and Arabic. |
+
+Verified locally on 30 November 2026. All 16 Text-source database/API cases passed across the fresh-schema and populated-upgrade runs. The 59 WebUI checks and 178 engine, schema and simulator checks passed. The existing database settings matrix passed all 59 tests, including 638,976 built-in configurations. The affected creation, administration, field-code and authorization suites passed. The ordinary suites skipped three historical migration cases requiring their own older fixtures. Migration 130 was tested separately on a populated migration 129 database. Each disposable database was dropped.
+
+The English and Arabic catalogues passed reference, order, placeholder, provenance, terminology and hash checks. The three new Arabic messages are drafts for review.
+
+Run the source-specific API and database regressions with the disposable runner:
+
+```sh
+backend/services/api/.venv/bin/python tools/run_disposable_acl_tests.py backend/services/api/tests/test_code_generator_text_sources.py -k 'not populated_129_upgrade'
+```
+
+Run the populated upgrade separately, starting from the committed migration 129 schema:
+
+```sh
+backend/services/api/.venv/bin/python tools/run_disposable_acl_tests.py --baseline-ref=1fb0c0edf781 --migration=database/migrations/130_code_generator_text_sources.sql --seed-required-reference-data --defer-migrations-to-test backend/services/api/tests/test_code_generator_text_sources.py::test_populated_129_upgrade
+```
+
+## Revision 0.10 Optional serial
+
+The Salary Certificate regression saves a record Title generator with the exact pattern `Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}`. It previews the title, creates two records and reads their stored titles and distinct record numbers. Only the record-number generator has a counter. Companion tests exercise collisions on unique record and aggregation numbers. The editor interaction test saves this pattern and checks which settings are visible in English and Arabic.
+
+Run the creation and collision checks on a fresh disposable database:
+
+```sh
+backend/services/api/.venv/bin/python tools/run_disposable_acl_tests.py backend/services/api/tests/test_optional_generator_serial.py -k 'not upgrade'
+```
+
+The populated upgrade case, `test_130_to_131_upgrade_preserves_serials`, also checks that an administrator can remove the serial and restore it later with the previous counter intact.
+
+On 30 November 2026 the three dedicated creation and collision checks and the populated upgrade passed on disposable databases, which were dropped after testing. All 52 affected WebUI interaction checks passed. Migration 131 was then applied to local demo. Verification confirmed that its two generator definitions and one counter were preserved. The five new Arabic messages are unpublished drafts for review.
+
+The Chrome regression submits the live **Create record** dialog twice. It enters Aisha and Finance, checks that Title is blank before each submission, verifies both draft commits, then reloads the records from the API. The stored titles were both **Salary Certificate for Aisha to Finance**, with record numbers `R/10` and `R/20`. The runner dropped its disposable database. The English and Arabic editor tests also verify that the serial settings are grouped under a heading naming `{SERIAL}`, that removing and reinserting the token preserves edits in the open dialog, and that maximum code length is outside the group.
+
+```sh
+backend/services/api/.venv/bin/python tools/run_webui_integration.py --fixed-fixture --browser chrome --browser-scope salary-certificates
+```

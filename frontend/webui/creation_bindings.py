@@ -71,4 +71,13 @@ def suggestion_context(controls, typed):
     for name in ("creator_acl_role_id", "security_level_id"):
         if name in controls:
             result[name] = controls[name].value
+    primary = {key: controls[key].value for key in (
+        "record_number", "aggregation_number", "title", "description", "assigned_location", "current_location"
+    ) if key in controls and isinstance(controls[key].value, str)}
+    existing = typed.existing if typed.selected == typed.original else {}
+    field_values = {key: value for key, value in {**existing, **typed.changes}.items()
+                    if (key in typed.definitions and typed.definitions[key]["data_type"] == "text"
+                        or key not in typed.definitions and isinstance(value, str))}
+    if primary or field_values:
+        result["inputs"] = {"primary_values": primary, "field_values": field_values}
     return result

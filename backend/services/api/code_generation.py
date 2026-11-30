@@ -7,7 +7,7 @@ module has no database, clock, configuration-cache or resource side effects.
 from __future__ import annotations
 
 from calendar import monthrange
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal, localcontext
 import re
@@ -79,7 +79,7 @@ class PatternPart:
 
 
 def parse_pattern(pattern: str) -> tuple[PatternPart, ...]:
-    if not isinstance(pattern, str) or "\x00" in pattern:
+    if not isinstance(pattern, str) or is_blank_text(pattern) or "\x00" in pattern:
         raise invalid("pattern")
     parts: list[PatternPart] = []
     literal: list[str] = []
@@ -101,7 +101,7 @@ def parse_pattern(pattern: str) -> tuple[PatternPart, ...]:
             if end < 0:
                 raise invalid("pattern")
             token = pattern[position + 1:end]
-            if token not in TOKENS:
+            if token not in TOKENS and (token != token.upper() or not re.fullmatch(r"(?:PRIMARY|TYPE)\.[^\W_]+(?:_[^\W_]+)*", token)):
                 raise invalid("pattern", placeholder=token)
             parts.append(PatternPart("", token))
             position = end + 1
@@ -111,8 +111,8 @@ def parse_pattern(pattern: str) -> tuple[PatternPart, ...]:
             literal.append(pattern[position])
             position += 1
     flush()
-    if sum(part.token == "SERIAL" for part in parts) != 1:
-        raise invalid("pattern")
+    if sum(part.token == "SERIAL" for part in parts) > 1:
+        raise invalid("pattern", repeated_serial=True)
     return tuple(parts)
 
 
@@ -155,6 +155,8 @@ class GeneratorConfig:
         if field_max_length is not None and maximum > field_max_length:
             raise invalid("max_code_length", field_max_length=field_max_length)
         tokens = {part.token for part in parts}
+        if "SERIAL" not in tokens:
+            scope, reset, start, increment, width = "generator", "never", Decimal(1), Decimal(1), 0
         has_year = bool(tokens & {"YYYY", "YY", "DATE"})
         has_month = bool(tokens & {"MM", "DATE"})
         if reset == "yearly" and not has_year:
@@ -178,6 +180,14 @@ class GeneratorConfig:
         return cls(name, values["pattern"], parts, start, increment, scope, reset, width, maximum)
 
     @property
+    def has_serial(self) -> bool:
+        return any(part.token == "SERIAL" for part in self.parts)
+
+    @property
+    def source_tokens(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(part.token for part in self.parts if part.token and "." in part.token))
+
+    @property
     def warnings(self) -> tuple[str, ...]:
         return ("two_digit_year_repeats",) if any(part.token == "YY" for part in self.parts) else ()
 
@@ -194,6 +204,7 @@ class GenerationContext:
     org_unit_id: int | None = None
     org_unit_code: str | None = None
     role_code: str | None = None
+    source_values: Mapping[str, str | None] = field(default_factory=dict)
 
     @property
     def zone(self) -> ZoneInfo:
@@ -256,20 +267,22 @@ def code_affixes(
         elif part.token == "SERIAL":
             destination = suffix
         else:
-            value = values[part.token]
+            value = context.source_values.get(part.token) if "." in part.token else values[part.token]
             if not isinstance(value, str) or is_blank_text(value):
                 raise CodeGenerationError("code_generator_missing_context", field=part.token)
             if "\x00" in value:
                 raise invalid(part.token)
             destination.append(value)
-    length = sum(map(len, prefix)) + sum(map(len, suffix)) + max(serial_length, config.padding_width)
+    length = sum(map(len, prefix)) + sum(map(len, suffix)) + (max(serial_length, config.padding_width) if config.has_serial else 0)
     if length > config.max_code_length:
         raise CodeGenerationError("code_generator_length_exceeded", length=length,
                                   maximum=config.max_code_length)
     return "".join(prefix), "".join(suffix)
 
 
-def render(config: GeneratorConfig, context: GenerationContext, serial: Any) -> str:
+def render(config: GeneratorConfig, context: GenerationContext, serial: Any = None) -> str:
+    if not config.has_serial:
+        return code_affixes(config, context)[0]
     digits = serial_text(serial)
     # Validate the complete length before allocating padding or joining values.
     prefix, suffix = code_affixes(config, context, serial_length=len(digits))
@@ -290,7 +303,7 @@ def next_serial(
 @dataclass(frozen=True)
 class PreviewValue:
     value: str
-    serial: str
+    serial: str | None
     date: date
     scope_kind: str
     scope_id: int
@@ -327,6 +340,9 @@ def preview_sequence(
     for source, day in zip(contexts, dates, strict=True):
         context = replace(source, working_timezone=context_a.working_timezone,
                           instant=datetime.combine(day, time(12), context_a.zone))
+        if not config.has_serial:
+            results.append(PreviewValue(render(config, context), None, day, "generator", 0, date.min, False))
+            continue
         key = counter_key(config, context)
         value = next_serial(config, counters.get(key))
         scope = (key.scope_kind, key.scope_id)

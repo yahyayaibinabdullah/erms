@@ -6105,6 +6105,23 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.field_code_protected",
+    "context_group": "code_generation.error",
+    "default_text": "The following generators use the code for {field}. Remove that placeholder from their patterns or retire them before changing the field code. {generators}",
+    "semantic_meaning": "The following generators use the code for {field}. Remove that placeholder from their patterns or retire them before changing the field code. {generators}",
+    "common_locations": [
+      "Record type and aggregation type field editors"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {
+      "field": "text",
+      "generators": "text"
+    },
+    "rendered_example": "The following generators use the code for Office. Remove that placeholder from their patterns or retire them before changing the field code. Office numbers",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.field_protected",
     "context_group": "code_generation.error",
     "default_text": "Before deleting {field} or changing its data type, retire the following generators in System settings → Code generation, then try again. {generators}",
@@ -6150,6 +6167,22 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.invalid_placeholder",
+    "context_group": "code_generation.error",
+    "default_text": "The placeholder {placeholder} is unavailable for this field and type. Choose a placeholder from the editor.",
+    "semantic_meaning": "The placeholder {placeholder} is unavailable for this field and type. Choose a placeholder from the editor.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {
+      "placeholder": "text"
+    },
+    "rendered_example": "The placeholder {TYPE.OFFICE} is unavailable for this field and type. Choose a placeholder from the editor.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.invalid_target",
     "context_group": "code_generation.error",
     "default_text": "Choose an editable Text field and a matching record or aggregation type.",
@@ -6192,6 +6225,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.no_counter",
+    "context_group": "code_generation.error",
+    "default_text": "This pattern has no serial number to inspect or change.",
+    "semantic_meaning": "This pattern has no serial number to inspect or change.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {},
+    "rendered_example": "This pattern has no serial number to inspect or change.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.not_found",
     "context_group": "code_generation.error",
     "default_text": "The code generator is no longer available.",
@@ -6203,6 +6250,20 @@
     "grammatical_role": "feedback message",
     "parameter_schema": {},
     "rendered_example": "The code generator is no longer available.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.error.number_taken",
+    "context_group": "code_generation.error",
+    "default_text": "This pattern produces a number already in use. Change the source values or enter a different number.",
+    "semantic_meaning": "This pattern produces a number already in use. Change the source values or enter a different number.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {},
+    "rendered_example": "This pattern produces a number already in use. Change the source values or enter a different number.",
     "is_html": false
   },
   {
@@ -6248,6 +6309,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.error.repeated_serial",
+    "context_group": "code_generation.error",
+    "default_text": "The pattern contains the serial placeholder more than once. Remove the extra occurrence.",
+    "semantic_meaning": "The pattern contains the serial placeholder more than once. Remove the extra occurrence.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {},
+    "rendered_example": "The pattern contains the serial placeholder more than once. Remove the extra occurrence.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.error.required_value",
     "context_group": "code_generation.error",
     "default_text": "Enter a value for the required field.",
@@ -6273,6 +6348,22 @@
     "grammatical_role": "feedback message",
     "parameter_schema": {},
     "rendered_example": "This generator has been retired and is read-only.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.error.source_required",
+    "context_group": "code_generation.error",
+    "default_text": "Enter a Text value for {field} to generate this code.",
+    "semantic_meaning": "Enter a Text value for {field} to generate this code.",
+    "common_locations": [
+      "Code generation settings dialog and simulator"
+    ],
+    "translator_guidance": "Use plain administrative language. Generator means the configurable code generator, not a person.",
+    "grammatical_role": "feedback message",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "Enter a Text value for Office to generate this code.",
     "is_html": false
   },
   {
@@ -7042,6 +7133,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.insert_type_source",
+    "context_group": "code_generation.ui",
+    "default_text": "Insert type field",
+    "semantic_meaning": "Insert type field",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Insert type field",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.invalid_field",
     "context_group": "code_generation.ui",
     "default_text": "Check this setting: {field}.",
@@ -7313,6 +7418,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.optional_serial_help",
+    "context_group": "code_generation.ui",
+    "default_text": "Add the serial placeholder once if you want a running number. Double braces produce literal braces.",
+    "semantic_meaning": "Add the serial placeholder once if you want a running number. Double braces produce literal braces.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Add the serial placeholder once if you want a running number. Double braces produce literal braces.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.org_token",
     "context_group": "code_generation.ui",
     "default_text": "Owning organization unit code",
@@ -7408,20 +7527,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Pattern",
-    "is_html": false
-  },
-  {
-    "message_key": "code_generation.ui.pattern_help",
-    "context_group": "code_generation.ui",
-    "default_text": "Use the serial placeholder exactly once. Other text is kept as written. Double braces produce literal braces.",
-    "semantic_meaning": "Custom code generator administration: Use the serial placeholder exactly once. Other text is kept as written. Double braces produce literal braces.",
-    "common_locations": [
-      "Administration → Settings → Code generation"
-    ],
-    "translator_guidance": "Use approved Wathiq terminology and plain language. Preserve named placeholders. Simulation uses fictional contexts and never reserves or allocates live numbers.",
-    "grammatical_role": "guidance",
-    "parameter_schema": {},
-    "rendered_example": "Use the serial placeholder exactly once. Other text is kept as written. Double braces produce literal braces.",
     "is_html": false
   },
   {
@@ -7997,6 +8102,22 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "One selected type",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.serial_settings",
+    "context_group": "code_generation.ui",
+    "default_text": "Settings for {placeholder}",
+    "semantic_meaning": "Heading for the settings that control only the running serial number in a generated value.",
+    "common_locations": [
+      "Administration → Settings → Code generation"
+    ],
+    "translator_guidance": "Keep {placeholder} in the heading. It displays the literal pattern token {SERIAL}.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "placeholder": "text"
+    },
+    "rendered_example": "Settings for {SERIAL}",
     "is_html": false
   },
   {

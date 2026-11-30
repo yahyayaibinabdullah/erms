@@ -6,11 +6,11 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.8
+**Revision:** 0.11
 
-**Updated:** 28 November 2026
+**Updated:** 30 November 2026
 
-**Approved:** 28 November 2026
+**Approved:** 30 November 2026
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -39,7 +39,7 @@ continue to apply except for the explicit extensions below.
 | Generator name | Required, nonblank administrator-defined display name for identifying the generator in the dialog, listing and audit history. |
 | Target | Record or aggregation, and one eligible field identified by its stable key or field ID. A type-specific field belongs to its defining type; primary-field applicability is selected separately below. |
 | Applies to | For primary metadata, a three-option selector: **All items** (typed and untyped), **Untyped items only** (no assigned type), or **One selected type** (requires a type). Default: All items. A type-specific field always applies only to its defining type. |
-| Pattern | Literal text and supported placeholders, including exactly one `{SERIAL}`. |
+| Pattern | Literal text and supported placeholders, with zero or one `{SERIAL}`. |
 | Starting number | Nonnegative whole number; default 1. |
 | Increment | Positive whole number; default 1. |
 | Counter scope | One counter for the generator, or separate counters per parent aggregation, effective classification or owning organizational unit. Organization-unit scope requires `{ORG_UNIT_CODE}` in the pattern. |
@@ -143,6 +143,7 @@ unbalanced braces and expressions are invalid.
 | `{CLASSIFICATION_SCHEME_CODE}` | Code of the scheme containing that effective classification, distinguishing classification codes that repeat across schemes. |
 | `{ORG_UNIT_CODE}` | Resource's owning organizational unit code, resolved through the existing ownership rules. |
 | `{ROLE_CODE}` | Code of the eligible organizational role selected through the existing **Create for** field, also used for creator ACL attribution. |
+| `{PRIMARY.FIELD_CODE}` / `{TYPE.FIELD_CODE}` | Value of a primary or selected-type Text field on this item. See below for the eligible fields. |
 | `{SERIAL}` | Allocated serial formatted using the optional zero-padding width. |
 
 Capture one server-side generation instant for the creation. Date placeholders
@@ -156,6 +157,22 @@ Adding a date or organization-unit placeholder does not enable a reset or change
 the counter scope automatically. The administrator must select those options.
 The role placeholder does not introduce role-scoped numbering.
 Missing required context prevents generation; never substitute an empty code.
+
+### Patterns without a serial
+
+A nonblank pattern can consist entirely of literal text, field values or other supported placeholders. For example, `Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}` generates a record title. Two records may have identical titles. Apply the existing uniqueness rule only where the target already requires it. A duplicate record or aggregation number stops creation and lets the user change the inputs or enter a permitted manual number.
+
+When the pattern omits `{SERIAL}`, render its text directly. Hide the serial settings and Next numbers action. When the pattern contains `{SERIAL}`, group the scope, reset, starting number, increment and padding controls under **Settings for {SERIAL}**. Keep maximum code length outside this group and visible for every pattern. Preview still shows five examples, which can repeat. Generating or inspecting text does not create or advance a counter. Retain any historical counters if a previously numbered pattern is edited. Adding the serial again resumes the applicable counter under the selected numbering settings.
+
+### Text field placeholders
+
+Use `{PRIMARY.FIELD_CODE}` for a primary Text field on the item being created. Its code is the uppercase API field name. Records support `RECORD_NUMBER`, `TITLE` and `DESCRIPTION`. Aggregations support `AGGREGATION_NUMBER`, `TITLE`, `DESCRIPTION`, `ASSIGNED_LOCATION` and `CURRENT_LOCATION`. For example, `{PRIMARY.TITLE}/{SERIAL}` with title `Budget` and next serial 10 produces `Budget/10`.
+
+Use `{TYPE.FIELD_CODE}` for a Text field on the selected type, using its configured code. For example, `{TYPE.EMPLOYEE_CODE}/{SERIAL}` can produce `E42/10`. This requires **One selected type**. Identical codes on other types refer to different fields. The pattern editor offers eligible source fields for insertion at the cursor. A generator cannot reference its own target. Display-name changes are safe. Protect a referenced type field against deletion, code changes and conversion away from Text while an enabled or disabled generator references it. Retirement releases that reference and preserves history.
+
+Read each source from the same item's creation inputs, after normal field normalization and static defaults and before generating any values. A source must contain nonblank Text. Insert its value literally, even when it contains braces. Do not recursively expand source text or generate another field to supply a missing input. The complete-code length limit still applies. Each dropped file uses the source values of the corresponding item. Failure leaves the submission and counters uncommitted. Preview accepts fictional source values. In **Next numbers**, show the serial immediately. Ask for the referenced field values to show the full example code. Inspection and simulation do not consume a number.
+
+**If a source changes after a suggestion**, keep the number already shown. At final creation compare the current referenced values with those used for the suggestion, as well as checking the exact code and its availability. A difference or a now-blank source stops creation. Preserve the draft, entered data and files so the user can get a fresh suggestion, check any copied number in the document, and explicitly accept it before trying again. Editing an unrelated field alone does not invalidate the number. Editing the number itself keeps the existing manual-entry behavior.
 
 ## 4 Serial allocation and formatting
 
@@ -513,6 +530,7 @@ shared creation-request table supports safe retries under CG-15.
 | --- | --- |
 | `code_generators` | One row per generator: stable ID, required nonblank name, target references, configuration from section 2, optimistic version and update metadata. |
 | `code_generator_counters` | One row per generator, scope kind, scope identity, reset frequency and period bucket, storing the last allocated exact whole-number serial, any explicit forward adjustment of its next number, and a concurrency version. Use full year/month for monthly periods and explicit normalized buckets for generator-wide scope and reset disabled. |
+| `code_generator_field_sources` | One reference per distinct type-specific field used by a generator pattern. Field IDs protect the binding and field codes identify the placeholders. An index on the field ID supports protection checks when editing a field. |
 | `resource_creation_requests` | A shared durable link from a creation-submission key and submitted-input fingerprint to its completed creation result, subject to the caller and operation checks in CG-15. |
 
 These are normalized generator definitions and runtime state, extending the
@@ -633,3 +651,6 @@ releases.
 | 0.6 | 27 November 2026 | Added the user-approved three-option Applies to selector: All items, Untyped items only, or One selected type. Allowed untyped-only and individual-type generators to coexist, retained overlap rejection for All items, and required consistent creation/recommendation/hint matching, explicit storage, audit display and compatible upgrades. |
 | 0.7 | 28 November 2026 | Approved permanent retirement, read-only history, named field protection and replacement generators. Recorded why explicit confirmation belongs in Code generation. |
 | 0.8 | 28 November 2026 | Required explicit wording about irreversible consequences in the retirement confirmation. |
+| 0.9 | 30 November 2026 | Added primary and type-specific Text sources, field protection, preview and exact suggestion checks when source values change. |
+| 0.10 | 30 November 2026 | Made the serial optional for all Text targets and specified repeatable titles, existing number uniqueness and counter-free generation. |
+| 0.11 | 30 November 2026 | Clarified when the serial settings group is shown and why maximum code length stays visible. |
