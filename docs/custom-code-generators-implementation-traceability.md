@@ -1,6 +1,6 @@
 # Custom Code Generators Implementation Traceability
 
-**Authority:** [Approved specification revision 0.11](../specs/custom-code-generators.md).
+**Authority:** [Approved specification revision 0.13](../specs/custom-code-generators.md).
 
 **Updated:** 30 November 2026.
 
@@ -191,3 +191,84 @@ The Chrome regression submits the live **Create record** dialog twice. It enters
 ```sh
 backend/services/api/.venv/bin/python tools/run_webui_integration.py --fixed-fixture --browser chrome --browser-scope salary-certificates
 ```
+
+## Revision 0.12 Creation field guidance
+
+The record and aggregation editors and the file-drop confirmation form use the same field guidance. A read-only preview request carries the current inputs in its body. A change of type, source value or destination invalidates the earlier preview. The input retains its manual value, and the existing number recommendation action retains its own acceptance rules.
+
+Chrome submitted two Salary Certificate records with blank **Title** and **Delivery reference**, a required type-specific Text field. Before submission the form named the missing source, refreshed both previews after an addressee change and hid the title preview during manual entry. Reloading the records verified the same generated title and delivery reference on both and the distinct numbers `R/10` and `R/20`. Reproduce with the `salary-certificates` Chrome command above.
+
+The affected WebUI run passed 47 checks, including English and Arabic coverage for both resource kinds and a late response after a type change. The API checks cover authorized and denied previews, missing and defaulted inputs, per-item numbering and zero counter consumption. Disposable databases were dropped after verification.
+
+## Revision 0.13 Direct file-drop titles
+
+For one file per record, the creation transaction checks the selected type's applicable Title binding before using the filename as a fallback. An explicit single-file title is preserved. The uploaded component retains the original filename. The file-drop API tests exercise typed, untyped, manual and missing-source cases and separate records with different addressees. The Salary Certificate Chrome regression also drops a file on the aggregation and checks the title and component filename.
+
+On 30 November 2026, 39 affected API tests and 33 WebUI interaction tests passed. The API run excluded the historical 129-to-130 upgrade case. All five Salary Certificate Chrome checks passed. The single-file drop created record R/30 with Title “Salary Certificate for Aisha to Finance” and component filename `scan.pdf`. All disposable test databases were dropped.
+
+## Revisions 0.14 and 0.15 Single-file drop targets
+
+The aggregation overlay reuses the **Add record** availability check. Dropping
+on the main target or the surrounding page creates an untyped record. The
+smaller target opens the authorized picker, followed by the selected type’s
+form. The main target reads **Create record** on its own and **Create untyped
+record** beside **Choose record type…**. A quick drop with several eligible roles asks for the role. If a
+generator needs a missing Title or Description, the correction form keeps
+the uploaded bytes and submits the corrected input with a fresh request key.
+
+The `salary-certificates` Chrome scope exercises both targets in English and
+Arabic with a usable Salary Certificate type. It reads back each saved type,
+title and component filename. It also checks cancellation in the picker and
+the form, and completes a missing generator source on an untyped drop. The
+`aggregation-file-drop` scope covers drops on the page background, absence of
+a typed target when no type is usable, multi-file choices and physical
+aggregations in both languages.
+
+The English catalogue and canonical Arabic artifact add
+`aggregation_file_drop.create_untyped`, `aggregation_file_drop.choose_type`
+and `aggregation_file_drop.input_required`. The lone target reuses
+`aggregation_file_drop.create_record`. The new Arabic messages passed draft
+validation and were seeded to local demo for review. The missing-only seed
+stored three drafts and protected 4,370 entries. No administrator export was
+promoted. Running the original whole-catalogue draft generator’s wording
+checks against the already curated artifact produces the same 12 findings
+on HEAD and on this working tree.
+
+Chrome signed in as a second creator with permission to add records to
+the same aggregation and **See** access to Salary Certificate. The overlay
+contained just **Create record**. Dropping `see-only.pdf` created an untyped
+record titled **Incoming 2** without a dialog. The API separately rejected
+attempts to assign a type with See-only access before writing any records.
+
+On 30 November 2026 the two final Chrome scopes passed 13 and 7 checks.
+The affected API and catalogue suites passed 77 tests, excluding the
+historical 129-to-130 migration case. The WebUI and terminology suites
+passed 65 tests. All database-backed runs used disposable databases and
+confirmed cleanup.
+
+### Revision 0.16 Single-file drop with one usable type
+
+The aggregation page uses the first two authorized record type options from
+the Add record availability request. One option supplies the localized name
+and type ID for the second drop target. The form loads that type with Use
+access, displays its fields and previews, and waits for confirmation. With
+two options the target opens the existing paginated picker.
+
+The `salary-certificates` Chrome regression drops files on the main target
+and the surrounding page with zero, one and multiple usable types. It checks
+the saved type, Title and original filename. It also exercises cancellation
+in the picker and form, a See-only type alongside a usable type, and a type
+with no fields that still requires confirmation. The interaction tests cover
+role selection, localized type names and loss of Use access before review.
+
+On 30 November 2026, Chrome passed all 23 Salary Certificate checks, seven
+aggregation file-drop checks and seven creation-button checks. The named
+target also displayed a long type name while keeping the main target wider.
+All 73 WebUI interaction and terminology tests and both targeted API and
+catalogue tests passed. Each database-backed run used a new disposable
+database and confirmed cleanup.
+
+The English catalogue and canonical Arabic artifact gained one key,
+`aggregation_file_drop.create_typed`. The missing-only seed stored the new
+Arabic draft in local demo for human review and protected all 4,373 existing
+translations. No administrator export was promoted.

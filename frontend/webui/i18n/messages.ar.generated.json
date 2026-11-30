@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "2c46937177af363ca424ea86a1320120050bbc371369925bd719d1e8179a7af0",
+  "catalogue_sha256": "9a48554dc42ba86c7dc7cf713a90b076b0ff0ff19f0e9da0ccbe254d1d024ff5",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261126113650",
   "generated_at": "2026-11-26T11:36:50.051766+04:00",
@@ -1345,6 +1345,26 @@
       }
     },
     {
+      "message_key": "aggregation_file_drop.choose_type",
+      "translated_text": "اختيار نوع الوثيقة…",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "single-file-drop-v1",
+        "batch_id": "single-file-drop-20261130",
+        "generated_at": "2026-11-30T06:41:00.180252+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "3bdea3326b186319d665dfc3fd5c0a885e693908b593a6b2c92759c233a3ddef"
+      }
+    },
+    {
       "message_key": "aggregation_file_drop.combined",
       "translated_text": "إنشاء وثيقة واحدة تضم جميع المكوّنات الرقمية",
       "quality_flags": [],
@@ -1393,6 +1413,46 @@
       }
     },
     {
+      "message_key": "aggregation_file_drop.create_typed",
+      "translated_text": "إنشاء {type_name}…",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "single-usable-type-v1",
+        "batch_id": "single-usable-type-20261130",
+        "generated_at": "2026-11-30T07:49:45.661841+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "9a48554dc42ba86c7dc7cf713a90b076b0ff0ff19f0e9da0ccbe254d1d024ff5"
+      }
+    },
+    {
+      "message_key": "aggregation_file_drop.create_untyped",
+      "translated_text": "إنشاء وثيقة بلا نوع",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "single-file-drop-v1",
+        "batch_id": "single-file-drop-20261130",
+        "generated_at": "2026-11-30T06:41:00.180252+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "3bdea3326b186319d665dfc3fd5c0a885e693908b593a6b2c92759c233a3ddef"
+      }
+    },
+    {
       "message_key": "aggregation_file_drop.created",
       "translated_text": "تم إنشاء {count} وثيقة.",
       "quality_flags": [],
@@ -1402,6 +1462,26 @@
         "source_status": "published",
         "date_reviewed": "2026-11-17T08:46:09.004395+00:00",
         "date_published": "2026-11-17T08:46:09.004395+00:00"
+      }
+    },
+    {
+      "message_key": "aggregation_file_drop.input_required",
+      "translated_text": "أدخل قيمة الحقل «{field}» لإنشاء هذه الوثيقة.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "single-file-drop-v1",
+        "batch_id": "single-file-drop-20261130",
+        "generated_at": "2026-11-30T06:41:00.180252+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "3bdea3326b186319d665dfc3fd5c0a885e693908b593a6b2c92759c233a3ddef"
       }
     },
     {
@@ -5438,6 +5518,106 @@
         "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
         "catalogue_sha256": "0da08275252fd63cb33e19126a593a6d6e3855528df3702acff2ace0296d113e",
         "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.aggregation_hint",
+      "translated_text": "اترك الحقل فارغًا لتوليد قيمته عند إنشاء الملف، أو أدخل قيمة بنفسك.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "creation-guidance-v1",
+        "batch_id": "creation-guidance-20261130",
+        "generated_at": "2026-11-30T06:11:51.639568+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "fe2e35e45fe58366d2c7b7c0176931b686e7fa296026ba583da62757c4eaf7ca"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.missing",
+      "translated_text": "أدخل قيمة {field} لعرض المعاينة.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "creation-guidance-v1",
+        "batch_id": "creation-guidance-20261130",
+        "generated_at": "2026-11-30T06:11:51.639598+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "fe2e35e45fe58366d2c7b7c0176931b686e7fa296026ba583da62757c4eaf7ca"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.preview",
+      "translated_text": "معاينة · {field} · {value}",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "creation-guidance-v1",
+        "batch_id": "creation-guidance-20261130",
+        "generated_at": "2026-11-30T06:11:51.639623+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "fe2e35e45fe58366d2c7b7c0176931b686e7fa296026ba583da62757c4eaf7ca"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.record_hint",
+      "translated_text": "اترك الحقل فارغًا لتوليد قيمته عند إنشاء الوثيقة، أو أدخل قيمة بنفسك.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "creation-guidance-v1",
+        "batch_id": "creation-guidance-20261130",
+        "generated_at": "2026-11-30T06:11:51.639284+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "fe2e35e45fe58366d2c7b7c0176931b686e7fa296026ba583da62757c4eaf7ca"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.too_long",
+      "translated_text": "تتجاوز القيمة المولَّدة الحد الأقصى البالغ {maximum} حرفًا.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "creation-guidance-v1",
+        "batch_id": "creation-guidance-20261130",
+        "generated_at": "2026-11-30T06:11:51.639647+00:00",
+        "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
+        "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
+        "catalogue_sha256": "fe2e35e45fe58366d2c7b7c0176931b686e7fa296026ba583da62757c4eaf7ca"
       }
     },
     {

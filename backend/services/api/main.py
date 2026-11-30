@@ -2270,6 +2270,7 @@ def create_records_from_file_drop(
     separate_records: bool = Form(...),
     creator_acl_role_id: int | None = Form(None),
     title: str | None = Form(None),
+    description: str | None = Form(None),
     type_id: int | None = Form(None, gt=0),
     field_values: str | None = Form(None),
     record_field_values: str | None = Form(None),
@@ -2281,10 +2282,10 @@ def create_records_from_file_drop(
         raise HTTPException(422,detail={"code":"aggregation_file_drop_invalid_filename","message_key":"aggregation_file_drop.invalid_filename"})
     settings=settings_cache.for_connection(connection)
     inspected=[inspect_upload(file,settings) for file in files]
-    raw=connection.execute("""SELECT jsonb_build_object('separate_records',%s::boolean,'title',%s::text,
+    raw=connection.execute("""SELECT (jsonb_build_object('separate_records',%s::boolean,'title',%s::text,
         'creator_acl_role_id',%s::bigint,'type_id',%s::bigint,'field_values',%s::jsonb,
-        'record_field_values',%s::jsonb)::text AS raw""",
-        (separate_records,title,creator_acl_role_id,type_id,field_values,record_field_values)).fetchone()["raw"]
+        'record_field_values',%s::jsonb) || jsonb_strip_nulls(jsonb_build_object('description',%s::text)))::text AS raw""",
+        (separate_records,title,creator_acl_role_id,type_id,field_values,record_field_values,description)).fetchone()["raw"]
     fingerprints=[{"file_name":file.filename,"mime_type":file.content_type or "application/octet-stream",
         "size_in_bytes":info.size_in_bytes,"checksum_value":info.checksum_value} for file,info in zip(files,inspected,strict=True)]
     submission=creation_requests.begin(connection,submission_key,"record.file_drop",raw,
@@ -2321,7 +2322,9 @@ def create_records_from_file_drop(
         raws=[common]*count
     batch=CreationBatch(connection,"record",type_id,lambda:generation_context(connection,
         parent_id=aggregation_id,classification_id=None,owner_org_unit_id=selected_role["org_unit_id"],role_id=selected_role["role_id"]))
-    if combined and is_blank_text(title) and not any(definition.primary_field=="title" for definition in batch.definitions):
+    generates_title = any(definition.primary_field == "title" for definition in batch.definitions)
+    supplied_title = title.strip() if title and (combined or len(files) == 1) else None
+    if combined and is_blank_text(supplied_title) and not generates_title:
         raise RequestValidationError([{"type":"missing","loc":("body","title"),"msg":"Field required","input":None}])
     with ExitStack() as staging:
         staged_files=[]
@@ -2338,8 +2341,11 @@ def create_records_from_file_drop(
             raise HTTPException(409,detail={"code":"aggregation_file_drop_number_unavailable","message_key":"aggregation_file_drop.number_unavailable"})
         groups=[[file] for file in staged_files] if separate_records else [staged_files]
         for index,(number,group) in enumerate(zip(numbers,groups,strict=True)):
+            record_title = supplied_title
+            if not combined and not generates_title and not record_title:
+                record_title = group[0].file_name
             primary={"aggregation_id":aggregation_id,"type_id":type_id,"record_number":number,
-                "title":title.strip() if combined and title is not None else None if combined else group[0].file_name,
+                "title":record_title, "description":description,
                 "security_level_id":level_id,"medium":"digital"}
             batch.add(primary,typed_metadata.creation_defaults(connection,"record",type_id,raws[index]))
         _set_record_creator(connection,selected_role)

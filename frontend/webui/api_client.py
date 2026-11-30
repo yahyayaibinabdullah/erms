@@ -1462,13 +1462,14 @@ class ErmsApiClient:
 
     async def create_records_from_file_drop(
         self, aggregation_id: int, files, *, separate_records: bool, creator_acl_role_id: int,
-        title: str | None = None, type_id=None, field_values=None, record_field_values=None,submission_key: str | None=None,
+        title: str | None = None, description: str | None = None, type_id=None, field_values=None, record_field_values=None,submission_key: str | None=None,
     ) -> int:
         result = await self.request(
             "POST", f"/api/v1/aggregations/{aggregation_id}/records/file-drop",
             headers=self._creation_headers(submission_key),
             data={"separate_records": str(separate_records).lower(), "creator_acl_role_id": str(creator_acl_role_id),
                   **({"title": title} if title is not None else {}),
+                  **({"description": description} if description is not None else {}),
                   **({"type_id": str(type_id)} if type_id is not None else {}),
                   **({"field_values": json.dumps(field_values)} if field_values is not None else {}),
                   **({"record_field_values": json.dumps(record_field_values)} if record_field_values is not None else {})},

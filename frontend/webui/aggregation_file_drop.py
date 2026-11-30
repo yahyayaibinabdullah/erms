@@ -6,9 +6,10 @@ from nicegui import background_tasks, ui
 from nicegui.element import Element
 
 from .api_client import ApiError
-from .type_controls import MetadataForm, base
-from .i18n_catalogue import render_message
+from .type_controls import MetadataForm, base, label, pick
+from .i18n_catalogue import render_message, render_message_plain
 from .creation_submission import CreationAttempt
+from .creation_field_guidance import CreationFieldGuidance
 from .upload_buffers import retain_upload_file
 
 
@@ -20,6 +21,7 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
         self.direction = direction
         self.pending = None
         self.saving = False
+        self.single_type_id = None
         self.retry_dialog = None
         self._props.update(pageId=page.id, enabled=False, physical=aggregation.get("medium") == "physical")
         with self:
@@ -28,20 +30,38 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
         with self.add_slot("physical"), ui.card().classes("items-center p-6 text-center"):
             ui.icon("block", color="negative", size="32px")
             ui.label(render_message("aggregation_file_drop.physical"))
-        with self.add_slot("single"):
-            self.target("single", render_message("aggregation_file_drop.create_record"))
+        with self.add_slot("single"), ui.row().classes("items-stretch justify-center gap-4"):
+            main_target, self.main_label = self.target("single", render_message("aggregation_file_drop.create_record"))
+            main_target.classes("sm:min-w-72")
+            self.typed_target, self.typed_label = self.target(
+                "typed", render_message("aggregation_file_drop.choose_type"), icon="category")
+            self.typed_target.classes("max-w-64")
+            self.typed_label.classes("max-w-full break-words")
+            self.typed_target.set_visibility(False)
         with self.add_slot("multiple"), ui.grid().classes("grid-cols-1 sm:grid-cols-2 gap-6"):
             self.target("separate", render_message("aggregation_file_drop.separate"))
             self.target("combined", render_message("aggregation_file_drop.combined"))
         self.on("files-dropped", self.choose_role)
         self.on("upload-failed", self.upload_failed)
 
-    def target(self, mode, label):
+    def target(self, mode, label, *, icon="cloud_upload"):
         with ui.card().classes("pointer-events-auto items-center justify-center p-8 text-center min-h-40").props(
             f"data-drop-mode={mode}",
-        ):
-            ui.icon("cloud_upload", color="primary", size="36px")
-            ui.label(label).classes("font-semibold")
+        ) as card:
+            ui.icon(icon, color="primary", size="36px")
+            caption = ui.label(label).classes("font-semibold")
+        return card, caption
+
+    def set_available_types(self, rows):
+        self.single_type_id = rows[0]["id"] if len(rows) == 1 else None
+        with self:
+            self.main_label.set_text(render_message(
+                "aggregation_file_drop.create_untyped" if rows else "aggregation_file_drop.create_record"))
+            if self.single_type_id is not None:
+                self.typed_label.set_text(render_message("aggregation_file_drop.create_typed", type_name=label(rows[0])))
+            else:
+                self.typed_label.set_text(render_message("aggregation_file_drop.choose_type"))
+        self.typed_target.set_visibility(bool(rows))
 
     def set_enabled(self, enabled):
         self._props["enabled"] = enabled
@@ -91,6 +111,11 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
             self.clear()
             return
         confirm_title = count > 1 and not event.args["separate"]
+        choose_type = event.args.get("chooseType") is True
+        if choose_type and (count != 1 or not self.typed_target.visible):
+            self.clear()
+            return
+        type_id = self.single_type_id if choose_type else None
         filenames = event.args.get("filenames")
         if confirm_title and (not isinstance(filenames, list) or len(filenames) != count
                               or any(not isinstance(name, str) or not name.strip() for name in filenames)):
@@ -98,13 +123,18 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
             return
         first_filename = filenames[0] if confirm_title else None
         self.pending = {"count": count, "separate": event.args["separate"], "role": None,
+                        "quick_untyped": count == 1 and not choose_type,
                         "title": first_filename if confirm_title else None, "confirmed": False,
                         "order": list(range(count)), "attempt": CreationAttempt()}
         try:
-            roles, usable = await asyncio.gather(
-                self.api.creation_role_options(),
-                self.api.request("GET", base("record") + "/options", params={"access": "use", "limit": 1}),
-            )
+            if count == 1:
+                roles = await self.api.creation_role_options()
+                usable = choose_type
+            else:
+                roles, usable = await asyncio.gather(
+                    self.api.creation_role_options(),
+                    self.api.request("GET", base("record") + "/options", params={"access": "use", "limit": 1}),
+                )
         except ApiError as error:
             self.clear()
             if self.active():
@@ -132,7 +162,21 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
             return
         if filenames is not None:
             self.pending["filenames"] = filenames
-        typed = MetadataForm(self.api, "record", filenames=filenames if separate else ()) if usable else None
+        if choose_type and type_id is None:
+            try:
+                selected_type = await pick(self.api, base("record") + "/options",
+                                           render_message("resource_types.ui.type"), params={"access": "use"})
+            except ApiError as error:
+                self.clear()
+                if self.active():
+                    ui.notify(self.error_message(error), color="negative", close_button=True)
+                return
+            if not selected_type or not self.active() or self.is_deleted:
+                self.clear()
+                return
+            type_id = selected_type["id"]
+        typed = MetadataForm(self.api, "record", initial_type=type_id,
+                             filenames=filenames if separate else ()) if usable else None
         submitted = False
         dialog = ui.dialog()
         self.pending["dialog"] = dialog
@@ -140,7 +184,8 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
 
         def valid():
             return ((selector is None or selector.value in eligible)
-                    and (title_input is None or generated_title or bool((title_input.value or "").strip())))
+                    and (not choose_type or typed.selected is not None)
+                    and (not confirm_title or generated_title or bool((title_input.value or "").strip())))
 
         def cancel():
             if not submitted and self.pending is not None:
@@ -167,7 +212,7 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 if selector is not None:
                     pending["role"] = selector.value
                 if title_input is not None:
-                    pending["title"] = title_input.value.strip()
+                    pending["title"] = (title_input.value or "").strip() or None
                 pending["confirmed"] = True
                 dialog.close()
                 if "files" in pending:
@@ -206,6 +251,9 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 return False
             rows = [item for page in pages for item in page["items"]]
             generated_title = any(item["primary_field"] == "title" for item in rows)
+            if count == 1 and title_input is not None:
+                title_input.set_visibility(generated_title or bool(title_input.value))
+            guidance.bind(rows, for_save=for_save)
             if typed:
                 typed.generated_fields.difference_update(ids)
                 typed.generated_fields.update(str(item["field_id"]) for item in rows if item["field_id"])
@@ -213,16 +261,15 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 create.set_enabled(valid())
             return True
 
-        if typed:
-            # MetadataForm requests only the visible page's field hints.
-            typed.creation_bindings = SimpleDropBindings(refresh_hints, typed)
-
         with dialog, ui.card().classes("w-[600px] max-w-full"):
             if typed:
                 ui.label(render_message("aggregation_file_drop.create_records" if separate else "aggregation_file_drop.create_record")).classes("text-lg font-semibold")
                 ui.label(" · ".join(filter(None, (self.aggregation.get("aggregation_number"), self.aggregation.get("title")))))
                 if len(eligible) == 1:
                     ui.label(render_message("webui.open_record_draft_editor.select.create_for_857b2d59") + " · " + next(iter(eligible.values())))
+            if choose_type:
+                title_input = ui.input(label=render_message("entity_metadata.field.title"), value="").props("outlined").classes("w-full")
+                title_input.set_visibility(False)
             if confirm_title:
                 title_input = ui.input(label=render_message("entity_metadata.field.title") + " *",
                                        value=first_filename).props("outlined").classes("w-full")
@@ -285,6 +332,10 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 if not separate and not confirm_title:
                     ui.label(filenames[0]).classes("font-semibold break-all").props("dir=auto")
                 await typed.render()
+                if choose_type and typed.selected is None:
+                    # The selected type could no longer be loaded. Its form reports the error.
+                    self.clear()
+                    return
             if len(eligible) > 1:
                 selector = ui.select(eligible, label=render_message("webui.open_record_draft_editor.select.create_for_857b2d59")).props("outlined").classes("w-full")
             with ui.row().classes("w-full justify-end gap-2", remove="row"):
@@ -297,13 +348,34 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 for field in (title_input, selector):
                     if field is not None:
                         field.on_value_change(lambda _: create.set_enabled(valid()))
+        def preview_inputs():
+            changes = (typed.batch_changes if separate else [typed.changes]) if typed else [{}]
+            items = []
+            for index, values in enumerate(changes):
+                title = title_input.value if title_input is not None else None
+                if not confirm_title and not generated_title and not (title or '').strip() and filenames:
+                    title = filenames[index]
+                text_values = {key: value for key, value in values.items()
+                               if typed.definitions[key]['data_type'] == 'text'} if typed else {}
+                items.append({'primary_values': {'title': title}, 'field_values': text_values})
+            return {'parent_aggregation_id': self.aggregation['id'], 'type_id': typed.selected if typed else None,
+                    'security_level_id': self.aggregation.get('security_level_id'),
+                    'creator_acl_role_id': selector.value if selector else self.pending['role'], 'items': items}
+
+        guidance = CreationFieldGuidance(self.api, 'record', {'title': title_input} if title_input else {}, typed,
+            active=lambda: self.active() and dialog.value and self.pending is not None, inputs=preview_inputs)
+        if typed:
+            typed.creation_bindings = SimpleDropBindings(refresh_hints, typed)
+        if selector is not None:
+            selector.on_value_change(guidance.changed)
         dialog.on_value_change(lambda event: cancel() if not event.value else None)
         dialog.open()
-        try:
-            await refresh_hints()
-        except ApiError as error:
-            if self.active():
-                ui.notify(self.error_message(error), color="negative", close_button=True)
+        if typed or title_input is not None:
+            try:
+                await refresh_hints()
+            except ApiError as error:
+                if self.active():
+                    ui.notify(self.error_message(error), color="negative", close_button=True)
 
     def receive(self, event):
         # NiceGUI dispatches async handlers after its upload route returns.
@@ -398,7 +470,35 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
         pending = self.pending
         attempt = pending["attempt"]
         unresolved = attempt.uncertain or attempt.completed_error is not None
+        detail = error.detail if isinstance(error.detail, dict) else {}
+        source = detail.get("field")
+        missing_input = (pending["quick_untyped"] and not unresolved
+                         and detail.get("code") == "code_generator_missing_context"
+                         and source in ("PRIMARY.TITLE", "PRIMARY.DESCRIPTION"))
         with ui.dialog().props("persistent") as dialog, ui.card().classes("w-[540px] max-w-full"):
+            if missing_input:
+                field = source.split(".")[1].lower()
+                label = render_message_plain("entity_metadata.field." + field)
+                ui.label(render_message("aggregation_file_drop.input_required", field=label))
+                control = ui.input(label=label).props("outlined autofocus").classes("w-full")
+                async def submit_input():
+                    value = (control.value or "").strip()
+                    if not value or self.saving or self.pending is not pending:
+                        return
+                    if field == "title":
+                        pending["title"] = value
+                    else:
+                        pending.setdefault("metadata", {})["description"] = value
+                    dialog.close()
+                    await self.send_pending()
+
+                with ui.row().classes("w-full justify-end gap-2"):
+                    ui.button(render_message("common.action.cancel"), on_click=self.clear).props("flat no-caps")
+                    ui.button(render_message("aggregation_file_drop.create_record"), on_click=submit_input).props(
+                        "no-caps").bind_enabled_from(control, "value", backward=lambda value: bool((value or "").strip()))
+                self.retry_dialog = dialog
+                dialog.open()
+                return
             ui.label(self.error_message(error)).props("role=alert").classes("text-negative")
             ui.label(render_message("code_generation.status.files_retained"))
             if unresolved:

@@ -2340,6 +2340,26 @@
       "phase_12_enforced": false
     },
     {
+      "id": "POST:/api/v1/code-generation/field-previews",
+      "method": "POST",
+      "path": "/api/v1/code-generation/field-previews",
+      "current_access_class": "authenticated_only",
+      "target_policy_class": "relationship_scoped",
+      "global_privilege": null,
+      "resource_permission": null,
+      "conditional_resource_authorization": {
+        "creation": "Requires the same creation privilege, parent operation, clearance and type use as binding discovery. A selected role must be eligible for the parent."
+      },
+      "phase_0_enforced": false,
+      "phase_4_enforced": false,
+      "phase_5_enforced": false,
+      "phase_7_enforced": false,
+      "phase_8_enforced": false,
+      "phase_9_enforced": false,
+      "phase_11_enforced": false,
+      "phase_12_enforced": false
+    },
+    {
       "id": "GET:/api/v1/code-generators",
       "method": "GET",
       "path": "/api/v1/code-generators",

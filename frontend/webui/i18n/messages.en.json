@@ -1061,6 +1061,20 @@
     "is_html": false
   },
   {
+    "message_key": "aggregation_file_drop.choose_type",
+    "context_group": "aggregation_file_drop",
+    "default_text": "Choose record type…",
+    "semantic_meaning": "Drop a single file here to select its record type before creation.",
+    "common_locations": [
+      "Aggregation page, single-file drop"
+    ],
+    "translator_guidance": "Use the governed document term for record. Preserve the field name placeholder when present.",
+    "grammatical_role": "action label",
+    "parameter_schema": {},
+    "rendered_example": "Choose record type…",
+    "is_html": false
+  },
+  {
     "message_key": "aggregation_file_drop.combined",
     "context_group": "aggregation_file_drop",
     "default_text": "Create one record with all files",
@@ -1117,6 +1131,36 @@
     "is_html": false
   },
   {
+    "message_key": "aggregation_file_drop.create_typed",
+    "context_group": "aggregation_file_drop",
+    "default_text": "Create {type_name}…",
+    "semantic_meaning": "Open the creation form for the only record type this user can use on a single-file drop.",
+    "common_locations": [
+      "Aggregation page, single-file drop"
+    ],
+    "translator_guidance": "Keep the type name placeholder and the ellipsis indicating that a form opens.",
+    "grammatical_role": "action label",
+    "parameter_schema": {
+      "type_name": "text"
+    },
+    "rendered_example": "Create Salary Certificate…",
+    "is_html": false
+  },
+  {
+    "message_key": "aggregation_file_drop.create_untyped",
+    "context_group": "aggregation_file_drop",
+    "default_text": "Create untyped record",
+    "semantic_meaning": "Drop a single file here to create a record without assigning a record type.",
+    "common_locations": [
+      "Aggregation page, single-file drop"
+    ],
+    "translator_guidance": "Use the governed document term for record. Preserve the field name placeholder when present.",
+    "grammatical_role": "action label",
+    "parameter_schema": {},
+    "rendered_example": "Create untyped record",
+    "is_html": false
+  },
+  {
     "message_key": "aggregation_file_drop.created",
     "context_group": "aggregation_file_drop",
     "default_text": "Created {count} record(s).",
@@ -1130,6 +1174,22 @@
       "count": "integer"
     },
     "rendered_example": "Created 2 record(s).",
+    "is_html": false
+  },
+  {
+    "message_key": "aggregation_file_drop.input_required",
+    "context_group": "aggregation_file_drop",
+    "default_text": "Enter {field} to create this record.",
+    "semantic_meaning": "Prompt for a missing generator source when creating an untyped record from a dropped file.",
+    "common_locations": [
+      "Aggregation page, single-file drop"
+    ],
+    "translator_guidance": "Use the governed document term for record. Preserve the field name placeholder when present.",
+    "grammatical_role": "action guidance",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "Enter Description to create this record.",
     "is_html": false
   },
   {
@@ -6088,6 +6148,83 @@
     "grammatical_role": "button label",
     "parameter_schema": {},
     "rendered_example": "Retry original creation",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.aggregation_hint",
+    "context_group": "code_generation.creation",
+    "default_text": "Leave blank to generate this value when you create the aggregation, or enter your own.",
+    "semantic_meaning": "Leave blank to generate this value when you create the aggregation, or enter your own.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Describe generation of a blank Text field on creation. Keep field names and displayed values intact.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Leave blank to generate this value when you create the aggregation, or enter your own.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.missing",
+    "context_group": "code_generation.creation",
+    "default_text": "Enter {field} to see the preview.",
+    "semantic_meaning": "Enter {field} to see the preview.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Describe generation of a blank Text field on creation. Keep field names and displayed values intact.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "Enter Title to see the preview.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.preview",
+    "context_group": "code_generation.creation",
+    "default_text": "Preview · {field} · {value}",
+    "semantic_meaning": "Preview · {field} · {value}",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Describe generation of a blank Text field on creation. Keep field names and displayed values intact.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "field": "text",
+      "value": "text"
+    },
+    "rendered_example": "Preview · Title · Salary Certificate for Aisha to Finance",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.record_hint",
+    "context_group": "code_generation.creation",
+    "default_text": "Leave blank to generate this value when you create the record, or enter your own.",
+    "semantic_meaning": "Leave blank to generate this value when you create the record, or enter your own.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Describe generation of a blank Text field on creation. Keep field names and displayed values intact.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Leave blank to generate this value when you create the record, or enter your own.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.too_long",
+    "context_group": "code_generation.creation",
+    "default_text": "The generated value exceeds the limit of {maximum} characters.",
+    "semantic_meaning": "The generated value exceeds the limit of {maximum} characters.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Describe generation of a blank Text field on creation. Keep field names and displayed values intact.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "maximum": "integer"
+    },
+    "rendered_example": "The generated value exceeds the limit of 100 characters.",
     "is_html": false
   },
   {

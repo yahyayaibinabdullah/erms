@@ -52,6 +52,8 @@ Recheck eligibility and all final required metadata on the server; a cached
 form hint never authorizes generation. This also covers required typed Text
 fields that currently fail before the allocator could fill them.
 
+Creation dialogs use the applicable bindings to label blank-generated fields. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
+
 The server target catalogue must describe editable primary Text fields from the
 actual create contracts, not every database text column. Current candidates are
 record number/title/description and aggregation number/title/description plus

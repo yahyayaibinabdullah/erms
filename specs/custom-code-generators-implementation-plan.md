@@ -1,6 +1,10 @@
 # Custom Code Generators Implementation Plan
 
-**Status:** The editor groups serial-only settings as specified in revision 0.11. A Chrome regression verifies repeatable generated titles through the Create record dialog.
+**Status:** Specification revision 0.16 defines single-file drops for zero, one and multiple usable record types.
+
+Revision 0.12 adds inline creation hints and live previews for generated Text fields. [Verification](../docs/custom-code-generators-implementation-traceability.md#revision-012-creation-field-guidance) covers the record dialog, aggregation fields, type changes and preview authorization.
+
+The editor groups serial-only settings as specified in revision 0.11. A Chrome regression verifies repeatable generated titles through the Create record dialog.
 
 Revision 0.10 supports generators without a serial, including repeatable record titles. [Regression coverage](../docs/custom-code-generators-implementation-traceability.md#revision-010-optional-serial) includes the Salary Certificate example and migration 131.
 
@@ -18,12 +22,12 @@ All changes remain local and uncommitted; no deployment/publication is authorize
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.24
+**Revision:** 0.29
 
 **Updated:** 30 November 2026
 
 **Authority:** [Custom Code Generators](custom-code-generators.md), approved
-specification revision 0.11, requirements CG-01–15. The specification was initially
+specification revision 0.16, requirements CG-01–15. The specification was initially
 approved on 26 November 2026; its ICU clarification and applicability extension
 were approved on 27 November 2026. This plan records implementation and verification.
 
@@ -423,6 +427,22 @@ authorized and auditable. Actual allocation still occurs only on final creation.
   legacy numbering only when no generator applies. Drops that open drafts keep
   the review flow and exact-number conflict rules; do not turn them into direct
   creation. Suggestions and administration previews remain unreserved.
+- For one file per record, preserve a manual Title, generate a blank Title
+  when a generator applies, and otherwise use the original filename. Verify
+  generated titles and stored filenames through the drop API and a real
+  single-file browser drop.
+- Route an ordinary single-file drop directly to untyped creation when one
+  role is eligible and the metadata is sufficient. Use the existing Add record
+  type availability request to fetch up to two usable record types. With one,
+  name the typed target and open its metadata form directly. With two results,
+  open the authorized picker first. Check both paths, cancellation, role choice
+  and stored results using a disposable browser fixture. When the quick path
+  needs a Title or Description as a source, reuse the retained upload and the
+  existing corrected-submission handling.
+- Switch the main label and typed-target visibility together from the same
+  availability result. Verify **Create record** with a caller who can See a
+  type and lacks Use. Verify the main target and background with zero, one and
+  multiple usable types. Verify explicit confirmation even without required fields.
 - Preserve one submission key across timeouts/retries. Find completed draft
   requests before requiring the now-deleted draft; recheck caller access before
   returning results. Different inputs with a completed key conflict. Failed
@@ -684,3 +704,8 @@ revision and is aligned with specification revision 0.2.
 | 0.22 | 30 November 2026 | Planned Text field placeholders and verification of changes to suggested-number source values. |
 | 0.23 | 30 November 2026 | Added implementation and regression coverage for optional serials under specification revision 0.10. |
 | 0.24 | 30 November 2026 | Added conditional serial settings group and a disposable Chrome regression for two Salary Certificate submissions. |
+| 0.25 | 30 November 2026 | Show generation hints and read-only previews on creation forms. Verify missing inputs, context changes, manual values and the real Salary Certificate creation path. |
+| 0.26 | 30 November 2026 | Align direct file-drop titles, filename fallback and preview with the one-file-per-record rule. |
+| 0.27 | 30 November 2026 | Implement and verify the two single-file drop targets from specification revision 0.14. |
+| 0.28 | 30 November 2026 | Verify the single-target wording for a creator with See-only access to Salary Certificate. |
+| 0.29 | 30 November 2026 | Implement and test the named single-type drop target and preserve the quick untyped and multiple-type flows. |

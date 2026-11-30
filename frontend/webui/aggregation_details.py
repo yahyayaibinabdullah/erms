@@ -906,7 +906,7 @@ def build_aggregation_details(
                                 with ui.button_group().props("flat").style("flex-direction: row") as add_record_control:
                                     ui.button(render_message("webui.index.button.add_record_fc8125c4"),
                                         icon="note_add", on_click=lambda: add_record()).props("flat dense no-caps").classes("max-w-full text-start")
-                                    refresh_add_record = creation_shortcut(api, lambda: ("record", identifier) if active() and add_record_control.visible else None, add_record, error_message, direction=lambda: current_direction["value"], flat=True)
+                                    refresh_add_record = creation_shortcut(api, lambda: ("record", identifier) if active() and add_record_control.visible else None, add_record, error_message, direction=lambda: current_direction["value"], flat=True, availability_limit=2)
                                 add_record_control.set_visibility(False)
                             with ui.row().classes("items-center w-full px-3 pt-2 gap-2", remove="row").style("flex-wrap: wrap"):
                                 record_filter = ui.input(
@@ -1137,7 +1137,9 @@ def build_aggregation_details(
                             format_timestamp=format_timestamp, render_actions=render_actions,
                         )
 
-                    await asyncio.gather(refresh_add_child(), refresh_add_record())
+                    _, record_types = await asyncio.gather(refresh_add_child(), refresh_add_record())
+                    if active():
+                        drop_target.set_available_types(record_types)
 
                 await asyncio.gather(load_header(), load_children(child_page_state.get(identifier, 1)),
                                      load_records(page_state.get("page", 1)), activity.load())

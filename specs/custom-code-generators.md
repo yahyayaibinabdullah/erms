@@ -6,7 +6,7 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.11
+**Revision:** 0.16
 
 **Updated:** 30 November 2026
 
@@ -157,6 +157,12 @@ Adding a date or organization-unit placeholder does not enable a reset or change
 the counter scope automatically. The administrator must select those options.
 The role placeholder does not introduce role-scoped numbering.
 Missing required context prevents generation; never substitute an empty code.
+
+### Guidance during creation
+
+When an enabled generator applies to a primary or type-specific Text field, remove its required-input asterisk and show a persistent hint beneath it. Explain that leaving it blank generates the value at creation and that the user may enter their own. The stored record or aggregation must still satisfy its required fields.
+
+For a blank generated field, show the current preview beneath the input. If a source is missing, identify the field by its display name. Refresh the preview when inputs or creation context change. A preview never fills the input, reserves a number or replaces a manual value. If the type or context changes and the generator ceases to apply, restore the ordinary label and remove its guidance. Preserve manual entries for fields that still exist. For record and aggregation numbers, retain the explicit **Suggest next number** action and its exact-number conflict handling.
 
 ### Patterns without a serial
 
@@ -353,6 +359,15 @@ without a record number or a number suggestion. Draft saves do not allocate
 numbers. Keep the existing drop-to-draft and direct-creation flows distinct.
 Normal draft access, expiry and cleanup rules still apply.
 
+For one file dropped on an aggregation, the default target creates an untyped
+record. If the caller can Use exactly one type, **Create {type name}…** opens
+its metadata form directly. If the caller can Use two or more types, **Choose
+record type…** opens the picker first. Both typed paths show the chosen type’s
+fields and generated previews and require confirmation before creation. Resolve
+generators for the resulting type. Never infer it from the filename or parent.
+Label the default target **Create record** when it stands alone and **Create
+untyped record** when the second target is available.
+
 | Path or action | Numbering behavior |
 | --- | --- |
 | Create, save, reopen or update a record draft | The number may remain unset. Preserve the draft and staged files without allocating a serial. |
@@ -360,9 +375,9 @@ Normal draft access, expiry and cleanup rules still apply.
 | Final Create record with an empty number | Generate an available number if a generator applies; otherwise require a manually supplied number. Check the remaining required metadata before creation succeeds. |
 | Final creation with an accepted suggestion | Save the exact number shown, provided it remains available and valid. Otherwise stop and preserve the draft, metadata, chosen number and staged files. |
 | Final creation with a manually entered number | Preserve it and apply existing field, uniqueness and authorization checks. Do not advance a generator counter for manual entry. |
-| Drag-and-drop directly creates one record | Obtain its number automatically from the applicable generator. Skip occupied candidates. Use the old numbering rules only when no generator applies. |
-| Several dropped files create one combined record | Obtain one number for that record, using the same direct-creation rule. |
-| Several dropped files create separate records | Obtain one number for each record. Create the complete batch atomically; a failed batch leaves no partial records or counter changes. |
+| One dropped file directly creates one record | Keep a title entered by the user. For a blank Title, use the applicable Title generator. Use the full filename only when no Title generator applies. Keep the original filename on the digital component. If generation fails, report the error and create nothing. Obtain the record number automatically from the applicable number generator, skipping occupied candidates. Use legacy numbering when no number generator applies. |
+| Several dropped files create one combined record | Prefill Title with the first filename and let the user confirm or edit it. Clearing Title allows an applicable Title generator to fill it. Obtain one number for the combined record. |
+| Several dropped files create separate records | Apply the single-file title and numbering rules to each file, using that record’s field values. Save the batch in one transaction. A failed batch leaves no partial records or counter changes. |
 | Dropping files opens a draft for review | Keep it as a draft until Create record is chosen. It may have no number. If a suggestion is put in its number field, do not silently change it at final creation. |
 | Create an aggregation | Apply the same empty/manual/accepted-number rules to its aggregation number, with all existing root/child creation checks. |
 | Edit an existing record or aggregation, or assign a type later | Do not generate or replace codes automatically. Authorized manual edits remain available. |
@@ -654,3 +669,8 @@ releases.
 | 0.9 | 30 November 2026 | Added primary and type-specific Text sources, field protection, preview and exact suggestion checks when source values change. |
 | 0.10 | 30 November 2026 | Made the serial optional for all Text targets and specified repeatable titles, existing number uniqueness and counter-free generation. |
 | 0.11 | 30 November 2026 | Clarified when the serial settings group is shown and why maximum code length stays visible. |
+| 0.12 | 30 November 2026 | Added creation-time field guidance, conditional required markers and live generated-value previews. |
+| 0.13 | 30 November 2026 | Give an applicable Title generator precedence over the filename when dropping one file per record onto an aggregation. |
+| 0.14 | 30 November 2026 | Keep single-file untyped drops immediate when possible and offer a separate target for choosing a record type and confirming its generated values. |
+| 0.15 | 30 November 2026 | Use the simpler **Create record** label for callers who cannot choose a type. |
+| 0.16 | 30 November 2026 | Name the typed drop target and open its form directly when the creator can Use exactly one record type. |

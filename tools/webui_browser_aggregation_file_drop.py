@@ -53,6 +53,8 @@ def check_aggregation_file_drop(page):
         if mode is None:return
         targets=page.visible('[data-drop-mode]')
         assert len(targets)==(1 if len(names)==1 else 2)
+        if len(names) == 1:
+            page.one('[data-drop-mode="single"]', page.t('aggregation_file_drop.create_record'))
         page.driver.execute_script('''
           clearInterval(window.dragTimer);
           const mode = arguments[0];

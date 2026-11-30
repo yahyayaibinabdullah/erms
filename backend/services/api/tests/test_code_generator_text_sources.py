@@ -278,3 +278,62 @@ def test_primary_number_and_locations_as_sources_on_root_and_record(client, c, a
     detail = edit.json()['detail']
     assert detail['message_key'] == 'code_generation.error.field_code_protected'
     assert detail['parameters']['generators'] == 'Record codes'
+
+
+@pytest.mark.parametrize('count', [1, 2])
+def test_drop_generates_record_title_and_preserves_component_filenames(client, c, aggregation, count):
+    owner = typed(c)
+    emp = add_field(c, 'record', owner, 'Emp name', 1)
+    recipient = add_field(c, 'record', owner, 'Addressee', 2)
+    generator(c, type_id=owner, primary_field='title', pattern='Salary Certificate for {TYPE.EMP_NAME} to {TYPE.ADDRESSEE}')
+    c.commit()
+    names = ['scan.pdf', 'second scan.pdf'][:count]
+    files = [('files', (name, b'%PDF test', 'application/pdf')) for name in names]
+    values = [{str(emp): 'Aisha', str(recipient): to} for to in ['Finance', 'HR'][:count]]
+    data = {'type_id': str(owner), 'record_field_values': json.dumps(values)}
+    missing = [{**value, str(recipient): None} for value in values]
+    failed = drop(client, aggregation, files=files, data={**data, 'record_field_values': json.dumps(missing)})
+    assert failed.status_code == 422, failed.text
+    assert c.execute('SELECT count(*) AS n FROM records').fetchone()['n'] == 0
+    saved = drop(client, aggregation, files=files, data=data)
+    assert saved.status_code == 201, saved.text
+    stored = c.execute("""SELECT r.title, d.file_name FROM records r JOIN digital_components d ON d.record_id=r.id
+        ORDER BY r.id""").fetchall()
+    assert stored == [{'title': 'Salary Certificate for Aisha to ' + value[str(recipient)], 'file_name': name}
+                      for value, name in zip(values, names, strict=True)]
+    if count == 1:
+        manual = drop(client, aggregation, files=files, data={'type_id': str(owner), 'title': 'My title'})
+        assert manual.status_code == 201, manual.text
+        assert c.execute('SELECT title FROM records ORDER BY id DESC LIMIT 1').fetchone()['title'] == 'My title'
+        untyped = drop(client, aggregation, files=files)
+        assert untyped.status_code == 201, untyped.text
+        assert c.execute('SELECT type_id, title FROM records ORDER BY id DESC LIMIT 1').fetchone() == {
+            'type_id': None, 'title': 'scan.pdf'}
+
+
+def test_untyped_single_drop_applies_title_generator(client, c, aggregation):
+    generator(c, applies_to='untyped', primary_field='title', pattern='Certificate {SERIAL}')
+    c.commit()
+    saved = drop(client, aggregation, files=[('files', ('scan.pdf', b'%PDF test', 'application/pdf'))])
+    assert saved.status_code == 201, saved.text
+    assert c.execute('SELECT type_id, title FROM records').fetchone() == {'type_id': None, 'title': 'Certificate 10'}
+
+
+def test_quick_drop_can_supply_missing_description_and_replay_without_duplicates(client, c, aggregation):
+    from uuid import uuid4
+    generator(c, applies_to='untyped', primary_field='title', pattern='Letter to {PRIMARY.DESCRIPTION}')
+    c.commit()
+    files = [('files', ('letter.pdf', b'%PDF test', 'application/pdf'))]
+    missing = drop(client, aggregation, files=files)
+    assert missing.status_code == 422
+    assert missing.json()['detail']['field'] == 'PRIMARY.DESCRIPTION'
+    assert c.execute('SELECT count(*) AS n FROM records').fetchone()['n'] == 0
+    headers = {'Idempotency-Key': str(uuid4())}
+    data = {'description': 'Finance'}
+    for _ in range(2):
+        saved = drop(client, aggregation, files=files, headers=headers, data=data)
+        assert saved.status_code == 201, saved.text
+    changed = drop(client, aggregation, files=files, headers=headers, data={'description': 'HR'})
+    assert changed.status_code == 409, changed.text
+    assert c.execute('SELECT type_id, title, description FROM records').fetchall() == [
+        {'type_id': None, 'title': 'Letter to Finance', 'description': 'Finance'}]

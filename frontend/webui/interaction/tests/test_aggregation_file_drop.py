@@ -351,8 +351,8 @@ async def test_reorder_many_files_preserves_duplicate_names_and_distinct_content
     assert all(content.closed for content in contents)
 
 
-@pytest.mark.parametrize("count,separate", [(1, True), (2, True), (2, False)])
-async def test_one_role_and_usable_type_always_review_before_upload(user, count, separate):
+@pytest.mark.parametrize("count,separate", [(2, True), (2, False)])
+async def test_multiple_files_with_usable_type_review_before_upload(user, count, separate):
     api = api_stub(request=AsyncMock(return_value=[{"id": 41, "name": "Invoice"}]),
                           creation_role_options=AsyncMock(return_value=roles(1)))
     @ui.page("/typed-drop")
@@ -372,3 +372,97 @@ async def test_one_role_and_usable_type_always_review_before_upload(user, count,
     user.find(t("common.action.cancel")).click()
     await asyncio.sleep(.05)
     assert target.pending is None
+
+
+@pytest.mark.parametrize("role_count", [0, 1, 3])
+@pytest.mark.parametrize("type_count", [0, 1, 2])
+async def test_single_untyped_drop_asks_only_for_a_needed_role(user, role_count, type_count):
+    api = api_stub(request=AsyncMock(), creation_role_options=AsyncMock(return_value=roles(role_count)))
+    @ui.page("/single-role")
+    def page():
+        with ui.column() as host:
+            drop = AggregationFileDrop(page=host, aggregation={"id": 7, "owning_org_unit_id": 1},
+                api=api, active=lambda: True, on_committed=AsyncMock(), error_message=str)
+            drop.set_enabled(True)
+            drop.set_available_types([{"id": i, "name": f"Type {i}"} for i in range(1, type_count + 1)])
+    await user.open("/single-role")
+    drop = next(e for e in user.client.elements.values() if isinstance(e, AggregationFileDrop))
+    drop.run_method = Mock()
+    with user:
+        await drop.choose_role(SimpleNamespace(args={"count": 1, "separate": True, "filenames": ["scan.pdf"]}))
+    api.request.assert_not_awaited()
+    if role_count == 0:
+        assert drop.pending is None
+        await user.should_see(t("aggregation_file_drop.owning_role_required"))
+    elif role_count == 1:
+        assert not any(isinstance(e, ui.dialog) for e in user.client.elements.values())
+        drop.run_method.assert_called_once_with("upload")
+    else:
+        select = next(iter(user.find(ui.select).elements))
+        assert select.label == t("webui.open_record_draft_editor.select.create_for_857b2d59")
+        await user.should_not_see(t("resource_types.ui.type") + " · " + t("resource_types.ui.unset"))
+        drop.run_method.assert_not_called()
+        with user:
+            select.value = 2
+        user.find(t("aggregation_file_drop.create_record")).click()
+        await asyncio.sleep(.05)
+        assert drop.pending["role"] == 2
+        drop.run_method.assert_called_once_with("upload")
+
+
+async def test_named_target_uses_localized_name_and_rechecks_use_before_review(user):
+    api = api_stub(request=AsyncMock(side_effect=ApiError(403, "Type access revoked")),
+                   creation_role_options=AsyncMock(return_value=roles(1)))
+
+    @ui.page("/named-drop")
+    def page():
+        with ui.column() as host:
+            drop = AggregationFileDrop(page=host, aggregation={"id": 7, "owning_org_unit_id": 1},
+                api=api, active=lambda: True, on_committed=AsyncMock(), error_message=str)
+            drop.set_enabled(True)
+            drop.set_available_types([{"id": 9, "name": "Office Note", "localized": {"name": "مذكرة"}}])
+
+    await user.open("/named-drop")
+    drop = next(e for e in user.client.elements.values() if isinstance(e, AggregationFileDrop))
+    assert drop.typed_label.text == t("aggregation_file_drop.create_typed", type_name="مذكرة")
+    drop.run_method = Mock()
+    with user:
+        await drop.choose_role(SimpleNamespace(args={"count": 1, "separate": True, "chooseType": True,
+                                                      "filenames": ["note.pdf"]}))
+    api.request.assert_awaited_once_with("GET", "/api/v1/record-types/options/9", params={"access": "use"})
+    assert drop.pending is None
+    drop.run_method.assert_called_once_with("clear")
+    await user.should_see("Type access revoked")
+
+
+async def test_named_drop_with_two_eligible_roles_requires_role_in_the_same_review(user):
+    note = {"id": 9, "name": "Office Note"}
+    api = api_stub(request=AsyncMock(side_effect=[note, {"items": [], "total": 0}]),
+                   creation_role_options=AsyncMock(return_value=roles(3)))
+
+    @ui.page("/named-drop-role")
+    def page():
+        with ui.column() as host:
+            drop = AggregationFileDrop(page=host, aggregation={"id": 7, "owning_org_unit_id": 1},
+                api=api, active=lambda: True, on_committed=AsyncMock(), error_message=str)
+            drop.set_enabled(True)
+            drop.set_available_types([note])
+
+    await user.open("/named-drop-role")
+    drop = next(e for e in user.client.elements.values() if isinstance(e, AggregationFileDrop))
+    drop.run_method = Mock()
+    with user:
+        await drop.choose_role(SimpleNamespace(args={"count": 1, "separate": True, "chooseType": True,
+                                                     "filenames": ["note.pdf"]}))
+    role = next(e for e in user.find(ui.select).elements
+                if e.label == t("webui.open_record_draft_editor.select.create_for_857b2d59"))
+    assert role.options == {1: "Role 1", 2: "Role 2"}
+    create = next(e for e in user.find(ui.button).elements if e.text == t("aggregation_file_drop.create_record"))
+    assert not create.enabled
+    with user:
+        role.value = 2
+    drop.run_method.assert_not_called()
+    user.find(kind=ui.button, content=t("aggregation_file_drop.create_record")).click()
+    await asyncio.sleep(.05)
+    drop.run_method.assert_called_once_with("upload")
+    assert drop.pending["role"] == 2 and drop.pending["metadata"]["type_id"] == note["id"]

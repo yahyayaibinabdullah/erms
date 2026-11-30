@@ -5,7 +5,7 @@ from .api_client import ApiError
 from .type_controls import base, label, pick, t
 
 
-def creation_shortcut(api, context, create, error_message, *, direction, flat=False):
+def creation_shortcut(api, context, create, error_message, *, direction, flat=False, availability_limit=1):
     """Load one bounded page on open. The standard picker reaches the full catalogue."""
     group = ui.context.slot.parent.classes("creation-button-group")
     arrow = None
@@ -60,7 +60,8 @@ def creation_shortcut(api, context, create, error_message, *, direction, flat=Fa
                     ui.menu_item(t("empty")).disable()
             menu.run_method("updatePosition")
 
-    async def refresh():
+    async def refresh() -> list:
+        """Refresh the Add menu and return the bounded sample of usable types."""
         nonlocal revision, arrow
         revision += 1
         request_revision = revision
@@ -72,15 +73,15 @@ def creation_shortcut(api, context, create, error_message, *, direction, flat=Fa
             arrow = None
         owner = context()
         if not owner:
-            return
+            return []
         try:
-            result = await api.request("GET", base(owner[0]) + "/options", params={"access": "use", "limit": 1})
+            result = await api.request("GET", base(owner[0]) + "/options", params={"access": "use", "limit": availability_limit})
         except ApiError as error:
             if not group.is_deleted and request_revision == revision and context() == owner:
                 ui.notify(error_message(error), color="negative")
-            return
+            return []
         if not result or group.is_deleted or request_revision != revision or context() != owner:
-            return
+            return []
         with group:
             title = t(owner[0] + "_catalogue")
             arrow = ui.button(icon="arrow_drop_down").props(
@@ -94,5 +95,6 @@ def creation_shortcut(api, context, create, error_message, *, direction, flat=Fa
             )
         menu.on("hide", menu.clear)
         menu.on("show", lambda: opened(menu, owner))
+        return result
 
     return refresh

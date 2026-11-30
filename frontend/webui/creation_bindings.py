@@ -4,6 +4,8 @@ import asyncio
 from nicegui import background_tasks
 
 from .api_client import ApiError
+from .creation_field_guidance import CreationFieldGuidance
+from .resource_number_controls import generation_intent
 
 
 class CreationBindings:
@@ -11,6 +13,7 @@ class CreationBindings:
         self.api, self.kind, self.controls, self.typed = api, kind, controls, typed
         self.active, self.show_error = active, show_error
         self.revision = 0
+        self.guidance = CreationFieldGuidance(api, kind, controls, typed, active=active, inputs=self.preview_inputs)
         typed.creation_bindings = self
         for name in ("aggregation_id", "parent_aggregation_id", "classification_id",
                      "creator_acl_role_id", "security_level_id"):
@@ -24,8 +27,21 @@ class CreationBindings:
                 "type_id": self.typed.selected,
                 "security_level_id": level.value if level is not None else None}
 
+    def preview_inputs(self):
+        context = suggestion_context(self.controls, self.typed)
+        inputs = context.pop('inputs', {})
+        intent = generation_intent(self.controls)
+        inputs['generation_intent'] = intent
+        # Match form_payload's normal trimming while preserving accepted suggestions.
+        inputs['primary_values'] = {key: value if key in intent else value.strip()
+                                    for key, value in inputs.get('primary_values', {}).items()}
+        classification = self.controls.get('classification_id')
+        return {**self.context(), **context, 'items': [inputs],
+                'classification_id': classification.value if classification is not None else None}
+
     def invalidate(self, *, schedule=True):
         self.revision += 1
+        self.guidance.bind([])
         self.typed.generated_fields.clear()
         for control in self.controls.values():
             control._generator_eligible = False
@@ -63,6 +79,7 @@ class CreationBindings:
         self.typed.generated_fields.update(generated)
         for name, control in self.controls.items():
             control._generator_eligible = name in primary
+        self.guidance.bind(rows, for_save=for_save)
         return True
 
 

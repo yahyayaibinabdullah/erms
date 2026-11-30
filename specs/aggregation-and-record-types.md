@@ -17,6 +17,8 @@ approved. See the [pre-feature baseline](../docs/verification/aggregation-record
 
 **28 November 2026 amendment (approved).** Section 2 adds administrator-defined field codes.
 
+**30 November 2026 amendment (approved).** Section 8.1 defines single-file drop targets for zero, one or multiple usable record types on an aggregation.
+
 ## 1. Purpose and scope
 
 Aggregations and records shall support optional administrator-defined types,
@@ -497,8 +499,15 @@ authority still controls each action. The server checks current Use at save.
 
 A Records-page file drop opens one editable, initially untyped draft for the
 whole drop. The creator selects a destination and confirms creation. On an
-aggregation, the destination and digital medium are already known. Offer a
-type review when the caller can Use any record type. For separate records,
+aggregation, the destination and digital medium are already known. Dropping one
+file on the ordinary page area creates an untyped record without a dialog when
+the role and required inputs are known. When the caller can Use exactly one
+record type, show **Create {type name}…** and open its metadata form directly.
+For two or more usable types, show **Choose record type…** and open the
+existing picker first. Both typed paths require confirmation in the form. Label the main target **Create record**
+when it is the only choice and **Create untyped record** when both appear.
+For multi-file drops, offer a type
+review when the caller can Use any record type. For separate records,
 one type applies to the batch and each file has its own field values. An
 invalid record prevents the entire batch from committing. Dropping on an
 open record or its draft adds components to that record.

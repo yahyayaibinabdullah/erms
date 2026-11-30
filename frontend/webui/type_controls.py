@@ -441,6 +441,8 @@ class MetadataForm:
         self.page_field_ids = []
         self.generated_fields = set()
         self.creation_bindings = None
+        self.guidance = None
+        self.text_controls = []
         self.revision = 0
         self.assignment_revision = 0
         self.loading = False
@@ -520,6 +522,9 @@ class MetadataForm:
 
         self.revision += 1
         rev = self.revision
+        self.text_controls.clear()
+        if self.guidance:
+            self.guidance.bind([])
         self.fields.clear()
         self.loading = self.selected is not None
         if not self.loading:
@@ -567,7 +572,7 @@ class MetadataForm:
             if self.fields.is_deleted or rev != self.revision:
                 return
             with self.fields:
-                for filename, changes in owners:
+                for index, (filename, changes) in enumerate(owners):
                     if filename is not None:
                         ui.label(filename).classes("font-semibold break-all").props("dir=auto")
                     for f in data["items"]:
@@ -622,6 +627,9 @@ class MetadataForm:
                                     values[k] = e.value
 
                             c.on_value_change(changed)
+                            if dtype == 'text':
+                                self.text_controls.append((index, fid, label(f), c))
+                                c.on_value_change(lambda _: self.guidance.changed() if self.guidance else None)
                 if data["total"] > 25:
                     with ui.row():
                         ui.button(

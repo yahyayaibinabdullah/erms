@@ -1,13 +1,23 @@
 # Creating records by dropping files on an aggregation
 
-**Approved**
+**Approved** · Single-file drop targets updated 30 November 2026
 
 ## Drop target and record creation
 
 **AFD-1.** Show a page overlay like the record page’s while files are dragged
 over the aggregation page. A single file can be dropped anywhere in the
-aggregation page content, including on the **Create record** card. For
-several files, show both targets below together in the overlay. Dropping
+aggregation page content. The main target and the page background create an
+untyped record. The smaller second target is available when the caller has
+permission to Use a record type.
+
+| Usable record types | Main target | Second target |
+| --- | --- | --- |
+| None | **Create record** | None |
+| One | **Create untyped record** | **Create {type name}…**, for example **Create Salary Certificate…** |
+| Two or more | **Create untyped record** | **Choose record type…** |
+
+For several files, show both multi-file targets
+together in the overlay. Dropping
 several files outside those two targets creates no records.
 Dismiss the overlay on leave, cancellation, or drop. For a **Physical**
 aggregation, disable dropping and show “Physical aggregations cannot accept
@@ -19,9 +29,19 @@ eligibility checks to the drop and recheck them before saving.
 
 | Drop | Result |
 | --- | --- |
-| One file | Create one record with the file as its sole digital component. Use the full filename, including the extension, as the **Title**. |
+| One file on the page or the main target | **Create record** when alone, **Create untyped record** beside the type choice. Create one untyped record. With one eligible role and sufficient inputs, save immediately. Ask for a role or missing input only when needed. |
+| One file on **Create {type name}…** | Open the metadata form directly with that type selected. Show its fields, defaults and generated-field previews. Even a type with no required fields needs an explicit **Create record**. **Cancel** creates nothing. |
+| One file on **Choose record type…** | Open the existing record type picker. After selection, show the selected type’s fields, defaults and generated-field previews. Require an explicit type and **Create record** before saving. Cancelling either step creates nothing. |
 | Several files on **Create separate records** | Create one unlinked record per file using the single-file rule. |
 | Several files on **Create one record with all files** | Create one record with every dropped file as a digital component in the order confirmed in the dialog. Prefill an editable **Title** with the first filename supplied by the browser, including its extension, and require confirmation in a dialog before creating the record. |
+
+For one file per record, keep the original filename on the digital component.
+Use the applicable Title generator for a blank title and use the full filename
+when no Title generator applies. Show the generated-title preview in the
+single-file review form and preserve an explicitly entered title.
+If an untyped drop needs a Title or Description as a generator input, retain
+the file, ask for the missing field by name, and let the user create or cancel.
+Until creation succeeds, no record or component is saved.
 
 **Drop order** means the order of files supplied by the browser, not the order
 in which the user clicked to select them in Finder or another file manager.
@@ -52,19 +72,21 @@ each record in drop order and enforce uniqueness at save.
 **AFD-3.** Count eligible **Create for** choices after restricting the user's
 currently effective roles to the aggregation's owning organizational unit.
 With exactly one eligible choice, use that role and its direct organizational
-unit, even if the user has other effective roles in other units. For a single
-file or **Create separate records**, save automatically only when the caller has no usable record types. For multi-file
+unit, even if the user has other effective roles in other units. A single file
+follows the target chosen in AFD-2. For **Create separate records**, save
+automatically when the caller has no usable record types. For multi-file
 **Create one record with all files**, show the editable **Title** and reorderable file
 list and require confirmation as specified in AFD-2.
 
 With multiple eligible choices, require **Create for** selection. For
 multi-file **Create one record with all files**, show **Title**, the reorderable file
-list and **Create for** together in the same dialog; for the other drop cases, show
-**Create for** and the optional type section when available. Submit with **Create record** when creating one record
+list and **Create for** together in the same dialog. For a quick single-file
+drop, ask for **Create for** without offering a type. For a typed single-file
+drop, include **Create for** with the selected type’s metadata. Submit with **Create record** when creating one record
 or **Create records** when creating several. With no eligible choice, deny
 creation. The selection applies to the entire drop.
 
-If a usable record type exists, review before uploading. Start untyped. The
+For multi-file drops, if a usable record type exists, review before uploading. Start untyped. The
 creator can choose a type, complete its fields, or cancel. For separate
 records, repeat the selected type’s fields for each filename in drop order.
 Duplicate filenames represent distinct records. A missing required value,
@@ -133,14 +155,20 @@ the submitted filter, if any. Disable the control on the last page.
 
 - **AFD-1–3.** Verify the Physical overlay and denied creation. Drop a single
   file on the page outside the central card in English and Arabic. Verify
-  that several files dropped there create no records. Test the single target
+  that several files dropped there create no records. Test both single-file targets
   and both multi-file targets with one and multiple effective roles.
   With multiple effective roles but exactly one eligible owning-unit choice,
-  with no usable record type verify automatic creation without a dialog for a single file and **Create
-  separate records**. For multi-file **Create one record with all files**,
+  verify automatic untyped creation with and without a usable type. Verify that
+  the named target opens Salary Certificate directly when it is the sole
+  usable type, including when other types exist. Check a type with no required
+  fields still opens for review. With two or more usable types, verify the
+  picker opens first. Confirm that entering the sources and saving stores the
+  previewed title for the selected type.
+  Cancel the picker and the form and verify zero creations. With no usable type,
+  verify dialog-free **Create separate records**. For multi-file **Create one record with all files**,
   verify a title-and-file-order confirmation dialog with that role assigned
   automatically. With several eligible choices, require selection and show
-  **Title** alongside **Create for** only for the combined-record target;
+  **Title** for the combined-record target and for typed single-file review with an applicable Title generator;
   with none, deny creation. Check titles, suggested numbers, component counts
   and order, and zero relationship links. Verify that **Create for** offers only effective roles
   in the owning unit and that a caller with `record.create` whose roles all
