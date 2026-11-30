@@ -9,6 +9,7 @@ import asyncio
 from nicegui import background_tasks
 from .i18n_catalogue import strip_diagnostic_metadata
 from .entity_selectors import relationship_search_query
+from .relationship_select import add_remote_menu_status
 from .authorization_ui import (OPERATIONS, operation_label, acl_source_label, aggregation_reference_label, decision_code_label, gate_detail, gate_label, security_level_label)
 from .security_administration import localized_privilege_name
 
@@ -40,6 +41,9 @@ def build_access_explanation(
                             {}, label=render_message("webui.show_access_explanation.select.explain_for_another_user_optional_c0131ea6"),
                             clearable=True, with_input=True,
                         ).props("outlined input-debounce=0").classes("w-full")
+                        user_status = add_remote_menu_status(user)
+                        loading_text = render_message_plain("common.status.loading")
+                        empty_text = render_message_plain("webui.render_results.label.no_matching_results_e67e2811")
                         more_users = ui.button(render_message("webui.render_collection.button.load_more_755f4879"), icon="more_horiz").props("flat dense no-caps")
                         more_users.set_visibility(False)
                     picker = {"revision": 0, "query": "", "offset": 0, "task": None}
@@ -48,16 +52,22 @@ def build_access_explanation(
                         picker["revision"] += 1
                         revision = picker["revision"]
                         offset = picker["offset"] if append else 0
+                        user_status.set_text(loading_text)
                         try:
                             rows = await api.explainable_users(query=query, limit=26, offset=offset)
                         except ApiError as error:
-                            ui.notify(error_message(error), color="negative", close_button=True)
+                            if revision == picker["revision"] and dialog.value:
+                                with user:
+                                    message = error_message(error)
+                                    user_status.set_text(message)
+                                    ui.notify(message, color="negative", close_button=True)
                             return
                         if revision != picker["revision"] or not dialog.value:
                             return
                         retained = dict(user.options) if append else {
                             key: label for key, label in user.options.items() if key == user.value
                         }
+                        user_status.set_text(empty_text)
                         user.set_options({**retained, **{
                             item["id"]: f"{item['name']} — {item.get('email') or '—'}" for item in rows[:25]
                         }})
@@ -77,7 +87,11 @@ def build_access_explanation(
                             await load_users(strip_diagnostic_metadata(query).strip())
                         picker["task"] = background_tasks.create(delayed())
                     user.on("input-value", search_users)
-                    user.on("popup-show", lambda: load_users() if not user.options else None)
+                    async def open_users():
+                        pending = picker["task"]
+                        if not user.options and (pending is None or pending.done()):
+                            await load_users()
+                    user.on("popup-show", open_users)
                     more_users.on("click", lambda: load_users(picker["query"], append=True))
                 run = ui.button(render_message("webui.show_access_explanation.button.explain_46823543"), icon="play_arrow").props("unelevated no-caps")
             result_host = ui.scroll_area().classes("w-full h-[520px] px-5 py-4")

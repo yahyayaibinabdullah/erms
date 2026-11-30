@@ -33,7 +33,11 @@ export default {
     },
     isOverPage(element) { return getHtmlElement(this.pageId)?.contains(element); },
     dropMode(element, fileCount) {
-      if (this.collection || fileCount === 1) return "single";
+      if (this.collection) return "single";
+      if (fileCount === 1) {
+        const typed = element.closest('[data-drop-mode="typed"]');
+        return typed && this.$el.contains(typed) ? "typed" : "single";
+      }
       const target = element.closest('[data-drop-mode="separate"], [data-drop-mode="combined"]');
       return target && this.$el.contains(target) ? target.dataset.dropMode : null;
     },
@@ -72,7 +76,7 @@ export default {
         this.$emit("files-dropped", { files: files.map(({name, size, type}) => ({name, size, type})) });
         return;
       }
-      this.$emit("files-dropped", { count: files.length, separate: mode !== "combined", filenames: files.map(file => file.name) });
+      this.$emit("files-dropped", { count: files.length, separate: mode !== "combined", chooseType: mode === "typed", filenames: files.map(file => file.name) });
     },
     async transfer(index, url) {
       const file = this.pendingFiles?.[index];

@@ -8,6 +8,7 @@ import inspect
 from nicegui import ui
 
 from .api_client import ApiError
+from .entity_selectors import relationship_search_query
 from .i18n_catalogue import render_message_plain
 from .locale_services import (
     current_locale_context,
@@ -17,7 +18,7 @@ from .locale_services import (
     working_datetime_to_utc,
 )
 from .resource_relationships import PageTable
-from .relationship_select import relationship_select
+from .relationship_select import add_remote_menu_status, relationship_select
 
 TYPE_MESSAGES = {
     "aggregation_catalogue": "resource_types.ui.aggregation_catalogue",
@@ -35,6 +36,10 @@ TYPE_MESSAGES = {
     "policy_help": "resource_types.ui.policy_help",
     "admin_help": "resource_types.ui.admin_help",
     "name": "resource_types.ui.name",
+    "code": "entity_metadata.field.code",
+    "code_help": "resource_types.ui.code_help",
+    "code_taken": "resource_types.ui.code_taken",
+    "code_invalid": "resource_types.ui.code_invalid",
     "description": "resource_types.ui.description",
     "data_type": "resource_types.ui.data_type",
     "order": "resource_types.ui.order",
@@ -210,10 +215,15 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
             icon="list",
         ).classes("grow")
 
+        status = add_remote_menu_status(control)
+        loading_text = render_message_plain("common.status.loading")
+        empty_text = t("empty")
+
         async def load(query=""):
             nonlocal rows, revision
             revision += 1
             request = revision
+            status.set_text(loading_text)
             try:
                 page = await api.request(
                     "GET",
@@ -229,10 +239,12 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
                 )
             except ApiError as error:
                 if not control.is_deleted and request == revision:
+                    status.set_text(str(error))
                     ui.notify(str(error), color="negative")
                 return
             if control.is_deleted or revision != request:
                 return
+            status.set_text(empty_text)
             keep = {control.value: rows[control.value]} if control.value in rows else {}
             rows = {**{r["id"]: r for r in page["items"]}, **keep}
             control.set_options({key: label(row) for key, row in rows.items()})
@@ -248,8 +260,24 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
         ui.button(icon="search", on_click=browse).props("flat round dense").tooltip(
             t("search")
         )
-        control.on("popup-show", lambda: load())
-        control.on("input-value", lambda e: load(e.args or ""), throttle=0.25)
+        # Typing can open the menu too. Its popup-show must not replace the
+        # user's filtered request with the unfiltered first page.
+        query = ""
+
+        async def filter_choices(event):
+            nonlocal query
+            typed = relationship_search_query(control, event.args)
+            if typed is not None:
+                query = typed
+                await load(query)
+
+        def closed():
+            nonlocal query
+            query = ""
+
+        control.on("popup-hide", closed)
+        control.on("popup-show", lambda: load() if not query else None)
+        control.on("input-value", filter_choices, throttle=0.25)
         control.on_value_change(lambda e: on_select(rows.get(e.value)))
     return control
 
@@ -410,6 +438,11 @@ class MetadataForm:
         self.batch_changes = [{} for _ in filenames]
         self.changes = {}
         self.definitions = {}
+        self.page_field_ids = []
+        self.generated_fields = set()
+        self.creation_bindings = None
+        self.guidance = None
+        self.text_controls = []
         self.revision = 0
         self.assignment_revision = 0
         self.loading = False
@@ -475,9 +508,12 @@ class MetadataForm:
         if self.shortcut:
             self.shortcut.set_text(t("type") + " · " + (label(row) if row else t("unset")))
         self.selected = target
+        if self.creation_bindings is not None:
+            self.creation_bindings.invalidate(schedule=False)
         self.changes = {}
         self.batch_changes = [{} for _ in self.filenames]
         self.definitions.clear()
+        self.generated_fields.clear()
         await self.page(0)
         return True
 
@@ -486,12 +522,18 @@ class MetadataForm:
 
         self.revision += 1
         rev = self.revision
+        self.text_controls.clear()
+        if self.guidance:
+            self.guidance.bind([])
         self.fields.clear()
         self.loading = self.selected is not None
         if not self.loading:
+            self.page_field_ids = []
             with self.fields:
                 for filename in self.filenames:
                     ui.label(filename).classes("break-all").props("dir=auto")
+            if self.creation_bindings is not None:
+                await self.creation_bindings.refresh()
             return
         path = f"{self.path}/{self.selected}/fields"
         with self.fields:
@@ -530,7 +572,7 @@ class MetadataForm:
             if self.fields.is_deleted or rev != self.revision:
                 return
             with self.fields:
-                for filename, changes in owners:
+                for index, (filename, changes) in enumerate(owners):
                     if filename is not None:
                         ui.label(filename).classes("font-semibold break-all").props("dir=auto")
                     for f in data["items"]:
@@ -585,6 +627,9 @@ class MetadataForm:
                                     values[k] = e.value
 
                             c.on_value_change(changed)
+                            if dtype == 'text':
+                                self.text_controls.append((index, fid, label(f), c))
+                                c.on_value_change(lambda _: self.guidance.changed() if self.guidance else None)
                 if data["total"] > 25:
                     with ui.row():
                         ui.button(
@@ -594,6 +639,9 @@ class MetadataForm:
                             t("next"), on_click=lambda: self.page(offset + 25)
                         ).props("flat").set_enabled(offset + 25 < data["total"])
             self.loading = False
+            self.page_field_ids = [str(item["id"]) for item in data["items"]]
+            if self.creation_bindings is not None:
+                await self.creation_bindings.refresh()
         except ApiError as error:
             if not self.fields.is_deleted and self.revision == rev:
                 with self.fields:
@@ -616,7 +664,7 @@ class MetadataForm:
                     else definition.get("default")
                 )
                 value = changes.get(fid, original)
-                if definition["required"] and (
+                if definition["required"] and not (self.original is None and definition["data_type"] == "text" and fid in self.generated_fields) and (
                     value is None or isinstance(value, str) and not value.strip()
                 ):
                     raise ValueError(" · ".join(filter(None, (filename, label(definition), t("required")))))

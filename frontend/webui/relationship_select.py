@@ -1,7 +1,14 @@
 """Shared Wathiq relationship selector presentation."""
 from typing import Any
 from nicegui import ui
+from .i18n_catalogue import render_message_plain
 from .remote_select import RemoteSelect
+
+
+def add_remote_menu_status(control):
+    """An empty QSelect needs a no-option slot before it can emit popup-show."""
+    with control.add_slot("no-option"):
+        return ui.label(render_message_plain("common.status.loading")).classes("q-px-md q-py-sm text-grey-7").props("role=status")
 
 
 def relationship_select(

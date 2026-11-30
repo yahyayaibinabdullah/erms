@@ -84,6 +84,12 @@ INSERT INTO schema_migrations(version) VALUES
  ('122_resource_field_positions'),
  ('123_resource_type_everyone'),
  ('124_type_privilege_categories'),
- ('125_type_administration_privilege_codes');
+ ('125_type_administration_privilege_codes'),
+ ('126_custom_code_generators'),
+ ('127_code_generator_applicability'),
+ ('128_resource_field_codes'),
+ ('129_code_generator_retirement'),
+ ('130_code_generator_text_sources'),
+    ('131_optional_generator_serial');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;
