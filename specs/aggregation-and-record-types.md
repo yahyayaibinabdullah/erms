@@ -367,6 +367,15 @@ must participate in authorization freshness and cache invalidation. Recheck
 current access on execution and paging; old results or capabilities never
 preserve revoked access. Retain the existing search-cache scope and contract.
 
+The audit timeline and event details show the type’s name at the time of the
+event alongside its ID. This includes permission changes, even after the type
+is renamed or deleted. Field and choice events also identify their owning
+type. A type change on a record or aggregation shows the previous and new
+types. Apply this display rule to existing events without rewriting them.
+Resolve permission, field and choice events that reference a catalogue entry
+by ID using the latest authorized snapshot at or before the event. If history
+has no name, retain the ID.
+
 #### Historical values after reassignment — approved 19 November 2026
 
 For both aggregations and records, a viewer who is authorized to read the resource’s history may see that it moved from type A to type B, including the names of both types. Naming A in this event does not confer permission to open other resources of type A or to use A in a search.

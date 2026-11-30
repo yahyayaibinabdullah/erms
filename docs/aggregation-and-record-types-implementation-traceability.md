@@ -114,6 +114,15 @@ Phase 0 evidence is recorded in the [baseline report](verification/aggregation-r
 
 ART-10, ART-15, ART-17 and ART-18 cover history after reassignment. An authorized auditor may identify both types in the transition. Each side’s record or aggregation values require current See on that side. This preserves an intelligible chronology while protecting instance data, including which choice the user selected. Verify ordinary UPDATE snapshots and the type-metadata event through both entity history and the system audit view. Exercise See on B alone, subsequent grant and revocation on A, governance clearance and denied resource access. [Approved rule and example](../specs/aggregation-and-record-types.md#historical-values-after-reassignment--approved-19-november-2026)
 
+The audit identity regressions exercise record and aggregation type names in
+the timeline and event details. API tests read permission, field and choice
+events individually after their type has been renamed and deleted. The
+`audit` Chrome scope also checks original and renamed generator names on
+creation, counter adjustment, rename and retirement in English and Arabic.
+On 30 November 2026 all 17 Chrome checks, 41 WebUI/terminology tests and
+14 distinct API/catalogue tests in the affected runs passed. All database-backed
+tests used disposable databases and confirmed cleanup.
+
 ### Creation and reassignment regressions
 
 | Scenario | Verification |

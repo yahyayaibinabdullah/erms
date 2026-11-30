@@ -3,6 +3,7 @@
 No cache. Only projected (not raw) events are inspected. Labels are current
 localized names, not replacements for event-time snapshots or retained erasure.
 """
+from ..audit_type_names import add_type_names
 from ..entity_localization import localized_projection
 
 REFERENCE_FIELDS = {
@@ -78,7 +79,8 @@ def enrich(c, rows, language_tag='en'):
 
 
 def enrich_audit_page(c, rows, language_tag='en'):
-    """Reuse disposition presentation in mixed global audit pages."""
+    """Add readable references to the returned events in a mixed audit page."""
+    add_type_names(c, rows)
     selected=[row for row in rows if str(row.get('entity_type','')).startswith('disposition_') or str(row.get('operation','')).startswith(('DISPOSITION_','DIGITAL_DESTRUCTION_'))]
     if selected:
         enrich(c,selected,language_tag)

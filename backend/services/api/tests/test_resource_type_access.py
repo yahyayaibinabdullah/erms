@@ -928,3 +928,35 @@ def test_component_list_and_upload_follow_owning_records_type(
         c.commit()
         added = ok(upload(2), 201)
         assert_listing([existing["id"], added["id"]])
+
+
+@pytest.mark.parametrize("kind", ["aggregation", "record"])
+def test_audit_names_for_catalogue_events_survive_rename_deletion_and_isolated_pages(client, catalogue, kind):
+    root = f"/api/v1/{kind}-types"
+    owner = ok(client.post(root, json={"name": "Original name"}), 201)
+    path = f"{root}/{owner['id']}"
+
+    def version():
+        return {"If-Match": str(ok(client.get(path))["version"])}
+
+    field = ok(client.post(path + "/fields", json={"name": "Review", "data_type": "single_choice"},
+                           headers=version()), 201)
+    choice = ok(client.post(f"{path}/fields/{field['id']}/choices", json={"name": "Accepted", "display_order": 1},
+                            headers=version()), 201)
+    ok(client.put(path + "/role-grants/everyone", headers=version(), json={"can_see": True, "can_use": True}))
+    ok(client.put(path, headers=version(), json={"name": "Final name"}))
+    ok(client.delete(path, headers=version()), 204)
+    history = "/api/v1/event-history"
+    for subject, entity_id, operation in ((kind + "_type", owner["id"], "TYPE_ROLE_GRANT_CHANGED"),
+                                           ("resource_type_field", field["id"], "CREATE"),
+                                           ("resource_field_choice", choice["id"], "CREATE")):
+        events = ok(client.get(history, params={"entity_type": subject, "entity_id": entity_id, "operation": operation}))
+        oldest = events[-1]
+        assert oldest["display_references"]["type_name"] == "Original name"
+        event = ok(client.get(f"{history}/{oldest['id']}"))
+        assert event["display_references"]["type_name"] == "Original name"
+        result = ok(client.post(history + "/search", json={
+            "where": {"field": "id", "operator": "eq", "value": event["id"]}, "limit": 1}))
+        assert result["items"][0]["display_references"]["type_name"] == "Original name"
+        if subject == kind + "_type":
+            assert events[0]["display_references"]["type_name"] == "Final name"
