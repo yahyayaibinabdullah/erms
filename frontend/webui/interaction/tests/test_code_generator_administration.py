@@ -3,6 +3,7 @@ import asyncio
 from copy import deepcopy
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
@@ -259,6 +260,36 @@ async def test_typed_target_retains_selected_ids_and_reads_capacity_once(user):
     field_reads=[v for _,p,v in api.calls if p==BASE+'/targets/fields']
     assert len(field_reads)==1 and field_reads[0]['params']['selected']==2
     assert field_reads[0]['params']['limit']==1
+
+
+@pytest.mark.parametrize("typing_first", [False, True], ids=["open-then-filter", "type-to-open"])
+async def test_empty_type_selector_loads_one_bounded_page_and_accepts_typed_matches(user, typing_first):
+    api, form, _, _ = await open_dialog(user)
+    applies_to = next(control for control in user.find(ui.select).elements if control.label == "Applies to")
+    applies_to.value = "type"
+    await user.should_see("Type")
+    control = next(control for control in user.find(ui.select).elements if control.label == "Type")
+    # Quasar only mounts an empty menu (and emits popup-show) if this slot exists.
+    assert not control.options and "no-option" in control.slots
+    filter_input = next(listener.handler for listener in control._event_listeners.values()
+                        if listener.type == "inputValue")
+    popup = mark(user, control)
+    if typing_first:
+        filter_input(SimpleNamespace(args="120"))
+        popup.trigger("popupShow")
+    else:
+        popup.trigger("popupShow")
+        await user.should_see("Type025")
+        assert len(control.options) == 25
+        filter_input(SimpleNamespace(args="120"))
+    await user.should_see("Type120")
+    assert control.options == {120: "Type120"}
+    requests = [args["params"] for _, path, args in api.calls if path == BASE + "/targets/types"]
+    assert [r["q"] for r in requests] == (["120"] if typing_first else ["", "120"])
+    assert all(r["limit"] == 25 for r in requests)
+    control.value = 120
+    await user.should_not_see(marker=f"control-{control.id}")
+    assert form["target"]["type"]["id"] == 120
 
 
 async def test_older_field_lookup_cannot_replace_a_later_selection(user):

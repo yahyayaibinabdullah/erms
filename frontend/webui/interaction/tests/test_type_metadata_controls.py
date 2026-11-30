@@ -256,3 +256,34 @@ async def test_resource_editor_and_search_condition_values(user, kind, dtype, va
         editor.value = criterion.value = valid
         assert form.payload()["field_values"] == {"1": wire}
         assert node["value"] == wire and not node["invalid_value"]
+
+
+async def test_choice_dropdown_opens_empty_filters_and_reopens_with_current_choices(user):
+    calls = []
+    chosen = []
+
+    async def request(method, path, *, params):
+        calls.append((params["q"], params["limit"]))
+        options = [{"id": 1, "name": "First"}, {"id": 2, "name": "Second"}]
+        return {"items": [row for row in options if params["q"] in row["name"]]}
+
+    @ui.page("/")
+    def page():
+        type_controls.choice_dropdown(SimpleNamespace(request=request), "/choices", "Choice", None, chosen.append)
+
+    await user.open("/")
+    control = next(iter(user.find(ui.select).elements))
+    assert not control.options and "no-option" in control.slots
+    control.mark("choice")
+    picker = user.find(marker="choice")
+    picker.trigger("popupShow")
+    await user.should_see("First")
+    filtered = next(v.handler for v in control._event_listeners.values() if v.type == "inputValue")
+    await filtered(SimpleNamespace(args="Sec"))
+    assert control.options == {2: "Second"}
+    control.value = 2
+    picker.trigger("popupHide")
+    picker.trigger("popupShow")
+    await user.should_see("First")
+    assert chosen[-1]["id"] == control.value == 2
+    assert calls == [("", 25), ("Sec", 25), ("", 25)]

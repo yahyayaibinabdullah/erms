@@ -7,6 +7,7 @@ from nicegui import background_tasks, ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message_plain
 from .creator_labels import creator_text
+from .relationship_select import add_remote_menu_status
 
 def relationship_options(
     rows: list[dict[str, Any]], label_fields: tuple[str, ...], *,
@@ -82,6 +83,12 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
         security_level_label = render_message_plain(
             "webui.render_table.text.level_167db239"
         )
+
+        menu_status = None
+        if min_query_length == 0 and "no-option" not in control.slots:
+            menu_status = add_remote_menu_status(control)
+        loading_text = render_message_plain("common.status.loading")
+        empty_text = render_message_plain("webui.render_results.label.no_matching_results_e67e2811")
 
         def make_options(rows: list[dict[str, Any]]) -> dict[int, str]:
             options = relationship_options(
@@ -162,6 +169,8 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
                 return
             request_state["revision"] += 1
             revision = request_state["revision"]
+            if menu_status is not None:
+                menu_status.set_text(loading_text)
             try:
                 result = {'items': []} if len(query.strip()) < min_query_length else await page_loader(query) if page_loader else (
                     await api.administration_reference_page(
@@ -179,7 +188,11 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
                 return
             except ApiError as error:
                 if revision == request_state["revision"] and active() and not getattr(control, "_deleted", False):
-                    ui.notify(error_message(error), color="negative", close_button=True)
+                    with control:
+                        message = error_message(error)
+                        if menu_status is not None:
+                            menu_status.set_text(message)
+                        ui.notify(message, color="negative", close_button=True)
                 return
             if revision != request_state["revision"] or not active() or getattr(control, "_deleted", False):
                 return
@@ -198,6 +211,8 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
                     if item_filter is None or item_filter(item)
                 ],
             )
+            if menu_status is not None:
+                menu_status.set_text(empty_text)
             control.options = {**selected_options, **page_options}
             control.update()
             apply_disabled_options()
@@ -206,13 +221,13 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
             request_state["loaded"] = True
 
         def schedule_filter(event: Any) -> None:
+            query = relationship_search_query(control, event.args)
+            if query is None:
+                return
             previous = request_state.get("task")
             if previous is not None and not previous.done():
                 previous.cancel()
-            query = relationship_search_query(control, event.args)
             request_state["revision"] += 1
-            if query is None:
-                return
 
             async def delayed() -> None:
                 await asyncio.sleep(0.2)
@@ -224,7 +239,8 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
             request_state["task"] = asyncio.create_task(delayed())
 
         def ensure_loaded() -> None:
-            if not request_state["loaded"]:
+            pending = request_state["task"]
+            if not request_state["loaded"] and (pending is None or pending.done()):
                 request_state["task"] = asyncio.create_task(load_options())
 
         control.on("input-value", schedule_filter)

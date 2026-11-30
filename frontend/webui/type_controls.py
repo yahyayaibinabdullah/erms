@@ -8,6 +8,7 @@ import inspect
 from nicegui import ui
 
 from .api_client import ApiError
+from .entity_selectors import relationship_search_query
 from .i18n_catalogue import render_message_plain
 from .locale_services import (
     current_locale_context,
@@ -17,7 +18,7 @@ from .locale_services import (
     working_datetime_to_utc,
 )
 from .resource_relationships import PageTable
-from .relationship_select import relationship_select
+from .relationship_select import add_remote_menu_status, relationship_select
 
 TYPE_MESSAGES = {
     "aggregation_catalogue": "resource_types.ui.aggregation_catalogue",
@@ -214,10 +215,15 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
             icon="list",
         ).classes("grow")
 
+        status = add_remote_menu_status(control)
+        loading_text = render_message_plain("common.status.loading")
+        empty_text = t("empty")
+
         async def load(query=""):
             nonlocal rows, revision
             revision += 1
             request = revision
+            status.set_text(loading_text)
             try:
                 page = await api.request(
                     "GET",
@@ -233,10 +239,12 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
                 )
             except ApiError as error:
                 if not control.is_deleted and request == revision:
+                    status.set_text(str(error))
                     ui.notify(str(error), color="negative")
                 return
             if control.is_deleted or revision != request:
                 return
+            status.set_text(empty_text)
             keep = {control.value: rows[control.value]} if control.value in rows else {}
             rows = {**{r["id"]: r for r in page["items"]}, **keep}
             control.set_options({key: label(row) for key, row in rows.items()})
@@ -252,8 +260,24 @@ def choice_dropdown(api, path, title, selected, on_select, *, params=None):
         ui.button(icon="search", on_click=browse).props("flat round dense").tooltip(
             t("search")
         )
-        control.on("popup-show", lambda: load())
-        control.on("input-value", lambda e: load(e.args or ""), throttle=0.25)
+        # Typing can open the menu too. Its popup-show must not replace the
+        # user's filtered request with the unfiltered first page.
+        query = ""
+
+        async def filter_choices(event):
+            nonlocal query
+            typed = relationship_search_query(control, event.args)
+            if typed is not None:
+                query = typed
+                await load(query)
+
+        def closed():
+            nonlocal query
+            query = ""
+
+        control.on("popup-hide", closed)
+        control.on("popup-show", lambda: load() if not query else None)
+        control.on("input-value", filter_choices, throttle=0.25)
         control.on_value_change(lambda e: on_select(rows.get(e.value)))
     return control
 

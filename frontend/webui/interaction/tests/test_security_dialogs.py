@@ -301,6 +301,7 @@ async def test_explanation_subject_picker_is_bounded_and_preserves_selection(use
     api.explainable_users.return_value=[{'id':i,'name':f'User {i}','email':f'{i}@test.invalid'} for i in range(26)]
     with user:await feature.show_access_explanation('record',11)
     d=dialog(user);picker=elements(d,ui.select)[1]
+    assert not picker.options and "no-option" in picker.slots
     # Exercise the same public event handlers that the browser fires.
     with user:
         listener=[v for v in picker._event_listeners.values() if v.type=='popupShow'][-1]
