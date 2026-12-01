@@ -281,7 +281,7 @@ def build_record_capture(
                 ui.label(render_message("webui.open_record_draft_editor.label.record_details_e88ae30c")).classes("text-base font-semibold mt-4 mb-2")
                 ui.label(render_message("webui.open_record_draft_editor.label.required_fields_40cea53e")).classes("text-xs text-slate-500 -mt-1 mb-2")
                 ui.label(type_label("primary")).classes("text-base font-semibold")
-                with ui.grid(columns=2).classes("w-full gap-3"):
+                with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
                     aggregation_field = next(
                         field for field in spec.fields if field.name == "aggregation_id"
                     )
@@ -293,7 +293,7 @@ def build_record_capture(
                             aggregation_field.lookup_label_fields,
                         ),
                     )
-                    controls["aggregation_id"].classes("col-span-2").props("clearable")
+                    controls["aggregation_id"].classes("col-span-full").props("clearable")
                     style_relationship_chip_select(
                         controls["aggregation_id"], "aggregation_id",
                     )
@@ -317,7 +317,7 @@ def build_record_capture(
                             render_message("webui.show_memberships.button.browse_aed12689"),
                             icon="account_tree",
                             on_click=lambda: browse_advanced_aggregation(controls["aggregation_id"], record_creation=True, digital_only=existing_capture_draft is not None or bool(dropped)),
-                        ).props("flat dense no-caps").classes("col-span-2 justify-self-start")
+                        ).props("flat dense no-caps").classes("col-span-full justify-self-start")
                     if target_aggregation_id is not None:
                         # Read-only keeps the selected parent visible in the
                         # form. Saving is independently guarded by binding the
@@ -325,7 +325,7 @@ def build_record_capture(
                         controls["aggregation_id"].props("readonly")
                         ui.label(
                             render_message("webui.open_record_draft_editor.label.the_parent_aggregation_is_fixed_because_th_767330a4")
-                        ).classes("text-xs leading-5 text-slate-500 col-span-2 -mt-2")
+                        ).classes("text-xs leading-5 text-slate-500 col-span-full -mt-2")
 
                     role_options = {
                         item["role_id"]: item["label"] for item in creation_roles
@@ -338,7 +338,7 @@ def build_record_capture(
                             else None
                         ),
                         label=render_message("webui.open_record_draft_editor.select.create_for_857b2d59"),
-                    ).props("outlined options-dense").classes("w-full col-span-2")
+                    ).props("outlined options-dense").classes("w-full col-span-full")
                     # A sole eligible role is fixed by policy but must remain
                     # visibly populated; readonly avoids the empty rendering
                     # observed with a disabled NiceGUI select.
@@ -348,7 +348,7 @@ def build_record_capture(
                         controls["creator_acl_role_id"].disable()
                     ui.label(
                         render_message("webui.open_record_draft_editor.label.select_the_role_that_will_receive_creator_410b59fa")
-                    ).classes("text-xs leading-5 text-slate-500 col-span-2 -mt-2")
+                    ).classes("text-xs leading-5 text-slate-500 col-span-full -mt-2")
                     creation_role_status = ui.label(
                         render_message("webui.open_record_draft_editor.label.select_a_parent_aggregation_before_choosin_e92b6402")
                         if target_aggregation_id is None
@@ -362,7 +362,7 @@ def build_record_capture(
                             )
                         )
                     ).props('role="status" aria-live="polite"').classes(
-                        "text-xs leading-5 text-amber-800 col-span-2 -mt-2"
+                        "text-xs leading-5 text-amber-800 col-span-full -mt-2"
                     )
                     for field in spec.fields:
                         if field.name == "aggregation_id":
@@ -397,7 +397,7 @@ def build_record_capture(
                                 controls[field.name], parent_control=controls["aggregation_id"],
                             )
                         if field.kind == "textarea":
-                            controls[field.name].classes("col-span-2")
+                            controls[field.name].classes("col-span-full")
                     def constrain_record_medium() -> None:
                         parent = aggregations_by_id.get(controls["aggregation_id"].value)
                         medium_control = controls["medium"]

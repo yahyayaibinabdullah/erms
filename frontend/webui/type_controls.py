@@ -287,7 +287,7 @@ def selector(api, path, title, selected, on_select, *, params=None, clearable=Tr
     if path.endswith("/choices"):
         return choice_dropdown(api, path, title, selected, on_select, params=params)
     revision = 0
-    with ui.row().classes("w-full items-center gap-1") as host:
+    with ui.row().classes("w-full items-center gap-1", remove="row") as host:
 
         async def assign(row):
             nonlocal revision
@@ -313,11 +313,10 @@ def selector(api, path, title, selected, on_select, *, params=None, clearable=Tr
         control = (
             ui.button(
                 f"{title} · {label(selected) if selected else t('unset')}",
-                icon="arrow_drop_down",
                 on_click=choose,
             )
-            .props("outline no-caps align=between")
-            .classes("grow")
+            .props("outline no-caps align=between icon-right=arrow_drop_down")
+            .classes("grow dialog-value-picker")
         )
         if clearable:
             ui.button(icon="clear", on_click=lambda: assign(None)).props(
@@ -351,7 +350,7 @@ def scalar_input(dtype, title, value, maximum=None):
         if dtype in {"date", "datetime"}:
             control.props(
                 "type=date" if dtype == "date" else "type=datetime-local step=any"
-            )
+            ).classes("resource-date-field")
         if dtype in {"integer", "decimal"}:
             control.props(
                 "inputmode=" + ("numeric" if dtype == "integer" else "decimal")

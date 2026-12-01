@@ -134,6 +134,7 @@ def build_number_controls(api: Any, *, show_api_error: Callable[[ApiError], None
                 if current() and not state.busy:
                     button.enable()
 
+        control.classes("resource-number-field")
         with control.add_slot("append"):
             button = ui.button(render_message("webui.number_conflict.suggest"), icon="auto_fix_high", on_click=suggest).props("flat dense no-caps")
         state.button = button

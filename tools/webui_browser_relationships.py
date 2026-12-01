@@ -60,7 +60,7 @@ def check_relationships(page):
             page.fill(t('search'), ''); row('fixture_00')
         with page.check('relationship creation validation, Arabic names and keyboard focus'):
             page.fill(t('search'), 'new_'); page.see(t('no_types'))
-            page.click(t('new_type')); dialog()
+            page.click(t('new_type')); page.check_dialog_field_layout(dialog())
             page.click(t('save'), scope=dialog()); page.see(t('required'))
             snapshot('required')
             for key, value in [('code', 'new_' + language), ('english_forward', 'Forward'), ('english_reverse', 'Reverse')]:

@@ -2594,6 +2594,9 @@
       "target_policy_class": "globally_privileged",
       "global_privilege": "app.settings.manage",
       "resource_permission": null,
+      "conditional_resource_authorization": {
+        "parent_label": "A parent aggregation's number and title require ordinary view access to that aggregation."
+      },
       "phase_0_enforced": false,
       "phase_4_enforced": true,
       "phase_5_enforced": false,

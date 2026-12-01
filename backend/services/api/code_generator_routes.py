@@ -5,7 +5,7 @@ from dataclasses import asdict, replace
 from datetime import date, datetime, time, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 import psycopg
 from psycopg import Connection, sql
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
@@ -23,6 +23,8 @@ from .concurrency import expected_version
 from .config import default_working_timezone
 from .continuity_lock import acquire_continuity_shared_lock
 from .database import get_connection
+from .dashboard_visibility import visibility_ctes
+from .entity_localization import localized_projection, preferred_language
 
 
 Kind = Literal["record", "aggregation"]
@@ -419,11 +421,14 @@ def counter_result(definition, state):
 
 
 @router.get("/{generator_id}/counters")
-def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scope_id: int | None=None,
+@operation_policy("globally_privileged", "app.settings.manage", conditional_resource_authorization={
+    "parent_label": "A parent aggregation's number and title require ordinary view access to that aggregation."
+})
+def counters(generator_id: int, request: Request, c: Database, scope_kind: Scope | None=None, scope_id: int | None=None,
              reset_frequency: Reset | None=None, limit: PageSize=25, offset: Offset=0):
     with checked(c):
         read_definition(c,generator_id)
-        rows=c.execute("""WITH matching AS MATERIALIZED (
+        rows=c.execute(f"""WITH matching AS MATERIALIZED (
             SELECT counter.* FROM code_generator_counters counter WHERE generator_id=%s
               AND (%s::text IS NULL OR scope_kind=%s) AND (%s::bigint IS NULL OR scope_id=%s)
               AND (%s::text IS NULL OR reset_frequency=%s)
@@ -432,12 +437,41 @@ def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scop
                    trunc(last_serial)::text AS last_serial,trunc(forward_next)::text AS forward_next,
                    trunc(coalesce(forward_next,last_serial+g.increment,g.start))::text AS next_number
             FROM matching counter JOIN code_generators g ON g.id=counter.generator_id
-            ORDER BY counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket LIMIT %s OFFSET %s)
-            SELECT total.total,to_jsonb(page) AS item FROM total LEFT JOIN page ON true
+            ORDER BY counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket LIMIT %s OFFSET %s
+            ), visible_parents AS (
+                WITH RECURSIVE candidate_ids AS (
+                    SELECT DISTINCT scope_id AS id FROM page WHERE scope_kind='parent_aggregation'
+                ), {visibility_ctes(candidate_resource="aggregations", ordinary_access=True)}
+                SELECT a.id, a.aggregation_number, a.title FROM authorized_aggregations
+                JOIN aggregations a USING (id)
+            )
+            SELECT total.total,to_jsonb(page) AS item, cl.code, cl.title, scheme.code AS scheme_code,
+                   unit.code AS unit_code, unit.name, coalesce(cl.translations, unit.translations) AS translations,
+                   parent.aggregation_number, parent.title AS parent_title
+            FROM total LEFT JOIN page ON true
+            LEFT JOIN classifications cl ON page.scope_kind='classification' AND cl.id=page.scope_id
+            LEFT JOIN classification_schemes scheme ON scheme.id=cl.classification_scheme_id
+            LEFT JOIN org_units unit ON page.scope_kind='org_unit' AND unit.id=page.scope_id
+            LEFT JOIN visible_parents parent ON page.scope_kind='parent_aggregation' AND parent.id=page.scope_id
             ORDER BY page.scope_kind,page.scope_id,page.reset_frequency,page.period_bucket""",
             (generator_id,scope_kind,scope_kind,scope_id,scope_id,reset_frequency,reset_frequency,limit,offset)).fetchall()
-        return {"items":[row["item"] for row in rows if row["item"] is not None and row["item"]["scope_kind"] is not None],
-                "total":rows[0]["total"]}
+        language = preferred_language(c, request) if any(row["code"] or row["unit_code"] for row in rows) else None
+        items = []
+        for row in rows:
+            item = row["item"]
+            if item is None or item["scope_kind"] is None:
+                continue
+            if row["code"] is not None:
+                item["classification"] = {
+                    "scheme_code": row["scheme_code"], "code": row["code"],
+                    "title": localized_projection(row, language, "title")["title"],
+                }
+            elif row["unit_code"] is not None:
+                item["org_unit"] = {"code": row["unit_code"], "name": localized_projection(row, language, "name")["name"]}
+            elif row["aggregation_number"] is not None:
+                item["parent_aggregation"] = {"aggregation_number": row["aggregation_number"], "title": row["parent_title"]}
+            items.append(item)
+        return {"items": items, "total": rows[0]["total"]}
 
 
 def next_code_preview(c, definition, key, serial, selections, source_values=None):

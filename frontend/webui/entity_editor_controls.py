@@ -129,7 +129,7 @@ def field_input(field: FieldSpec, value: Any = None, options: dict[int, str] | N
         if field.name == "date_of_next_review":
             _, timezone_name = current_locale_context()
             props += f" min={datetime.now(timezone.utc).astimezone(working_zone(timezone_name)).strftime('%Y-%m-%dT%H:%M')}"
-        return ui.input(display_label, value=rendered).props(props).classes("w-full")
+        return ui.input(display_label, value=rendered).props(props).classes("w-full resource-date-field")
     return ui.input(display_label, value=value or "").props("outlined").classes("w-full")
 
 

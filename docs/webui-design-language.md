@@ -4,7 +4,7 @@
 **Applies to:** `frontend/webui` only  
 **Audience:** Wathiq developers, reviewers, and agentic implementation tools  
 **Prepared:** 26 September 2026  
-**Revision:** 1.4 — NiceGUI-first layout and RTL troubleshooting
+**Revision:** 1.5 — Bilingual field placement (1 December 2026)
 
 ## 1. Purpose and authority
 
@@ -902,6 +902,16 @@ A narrowly scoped correction inside `.wathiq-login-card` and
 labels and mirrors append/prepend padding. Native components and keyboard
 behavior remain intact. Browser measurements confirmed Arabic password append
 on the left, labels on the right, and mailbox actions flowing right to left.
+Aggregation and record creation use the same correction on the number field.
+Its native NiceGUI append slot inherits the dialog direction, but the global
+row reversal placed “Suggest next number” on the right in Arabic. Restoring
+normal row flow on that field places the action on the left in RTL and on the
+right in LTR.
+Primary and type-specific date and date/time fields anchor their floating labels
+at the reading start. Browser inspection showed that the native segmented editor
+kept its own LTR layout even with NiceGUI's input direction set to inherit.
+In RTL, a scoped rule moves the native calendar indicator to the left of the
+editable segments. The browser controls the segment order and placeholder format.
 The login button retains the Material login glyph: native `icon-right=login`
 places it left of Arabic text, and a button-scoped RTL horizontal transform
 mirrors the arrow. NiceGUI icon naming/position props expose no mirrored
@@ -1029,6 +1039,47 @@ For developers and agents, the required troubleshooting order is:
 6. Verify the rendered correction in English LTR and Arabic RTL, at the
    affected viewport and supported narrow width, including relevant menus,
    dialogs, or other portal content. Remove superseded experimental overrides.
+
+### 19.2 Field placement in English and RTL interfaces
+
+Use the following layout for fields throughout the WebUI, including create,
+edit, search, settings, nested dialogs and their dropdown menus. Reading start
+is left in English and right in Arabic. Reading end is the opposite edge.
+
+| Element | English | Arabic and other RTL interfaces |
+| --- | --- | --- |
+| Label, required marker, placeholder and ordinary value | Start at the left | Start at the right |
+| Leading field icon, such as the classification symbol | Left of the value | Right of the value |
+| Dropdown arrow, clear button, password visibility, calendar or “Suggest next number” | At the right end | At the left end |
+| Field-specific help icon, such as the generator lightning bolt | Immediately after the label, on its right | Immediately after the label, on its left |
+| Hint or validation message below the field | Starts at the left | Starts at the right |
+| Checkbox, radio button or switch with a following label | Control left, label right | Control right, label left |
+
+A floating label keeps its reading-start anchor when the field receives focus,
+has a value, shows an error or becomes read-only. Keep a leading icon, the
+value and the trailing actions distinct. Use the same order for a selector
+button, its selected value and any separate clear control. Dropdown options,
+including icons, selected marks and removable chips, follow the field direction,
+even if the framework renders the menu outside the dialog.
+
+Set the direction of an identifier, email address, URL or code on the value
+itself. Its label, hint and actions still follow the interface language.
+Preserve the browser's editable order for date and time segments. Mirror
+the calendar button's placement. Stack adjacent fields at narrow widths
+when their controls would otherwise overlap. Keep the calendar, generator and search
+glyphs recognizable in both languages.
+
+Verify new or changed controls in both languages at desktop and narrow widths.
+Check empty, focused and populated fields, a keyboard-opened menu, and any
+hint, clear, validation or picker state the control supports. When changing a
+shared control, include a consuming dialog in the browser regression.
+Use the shared field layout and native slots before adding screen-specific CSS.
+
+The [browser acceptance harness](../tools/check_webui_browser.py) measures
+visible fields when capturing a dialog. Include the affected dialog in its
+feature journey. The `creation-buttons` journey also checks native calendar
+geometry and the generator hint at desktop and 375-pixel widths. The
+`resource-types` journey covers populated record and aggregation editors.
 
 ## 20. Testing and review standard
 

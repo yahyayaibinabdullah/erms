@@ -1014,6 +1014,43 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
                 desired=desired, reason=reason, adjustments=adjustments, load=load, apply=apply)
 
 
+def saved_counter_details(item):
+    scope = item['scope_kind']
+    classification = item.get('classification')
+    scope_labels = {
+        'classification': 'entity_metadata.field.classification',
+        'org_unit': 'webui.open_editor.input.owning_organizational_unit_75aab41f',
+        'parent_aggregation': 'entity_metadata.field.parent_aggregation',
+    }
+    def field(label, value, description=None):
+        with ui.column().classes('min-w-0 gap-0'):
+            ui.label(label).classes('text-sm text-slate-600')
+            ui.label(value).props('dir=auto').classes('font-medium break-words')
+            if description:
+                ui.label(description).props('dir=auto').classes('break-words')
+
+    with ui.row().classes('w-full items-start gap-x-6 gap-y-2 py-2'):
+        if scope == 'generator':
+            field(t('scope'), t('scope_generator'))
+        elif classification:
+            field(render_message_plain(scope_labels[scope]),
+                  f"{classification['scheme_code']} / {classification['code']}", classification['title'])
+        elif parent := item.get('parent_aggregation'):
+            field(render_message_plain(scope_labels[scope]), parent['aggregation_number'], parent['title'])
+        elif unit := item.get('org_unit'):
+            field(render_message_plain(scope_labels[scope]), unit['code'], unit['name'])
+        else:
+            field(render_message_plain(scope_labels[scope]), f"#{item['scope_id']}")
+        if item['reset_frequency'] == 'yearly':
+            field(t('counter_year'), item['period_bucket'][:4])
+        elif item['reset_frequency'] == 'monthly':
+            field(t('counter_month'), item['period_bucket'][:7])
+        if item['last_serial'] is not None:
+            field(t('last_serial'), item['last_serial'])
+        if item['forward_next'] is not None:
+            field(t('next_number'), item['forward_next'])
+
+
 async def retired_details(*, api, row, active, on_error, render_history, can_audit):
     dialog = ui.dialog()
 
@@ -1057,17 +1094,7 @@ async def retired_details(*, api, row, active, on_error, render_history, can_aud
                     if not result['items']:
                         ui.label(t('no_used_periods'))
                     for item in result['items']:
-                        parts = [t(SCOPES[item['scope_kind']])]
-                        if item['scope_kind'] != 'generator':
-                            parts.append(str(item['scope_id']))
-                        if item['reset_frequency'] != 'never':
-                            end = 4 if item['reset_frequency'] == 'yearly' else 7
-                            parts.append(item['period_bucket'][:end])
-                        if item['last_serial'] is not None:
-                            parts.append(t('last_serial') + ' · ' + item['last_serial'])
-                        if item['forward_next'] is not None:
-                            parts.append(t('next_number') + ' · ' + item['forward_next'])
-                        ui.label(' · '.join(parts))
+                        saved_counter_details(item)
                 previous.set_enabled(offset > 0)
                 following.set_enabled(offset + 25 < result['total'])
             with ui.row():
@@ -1172,8 +1199,9 @@ async def effective_generator_dialog(api, active, on_error, direction):
         with ui.row().classes('w-full items-center gap-2'):
             kind = ui.select({k: render_message_plain(v) for k, v in KINDS.items()},
                              value='record', label=t('resource')).props('outlined dense')
-            type_button = ui.button(t('type') + ' · ' + t('no_type'), icon='arrow_drop_down',
-                                    on_click=browse).props('outline no-caps')
+            type_button = ui.button(
+                t('type') + ' · ' + t('no_type'), on_click=browse,
+            ).props('outline no-caps icon-right=arrow_drop_down').classes('dialog-value-picker')
             clear = ui.button(t('no_type'), icon='clear', on_click=lambda: select_type()).props('flat no-caps')
             clear.set_visibility(False)
         page = PageTable(columns=[column('field_label', 'field', direction),

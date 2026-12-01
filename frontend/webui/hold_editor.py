@@ -56,7 +56,7 @@ def build_hold_editor(
         dialog = ui.dialog()
         with dialog, ui.card().classes("w-[760px] max-w-[95vw] max-h-[90vh] overflow-y-auto"):
             ui.label(render_message("webui.open_hold_editor.label.edit_hold_246b8e35") if editing else render_message("webui.open_hold_editor.label.create_hold_7f858468")).classes("text-xl font-semibold")
-            with ui.grid(columns=2).classes("w-full gap-3"):
+            with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
                 code = ui.input(render_message("webui.open_hold_editor.input.code_e91b9355"), value=(hold or {}).get("code", "")).props("outlined maxlength=100").classes("w-full")
                 name = ui.input(render_message("webui.open_hold_editor.input.name_fc2e95e9"), value=(hold or {}).get("name", "")).props("outlined maxlength=300").classes("w-full")
                 valid_from = ui.input(render_message("webui.open_hold_editor.input.valid_from_5618bb9a"), value=initial_valid_from).props("outlined type=datetime-local").classes("w-full")

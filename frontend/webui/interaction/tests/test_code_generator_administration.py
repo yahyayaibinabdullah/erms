@@ -50,6 +50,7 @@ class Api:
         self.save_error=None
         self.history=AsyncMock(return_value=[])
         self.counter_version=0
+        self.saved_counters=[]
         self.next_number='10'
         self.counter_error=None
         self.field_handler=None
@@ -79,7 +80,7 @@ class Api:
             self.next_number=kwargs['json']['next_number']
             return {**kwargs['json'],'version':self.counter_version}
         if path.endswith('/counters'):
-            return {'items':[],'total':0}
+            return {'items':self.saved_counters,'total':len(self.saved_counters)}
         if path.endswith('/counter'):
             return {**params,'version':self.counter_version,'next_number':self.next_number,'last_serial':None,'forward_next':None,
                     'preview':{'code':'R'+self.next_number,'fields':[]}}
@@ -668,6 +669,34 @@ async def test_retired_generator_opens_read_only_settings_and_history(user, lang
     api.history.assert_awaited_once()
     user.find(kind=ui.expansion, content=label('saved_counters')).elements.pop().open()
     await user.should_see(label('no_used_periods'))
+    counters = user.find(kind=ui.expansion, content=label('saved_counters')).elements.pop()
+    counters.close()
+    api.saved_counters = [
+        dict(scope_kind='classification', scope_id=45,
+             classification={'scheme_code':'SA','code':'1242','title':'متابعة الدعاوى القضائية'},
+             reset_frequency='yearly', period_bucket='2026-01-01', last_serial='2', forward_next=None),
+        dict(scope_kind='classification', scope_id=83, reset_frequency='monthly',
+             period_bucket='2025-12-01', last_serial=None, forward_next='51'),
+        dict(scope_kind='parent_aggregation', scope_id=14, reset_frequency='never',
+             parent_aggregation={'aggregation_number':'HR-100','title':'Personnel files'},
+             period_bucket='0001-01-01', last_serial='7', forward_next=None),
+        dict(scope_kind='org_unit', scope_id=26, reset_frequency='never',
+             org_unit={'code':'FIN','name':'الشؤون المالية'}, period_bucket='0001-01-01',
+             last_serial='3', forward_next=None),
+    ]
+    counters.open()
+    await user.should_see('SA / 1242')
+    await user.should_see('متابعة الدعاوى القضائية')
+    await user.should_see('#83')
+    for value in ('HR-100', 'Personnel files', 'FIN', 'الشؤون المالية'):
+        await user.should_see(value)
+    for value in ('#14', '#26', '0001-01-01'):
+        await user.should_not_see(value)
+    for key, value in [('counter_year','2026'), ('last_serial','2'),
+                       ('counter_month','2025-12'), ('next_number','51')]:
+        caption = next(v for v in counters.descendants() if isinstance(v, ui.label) and v.text == label(key))
+        assert value in [v.text for v in caption.parent_slot.parent if isinstance(v, ui.label)]
+    await user.should_not_see('#45')
     assert all(method == 'GET' for method, path, args in api.calls)
 
 

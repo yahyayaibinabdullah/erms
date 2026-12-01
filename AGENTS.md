@@ -251,6 +251,11 @@
 - Base each fix on an observed cause. If a Quasar or CSS fallback is necessary,
   document the NiceGUI options investigated and why they cannot solve it, keep
   the fallback narrowly scoped, and verify the result in both LTR and RTL.
+- For every new or changed field, follow the
+  [bilingual field placement contract](docs/webui-design-language.md#192-field-placement-in-english-and-rtl-interfaces).
+  Verify labels, placeholders, hints, leading icons and trailing controls in
+  English and Arabic, including open menus and focused or populated fields.
+  Apply technical-value direction to the value itself.
 - Follow the detailed troubleshooting order in
   `docs/webui-design-language.md` section 19.1.
 
