@@ -1091,6 +1091,107 @@ async def retired_details(*, api, row, active, on_error, render_history, can_aud
     return dialog
 
 
+async def effective_generator_dialog(api, active, on_error, direction):
+    dialog = ui.dialog()
+    selected = None
+
+    def live():
+        return active() and dialog.value
+
+    def display_name(row):
+        language = current_locale_context()[0]
+        translations = row.get('translations') or {}
+        translated = translations.get(language) or translations.get(language.split('-')[0]) or {}
+        return translated.get('name') or row['name']
+
+    def reason(row):
+        scope = row['applies_to']
+        if not scope:
+            return t('no_generator')
+        if scope == 'all':
+            return t('standard_typed' if selected else 'standard_untyped')
+        why = t('for_type', name=display_name(selected)) if selected else t('for_untyped')
+        if row['general_name']:
+            why += ' ' + t('overrides_named', name=row['general_name'])
+        return why
+
+    async def fetch(p):
+        params = {'kind': kind.value, 'limit': p.size, 'offset': (p.page - 1) * p.size,
+                  'sort': 'generator' if p.sort == 'generator_name' else 'position', 'descending': p.descending}
+        if selected:
+            params['type_id'] = selected['id']
+        result = await api.request('GET', BASE + '/effective', params=params)
+        for row in result['items']:
+            primary = row['primary_field']
+            row['field_label'] = render_message_plain(PRIMARY_LABELS[primary]) if primary else display_name(row)
+            row['id'] = primary or str(row['field_id'])
+            row['reason'] = reason(row)
+            if row['generator_id'] is not None:
+                row['generator_id'] = str(row['generator_id'])
+        return result
+
+    async def select_type(row=None):
+        nonlocal selected
+        selected = row
+        type_button.set_text(t('type') + ' · ' + (display_name(row) if row else t('no_type')))
+        clear.set_visibility(row is not None)
+        page.table.rows = []
+        await page.load(reset=True)
+
+    async def browse():
+        requested_kind = kind.value
+        row = await pick(api, BASE + '/targets/types', t('type'), params={'kind': requested_kind}, display_label=display_name)
+        if live() and row and kind.value == requested_kind:
+            await select_type(row)
+
+    async def inspect(event):
+        identity = event.args
+        if not live() or not any(r['generator_id'] == identity for r in page.table.rows):
+            return
+        try:
+            row = await api.request('GET', f'{BASE}/{identity}')
+        except ApiError as error:
+            if live():
+                ui.notify(on_error(error), color='negative')
+            return
+        if not live():
+            return
+        with ui.dialog() as detail, ui.card().style(DIALOG_WIDTH):
+            ui.label(row['name']).classes('text-lg font-semibold')
+            with ui.grid(columns=2).classes('w-full gap-2'):
+                for title, value in [('resource', render_message_plain(KINDS[row['kind']])),
+                                     ('target', target_label(row)), ('applies_to', t(APPLIES_TO[row['applies_to']])),
+                                     ('pattern', row['pattern']), ('status', t(row['status']))]:
+                    ui.label(t(title))
+                    ui.label(value).classes('break-all')
+            ui.button(t('close'), on_click=detail.close).props('flat no-caps')
+        detail.open()
+
+    with dialog, ui.card().classes('application-settings-page w-full max-w-3xl'):
+        ui.label(t('check_effective')).classes('text-lg font-semibold')
+        with ui.row().classes('w-full items-center gap-2'):
+            kind = ui.select({k: render_message_plain(v) for k, v in KINDS.items()},
+                             value='record', label=t('resource')).props('outlined dense')
+            type_button = ui.button(t('type') + ' · ' + t('no_type'), icon='arrow_drop_down',
+                                    on_click=browse).props('outline no-caps')
+            clear = ui.button(t('no_type'), icon='clear', on_click=lambda: select_type()).props('flat no-caps')
+            clear.set_visibility(False)
+        page = PageTable(columns=[column('field_label', 'field', direction),
+                                  column('generator_name', 'effective_generator', direction, True),
+                                  column('reason', 'why_applies', direction)],
+                         fetch=fetch, active=live, on_error=on_error, empty='',
+                         empty_text=lambda: t('empty'), wrap_cells=True)
+        page.table.add_slot('body-cell-generator_name', """<q-td :props="props">
+            <q-btn v-if="props.row.generator_id" flat dense no-caps color="primary"
+              :label="props.row.generator_name" @click="$parent.$emit('inspect',props.row.generator_id)" />
+            <span v-else aria-hidden="true">—</span></q-td>""")
+        page.table.on('inspect', inspect)
+        kind.on_value_change(lambda: select_type())
+        ui.button(t('close'), on_click=dialog.close).props('flat no-caps')
+    dialog.open()
+    await page.load()
+
+
 async def code_generation_page(*, api, container, bind_relationship, active, on_error,
                                direction=lambda:'ltr', render_history=None, can_audit=lambda:False,
                                scope_browsers=None, working_timezone=lambda:'UTC'):
@@ -1121,7 +1222,10 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
             if live():
                 ui.notify(on_error(error),color='negative')
     with host:
-        ui.label(t('future_help')).classes('text-sm text-slate-600')
+        with ui.row().classes('w-full items-center justify-between gap-2'):
+            ui.label(t('future_help')).classes('text-sm text-slate-600')
+            ui.button(t('check_effective'), icon='rule',
+                      on_click=lambda: effective_generator_dialog(api, live, on_error, direction)).props('outline no-caps')
         with ui.row().classes('w-full gap-2 items-center'):
             query = ui.input(t('search')).props('outlined dense clearable').classes('grow')
             kind = ui.select({'all':t('all'),**{k:render_message_plain(v) for k,v in KINDS.items()}},

@@ -6,7 +6,7 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.18
+**Revision:** 0.19
 
 **Updated:** 1 December 2026
 
@@ -151,9 +151,11 @@ Missing required context prevents generation; never substitute an empty code.
 
 ### Guidance during creation
 
-When an enabled generator applies to a primary or type-specific Text field, remove its required-input asterisk and show a persistent hint beneath it. Explain that leaving it blank generates the value at creation and that the user may enter their own. The stored record or aggregation must still satisfy its required fields.
+When a generator applies to a primary or type-specific Text field, show a small outlined lightning bolt beside its label and remove the required-input asterisk. The bolt opens a keyboard-accessible explanation with the generator’s configured name. For a blank field, explain that Wathiq fills it on creation and the user can enter their own value. On a blank number field, include an example from the selected generator when the current inputs allow one. For a populated field, explain that Wathiq keeps the displayed value. For a suggested number, explain that Wathiq checks availability on save. If a different generator now applies, direct the user to **Suggest next number**. Inspection requires only the existing creation access and leaves the draft, suggestion and counters untouched. Use the active interface language and writing direction, including eligible fields shown during file-drop creation. The stored resource must satisfy all required fields.
 
-For a blank generated field, show the current preview beneath the input. If a source is missing, identify the field by its display name. Refresh the preview when inputs or creation context change. A preview never fills the input, reserves a number or replaces a manual value. If the type or context changes and the generator ceases to apply, restore the ordinary label and remove its guidance. Preserve manual entries for fields that still exist. For record and aggregation numbers, retain the explicit **Suggest next number** action and its exact-number conflict handling.
+In **System settings → Code generation → Check effective generators**, administrators select Record or Aggregation and a type, or leave the type blank. List each eligible field, its effective generator and a short reason. Include fields with no enabled generator. When a specific generator takes priority over an enabled **All items** generator, name both. The generator name opens its current settings for inspection. Use the same selection rule as final creation and page through eligible fields on the server. For example, Contract’s Record number can show *Contract register* taking priority over *Central register*, while Title still uses the general title generator.
+
+For a blank generated field, show the current preview beneath the input for eligible non-number Text fields. If a source is missing, identify the field by its display name. Refresh the preview when inputs or creation context change. A preview never fills the input, reserves a number or replaces a manual value. If the type or context changes and the generator ceases to apply, restore the ordinary label and remove its guidance. Preserve manual entries for fields that still exist. For record and aggregation numbers, retain the explicit **Suggest next number** action and its exact-number conflict handling.
 
 ### Patterns without a serial
 
@@ -664,3 +666,4 @@ releases.
 | 0.16 | 30 November 2026 | Name the typed drop target and open its form directly when the creator can Use exactly one record type. |
 | 0.17 | 30 November 2026 | Linked the approved rules for serial allocation and conflicts on unique type-specific Text targets. |
 | 0.18 | 1 December 2026 | Approved per-field generator precedence for named types and untyped items, including examples in the configuration dialog. |
+| 0.19 | 1 December 2026 | Approved field-level generator explanations and a read-only effective generator checker for administrators. |

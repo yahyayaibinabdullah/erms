@@ -155,6 +155,11 @@ def test_hints_and_recommendations_respect_all_three_populations(client,c,aggreg
         hints=client.get('/api/v1/code-generation/bindings',params=params)
         assert hints.status_code==200,hints.text
         assert [v['generator_id'] for v in hints.json()['items']]==([expected['id']] if expected else [])
+        checked = client.get(PATH + '/effective', params={k:v for k,v in params.items() if k!='parent_aggregation_id'})
+        assert checked.status_code == 200, checked.text
+        number = checked.json()['items'][0]
+        assert number['generator_id'] == (expected['id'] if expected else None)
+        assert number['general_name'] == (general['name'] if general_enabled and expected != general else None)
         suggestion=client.get('/api/v1/number-suggestions/'+kind+'s',params={k:v for k,v in params.items() if k!='kind'})
         assert suggestion.status_code==200,suggestion.text
         if expected:

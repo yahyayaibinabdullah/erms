@@ -16,7 +16,7 @@ from .code_generation import (
     counter_key, next_serial, preview_sequence, render, serial_text, whole_number,
 )
 from .code_generation_creation import generation_context
-from .code_generation_store import PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
+from .code_generation_store import EFFECTIVE_GENERATORS_SQL, PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
 from .crud import get_or_404
 from .operation_policy import operation_policy
 from .concurrency import expected_version
@@ -217,6 +217,45 @@ def definitions(c: Database, q: str="", kind: Kind | None=None, enabled: bool | 
 def primary_targets(kind: Kind):
     return {"items":[{"key":key,"data_type":"text","max_length":200 if key in {"assigned_location","current_location"} else None}
                      for key in PRIMARY_TEXT_FIELDS[kind]]}
+
+
+@router.get("/effective")
+def effective_targets(c: Database, kind: Kind, type_id: Annotated[int | None, Query(gt=0, le=2**63-1)] = None,
+                      limit: PageSize = 25, offset: Offset = 0,
+                      sort: Literal["position", "generator"] = "position", descending: bool = False):
+    """Inspect eligible fields using the same winner as creation, without touching counters."""
+    if type_id is not None:
+        if not c.execute("SELECT 1 FROM resource_types WHERE id=%s AND kind=%s", (type_id, kind)).fetchone():
+            raise HTTPException(404, detail={"code": "resource_type_not_found"})
+    direction = sql.SQL("DESC" if descending else "ASC")
+    ordering = sql.SQL("section {0}, position {0}, field_id {0}").format(direction)
+    if sort == "generator":
+        ordering = sql.SQL('generator_name COLLATE "C" {} NULLS LAST, ').format(direction) + ordering
+    query = sql.SQL("""WITH fields AS (
+        SELECT key AS primary_field, NULL::bigint AS field_id, key AS name,
+               NULL::jsonb AS translations, ordinal AS position, 0 AS section
+          FROM unnest(%s::text[]) WITH ORDINALITY AS primary_fields(key,ordinal)
+        UNION ALL
+        SELECT NULL, id, name, translations, display_order, 1
+          FROM resource_type_fields WHERE kind=%s AND type_id=%s AND data_type='text'
+    ), winners AS ({winners}), matches AS (
+        SELECT f.*, w.id AS generator_id, w.name AS generator_name, w.applies_to,
+               general.name AS general_name
+          FROM fields f LEFT JOIN winners w
+            ON coalesce(w.primary_field, w.field_id::text)=coalesce(f.primary_field, f.field_id::text)
+          LEFT JOIN code_generators general ON w.applies_to <> 'all' AND general.enabled
+               AND general.kind=w.kind AND general.primary_field=w.primary_field AND general.applies_to='all'
+    ), page AS (
+        SELECT * FROM matches ORDER BY {ordering}
+        LIMIT %s OFFSET %s
+    )
+    SELECT (SELECT count(*) FROM fields) AS total, to_jsonb(page) AS item
+      FROM (VALUES (1)) AS anchor(dummy) LEFT JOIN page ON true
+      ORDER BY {ordering}""").format(
+        winners=sql.SQL(EFFECTIVE_GENERATORS_SQL), ordering=ordering)
+    rows = c.execute(query, (list(PRIMARY_TEXT_FIELDS[kind]), kind, type_id,
+                             kind, type_id, limit, offset)).fetchall()
+    return {"total": rows[0]["total"], "items": [row["item"] for row in rows if row["item"]]}
 
 
 def target_page(c, source, parameters, q, selected, limit, offset, descending=False):

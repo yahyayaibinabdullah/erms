@@ -4,10 +4,10 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "4b754cd51d3168528df7b09a95b5fd19727a1ef553f3b02ceec297610bb1faf9",
+  "catalogue_sha256": "e01bba5243e089cbfa08b64574c40aaa9c1e0b00b5decfeb5dcfbb01ee9ff9f2",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
-  "batch_id": "admin-export-ar-20261130125419",
-  "generated_at": "2026-11-30T12:54:19.604729+04:00",
+  "batch_id": "admin-export-ar-20261201103519",
+  "generated_at": "2026-12-01T10:35:19.833649+04:00",
   "artifact_type": "wathiq_translation_administration_export",
   "language_tag": "ar",
   "language_metadata": {
@@ -18,7 +18,7 @@
       "locale": "ar"
     }
   },
-  "catalogue_revision": 377,
+  "catalogue_revision": 384,
   "includes_reviewed_drafts": false,
   "superseded_translations": {
     "localization.bulk.action.review_publish_all": [
@@ -5509,6 +5509,78 @@
       }
     },
     {
+      "message_key": "code_generation.creation.changed_number",
+      "translated_text": "تغيّر المولّد المستخدم لهذا الرقم. اختر «اقتراح الرقم التالي» للحصول على اقتراح جديد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.chosen_number",
+      "translated_text": "اخترت الرقم المقترح. سيتحقق النظام عند الحفظ من أن الرقم ما زال متاحًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.entered_number",
+      "translated_text": "سيستخدم النظام الرقم الظاهر هنا إذا كان متاحًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.entered_text",
+      "translated_text": "سيحتفظ النظام بالنص الظاهر هنا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.generator_name",
+      "translated_text": "المولّد: {name}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.how_filled",
+      "translated_text": "كيف يُملأ حقل «{field}»؟",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
       "message_key": "code_generation.creation.missing",
       "translated_text": "أدخل قيمة {field} لعرض المعاينة.",
       "quality_flags": [],
@@ -5518,6 +5590,18 @@
         "source_status": "published",
         "date_reviewed": "2026-11-30T08:16:50.353165+00:00",
         "date_published": "2026-11-30T08:16:50.353165+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.creation.number_example",
+      "translated_text": "اترك الحقل فارغًا ليعيّن النظام عند الحفظ رقمًا مثل {number}، أو أدخل رقمًا من اختيارك.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -6013,6 +6097,18 @@
       }
     },
     {
+      "message_key": "code_generation.ui.check_effective",
+      "translated_text": "التحقق من المولّدات المستخدمة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
       "message_key": "code_generation.ui.choose_code_context",
       "translated_text": "اختر الحقول المتبقية لعرض الرمز كاملًا.",
       "quality_flags": [],
@@ -6265,6 +6361,18 @@
       }
     },
     {
+      "message_key": "code_generation.ui.effective_generator",
+      "translated_text": "المولّد المستخدم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
       "message_key": "code_generation.ui.empty",
       "translated_text": "لا توجد مولّدات تطابق عوامل التصفية هذه.",
       "quality_flags": [],
@@ -6334,6 +6442,30 @@
         "source_status": "published",
         "date_reviewed": "2026-11-30T05:14:55.751112+00:00",
         "date_published": "2026-11-30T05:14:55.751112+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.for_type",
+      "translated_text": "لهذا الحقل مولّد خاص بالنوع «{name}».",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.for_untyped",
+      "translated_text": "لهذا الحقل مولّد خاص بالعناصر التي بلا نوع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -6637,6 +6769,30 @@
       }
     },
     {
+      "message_key": "code_generation.ui.no_generator",
+      "translated_text": "لا يوجد مولّد مفعّل لهذا الحقل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.no_type",
+      "translated_text": "بلا نوع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
       "message_key": "code_generation.ui.no_used_periods",
       "translated_text": "لم تُستخدم أرقام لهذا الاختيار بعد.",
       "quality_flags": [],
@@ -6694,6 +6850,18 @@
         "source_status": "published",
         "date_reviewed": "2026-11-30T05:14:55.751112+00:00",
         "date_published": "2026-11-30T05:14:55.751112+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.overrides_named",
+      "translated_text": "له الأولوية على «{name}».",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -6797,10 +6965,11 @@
       "translated_text": "مثلًا، يمكن ترقيم الفواتير بدءًا من INV-1، والعناصر بلا نوع بدءًا من UNT-1، وسائر العناصر ضمن سلسلة مشتركة تبدأ من REG-1.",
       "quality_flags": [],
       "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -6808,10 +6977,11 @@
       "translated_text": "لكل حقل، تكون الأولوية لمولّد النوع المحدد. وعند ترك النوع فارغًا، تكون الأولوية لمولّد العناصر بلا نوع. وإذا لم يوجد مولّد مفعّل مطابق، يُستخدم مولّد جميع العناصر.",
       "quality_flags": [],
       "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -6819,10 +6989,11 @@
       "translated_text": "أيّ مولّد يُطبَّق؟",
       "quality_flags": [],
       "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -7366,6 +7537,30 @@
       }
     },
     {
+      "message_key": "code_generation.ui.standard_typed",
+      "translated_text": "يستخدم هذا النوع المولّد المخصّص لجميع العناصر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.standard_untyped",
+      "translated_text": "تستخدم العناصر التي بلا نوع المولّد المخصّص لجميع العناصر لهذا الحقل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
+    },
+    {
       "message_key": "code_generation.ui.start",
       "translated_text": "الرقم الأول *",
       "quality_flags": [],
@@ -7495,6 +7690,18 @@
         "source_status": "published",
         "date_reviewed": "2026-11-30T05:14:55.751112+00:00",
         "date_published": "2026-11-30T05:14:55.751112+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.why_applies",
+      "translated_text": "سبب الاستخدام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "imported",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
       }
     },
     {
@@ -27841,71 +28048,61 @@
       "message_key": "resource_types.ui.unique",
       "translated_text": "فريد",
       "quality_flags": [],
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "unique-type-fields-v1",
-        "batch_id": "unique-type-fields-20261130"
-      },
-      "origin": "generated",
-      "status": "draft"
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "generated",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
     },
     {
       "message_key": "resource_types.ui.unique_default",
       "translated_text": "امسح القيمة الافتراضية الثابتة قبل جعل هذا الحقل فريدًا.",
       "quality_flags": [],
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "unique-type-fields-v1",
-        "batch_id": "unique-type-fields-20261130"
-      },
-      "origin": "generated",
-      "status": "draft"
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "generated",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
     },
     {
       "message_key": "resource_types.ui.unique_existing",
       "translated_text": "توجد قيم مكررة في هذا الحقل. صحّح القيم المكررة قبل تفعيل خيار «فريد».",
       "quality_flags": [],
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "unique-type-fields-v1",
-        "batch_id": "unique-type-fields-20261130"
-      },
-      "origin": "generated",
-      "status": "draft"
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "generated",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
     },
     {
       "message_key": "resource_types.ui.unique_scope",
       "translated_text": "يجب أن يتضمن مولّد هذا الحقل معرّفات نطاق العدّاد.",
       "quality_flags": [],
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "unique-type-fields-v1",
-        "batch_id": "unique-type-fields-20261130"
-      },
-      "origin": "generated",
-      "status": "draft"
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "generated",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
     },
     {
       "message_key": "resource_types.ui.unique_taken",
       "translated_text": "القيمة المُدخلة في حقل {field} مستخدمة بالفعل.",
       "quality_flags": [],
-      "generation_metadata": {
-        "generator": "OpenAI Codex",
-        "model": "GPT-6",
-        "model_version": "6",
-        "prompt_version": "unique-type-fields-v1",
-        "batch_id": "unique-type-fields-20261130"
-      },
-      "origin": "generated",
-      "status": "draft"
+      "provenance": {
+        "kind": "admin_catalogue_export",
+        "source_origin": "generated",
+        "source_status": "published",
+        "date_reviewed": "2026-12-01T06:35:11.689028+00:00",
+        "date_published": "2026-12-01T06:35:11.689028+00:00"
+      }
     },
     {
       "message_key": "resource_types.ui.unset",

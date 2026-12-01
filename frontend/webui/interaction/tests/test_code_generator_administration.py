@@ -734,3 +734,34 @@ async def test_applicability_guide_opens_and_closes_without_changing_form(user, 
     mark(user, close).click()
     assert not guide.value
     assert form['dialog'].value and form['target']['applies_to'] == 'all'
+
+
+@pytest.mark.parametrize('language', ['en', 'ar'])
+async def test_checker_shows_winner_and_general_name_then_refreshes_on_kind_change(user, language):
+    calls = []
+
+    async def read(method, path, *, params):
+        assert (method, path) == ('GET', BASE + '/effective')
+        calls.append(dict(params))
+        return {'total': 1, 'items': [{
+            'primary_field': params['kind'] + '_number', 'field_id': None, 'generator_id': 12,
+            'generator_name': 'Untyped register', 'applies_to': 'untyped', 'general_name': 'General register'}]}
+
+    @ui.page('/effective-generators')
+    async def show():
+        from types import SimpleNamespace
+        from frontend.webui.code_generator_administration import effective_generator_dialog
+        set_locale_context(language, 'UTC')
+        set_active_messages(AR if language == 'ar' else {})
+        await effective_generator_dialog(SimpleNamespace(request=read),
+                                         lambda: True, str, lambda: 'rtl' if language == 'ar' else 'ltr')
+
+    await user.open('/effective-generators')
+    table, = user.find(ui.table).elements
+    assert table.rows[0]['generator_name'] == 'Untyped register'
+    assert 'General register' in table.rows[0]['reason']
+    kind = next(s for s in user.find(ui.select).elements if 'aggregation' in s.options)
+    kind.value = 'aggregation'
+    await asyncio.sleep(.03)
+    assert table.rows[0]['primary_field'] == 'aggregation_number'
+    assert [(p['kind'], p['limit'], p['offset']) for p in calls] == [('record',25,0), ('aggregation',25,0)]

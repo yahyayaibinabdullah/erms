@@ -125,7 +125,7 @@ async def confirmed(message, *, action=None, **parameters):
     return bool(await dialog)
 
 
-async def pick(api, path, title, *, params=None, multiple=False):
+async def pick(api, path, title, *, params=None, multiple=False, display_label=label):
     """Search and page on the server. Return None for cancellation."""
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-2xl"):
         ui.label(title).classes("text-lg font-semibold")
@@ -166,7 +166,7 @@ async def pick(api, path, title, *, params=None, multiple=False):
                 },
             )
             for row in result["items"]:
-                row["display_name"] = label(row)
+                row["display_name"] = display_label(row)
             return result
 
         page = PageTable(

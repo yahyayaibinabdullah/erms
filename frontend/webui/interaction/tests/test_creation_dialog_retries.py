@@ -33,8 +33,8 @@ async def test_lost_draft_response_retries_original_commit_without_updating_a_de
         request=AsyncMock(return_value=[]), update_record_draft=AsyncMock(),
         commit_record_draft=AsyncMock(side_effect=commit),discard_record_draft=AsyncMock(),
         code_generation_bindings=AsyncMock(return_value={'total':2,'items':[
-            {'generator_id':1,'primary_field':'record_number','field_id':None},
-            {'generator_id':2,'primary_field':'title','field_id':None}]}))
+            {'generator_id':1,'generator_name':'Numbers','primary_field':'record_number','field_id':None},
+            {'generator_id':2,'generator_name':'Titles','primary_field':'title','field_id':None}]}))
     committed=AsyncMock()
     @ui.page('/draft-retry')
     async def page():

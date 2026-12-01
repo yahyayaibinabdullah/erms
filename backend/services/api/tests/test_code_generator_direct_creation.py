@@ -329,7 +329,8 @@ def test_only_confirmed_failed_creation_has_rollback_proof_header(client,c,aggre
     assert "Creation-Outcome" not in changed.headers
 
 
-def test_binding_hints_are_authorized_bounded_and_exclude_configuration(client,c,aggregation):
+def test_binding_hints_are_authorized_bounded_and_exclude_configuration(client,c,aggregation,monkeypatch):
+    from .test_code_generator_routes import measured_get
     type_id=resource_type(c)
     fields=[field(c,type_id,f"Reference {index}",index) for index in range(1,106)]
     primary=generator(c,pattern="R{SERIAL}")
@@ -340,14 +341,31 @@ def test_binding_hints_are_authorized_bounded_and_exclude_configuration(client,c
     params={"kind":"record","parent_aggregation_id":aggregation["id"],"type_id":type_id,"limit":100}
     primary_only=client.get(path,params=params)
     assert primary_only.status_code==200,primary_only.text
-    assert primary_only.json()=={"total":1,"items":[{"generator_id":primary["id"],"primary_field":"record_number","field_id":None}]}
+    assert primary_only.json()=={"total":1,"items":[{"generator_id":primary["id"],"generator_name":primary["name"],"primary_field":"record_number","field_id":None}]}
     ids=[]
     for page in (fields[:90],fields[90:]):
         response=client.get(path,params={**params,"field_ids":page})
         assert response.status_code==200,response.text
         assert response.json()["total"]==len(page)+1
         ids.extend(row["field_id"] for row in response.json()["items"] if row["field_id"])
-        assert all(set(row)=={"generator_id","primary_field","field_id"} for row in response.json()["items"])
+        assert all(set(row)=={"generator_id","generator_name","primary_field","field_id"} for row in response.json()["items"])
+    # Every eligible field is reachable, including fields beyond the default page.
+    checker = "/api/v1/code-generators/effective"
+    checked = []
+    for offset in range(0, len(fields) + 3, 25):
+        page = measured_get(client, checker, {"kind": "record", "type_id": type_id, "offset": offset},
+                            monkeypatch, f"effective-fields-{offset}", query_prefix="WITH fields")
+        assert page.status_code == 200, page.text
+        assert page.json()["total"] == len(fields) + 3
+        checked.extend(page.json()["items"])
+    assert [r["field_id"] for r in checked if r["field_id"]] == fields
+    assert checked[1]["primary_field"] == "title" and checked[1]["generator_id"] is None
+    sorted_page = measured_get(client, checker, {"kind": "record", "type_id": type_id, "sort": "generator",
+                                                 "descending": True, "offset": 100}, monkeypatch,
+                               "effective-fields-sorted", query_prefix="WITH fields")
+    sorted_fields = sorted_page.json()["items"]
+    assert [r["primary_field"] for r in sorted_fields[-3:]] == ["record_number", "description", "title"]
+    assert [r["field_id"] for r in sorted_fields[:-3]] == list(reversed(fields[:5]))
     assert ids==fields
     assert client.get(path,params={**params,"field_ids":fields}).status_code==422
     assert client.get(path,params={**params,"parent_aggregation_id":999999}).status_code==404

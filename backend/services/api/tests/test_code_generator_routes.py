@@ -56,13 +56,13 @@ def simulation(**changes):
     return {"configuration":configuration(),"sample_date":"2026-11-26","context_a":first,"context_b":second,**changes}
 
 
-def measured_get(client,path,parameters,monkeypatch,name):
+def measured_get(client,path,parameters,monkeypatch,name, *, query_prefix="WITH matching"):
     queries=[]
     original=psycopg.Cursor.execute
 
     def execute(cursor,query,params=None,*args,**kwargs):
         statement=query.as_string(cursor.connection) if hasattr(query,"as_string") else query
-        if isinstance(statement,str) and statement.lstrip().startswith("WITH matching"):
+        if isinstance(statement,str) and statement.lstrip().startswith(query_prefix):
             queries.append((statement,params))
         return original(cursor,query,params,*args,**kwargs)
 
@@ -243,7 +243,7 @@ def test_every_administration_route_denies_a_signed_in_nonadministrator(client):
     row=create(client)
     with db() as c:
         c.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='INFO_GOV_OFFICER') WHERE id=1")
-    calls=[("GET",PATH,None),("GET",f"{PATH}/{row['id']}",None),("POST",PATH,configuration()),
+    calls=[("GET",PATH+"/effective?kind=record",None),("GET",PATH,None),("GET",f"{PATH}/{row['id']}",None),("POST",PATH,configuration()),
         ("PUT",f"{PATH}/{row['id']}",configuration()),("DELETE",f"{PATH}/{row['id']}",None),
         ("POST",f"{PATH}/{row['id']}/retire",None),("POST",f"{PATH}/preview",simulation()),
         ("GET",f"{PATH}/targets/primary?kind=record",None),("GET",f"{PATH}/targets/types?kind=record",None),

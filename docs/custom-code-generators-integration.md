@@ -43,7 +43,7 @@ prevent replay of an earlier success. New requests still enforce that rule.
 The creation UI's required-field checks must use the applicable generator
 bindings instead of rejecting every blank required Text control locally.
 Provide a bounded creation-authorized binding lookup returning stable field
-keys/IDs, without administrator configuration or business-resource values.
+keys/IDs and the winning generator’s display name.
 `GET /api/v1/code-generation/bindings` returns primary bindings and bindings for
 at most 100 requested type-field IDs. The form requests visible fields; Save
 checks visited definitions in batches of 90, leaving room for primary hints in
@@ -52,7 +52,7 @@ Recheck eligibility and all final required metadata on the server; a cached
 form hint never authorizes generation. This also covers required typed Text
 fields that currently fail before the allocator could fill them.
 
-Creation dialogs use the applicable bindings to label blank-generated fields. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
+Creation dialogs use each binding’s name for the lightning-bolt hint. The name and explanation come from the form state. Opening a blank number’s hint may read a sample through the existing authorized suggestion endpoint. The form displays it only while its context and winning generator still match. The settings-only `GET /api/v1/code-generators/effective` pages eligible fields together with their winning definitions and any overridden general generator. Both reads use the same SQL selection as creation. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
 
 The server target catalogue must describe editable primary Text fields from the
 actual create contracts, not every database text column. Current candidates are

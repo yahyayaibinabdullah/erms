@@ -8,6 +8,12 @@ records test evidence and search timings. Search responses over three seconds
 are reported for separate optimization work under the user's 27 November
 instruction; feature completion is not a claim that the strict latency gate passed.
 
+## Find the generator for a field
+
+In **System settings → Code generation**, open **Check effective generators**. Choose **Record** or **Aggregation**, then choose a type or leave **No type** selected. Each row explains which generator supplies that field. Select its name to inspect its settings. For example, Contract can use its own register for Record number and the standard generator for Title.
+
+In a creation dialog, select the small lightning bolt beside a field label to see the generator’s name and what will happen when you save. Use the wand on **Suggest next number** when you want to put a suggested number in the form.
+
 ## Using Text fields in a code
 
 Pick a primary Text field from **Insert placeholder** or choose **Insert type field** for a generator that applies to one selected type. For example, `{TYPE.EMPLOYEE_CODE}/{PRIMARY.TITLE}/{SERIAL}` can produce `E42/Budget/10`. Enter sample field values in **Preview and simulator** or **Next numbers** to see the full code.

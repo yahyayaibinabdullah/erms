@@ -2,6 +2,16 @@
 from .i18n_catalogue import render_message_plain
 
 CODE_GENERATOR_MESSAGE_KEYS = {
+ 'check_effective': 'code_generation.ui.check_effective',
+ 'no_type': 'code_generation.ui.no_type',
+ 'why_applies': 'code_generation.ui.why_applies',
+ 'effective_generator': 'code_generation.ui.effective_generator',
+ 'no_generator': 'code_generation.ui.no_generator',
+ 'standard_typed': 'code_generation.ui.standard_typed',
+ 'standard_untyped': 'code_generation.ui.standard_untyped',
+ 'for_type': 'code_generation.ui.for_type',
+ 'for_untyped': 'code_generation.ui.for_untyped',
+ 'overrides_named': 'code_generation.ui.overrides_named',
  'applies_to': 'code_generation.ui.applies_to',
  'all_items': 'code_generation.ui.all_items',
  'untyped_only': 'code_generation.ui.untyped_only',
@@ -145,5 +155,5 @@ CODE_GENERATOR_MESSAGE_KEYS = {
  'yearly': 'code_generation.ui.yearly',
  'yy_warning': 'code_generation.ui.yy_warning'}
 
-def t(name, **parameters):
-    return render_message_plain(CODE_GENERATOR_MESSAGE_KEYS[name], **parameters)
+def t(key, **parameters):
+    return render_message_plain(CODE_GENERATOR_MESSAGE_KEYS[key], **parameters)

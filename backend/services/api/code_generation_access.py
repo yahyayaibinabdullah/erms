@@ -36,7 +36,7 @@ def bindings(kind:Literal["record","aggregation"],
     if not authorized_roles(c, kind, parent_aggregation_id, type_id, security_level_id):
         return {"items": [], "total": 0}
     rows=c.execute(f"""WITH matching AS MATERIALIZED (
-        SELECT id AS generator_id,primary_field,field_id FROM ({EFFECTIVE_GENERATORS_SQL}) AS winner
+        SELECT id AS generator_id,name AS generator_name,primary_field,field_id FROM ({EFFECTIVE_GENERATORS_SQL}) AS winner
         WHERE primary_field IS NOT NULL OR field_id=ANY(%s)
         ), total AS(SELECT count(*) AS total FROM matching),page AS(
         SELECT * FROM matching ORDER BY generator_id LIMIT %s OFFSET %s)

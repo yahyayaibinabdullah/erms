@@ -6193,6 +6193,94 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.creation.changed_number",
+    "context_group": "code_generation.creation",
+    "default_text": "A different generator now supplies this number. Choose “Suggest next number” to get a new suggestion.",
+    "semantic_meaning": "A different generator now supplies this number. Choose “Suggest next number” to get a new suggestion.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "A different generator now supplies this number. Choose “Suggest next number” to get a new suggestion.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.chosen_number",
+    "context_group": "code_generation.creation",
+    "default_text": "You chose the suggested number. Wathiq will check that it is still available when you save.",
+    "semantic_meaning": "You chose the suggested number. Wathiq will check that it is still available when you save.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "You chose the suggested number. Wathiq will check that it is still available when you save.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.entered_number",
+    "context_group": "code_generation.creation",
+    "default_text": "Wathiq will use the number shown here if it is available.",
+    "semantic_meaning": "Wathiq will use the number shown here if it is available.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq will use the number shown here if it is available.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.entered_text",
+    "context_group": "code_generation.creation",
+    "default_text": "Wathiq will keep the text shown here.",
+    "semantic_meaning": "Wathiq will keep the text shown here.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq will keep the text shown here.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.generator_name",
+    "context_group": "code_generation.creation",
+    "default_text": "Generator: {name}",
+    "semantic_meaning": "Generator: {name}",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "Generator: Contract register",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.how_filled",
+    "context_group": "code_generation.creation",
+    "default_text": "How is {field} filled in?",
+    "semantic_meaning": "How is {field} filled in?",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "How is Record number filled in?",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.creation.missing",
     "context_group": "code_generation.creation",
     "default_text": "Enter {field} to see the preview.",
@@ -6206,6 +6294,22 @@
       "field": "text"
     },
     "rendered_example": "Enter Title to see the preview.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.creation.number_example",
+    "context_group": "code_generation.creation",
+    "default_text": "Leave this blank and Wathiq will assign a number like {number} when you save. You can also enter your own number.",
+    "semantic_meaning": "Leave this blank and Wathiq will assign a number like {number} when you save. You can also enter your own number.",
+    "common_locations": [
+      "Record and aggregation creation forms"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "Leave this blank and Wathiq will assign a number like CON-0001 when you save. You can also enter your own number.",
     "is_html": false
   },
   {
@@ -6804,6 +6908,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.check_effective",
+    "context_group": "code_generation.ui",
+    "default_text": "Check effective generators",
+    "semantic_meaning": "Check effective generators",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check effective generators",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.choose_code_context",
     "context_group": "code_generation.ui",
     "default_text": "Choose the remaining fields to see the full code.",
@@ -7100,6 +7218,20 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.effective_generator",
+    "context_group": "code_generation.ui",
+    "default_text": "Effective generator",
+    "semantic_meaning": "Effective generator",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Effective generator",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.empty",
     "context_group": "code_generation.ui",
     "default_text": "No generators match these filters.",
@@ -7181,6 +7313,36 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Text field",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.for_type",
+    "context_group": "code_generation.ui",
+    "default_text": "This field has its own generator for {name}.",
+    "semantic_meaning": "This field has its own generator for {name}.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "This field has its own generator for Contract register.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.for_untyped",
+    "context_group": "code_generation.ui",
+    "default_text": "This field has its own generator for items without a type.",
+    "semantic_meaning": "This field has its own generator for items without a type.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "This field has its own generator for items without a type.",
     "is_html": false
   },
   {
@@ -7538,6 +7700,34 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.no_generator",
+    "context_group": "code_generation.ui",
+    "default_text": "No generator is enabled for this field.",
+    "semantic_meaning": "No generator is enabled for this field.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "No generator is enabled for this field.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.no_type",
+    "context_group": "code_generation.ui",
+    "default_text": "No type",
+    "semantic_meaning": "No type",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No type",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.no_used_periods",
     "context_group": "code_generation.ui",
     "default_text": "No numbers have been used for this selection yet.",
@@ -7608,6 +7798,22 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Owning organization unit code",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.overrides_named",
+    "context_group": "code_generation.ui",
+    "default_text": "It takes priority over {name}.",
+    "semantic_meaning": "It takes priority over {name}.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "It takes priority over Contract register.",
     "is_html": false
   },
   {
@@ -8398,6 +8604,34 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.standard_typed",
+    "context_group": "code_generation.ui",
+    "default_text": "This type uses the generator for all items.",
+    "semantic_meaning": "This type uses the generator for all items.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "This type uses the generator for all items.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.standard_untyped",
+    "context_group": "code_generation.ui",
+    "default_text": "Items without a type use the generator for all items here.",
+    "semantic_meaning": "Items without a type use the generator for all items here.",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Items without a type use the generator for all items here.",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.start",
     "context_group": "code_generation.ui",
     "default_text": "Starting number *",
@@ -8552,6 +8786,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "View details",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.why_applies",
+    "context_group": "code_generation.ui",
+    "default_text": "Why it applies",
+    "semantic_meaning": "Why it applies",
+    "common_locations": [
+      "System settings · Code generation · Check effective generators"
+    ],
+    "translator_guidance": "Use ordinary language for the current field and preserve named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Why it applies",
     "is_html": false
   },
   {

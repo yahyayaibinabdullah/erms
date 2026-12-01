@@ -1,8 +1,8 @@
 # Custom Code Generators Implementation Traceability
 
-**Authority:** [Approved specification revision 0.13](../specs/custom-code-generators.md).
+**Authority:** [Approved specification revision 0.19](../specs/custom-code-generators.md).
 
-**Updated:** 30 November 2026.
+**Updated:** 1 December 2026.
 
 **Status:** Phases 0–6 and the approved revision 0.6 applicability extension are complete. The two outdated checks recorded in the original applicability run are now repaired, with 166 affected-suite tests passing and application behavior unchanged. Functional, browser, upgrade, permission,
 translation and final measurement/close-out evidence is recorded.
@@ -13,6 +13,35 @@ search changes implement attached-field natural ordering only; performance
 optimization is reserved for a separate session. See the phase 6 scope correction.
 
 See the [settings regression matrix](verification/custom-code-generator-settings-matrix.md) for the categorical coverage, numeric boundaries, creation results and reproduction commands.
+
+## Effective generator guidance · revision 0.19
+
+For CG-02, CG-06, CG-09 and CG-10, the settings checker, creator bindings, previews and final creation select winners through `EFFECTIVE_GENERATORS_SQL`. The settings checker pages eligible fields and explains both specific and general bindings. The field control identifies only the creator’s effective generator. Opening a number example leaves the field and its generation intent untouched.
+
+| Behavior | Regression coverage |
+| --- | --- |
+| Typed, untyped and general winners agree across both resource kinds, including changes in enabled definitions | `test_hints_and_recommendations_respect_all_three_populations` |
+| Bounded checker pages, sort ties, unmatched fields, permitted and forbidden callers | `test_binding_hints_are_authorized_bounded_and_exclude_configuration`, `test_creation_binding_hints_require_parent_access_and_selected_type_use_without_admin_privilege`, `test_every_administration_route_denies_a_signed_in_nonadministrator` |
+| Localized field explanations, manual values, stale suggestions and late responses | `test_creation_field_guidance.py` |
+| English and Arabic checker rows, explanation of a general override, and changes of resource kind | `test_checker_shows_winner_and_general_name_then_refreshes_on_kind_change` |
+
+On 1 December 2026, 94 WebUI regressions and 54 API and catalogue regressions passed. Chrome verified pointer and keyboard inspection, blank, manual and suggested numbers, and the read-only generator details in English and Arabic. The six checker requests over 108 eligible fields had a median of 11.0 ms and a maximum of 14.3 ms.
+
+The broader search run used 51,003 aggregations, 153,009 records and 306,018 chunks on local PostgreSQL 18.4. The client sent requests sequentially with three repetitions. Functional tests ran concurrently on the same host for part of the benchmark. The median across 2,367 HTTP responses was 0.153 s and p95 was 1.086 s. Fourteen responses missed the three-second target. The following table retains each overrun, in seconds.
+
+| Request | Above-target samples |
+| --- | --- |
+| Global Search, broad combined | 3.2732 |
+| Record code ordering, ascending | 3.4994 |
+| Record code ordering, prefix | 3.0903 |
+| Records, saved broad combined | 3.3016 |
+| Records, location is blank | 6.7247 |
+| Records, filtered descending | 3.4928 |
+| Global Search UI, first page of 10 | 3.7699, 3.4991, 3.5720 |
+| Global Search UI, first page of 25 | 3.9078, 4.7414 |
+| Root aggregation selector, broad | 3.3126, 4.1502, 3.7211 |
+
+The timing gate failed. Full samples and plans are under `.runtime/custom-code-generators/effective-hints/` locally. The disposable database runners confirmed cleanup.
 
 ## Phase status
 
