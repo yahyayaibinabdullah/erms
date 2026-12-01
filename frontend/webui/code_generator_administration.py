@@ -403,8 +403,18 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                     target['primary'] = event.value
                     update_capacity(); changed()
                 selector.on_value_change(primary_changed)
-                applicability = ui.select({key:t(label) for key,label in APPLIES_TO.items()},
-                    value=target['applies_to'],label=t('applies_to')).props('outlined dense').classes('w-full')
+                with ui.dialog() as guide, ui.card().props(f'dir={direction()}').classes('w-full max-w-md gap-3'):
+                    heading = ui.label(t('precedence_title')).classes('text-lg font-semibold')
+                    guide.props['aria-labelledby'] = f'c{heading.id}'
+                    ui.label(t('precedence_rule'))
+                    ui.label(t('precedence_examples'))
+                    ui.button(t('close'), on_click=guide.close).props('flat no-caps').classes('self-end')
+                with ui.row().classes('w-full items-center no-wrap gap-2'):
+                    applicability = ui.select({key: t(label) for key, label in APPLIES_TO.items()},
+                        value=target['applies_to'], label=t('applies_to')).props('outlined dense').classes('grow min-w-0')
+                    info = ui.button(icon='info_outline', on_click=guide.open).props('flat round dense aria-haspopup=dialog')
+                    info.props['aria-label'] = t('precedence_title')
+                    info.tooltip(t('precedence_title'))
                 async def applicability_changed(event):
                     target['applies_to'] = event.value
                     if target['applies_to']!='type':
@@ -1004,6 +1014,43 @@ async def counter_dialog(*, api, row, active, on_error, direction, bind_relation
                 desired=desired, reason=reason, adjustments=adjustments, load=load, apply=apply)
 
 
+def saved_counter_details(item):
+    scope = item['scope_kind']
+    classification = item.get('classification')
+    scope_labels = {
+        'classification': 'entity_metadata.field.classification',
+        'org_unit': 'webui.open_editor.input.owning_organizational_unit_75aab41f',
+        'parent_aggregation': 'entity_metadata.field.parent_aggregation',
+    }
+    def field(label, value, description=None):
+        with ui.column().classes('min-w-0 gap-0'):
+            ui.label(label).classes('text-sm text-slate-600')
+            ui.label(value).props('dir=auto').classes('font-medium break-words')
+            if description:
+                ui.label(description).props('dir=auto').classes('break-words')
+
+    with ui.row().classes('w-full items-start gap-x-6 gap-y-2 py-2'):
+        if scope == 'generator':
+            field(t('scope'), t('scope_generator'))
+        elif classification:
+            field(render_message_plain(scope_labels[scope]),
+                  f"{classification['scheme_code']} / {classification['code']}", classification['title'])
+        elif parent := item.get('parent_aggregation'):
+            field(render_message_plain(scope_labels[scope]), parent['aggregation_number'], parent['title'])
+        elif unit := item.get('org_unit'):
+            field(render_message_plain(scope_labels[scope]), unit['code'], unit['name'])
+        else:
+            field(render_message_plain(scope_labels[scope]), f"#{item['scope_id']}")
+        if item['reset_frequency'] == 'yearly':
+            field(t('counter_year'), item['period_bucket'][:4])
+        elif item['reset_frequency'] == 'monthly':
+            field(t('counter_month'), item['period_bucket'][:7])
+        if item['last_serial'] is not None:
+            field(t('last_serial'), item['last_serial'])
+        if item['forward_next'] is not None:
+            field(t('next_number'), item['forward_next'])
+
+
 async def retired_details(*, api, row, active, on_error, render_history, can_audit):
     dialog = ui.dialog()
 
@@ -1047,17 +1094,7 @@ async def retired_details(*, api, row, active, on_error, render_history, can_aud
                     if not result['items']:
                         ui.label(t('no_used_periods'))
                     for item in result['items']:
-                        parts = [t(SCOPES[item['scope_kind']])]
-                        if item['scope_kind'] != 'generator':
-                            parts.append(str(item['scope_id']))
-                        if item['reset_frequency'] != 'never':
-                            end = 4 if item['reset_frequency'] == 'yearly' else 7
-                            parts.append(item['period_bucket'][:end])
-                        if item['last_serial'] is not None:
-                            parts.append(t('last_serial') + ' · ' + item['last_serial'])
-                        if item['forward_next'] is not None:
-                            parts.append(t('next_number') + ' · ' + item['forward_next'])
-                        ui.label(' · '.join(parts))
+                        saved_counter_details(item)
                 previous.set_enabled(offset > 0)
                 following.set_enabled(offset + 25 < result['total'])
             with ui.row():
@@ -1079,6 +1116,108 @@ async def retired_details(*, api, row, active, on_error, render_history, can_aud
         ui.button(t('close'), on_click=dialog.close).props('flat no-caps')
     dialog.open()
     return dialog
+
+
+async def effective_generator_dialog(api, active, on_error, direction):
+    dialog = ui.dialog()
+    selected = None
+
+    def live():
+        return active() and dialog.value
+
+    def display_name(row):
+        language = current_locale_context()[0]
+        translations = row.get('translations') or {}
+        translated = translations.get(language) or translations.get(language.split('-')[0]) or {}
+        return translated.get('name') or row['name']
+
+    def reason(row):
+        scope = row['applies_to']
+        if not scope:
+            return t('no_generator')
+        if scope == 'all':
+            return t('standard_typed' if selected else 'standard_untyped')
+        why = t('for_type', name=display_name(selected)) if selected else t('for_untyped')
+        if row['general_name']:
+            why += ' ' + t('overrides_named', name=row['general_name'])
+        return why
+
+    async def fetch(p):
+        params = {'kind': kind.value, 'limit': p.size, 'offset': (p.page - 1) * p.size,
+                  'sort': 'generator' if p.sort == 'generator_name' else 'position', 'descending': p.descending}
+        if selected:
+            params['type_id'] = selected['id']
+        result = await api.request('GET', BASE + '/effective', params=params)
+        for row in result['items']:
+            primary = row['primary_field']
+            row['field_label'] = render_message_plain(PRIMARY_LABELS[primary]) if primary else display_name(row)
+            row['id'] = primary or str(row['field_id'])
+            row['reason'] = reason(row)
+            if row['generator_id'] is not None:
+                row['generator_id'] = str(row['generator_id'])
+        return result
+
+    async def select_type(row=None):
+        nonlocal selected
+        selected = row
+        type_button.set_text(t('type') + ' · ' + (display_name(row) if row else t('no_type')))
+        clear.set_visibility(row is not None)
+        page.table.rows = []
+        await page.load(reset=True)
+
+    async def browse():
+        requested_kind = kind.value
+        row = await pick(api, BASE + '/targets/types', t('type'), params={'kind': requested_kind}, display_label=display_name)
+        if live() and row and kind.value == requested_kind:
+            await select_type(row)
+
+    async def inspect(event):
+        identity = event.args
+        if not live() or not any(r['generator_id'] == identity for r in page.table.rows):
+            return
+        try:
+            row = await api.request('GET', f'{BASE}/{identity}')
+        except ApiError as error:
+            if live():
+                ui.notify(on_error(error), color='negative')
+            return
+        if not live():
+            return
+        with ui.dialog() as detail, ui.card().style(DIALOG_WIDTH):
+            ui.label(row['name']).classes('text-lg font-semibold')
+            with ui.grid(columns=2).classes('w-full gap-2'):
+                for title, value in [('resource', render_message_plain(KINDS[row['kind']])),
+                                     ('target', target_label(row)), ('applies_to', t(APPLIES_TO[row['applies_to']])),
+                                     ('pattern', row['pattern']), ('status', t(row['status']))]:
+                    ui.label(t(title))
+                    ui.label(value).classes('break-all')
+            ui.button(t('close'), on_click=detail.close).props('flat no-caps')
+        detail.open()
+
+    with dialog, ui.card().classes('application-settings-page w-full max-w-3xl'):
+        ui.label(t('check_effective')).classes('text-lg font-semibold')
+        with ui.row().classes('w-full items-center gap-2'):
+            kind = ui.select({k: render_message_plain(v) for k, v in KINDS.items()},
+                             value='record', label=t('resource')).props('outlined dense')
+            type_button = ui.button(
+                t('type') + ' · ' + t('no_type'), on_click=browse,
+            ).props('outline no-caps icon-right=arrow_drop_down').classes('dialog-value-picker')
+            clear = ui.button(t('no_type'), icon='clear', on_click=lambda: select_type()).props('flat no-caps')
+            clear.set_visibility(False)
+        page = PageTable(columns=[column('field_label', 'field', direction),
+                                  column('generator_name', 'effective_generator', direction, True),
+                                  column('reason', 'why_applies', direction)],
+                         fetch=fetch, active=live, on_error=on_error, empty='',
+                         empty_text=lambda: t('empty'), wrap_cells=True)
+        page.table.add_slot('body-cell-generator_name', """<q-td :props="props">
+            <q-btn v-if="props.row.generator_id" flat dense no-caps color="primary"
+              :label="props.row.generator_name" @click="$parent.$emit('inspect',props.row.generator_id)" />
+            <span v-else aria-hidden="true">—</span></q-td>""")
+        page.table.on('inspect', inspect)
+        kind.on_value_change(lambda: select_type())
+        ui.button(t('close'), on_click=dialog.close).props('flat no-caps')
+    dialog.open()
+    await page.load()
 
 
 async def code_generation_page(*, api, container, bind_relationship, active, on_error,
@@ -1111,7 +1250,10 @@ async def code_generation_page(*, api, container, bind_relationship, active, on_
             if live():
                 ui.notify(on_error(error),color='negative')
     with host:
-        ui.label(t('future_help')).classes('text-sm text-slate-600')
+        with ui.row().classes('w-full items-center justify-between gap-2'):
+            ui.label(t('future_help')).classes('text-sm text-slate-600')
+            ui.button(t('check_effective'), icon='rule',
+                      on_click=lambda: effective_generator_dialog(api, live, on_error, direction)).props('outline no-caps')
         with ui.row().classes('w-full gap-2 items-center'):
             query = ui.input(t('search')).props('outlined dense clearable').classes('grow')
             kind = ui.select({'all':t('all'),**{k:render_message_plain(v) for k,v in KINDS.items()}},

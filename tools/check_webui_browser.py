@@ -86,9 +86,71 @@ class Acceptance:
         def found(_):
             matches=self.visible(selector,scope)
             if label is not None:
-                matches=[e for e in matches if plain(e.text).casefold().endswith(label.casefold()) or plain(e.get_attribute('aria-label'))==label]
+                matches=[e for e in matches if plain(e.text).casefold().endswith(label.casefold()) or plain(e.get_attribute('aria-label'))==label
+                         or (selector == 'button' and plain(e.accessible_name) == label)]
             return matches[0] if len(matches)==1 else False
         return self.wait.until(found, f'Expected exactly one visible {selector}: {label}')
+
+    def check_dialog_field_layout(self, dialog, *, require_fields=True):
+        """Measure rendered controls, including fields below the scroll fold."""
+        result = self.driver.execute_script("""
+            const [dialog, rtl] = arguments;
+            const errors = [];
+            const start = rtl ? 'right' : 'left';
+            const before = (a, b) => rtl ? a.left >= b.right - 2 : a.right <= b.left + 2;
+            const rect = e => e?.getBoundingClientRect();
+            let count = 0;
+            for (const field of dialog.querySelectorAll('.q-field')) {
+                const container = rect(field.querySelector('.q-field__control-container'));
+                if (!container?.width) continue;
+                count++;
+                const label = field.querySelector('.q-field__label');
+                const name = label?.textContent.trim() || field.className;
+                if (rect(label)?.width && Math.abs(rect(label)[start] - container[start]) > 2)
+                    errors.push(name + ' label');
+                for (const slot of field.querySelectorAll('.q-field__prepend, .q-field__append')) {
+                    const box = rect(slot);
+                    if (box.width && !(slot.matches('.q-field__prepend') ?
+                        before(box, container) : before(container, box))) errors.push(name + ' icon');
+                }
+                const input = field.querySelector('input[placeholder], textarea[placeholder]');
+                if (input?.placeholder && !input.value &&
+                    getComputedStyle(input).direction === (rtl ? 'rtl' : 'ltr') &&
+                    !['start', start].includes(getComputedStyle(input, '::placeholder').textAlign))
+                    errors.push(name + ' placeholder');
+                const hint = field.querySelector('.q-field__messages');
+                if (hint?.textContent.trim() && !['start', start].includes(getComputedStyle(hint).textAlign))
+                    errors.push(name + ' hint');
+                const bolt = label?.querySelector('button');
+                const labelText = label?.querySelector('span > :first-child');
+                if (bolt && labelText && !before(rect(labelText), rect(bolt)))
+                    errors.push(name + ' generator hint');
+            }
+            for (const element of dialog.querySelectorAll('.q-checkbox, .q-radio, .q-toggle')) {
+                const inner = rect(element.querySelector('.q-checkbox__inner, .q-radio__inner, .q-toggle__inner'));
+                const label = rect(element.querySelector('.q-checkbox__label, .q-radio__label, .q-toggle__label'));
+                if (inner?.width && label?.width && !(element.classList.contains('reverse') ?
+                    before(label, inner) : before(inner, label))) errors.push(element.innerText);
+            }
+            for (const row of dialog.querySelectorAll('.nicegui-row:has(> .q-field)')) {
+                const controls = [...row.children].filter(el => el.matches('.q-field, button')
+                    && rect(el).width);
+                for (let i = 1; i < controls.length; i++) {
+                    const a = rect(controls[i-1]), b = rect(controls[i]);
+                    if (Math.min(a.bottom, b.bottom) > Math.max(a.top, b.top) + 2 && !before(a, b))
+                        errors.push('Field and adjacent control: ' + controls[i].innerText);
+                }
+            }
+            for (const button of dialog.querySelectorAll('button.dialog-value-picker')) {
+                const label = rect(button.querySelector('.block')), icon = rect(button.querySelector('.q-icon'));
+                if (label?.width && icon?.width && !before(label, icon)) errors.push(button.innerText);
+            }
+            return {count, errors};
+        """, dialog, self.language == 'ar')
+        assert not result['errors'], (self.language, result)
+        if require_fields:
+            assert result['count'], 'Expected at least one visible field'
+        return result['count']
 
     def button(self, label, scope=None): return self.one('button',label,scope)
     def activate(self,element):
@@ -194,6 +256,11 @@ class Acceptance:
         if target is not None:
             self.driver.execute_script("arguments[0].scrollIntoView({block:'center',inline:'nearest'})",target)
         time.sleep(2)
+        if not name.startswith('failure-'):
+            counts = [self.check_dialog_field_layout(dialog, require_fields=False)
+                      for dialog in self.visible('.q-dialog__inner > .q-card')]
+            if any(counts):
+                self.report.setdefault('dialog_fields_checked', {})[name] = sum(counts)
         path=self.args.output/(name+'.png');self.driver.save_screenshot(str(path))
         self.report['screenshots'].append({'file':path.name,'sha256':hashlib.sha256(path.read_bytes()).hexdigest(),
             'language':self.language,'identity':self.current_identity,

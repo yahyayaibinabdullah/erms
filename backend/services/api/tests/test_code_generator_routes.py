@@ -56,13 +56,13 @@ def simulation(**changes):
     return {"configuration":configuration(),"sample_date":"2026-11-26","context_a":first,"context_b":second,**changes}
 
 
-def measured_get(client,path,parameters,monkeypatch,name):
+def measured_get(client,path,parameters,monkeypatch,name, *, query_prefix="WITH matching"):
     queries=[]
     original=psycopg.Cursor.execute
 
     def execute(cursor,query,params=None,*args,**kwargs):
         statement=query.as_string(cursor.connection) if hasattr(query,"as_string") else query
-        if isinstance(statement,str) and statement.lstrip().startswith("WITH matching"):
+        if isinstance(statement,str) and statement.lstrip().startswith(query_prefix):
             queries.append((statement,params))
         return original(cursor,query,params,*args,**kwargs)
 
@@ -243,7 +243,7 @@ def test_every_administration_route_denies_a_signed_in_nonadministrator(client):
     row=create(client)
     with db() as c:
         c.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='INFO_GOV_OFFICER') WHERE id=1")
-    calls=[("GET",PATH,None),("GET",f"{PATH}/{row['id']}",None),("POST",PATH,configuration()),
+    calls=[("GET",PATH+"/effective?kind=record",None),("GET",PATH,None),("GET",f"{PATH}/{row['id']}",None),("POST",PATH,configuration()),
         ("PUT",f"{PATH}/{row['id']}",configuration()),("DELETE",f"{PATH}/{row['id']}",None),
         ("POST",f"{PATH}/{row['id']}/retire",None),("POST",f"{PATH}/preview",simulation()),
         ("GET",f"{PATH}/targets/primary?kind=record",None),("GET",f"{PATH}/targets/types?kind=record",None),
@@ -468,6 +468,69 @@ def test_counter_listing_reaches_every_saved_scope_with_server_pagination(client
         scopes.extend(item["scope_id"] for item in response.json()["items"])
         assert all(item["next_number"]=="20" for item in response.json()["items"])
     assert scopes==list(range(1,126))
+
+
+def test_saved_classification_counters_show_localized_identity_and_keep_missing_scopes(client):
+    row = create(client, scope="classification", reset_frequency="yearly", start="2",
+                 pattern="{CLASSIFICATION_SCHEME_CODE}-{CLASSIFICATION_CODE}/{YYYY}/{SERIAL}")
+    with db() as c:
+        actor(c, reason="Prepare saved classifications")
+        c.execute("""UPDATE classifications SET translations='{"ar":{"title":"التصنيف التجريبي"}}'
+                     WHERE id=1""")
+        c.execute("""INSERT INTO code_generator_counters
+            (generator_id,scope_kind,scope_id,reset_frequency,period_bucket,last_serial)
+            SELECT %s,'classification',id,'yearly','2026-01-01',2 FROM (VALUES (1),(45)) scopes(id)""",
+            (row["id"],))
+    path = f"{PATH}/{row['id']}/counters"
+    saved = client.get(path).json()
+    assert saved["total"] == 2
+    known, missing = saved["items"]
+    assert known["classification"] == {"scheme_code":"TEST","code":"TEST-01","title":"Test Classification"}
+    assert known["last_serial"] == "2" and known["period_bucket"] == "2026-01-01"
+    assert missing["scope_id"] == 45 and "classification" not in missing
+    preference = client.get("/api/v1/preferences").json()
+    changed = client.put("/api/v1/preferences", headers={"If-Match":str(preference["version"])},
+                         json={"language_tag":"ar","working_timezone":"Asia/Dubai"})
+    assert changed.status_code == 200, changed.text
+    assert client.get(path).json()["items"][0]["classification"]["title"] == "التصنيف التجريبي"
+
+
+def test_retired_parent_counters_check_current_view_access_and_unit_names_follow_language(client, aggregation):
+    def saved_counter(scope, placeholder, identity):
+        generator = create(client, name=f"{scope} series", scope=scope, pattern=placeholder+"/{SERIAL}")
+        path = f"{PATH}/{generator['id']}"
+        advanced = client.post(path+"/counter/advance",
+            json={"scope_kind":scope, "scope_id":identity, "next_number":"50"},
+            headers={"If-Match":"0", "X-Change-Reason":"Continue existing series"})
+        assert advanced.status_code == 200, advanced.text
+        retired = client.post(path+"/retire", headers={"If-Match":"1","X-Change-Reason":"Replace series"})
+        assert retired.status_code == 200, retired.text
+        return path+"/counters"
+
+    parent_path = saved_counter("parent_aggregation", "{PARENT_AGGREGATION_NUMBER}", aggregation["id"])
+    unit_path = saved_counter("org_unit", "{ORG_UNIT_CODE}", aggregation["owning_org_unit_id"])
+    assert client.get(parent_path).json()["items"][0]["parent_aggregation"] == {
+        "aggregation_number": aggregation["aggregation_number"], "title": aggregation["title"]}
+    assert client.get(unit_path).json()["items"][0]["org_unit"] == {"code":"test-root", "name":"Test Root"}
+    with db() as c:
+        actor(c, reason="Verify currently permitted counter labels")
+        c.execute("""UPDATE org_units SET translations='{"ar":{"name":"وحدة الاختبار"}}' WHERE id=%s""",
+                  (aggregation["owning_org_unit_id"],))
+        profile = c.execute("""INSERT INTO profiles(code,name) VALUES('COUNTER_SETTINGS','Counter settings')
+                               RETURNING id""").fetchone()["id"]
+        c.execute("""INSERT INTO profile_privileges(profile_id,privilege_id)
+                     SELECT %s,id FROM privileges WHERE code='app.settings.manage'""", (profile,))
+        c.execute("UPDATE roles SET profile_id=%s WHERE id=1", (profile,))
+    preference = client.get("/api/v1/preferences").json()
+    changed = client.put("/api/v1/preferences", headers={"If-Match":str(preference["version"])},
+                         json={"language_tag":"ar","working_timezone":"Asia/Dubai"})
+    assert changed.status_code == 200, changed.text
+    assert client.get(unit_path).json()["items"][0]["org_unit"] == {"code":"test-root", "name":"وحدة الاختبار"}
+    assert client.get(f"/api/v1/aggregations/{aggregation['id']}").status_code == 404
+    hidden = client.get(parent_path)
+    assert hidden.status_code == 200 and hidden.json()["total"] == 1
+    assert "parent_aggregation" not in hidden.json()["items"][0]
+    assert aggregation["title"] not in hidden.text and aggregation["aggregation_number"] not in hidden.text
 
 
 @pytest.mark.parametrize("kind", ["record", "aggregation"])

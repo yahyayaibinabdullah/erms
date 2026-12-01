@@ -30,6 +30,18 @@ PRIMARY_TEXT_FIELDS = {
 }
 
 
+# Resolve before filtering by requested generator ID, paging, or acquiring counters.
+# The partial unique indexes guarantee at most one winner at each specificity.
+EFFECTIVE_GENERATORS_SQL = """
+    SELECT DISTINCT ON (g.primary_field, g.field_id) g.*
+    FROM code_generators g
+    JOIN (VALUES (%s::text, %s::bigint)) AS item(kind, type_id)
+      ON g.kind = item.kind AND (g.type_id = item.type_id OR g.type_id IS NULL)
+    WHERE g.enabled AND (g.applies_to <> 'untyped' OR item.type_id IS NULL)
+    ORDER BY g.primary_field, g.field_id, (g.applies_to = 'all')
+"""
+
+
 @dataclass(frozen=True)
 class LockedGenerator:
     id: int
@@ -89,8 +101,7 @@ def lock_creation_bindings(connection: Connection, kind: str, type_id: int | Non
     with connection.cursor() as cursor:
         cursor.executemany("SELECT pg_advisory_xact_lock_shared(%s)", [(row["key"],) for row in keys])
     definitions = connection.execute(
-        """SELECT * FROM code_generators WHERE kind=%s AND enabled
-           AND type_population @> coalesce(%s::bigint,0) ORDER BY id""", (kind, type_id),
+        f"SELECT * FROM ({EFFECTIVE_GENERATORS_SQL}) AS winner ORDER BY id", (kind, type_id),
     ).fetchall()
     unique_fields = {field["id"] for field in fields if field["unique_values"]}
     lengths = {field["id"]: field["max_length"] for field in fields}

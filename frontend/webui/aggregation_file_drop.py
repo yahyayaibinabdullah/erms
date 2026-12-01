@@ -478,7 +478,7 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
         with ui.dialog().props("persistent") as dialog, ui.card().classes("w-[540px] max-w-full"):
             if missing_input:
                 field = source.split(".")[1].lower()
-                label = render_message_plain("entity_metadata.field." + field)
+                label = render_message_plain("entity_metadata.field.title" if field == "title" else "entity_metadata.field.description")
                 ui.label(render_message("aggregation_file_drop.input_required", field=label))
                 control = ui.input(label=label).props("outlined autofocus").classes("w-full")
                 async def submit_input():

@@ -8,6 +8,12 @@ records test evidence and search timings. Search responses over three seconds
 are reported for separate optimization work under the user's 27 November
 instruction; feature completion is not a claim that the strict latency gate passed.
 
+## Find the generator for a field
+
+In **System settings → Code generation**, open **Check effective generators**. Choose **Record** or **Aggregation**, then choose a type or leave **No type** selected. Each row explains which generator supplies that field. Select its name to inspect its settings. For example, Contract can use its own register for Record number and the standard generator for Title.
+
+In a creation dialog, select the small lightning bolt beside a field label to see the generator’s name and what will happen when you save. Use the wand on **Suggest next number** when you want to put a suggested number in the form.
+
 ## Using Text fields in a code
 
 Pick a primary Text field from **Insert placeholder** or choose **Insert type field** for a generator that applies to one selected type. For example, `{TYPE.EMPLOYEE_CODE}/{PRIMARY.TITLE}/{SERIAL}` can produce `E42/Budget/10`. Enter sample field values in **Preview and simulator** or **Next numbers** to see the full code.
@@ -20,7 +26,7 @@ For a Salary Certificate record title, use `Salary Certificate for {TYPE.EMP_NAM
 
 Use `database/schema.sql` alone for a new empty database, followed by the normal
 separate seeds. For upgrades, apply outstanding migrations in order through
-131. Migration 131 makes the serial optional. Migration 130 adds Text field sources. Migration 126 introduces the shared tables. Migration 127 preserves
+133. Migration 133 permits specific overrides of All items. Deploy the updated API on every instance before enabling overlapping scopes. A rollback to the previous constraint requires disabling overlapping pairs first. Migration 132 adds unique type-specific field values. Migration 131 makes the serial optional. Migration 130 adds Text field sources. Migration 126 introduces the shared tables. Migration 127 preserves
 existing applicability and adds untyped-only numbering. Migration 128 adds field
 codes. Migration 129 adds permanent retirement and named field protection. It
 preserves existing definitions, counters and audit events. A previously detached
@@ -29,8 +35,9 @@ recovers its former target from audit history where available. Run migrations
 with the normal backup and maintenance procedure before starting the updated API.
 
 The database must support ICU and the existing deterministic
-`erms_code_natural` collation. The migration installs `btree_gist` for the
-enabled-binding exclusion constraint. Run it with the database/schema owner's
+`erms_code_natural` collation. Migration 126 installed `btree_gist` for the original
+exclusion constraint. Migration 133 retains the extension and the unique indexes
+that enforce one enabled binding per scope. Run it with the database/schema owner's
 normal DDL authority. Keep the canonical schema and application versions in
 step: the new API expects these tables and guards.
 
@@ -55,8 +62,8 @@ variable, vector-storage rewrite or server-wide planner change is required.
 2. Enter a name and choose a record/aggregation Text field. For primary metadata,
    choose **All items**, **Untyped items only**, or **One selected type** under
    Applies to. The last option requires a type. Untyped-only can coexist with
-   individual-type generators; All items overlaps both. A type-specific field
-   belongs only to its defining type. Enabled bindings must not overlap.
+   individual-type generators; All items supplies a shared default for both. A type-specific field
+   belongs only to its defining type. For a primary field, a selected type or untyped-only binding takes priority over All items. The information icon beside Applies to shows examples.
 3. Set the pattern and maximum complete-code length. Include `{SERIAL}` to
    configure the start, increment, scope, reset and optional zero-padding width.
    Start 10 and increment 10 gives 10, 20, 30, 40, 50.

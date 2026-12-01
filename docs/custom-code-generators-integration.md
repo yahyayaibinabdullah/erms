@@ -43,7 +43,7 @@ prevent replay of an earlier success. New requests still enforce that rule.
 The creation UI's required-field checks must use the applicable generator
 bindings instead of rejecting every blank required Text control locally.
 Provide a bounded creation-authorized binding lookup returning stable field
-keys/IDs, without administrator configuration or business-resource values.
+keys/IDs and the winning generator’s display name.
 `GET /api/v1/code-generation/bindings` returns primary bindings and bindings for
 at most 100 requested type-field IDs. The form requests visible fields; Save
 checks visited definitions in batches of 90, leaving room for primary hints in
@@ -52,7 +52,7 @@ Recheck eligibility and all final required metadata on the server; a cached
 form hint never authorizes generation. This also covers required typed Text
 fields that currently fail before the allocator could fill them.
 
-Creation dialogs use the applicable bindings to label blank-generated fields. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
+Creation dialogs use each binding’s name for the lightning-bolt hint. The name and explanation come from the form state. Opening a blank number’s hint may read a sample through the existing authorized suggestion endpoint. The form displays it only while its context and winning generator still match. The settings-only `GET /api/v1/code-generators/effective` pages eligible fields together with their winning definitions and any overridden general generator. Both reads use the same SQL selection as creation. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
 
 The server target catalogue must describe editable primary Text fields from the
 actual create contracts, not every database text column. Current candidates are
@@ -68,11 +68,9 @@ Definitions use a stable generator ID, required nonblank name, resource kind,
 primary key or type-field ID and explicit `applies_to` (`all`, `untyped`, `type`).
 Only `type` carries a positive type ID. Type-specific fields always use `type`.
 Name/applicability edits keep generator identity and counter keys. All items
-includes typed and untyped items; untyped-only and individual-type bindings can
-coexist on the same primary field. Overlaps are rejected rather than prioritized.
-Stored `type_population` ranges cover all IDs, only the internal untyped point 0,
-or the selected positive type ID. Creation bindings, recommendations and scoped
-hints all use the same range-membership rule; no fake type is created for 0.
+covers both typed and untyped items. For each target, the shared SQL in
+`code_generation_store.py` selects the matching enabled override before
+All items. Discovery, previews, suggestions and final creation share this rule.
 Missing applicability in legacy API bodies infers `type` from an existing type
 ID, otherwise `all`. Migration 127 backfills that same meaning without changing
 configuration versions, dates, counters or immutable history. Old audit snapshots
@@ -173,7 +171,7 @@ change audit event. Do not relax version validation for other entity updates.
 | Condition | HTTP status | Error code |
 | --- | --- | --- |
 | Invalid definition, name, pattern or numeric setting | 422 | `code_generator_invalid` |
-| Enabled target populations overlap | 409 | `code_generator_overlap` |
+| Duplicate enabled binding for this target and applicability | 409 | `code_generator_overlap` |
 | Required generation context is absent | 422 | `code_generator_missing_context` |
 | Complete rendered code exceeds its allowed length | 422 | `code_generator_length_exceeded` |
 | An accepted automatic number cannot still be allocated unchanged | 409 | `code_generator_recommendation_conflict` |
@@ -294,15 +292,10 @@ identity coordination before resource mutation and counter locks last:
    completion information and existing audit events in the same transaction.
 
 Configuration writers take exclusive guards for old/new logical targets in a
-consistent order. A native GiST exclusion constraint enforces overlapping
-primary-field type populations, including All items versus untyped-only or named types, even
-with an older transaction snapshot. Partial unique indexes reject identical
-enabled bindings and duplicate type-field bindings. The trusted PostgreSQL
-[`btree_gist` extension](https://www.postgresql.org/docs/18/btree-gist.html)
-supplies the text equality operator class used with the type range. Fresh
-initialization and upgrades install it transactionally; deployment requires it
-to be available to the database installer. No persistent database was migrated
-during implementation. Allocations share target guards and do not serialize globally.
+consistent order. Partial unique indexes reject duplicate enabled bindings with the
+same applicability, and duplicate type-field bindings. Migration 133 drops
+the population exclusion while retaining the target locks and unique indexes.
+Allocations share target guards and do not serialize globally.
 Coordinate direct field-definition changes with eligibility/length checks.
 Definition writers must also lock referenced fields before binding guards:
 otherwise a field edit could hold its row while waiting for the guard, as a

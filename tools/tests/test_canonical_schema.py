@@ -57,14 +57,14 @@ def test_generator_foundation_canonical_and_upgrade_definitions_match():
     assert len(common)>25
     # Follow later revisions when comparing each original object. This also
     # checks the new objects introduced by the Text-source migration.
-    upgrades = [statements(next((ROOT/'database/migrations').glob(version + '_*.sql')).read_text())
-                for version in ('127','129','130','131')]
+    upgrades = {version: statements(next((ROOT/'database/migrations').glob(version + '_*.sql')).read_text())
+                for version in ('127','129','130','131','132')}
     def object_name(statement):
         return re.match(r'CREATE (?:OR REPLACE )?(?:FUNCTION|TRIGGER) ([^ (]+)', statement)
     final = {match[1]: s.replace('CREATE OR REPLACE FUNCTION','CREATE FUNCTION',1)
-             for upgrade in upgrades for s in upgrade if (match := object_name(s))}
+             for upgrade in upgrades.values() for s in upgrade if (match := object_name(s))}
     superseded = ('CREATE TABLE public.code_generators (', 'CREATE UNIQUE INDEX code_generators_enabled_primary ')
-    for statement in [*common, *upgrades[-2], *upgrades[-1]]:
+    for statement in [*common, *upgrades['130'], *upgrades['131']]:
         if statement.startswith(superseded) or not statement.startswith('CREATE '):
             continue
         match = object_name(statement)
@@ -74,6 +74,8 @@ def test_generator_foundation_canonical_and_upgrade_definitions_match():
     assert "applies_to text NOT NULL DEFAULT 'all'" in definition
     assert "WHEN applies_to='untyped' THEN int8range(0,1,'[)')" in definition
     assert definition.index('applies_to text') < definition.index('type_population int8range')
+    assert "code_generators_primary_overlap" not in definition
+    assert "DROP CONSTRAINT code_generators_primary_overlap" in (ROOT/'database/migrations/133_code_generator_precedence.sql').read_text()
     assert "127_code_generator_applicability" in (ROOT/'database/baseline.sql').read_text()
     replacements=[s for s in migration if s.startswith('CREATE OR REPLACE FUNCTION')]
     assert len(replacements)==5

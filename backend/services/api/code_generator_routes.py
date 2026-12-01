@@ -5,7 +5,7 @@ from dataclasses import asdict, replace
 from datetime import date, datetime, time, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 import psycopg
 from psycopg import Connection, sql
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictInt, StrictStr
@@ -16,13 +16,15 @@ from .code_generation import (
     counter_key, next_serial, preview_sequence, render, serial_text, whole_number,
 )
 from .code_generation_creation import generation_context
-from .code_generation_store import PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
+from .code_generation_store import EFFECTIVE_GENERATORS_SQL, PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
 from .crud import get_or_404
 from .operation_policy import operation_policy
 from .concurrency import expected_version
 from .config import default_working_timezone
 from .continuity_lock import acquire_continuity_shared_lock
 from .database import get_connection
+from .dashboard_visibility import visibility_ctes
+from .entity_localization import localized_projection, preferred_language
 
 
 Kind = Literal["record", "aggregation"]
@@ -219,6 +221,45 @@ def primary_targets(kind: Kind):
                      for key in PRIMARY_TEXT_FIELDS[kind]]}
 
 
+@router.get("/effective")
+def effective_targets(c: Database, kind: Kind, type_id: Annotated[int | None, Query(gt=0, le=2**63-1)] = None,
+                      limit: PageSize = 25, offset: Offset = 0,
+                      sort: Literal["position", "generator"] = "position", descending: bool = False):
+    """Inspect eligible fields using the same winner as creation, without touching counters."""
+    if type_id is not None:
+        if not c.execute("SELECT 1 FROM resource_types WHERE id=%s AND kind=%s", (type_id, kind)).fetchone():
+            raise HTTPException(404, detail={"code": "resource_type_not_found"})
+    direction = sql.SQL("DESC" if descending else "ASC")
+    ordering = sql.SQL("section {0}, position {0}, field_id {0}").format(direction)
+    if sort == "generator":
+        ordering = sql.SQL('generator_name COLLATE "C" {} NULLS LAST, ').format(direction) + ordering
+    query = sql.SQL("""WITH fields AS (
+        SELECT key AS primary_field, NULL::bigint AS field_id, key AS name,
+               NULL::jsonb AS translations, ordinal AS position, 0 AS section
+          FROM unnest(%s::text[]) WITH ORDINALITY AS primary_fields(key,ordinal)
+        UNION ALL
+        SELECT NULL, id, name, translations, display_order, 1
+          FROM resource_type_fields WHERE kind=%s AND type_id=%s AND data_type='text'
+    ), winners AS ({winners}), matches AS (
+        SELECT f.*, w.id AS generator_id, w.name AS generator_name, w.applies_to,
+               general.name AS general_name
+          FROM fields f LEFT JOIN winners w
+            ON coalesce(w.primary_field, w.field_id::text)=coalesce(f.primary_field, f.field_id::text)
+          LEFT JOIN code_generators general ON w.applies_to <> 'all' AND general.enabled
+               AND general.kind=w.kind AND general.primary_field=w.primary_field AND general.applies_to='all'
+    ), page AS (
+        SELECT * FROM matches ORDER BY {ordering}
+        LIMIT %s OFFSET %s
+    )
+    SELECT (SELECT count(*) FROM fields) AS total, to_jsonb(page) AS item
+      FROM (VALUES (1)) AS anchor(dummy) LEFT JOIN page ON true
+      ORDER BY {ordering}""").format(
+        winners=sql.SQL(EFFECTIVE_GENERATORS_SQL), ordering=ordering)
+    rows = c.execute(query, (list(PRIMARY_TEXT_FIELDS[kind]), kind, type_id,
+                             kind, type_id, limit, offset)).fetchall()
+    return {"total": rows[0]["total"], "items": [row["item"] for row in rows if row["item"]]}
+
+
 def target_page(c, source, parameters, q, selected, limit, offset, descending=False):
     direction = sql.SQL("DESC" if descending else "ASC")
     rows = c.execute(sql.SQL("""WITH matching AS MATERIALIZED (
@@ -380,11 +421,14 @@ def counter_result(definition, state):
 
 
 @router.get("/{generator_id}/counters")
-def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scope_id: int | None=None,
+@operation_policy("globally_privileged", "app.settings.manage", conditional_resource_authorization={
+    "parent_label": "A parent aggregation's number and title require ordinary view access to that aggregation."
+})
+def counters(generator_id: int, request: Request, c: Database, scope_kind: Scope | None=None, scope_id: int | None=None,
              reset_frequency: Reset | None=None, limit: PageSize=25, offset: Offset=0):
     with checked(c):
         read_definition(c,generator_id)
-        rows=c.execute("""WITH matching AS MATERIALIZED (
+        rows=c.execute(f"""WITH matching AS MATERIALIZED (
             SELECT counter.* FROM code_generator_counters counter WHERE generator_id=%s
               AND (%s::text IS NULL OR scope_kind=%s) AND (%s::bigint IS NULL OR scope_id=%s)
               AND (%s::text IS NULL OR reset_frequency=%s)
@@ -393,12 +437,41 @@ def counters(generator_id: int, c: Database, scope_kind: Scope | None=None, scop
                    trunc(last_serial)::text AS last_serial,trunc(forward_next)::text AS forward_next,
                    trunc(coalesce(forward_next,last_serial+g.increment,g.start))::text AS next_number
             FROM matching counter JOIN code_generators g ON g.id=counter.generator_id
-            ORDER BY counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket LIMIT %s OFFSET %s)
-            SELECT total.total,to_jsonb(page) AS item FROM total LEFT JOIN page ON true
+            ORDER BY counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket LIMIT %s OFFSET %s
+            ), visible_parents AS (
+                WITH RECURSIVE candidate_ids AS (
+                    SELECT DISTINCT scope_id AS id FROM page WHERE scope_kind='parent_aggregation'
+                ), {visibility_ctes(candidate_resource="aggregations", ordinary_access=True)}
+                SELECT a.id, a.aggregation_number, a.title FROM authorized_aggregations
+                JOIN aggregations a USING (id)
+            )
+            SELECT total.total,to_jsonb(page) AS item, cl.code, cl.title, scheme.code AS scheme_code,
+                   unit.code AS unit_code, unit.name, coalesce(cl.translations, unit.translations) AS translations,
+                   parent.aggregation_number, parent.title AS parent_title
+            FROM total LEFT JOIN page ON true
+            LEFT JOIN classifications cl ON page.scope_kind='classification' AND cl.id=page.scope_id
+            LEFT JOIN classification_schemes scheme ON scheme.id=cl.classification_scheme_id
+            LEFT JOIN org_units unit ON page.scope_kind='org_unit' AND unit.id=page.scope_id
+            LEFT JOIN visible_parents parent ON page.scope_kind='parent_aggregation' AND parent.id=page.scope_id
             ORDER BY page.scope_kind,page.scope_id,page.reset_frequency,page.period_bucket""",
             (generator_id,scope_kind,scope_kind,scope_id,scope_id,reset_frequency,reset_frequency,limit,offset)).fetchall()
-        return {"items":[row["item"] for row in rows if row["item"] is not None and row["item"]["scope_kind"] is not None],
-                "total":rows[0]["total"]}
+        language = preferred_language(c, request) if any(row["code"] or row["unit_code"] for row in rows) else None
+        items = []
+        for row in rows:
+            item = row["item"]
+            if item is None or item["scope_kind"] is None:
+                continue
+            if row["code"] is not None:
+                item["classification"] = {
+                    "scheme_code": row["scheme_code"], "code": row["code"],
+                    "title": localized_projection(row, language, "title")["title"],
+                }
+            elif row["unit_code"] is not None:
+                item["org_unit"] = {"code": row["unit_code"], "name": localized_projection(row, language, "name")["name"]}
+            elif row["aggregation_number"] is not None:
+                item["parent_aggregation"] = {"aggregation_number": row["aggregation_number"], "title": row["parent_title"]}
+            items.append(item)
+        return {"items": items, "total": rows[0]["total"]}
 
 
 def next_code_preview(c, definition, key, serial, selections, source_values=None):

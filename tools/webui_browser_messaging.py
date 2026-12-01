@@ -123,11 +123,11 @@ def seed_linked_resources(api, recipient_id):
     aggregation = create('aggregations', json={
         'aggregation_number': 'MAIL-PREVIEW', 'title': 'Mailbox preview aggregation',
         'classification_id': parent['classification_id'], 'medium': 'digital',
-    })
+    }, headers={'Idempotency-Key': str(uuid4())})
     record = create('records', json={
         'aggregation_id': aggregation['id'], 'record_number': 'MAIL-FILES',
         'title': 'Mailbox preview record', 'medium': 'digital',
-    })
+    }, headers={'Idempotency-Key': str(uuid4())})
     png = b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1cAAAAASUVORK5CYII=')
     for order in (1, 2):
         create(f"records/{record['id']}/digital-components/upload",

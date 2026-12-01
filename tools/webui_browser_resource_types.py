@@ -145,6 +145,15 @@ def check_creation_buttons(page):
             "name": "Employee file", "translations": {"ar": {"name": "ملف الموظف"}},
         })
         owner.raise_for_status()
+        definition = owner.json()
+        page.api.post("/api/v1/code-generators", json={
+            "name": kind + " title", "kind": kind, "primary_field": "title", "type_id": definition["id"],
+            "pattern": "TEST/{SERIAL}", "max_code_length": 50,
+        }).raise_for_status()
+        page.api.post(f"/api/v1/{kind}-types/{definition['id']}/fields", json={
+            "name": "Date joined", "translations": {"ar": {"name": "تاريخ الانضمام"}},
+            "data_type": "date", "display_order": 1,
+        }, headers={"If-Match": str(definition["version"])}).raise_for_status()
 
     for lang, owner_label in (("en", "Employee file"), ("ar", "ملف الموظف")):
         if lang != page.language:
@@ -153,6 +162,36 @@ def check_creation_buttons(page):
         for kind in ("aggregation", "record"):
             with page.check(kind + " Add opens an untyped editor and its type menu opens a typed editor"):
                 check_split_button(page, kind, lang, owner_label)
+
+
+def check_date_field_layout(page, dialog, lang):
+    fields = page.visible('input[type=date], input[type=datetime-local]', scope=dialog)
+    assert fields, "The creation dialog must contain editable dates"
+    for field in fields:
+        label_inset = page.driver.execute_script("""
+            const input = arguments[0], box = input.getBoundingClientRect();
+            const label = input.closest('.q-field').querySelector('.q-field__label').getBoundingClientRect();
+            return arguments[1] === 'ar' ? box.right - label.right : label.left - box.left;
+        """, field, lang)
+        assert abs(label_inset) < 3, (lang, label_inset)
+        if page.args.browser in {"chrome", "edge"}:
+            # Measure the real icon and text inside Chromium's native date editor.
+            cdp = page.driver.execute_cdp_cmd
+            document = cdp("DOM.getDocument", {})["root"]
+            node = cdp("DOM.querySelector", {"nodeId": document["nodeId"], "selector": "#" + field.get_attribute("id")})
+            native = cdp("DOM.describeNode", {**node, "depth": -1, "pierce": True})["node"]["shadowRoots"][0]
+            bounds = {}
+            pending = [native]
+            while pending:
+                child = pending.pop()
+                pending.extend(child.get("children", []))
+                attrs = child.get("attributes", [])
+                pseudo = dict(zip(attrs[::2], attrs[1::2])).get("pseudo")
+                if pseudo in {"-webkit-calendar-picker-indicator", "-webkit-datetime-edit-fields-wrapper"}:
+                    box = cdp("DOM.getBoxModel", {"backendNodeId": child["backendNodeId"]})["model"]["border"]
+                    bounds[pseudo] = (min(box[::2]), max(box[::2]))
+            icon, segments = bounds["-webkit-calendar-picker-indicator"], bounds["-webkit-datetime-edit-fields-wrapper"]
+            assert (icon[1] <= segments[0] if lang == "ar" else segments[1] <= icon[0]), (lang, bounds)
 
 
 def check_split_button(page, kind, lang, owner_label):
@@ -173,6 +212,21 @@ def check_split_button(page, kind, lang, owner_label):
     default_form = dialog()
     type_section = page.one(".type-metadata-section", scope=default_form)
     assert page.button(t("type") + " · " + t("unset"), scope=type_section).is_enabled()
+    page.check_dialog_field_layout(default_form)
+    suggest = page.button(page.t("webui.number_conflict.suggest"), scope=default_form)
+    geometry = page.driver.execute_script("""
+        const button = arguments[0], field = button.closest('.q-field');
+        const row = field.querySelector('.q-field__control');
+        const input = field.querySelector('input').getBoundingClientRect();
+        const action = button.getBoundingClientRect();
+        return {direction: getComputedStyle(row).direction, flow: getComputedStyle(row).flexDirection,
+                inputLeft: input.left, inputRight: input.right,
+                actionLeft: action.left, actionRight: action.right};
+    """, suggest)
+    if lang == "ar":
+        assert geometry["actionRight"] <= geometry["inputLeft"] + 1, geometry
+    else:
+        assert geometry["inputRight"] <= geometry["actionLeft"] + 1, geometry
     page.click(cancel, scope=default_form)
     page.wait.until(lambda _: not page.visible(".q-dialog__inner > .q-card"))
     arrow = page.one('button[aria-haspopup=menu][aria-label="' + t(kind + "_catalogue") + '"]',
@@ -217,6 +271,42 @@ def check_split_button(page, kind, lang, owner_label):
     create_dialog = dialog()
     create_section = page.one(".type-metadata-section", scope=create_dialog)
     page.wait.until(lambda _: owner_label in create_section.text)
+    if page.args.scope == "creation-buttons":
+        page.one("input[type=date]", scope=create_section)
+        if kind == "record":
+            # Generator hints require an authorized destination for record creation.
+            from selenium.webdriver.common.keys import Keys
+            parent = page.field(page.t("webui.field_input.text.label_29445dc3").format(
+                label=page.t("entity_metadata.field.aggregation")))
+            page.activate(parent)
+            parent.send_keys("TEST-AGG")
+            option = page.wait.until(lambda _: next((item for item in page.visible(".q-menu [role=option]")
+                                                    if "TEST-AGG" in item.text), None))
+            leading = option.find_element("css selector", ".q-item__section--side")
+            value = option.find_element("css selector", ".q-item__section--main")
+            assert (leading.rect["x"] < value.rect["x"]) == (lang == "en")
+            parent.send_keys(Keys.ARROW_DOWN, Keys.ENTER)
+        bolt = page.one(".q-field__label button[aria-expanded]", scope=create_dialog)
+        title_field = bolt.find_element("xpath", "ancestor::label[1]")
+        title_field.find_element("css selector", "input,textarea").send_keys("123")
+        page.check_dialog_field_layout(create_dialog)
+        page.capture(kind + "-title-" + lang, target=title_field)
+        if page.args.browser in {"chrome", "edge"}:
+            from tools.webui_browser_shell import record_resize_notifications
+            cdp = page.driver.execute_cdp_cmd
+            cdp("Emulation.setDeviceMetricsOverride", {
+                "width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": False,
+            })
+            try:
+                page.wait.until(lambda _: page.driver.execute_script("return innerWidth") == 375)
+                page.check_dialog_field_layout(create_dialog)
+                check_date_field_layout(page, create_dialog, lang)
+                page.capture(kind + "-title-narrow-" + lang, target=title_field)
+            finally:
+                cdp("Emulation.clearDeviceMetricsOverride", {})
+            record_resize_notifications(page)
+    page.check_dialog_field_layout(create_dialog)
+    check_date_field_layout(page, create_dialog, lang)
     page.click(cancel, scope=create_dialog)
     page.wait.until(lambda _: not page.visible(".q-dialog__inner > .q-card"))
 
@@ -408,10 +498,13 @@ def check_types(page):
 
     def check_field_editor(lang, fields):
         def check_flags(name, required, unique):
-            field_row = row(name, fields)
-            headers = fields.find_elements("css selector", ".erms-page-table thead th")
-            cells = field_row.find_elements("css selector", "td")
-            by_label = {header.text: cell.text for header, cell in zip(headers, cells, strict=True)}
+            def displayed_flags(_):
+                field_row = row(name, fields)
+                headers = fields.find_elements("css selector", ".erms-page-table thead th")
+                cells = field_row.find_elements("css selector", "td")
+                return {header.text: cell.text for header, cell in zip(headers, cells, strict=True)}
+
+            by_label = page.wait.until(displayed_flags)
             assert by_label[t("required")] == t("yes" if required else "no")
             assert by_label[t("unique")] == t("yes" if unique else "no")
 
@@ -420,6 +513,7 @@ def check_types(page):
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
         field_name = "Keyboard limit " + lang
         page.fill(t("name"), field_name)
+        page.check_dialog_field_layout(dialog())
         code_label = page.t("entity_metadata.field.code")
         page.fill(code_label, "browser / code")
         order = page.field(t("order"))
@@ -884,6 +978,7 @@ def check_types(page):
                 editor = dialog()
                 page.one(".type-metadata-section .q-select", scope=editor)
                 page.one(".type-metadata-section textarea", scope=editor)
+                page.check_dialog_field_layout(editor)
                 page.capture("types-" + kind + "-editor-" + lang)
                 note = page.one(".type-metadata-section textarea", scope=editor)
                 page.select_field_text(note)

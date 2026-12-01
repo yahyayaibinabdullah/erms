@@ -3,7 +3,7 @@
 **Status:** Approved — implementation baseline  
 **Project:** ERMS / Wathiq  
 **Prepared:** 26 September 2026  
-**Revision:** 0.28 — Retain and save multilingual Edit drafts (26 November 2026)
+**Revision:** 0.29 — Shared field placement in LTR and RTL (1 December 2026)
 
 ## 1. Purpose
 
@@ -887,6 +887,12 @@ RTL is a complete layout mode, not right-aligned text. It includes:
 - text, placeholders, selected values, and dropdown options aligned according
   to the active direction; and
 - keyboard traversal and focus order matching visual order.
+
+All forms and dialogs follow the
+[field placement conventions](../docs/webui-design-language.md#192-field-placement-in-english-and-rtl-interfaces),
+including floating labels, placeholders, icons, hints, selection controls and
+dropdown options. Technical values retain their own reading direction within
+the localized field.
 
 CSS must use logical properties (`inline-start`, `inline-end`, logical margin,
 padding, border, and inset) rather than hard-coded left/right wherever the

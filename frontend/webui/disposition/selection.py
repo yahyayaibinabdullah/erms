@@ -41,7 +41,7 @@ async def add_aggregations_dialog(*,api,job,context,active,on_error,format_times
                 ui.button(text('filters'),icon='filter_alt',on_click=lambda:load(reset=True)).props('outline no-caps').tooltip(text('filters'))
                 ui.button(text('refresh'),icon='refresh',on_click=lambda:load()).props('outline no-caps').tooltip(text('refresh'))
             with ui.expansion(text('filters'),icon='filter_alt').classes('w-full'):
-                with ui.grid(columns=2).classes('w-full gap-3 grid-cols-1 md:grid-cols-2'):
+                with ui.grid().classes('w-full gap-3 grid-cols-1 md:grid-cols-2'):
                     due_from,from_fold=wall_filter('due_from',{})
                     due_to,to_fold=wall_filter('due_to',{})
                 ui.button(text('filters'),icon='filter_alt',on_click=lambda:load(reset=True)).props('outline no-caps').tooltip(text('filters'))

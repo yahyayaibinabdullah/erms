@@ -14,7 +14,8 @@ from .test_aggregation_file_drop import drop
 
 @pytest.mark.parametrize("separate,count",[(True,2),(False,1)])
 def test_file_drop_gets_configured_codes_and_preserves_component_bytes(client,c,aggregation,separate,count):
-    generator(c,pattern="R{SERIAL}")
+    generator(c,pattern="GENERAL-{SERIAL}")
+    generator(c,applies_to="untyped",pattern="R{SERIAL}")
     c.commit()
     response=drop(client,aggregation,separate=separate)
     assert response.status_code==201,response.text

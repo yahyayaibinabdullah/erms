@@ -567,17 +567,52 @@ def index(q: str = "") -> None:
         /* These native components already inherit RTL. The legacy global row
            reversal flips them twice; Quasar floating labels remain left-anchored.
            Native direction/card/row props do not reset those internal styles. */
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser) .row {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field) .row {
             flex-direction: row;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page) .q-field__label {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page,
+            .resource-number-field, .resource-date-field, .q-dialog) .q-field__label {
             left: auto; right: 0; transform-origin: right top; text-align: right;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page) .q-field__append {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .q-dialog) .q-field__append {
             padding-left: 0; padding-right: 12px;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page) .q-field__prepend {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog) .q-field__prepend {
             padding-right: 0; padding-left: 12px;
+        }
+        /* NiceGUI passes direction to the portal, but its bundled Quasar field
+           internals use physical anchors. Restore reading order just for controls,
+           including options rendered outside the dialog in a QSelect popup. */
+        html[dir="rtl"] .q-dialog :is(.q-field, .q-field .row, .q-uploader .row,
+            .q-checkbox, .q-radio, .q-toggle, .q-editor__toolbars-container .row):not(.reverse),
+        html[dir="rtl"] .q-dialog .nicegui-row:has(> .q-field),
+        html[dir="rtl"] .q-dialog .nicegui-row:has(> .q-field) > .q-btn .q-btn__content,
+        html[dir="rtl"] .q-dialog .q-field .q-btn__content,
+        html[dir="rtl"] .dialog-value-picker .q-btn__content,
+        html[dir="rtl"] [role="listbox"] :is([role="option"], [role="option"] .row) {
+            flex-direction: row;
+        }
+        html[dir="rtl"] .q-dialog .q-field__inner { text-align: start; }
+        html[dir="rtl"] .q-dialog .q-field__append + .q-field__append {
+            padding-inline-start: 2px;
+        }
+        html[dir="rtl"] .q-dialog .q-field__counter {
+            padding-inline-start: 8px; padding-inline-end: 0;
+        }
+        html[dir="rtl"] .q-dialog :is(.q-checkbox--dense, .q-radio--dense, .q-toggle--dense):not(.reverse)
+            > :is(.q-checkbox__label, .q-radio__label, .q-toggle__label) {
+            padding-inline-start: .5em; padding-inline-end: 0;
+        }
+        html[dir="rtl"] [role="listbox"] .q-item__section--side {
+            padding-inline-start: 0; padding-inline-end: 16px;
+        }
+        html[dir="rtl"] [role="listbox"] .q-item__section--main ~ .q-item__section--side {
+            padding-inline-start: 16px; padding-inline-end: 0;
+        }
+        /* Native date editors keep their segments in browser-locale order.
+           Move only the picker to the left of those segments in RTL. */
+        html[dir="rtl"] :is(.resource-date-field, .q-dialog) input:is([type=date], [type=datetime-local], [type=time], [type=month], [type=week])::-webkit-calendar-picker-indicator {
+            order: -1;
         }
         /* The native login glyph has no directional variant. Keep the same
            symbol and mirror only this button in RTL. */
@@ -694,9 +729,6 @@ def index(q: str = "") -> None:
            showed the legacy .row reversal reversing that RTL direction twice;
            scope the correction to these dialogs, including Quasar field rows. */
         html[dir="rtl"] .classification-transfer-dialog .row { flex-direction: row; }
-        html[dir="rtl"] .classification-transfer-dialog .q-field__label {
-            left: auto; right: 0; transform-origin: right top;
-        }
         /* The document direction already places the first heading item at the
            reading start.  The legacy global .row reversal would reverse it a
            second time and put the child-aggregation heading on the left. */
@@ -722,12 +754,13 @@ def index(q: str = "") -> None:
            Preserve its 6px separation at the logical end/start after mirroring. */
         html[dir="rtl"] :is(.record-command-controls, .identity-command-actions,
             .aggregation-actions-panel, .aggregation-hold-controls,
-            .hold-command-actions, .detail-action-row, .resource-metadata-actions) .q-btn__content > .q-icon.on-left {
+            .hold-command-actions, .detail-action-row, .resource-metadata-actions, .resource-number-field, .q-dialog .q-field) .q-btn__content > .q-icon.on-left,
+        html[dir="rtl"] .q-dialog .nicegui-row:has(> .q-field) > .q-btn .q-icon.on-left {
             margin-right: 0; margin-left: 6px;
         }
         html[dir="rtl"] :is(.record-command-controls, .identity-command-actions,
             .aggregation-actions-panel, .aggregation-hold-controls,
-            .hold-command-actions, .detail-action-row, .resource-metadata-actions) .q-btn__content > .q-icon.on-right {
+            .hold-command-actions, .detail-action-row, .resource-metadata-actions, .dialog-value-picker) .q-btn__content > .q-icon.on-right {
             margin-left: 0; margin-right: 6px;
         }
         html[dir="rtl"] .erms-nav-link { justify-content: flex-start; text-align: right; }
