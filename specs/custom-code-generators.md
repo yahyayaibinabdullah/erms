@@ -12,6 +12,8 @@
 
 **Approved:** 30 November 2026
 
+**Pending review · 1 December 2026.** [Proposed revision 0.18 — generator precedence](custom-code-generators-precedence.md) would allow a more specific generator to override **All items** for the same primary field. Revision 0.17 remains the approved, implemented contract.
+
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
 ## 1 Purpose and eligible fields
@@ -83,7 +85,7 @@ generator can never issue another code, be edited, reactivated or assigned to
 another field. Its settings, counters and history remain available to view.
 Saving or deleting a field can never trigger retirement.
 
-For the same primary field on the same resource kind, apply these examples:
+For the same primary field on the same resource kind, the following combinations apply in approved revision 0.17. The [proposed precedence matrix](custom-code-generators-precedence.md#which-generator-applies) shows the two combinations under review.
 
 | First enabled generator covers | Second enabled generator covers | Result |
 | --- | --- | --- |
