@@ -14011,10 +14011,7 @@ CREATE TABLE public.code_generators (
         (kind='aggregation' AND primary_field IN ('aggregation_number','title','description','assigned_location','current_location'))),
     FOREIGN KEY (kind,type_id) REFERENCES public.resource_types(kind,id),
     FOREIGN KEY (kind,type_id,field_id,field_data_type)
-        REFERENCES public.resource_type_fields(kind,type_id,id,data_type),
-    CONSTRAINT code_generators_primary_overlap EXCLUDE USING gist
-        (kind WITH =, primary_field WITH =, type_population WITH &&)
-        WHERE (enabled AND primary_field IS NOT NULL)
+        REFERENCES public.resource_type_fields(kind,type_id,id,data_type)
 );
 CREATE UNIQUE INDEX code_generators_enabled_primary ON public.code_generators(kind,primary_field,applies_to,coalesce(type_id,0))
     WHERE enabled AND primary_field IS NOT NULL;

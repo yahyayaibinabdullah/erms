@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "add5dd4db9512389fedd518bad586b6e534c4f7a29d3c2de47d5f5f6c54a995d",
+  "catalogue_sha256": "4b754cd51d3168528df7b09a95b5fd19727a1ef553f3b02ceec297610bb1faf9",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261130125419",
   "generated_at": "2026-11-30T12:54:19.604729+04:00",
@@ -6790,6 +6790,39 @@
         "source_status": "published",
         "date_reviewed": "2026-11-30T05:14:55.751112+00:00",
         "date_published": "2026-11-30T05:14:55.751112+00:00"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.precedence_examples",
+      "translated_text": "مثلًا، يمكن ترقيم الفواتير بدءًا من INV-1، والعناصر بلا نوع بدءًا من UNT-1، وسائر العناصر ضمن سلسلة مشتركة تبدأ من REG-1.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.precedence_rule",
+      "translated_text": "لكل حقل، تكون الأولوية لمولّد النوع المحدد. وعند ترك النوع فارغًا، تكون الأولوية لمولّد العناصر بلا نوع. وإذا لم يوجد مولّد مفعّل مطابق، يُستخدم مولّد جميع العناصر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "code_generation.ui.precedence_title",
+      "translated_text": "أيّ مولّد يُطبَّق؟",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {

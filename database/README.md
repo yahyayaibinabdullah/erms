@@ -44,6 +44,8 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+Apply [migration 133](migrations/133_code_generator_precedence.sql) after 132 to allow generator overrides. It drops the former population exclusion and preserves existing definitions, counters, issued values and history. Update all API instances before enabling an override alongside All items.
+
 Apply [migration 132](migrations/132_unique_type_field_values.sql) after 131.
 Existing type fields start with Unique off and retain every stored value.
 The migration adds two initially empty partial exclusion indexes, validates

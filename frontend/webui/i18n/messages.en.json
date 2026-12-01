@@ -7723,6 +7723,48 @@
     "is_html": false
   },
   {
+    "message_key": "code_generation.ui.precedence_examples",
+    "context_group": "code_generation.ui",
+    "default_text": "For example, invoices can use INV-1, items without a type can use UNT-1, and all other items can share the REG-1 series.",
+    "semantic_meaning": "Help for choosing between enabled generators for one primary field.",
+    "common_locations": [
+      "Code generation settings · Applies to"
+    ],
+    "translator_guidance": "Use the same scope names as the Applies to selector. Preserve the example identifiers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "For example, invoices can use INV-1, items without a type can use UNT-1, and all other items can share the REG-1 series.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.precedence_rule",
+    "context_group": "code_generation.ui",
+    "default_text": "For each field, the selected type’s generator takes priority. When the type is blank, Untyped items only takes priority. All items supplies the value when there is no enabled match.",
+    "semantic_meaning": "Help for choosing between enabled generators for one primary field.",
+    "common_locations": [
+      "Code generation settings · Applies to"
+    ],
+    "translator_guidance": "Use the same scope names as the Applies to selector. Preserve the example identifiers.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "For each field, the selected type’s generator takes priority. When the type is blank, Untyped items only takes priority. All items supplies the value when there is no enabled match.",
+    "is_html": false
+  },
+  {
+    "message_key": "code_generation.ui.precedence_title",
+    "context_group": "code_generation.ui",
+    "default_text": "Which generator applies?",
+    "semantic_meaning": "Help for choosing between enabled generators for one primary field.",
+    "common_locations": [
+      "Code generation settings · Applies to"
+    ],
+    "translator_guidance": "Use the same scope names as the Applies to selector. Preserve the example identifiers.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Which generator applies?",
+    "is_html": false
+  },
+  {
     "message_key": "code_generation.ui.preview",
     "context_group": "code_generation.ui",
     "default_text": "Preview sequence",

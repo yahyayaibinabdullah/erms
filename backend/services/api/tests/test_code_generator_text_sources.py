@@ -26,6 +26,8 @@ def test_item_sources_are_local_literal_and_defaulted(client, c, aggregation, ki
     source = add_field(c, kind, owner, 'Employee code', 1, default='E{DD}')
     target = add_field(c, kind, owner, 'Reference', 2)
     number = kind + '_number'
+    if not typed_target:
+        generator(c, kind=kind, primary_field=number, pattern='GENERAL-{SERIAL}')
     generator(c, kind=kind, type_id=owner, primary_field=None if typed_target else number,
               field_id=target if typed_target else None, pattern='{PRIMARY.TITLE}/{TYPE.EMPLOYEE_CODE}/{SERIAL}')
     c.commit()

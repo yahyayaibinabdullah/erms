@@ -1,12 +1,12 @@
-# Custom Code Generators — proposed revision 0.18
+# Custom Code Generators — revision 0.18
 
-**Draft for review · 1 December 2026.** This amendment would replace the primary-field overlap rules in CG-02 and apply the same selection rule to creation, suggestions and previews. The [approved specification](custom-code-generators.md) defines the current behavior.
+**Approved · 1 December 2026.** This amendment replaces the primary-field overlap rules in CG-02 and applies the same selection rule to creation, suggestions and previews. The [approved specification](custom-code-generators.md) defines the current behavior.
 
 ## Which generator applies
 
-Select **one enabled generator per resource kind and target field** before evaluating its pattern. A typed item uses the generator bound to its exact type. If that binding is absent or disabled, the item uses **All items** when available. **Untyped items only** is eligible exclusively when the item's type is blank. For that case, the proposal for review is to give **Untyped items only** precedence over **All items**. An error from the selected generator stops generation. It never triggers selection of another generator.
+Select **one enabled generator per resource kind and target field** before evaluating its pattern. A typed item uses the generator bound to its exact type. If that binding is absent or disabled, the item uses **All items** when available. **Untyped items only** is eligible exclusively when the item's type is blank. For a blank type, **Untyped items only** takes precedence over **All items**. An error from the selected generator stops generation. It never triggers selection of another generator.
 
-| Enabled definitions for the same primary field | Proposed result |
+| Enabled definitions for the same primary field | Result |
 | --- | --- |
 | All items and One selected type | Allow. The selected type uses its own generator. Other types use All items unless they have their own generator. |
 | All items and Untyped items only | Allow. Untyped items use their own generator. |
@@ -18,7 +18,7 @@ The item's own selected type determines the match, including for child aggregati
 
 **Aggregation example.** An All items generator supplies Aggregation Number as `AGG-{SERIAL}`. A Corporate Vehicle File generator supplies `VEH-{SERIAL}` for Aggregation Number. A new vehicle file receives a vehicle number. An Employee File receives an aggregation number. Both may use the same All items generator for Title because selection happens separately for each field.
 
-**Record example.** An administrator configures three generators for Record Number. Their patterns use distinct prefixes. The proposed selection gives these results.
+**Record example.** An administrator configures three generators for Record Number. Their patterns use distinct prefixes. Selection gives these results.
 
 | Type on the new record | Enabled binding selected | Example number |
 | --- | --- | --- |
@@ -35,9 +35,9 @@ If the administrator disables the Invoice override, the next Invoice uses the ge
 - **Errors, manual entries and defaults.** Fallback applies when there is no enabled, more specific definition. If the selected pattern lacks a required source, exceeds its allowed length or otherwise fails, report that error. Trying the general generator in that situation could silently issue a number from the wrong series. A valid manual entry or populated static default retains its existing precedence. If no generator matches, follow the existing manual or legacy behavior for that creation path.
 - **Forms, drafts and retries.** Type selection, field hints, live previews, **Suggest next number**, and final creation must agree on the generator. Changing the selected type refreshes hints and previews. A blank field uses the effective definition at final creation. If a user accepted an exact suggestion and a type or configuration change selects a different generator, raise the existing recommendation conflict, even if both patterns would display the same string. Preserve the chosen number, draft and staged files so the user can review it. Replaying a completed submission returns its original result.
 - **Open draft example.** A user selects Invoice and accepts `REC-41` while All items is the only enabled generator. Before the user submits, an administrator enables the Invoice override. The same draft now qualifies for `INV-`. Creation pauses so the user can review the number before submitting again. Disabling an existing Invoice override can produce the reverse change. Independently, another user can take an accepted number before submission even when the same generator still applies, because suggestions do not reserve numbers.
-- **Administration and access.** Explain in the existing **Applies to** control that All items supplies the fallback for that target. An administrator may therefore see two enabled definitions for Aggregation Number while a creator sees only the one applicable to the selected type. Existing permission and type-Use checks apply before exposing a type’s generators or previews. Natural sorting continues to use the stored field value and existing collation.
+- **Administration and access.** Place a clickable information icon beside **Applies to**. Its short guide explains precedence for the selected type, a blank type and All items, with example series. An administrator may therefore see two enabled definitions for Aggregation Number while a creator sees only the one applicable to the selected type. Existing permission and type-Use checks apply before exposing a type’s generators or previews. Natural sorting continues to use the stored field value and existing collation.
 
-## Implementation and verification upon approval
+## Implementation and verification
 
 1. Change the database rule that currently rejects any overlapping enabled populations. Retain database-enforced uniqueness for the same kind, target and applicability, including simultaneous inserts, enables and retargets. Keep configuration and creation locks in their established order. A populated upgrade preserves bindings, enabled states, versions, counters, issued values and audit history. Every previously valid configuration selects the same generator immediately after upgrade. Once an administrator enables a newly permitted pair, rolling back to the old constraint requires resolving that pair first. Deploy all API instances with the new selection rule before enabling overrides.
 2. Use one shared selection rule for binding discovery, field previews, number suggestions and transactional creation. Resolve the winning generator for each target before returning requested generator IDs, counting or paging hints, validating pattern inputs, or locking counters. Otherwise a preview request for the general generator could bypass the override, or both series could advance. Recheck the winning binding under the existing final-creation locks.

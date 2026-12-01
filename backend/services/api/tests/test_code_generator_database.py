@@ -112,7 +112,7 @@ def test_database_rejects_invalid_definitions(c, changes):
 
 
 @pytest.mark.parametrize("left,right,rejected", [
-    (None, None, True), (None, "Contract", True), ("Contract", None, True),
+    (None, None, True), (None, "Contract", False), ("Contract", None, False),
     ("Contract", "Contract", True), ("Contract", "Employee file", False),
 ])
 def test_primary_overlap_examples_and_disabled_enabling(c, left, right, rejected):
@@ -126,14 +126,14 @@ def test_primary_overlap_examples_and_disabled_enabling(c, left, right, rejected
         with pytest.raises((psycopg.errors.UniqueViolation, psycopg.errors.ExclusionViolation)), c.transaction():
             c.execute("UPDATE code_generators SET enabled=true WHERE id=%s", (disabled["id"],))
     else:
-        generator(c, type_id=types[right])
+        generator(c, type_id=types.get(right))
     # Another field/kind is independent of this population overlap.
     generator(c, primary_field="title")
     generator(c, kind="aggregation", primary_field="aggregation_number")
 
 
 @pytest.mark.parametrize("isolation", ["READ COMMITTED", "REPEATABLE READ"])
-def test_simultaneous_first_bindings_cannot_create_all_type_overlap(c, isolation):
+def test_simultaneous_all_and_type_bindings_can_coexist(c, isolation):
     type_id = resource_type(c)
     c.commit()
     ready = Barrier(2)
@@ -152,14 +152,14 @@ def test_simultaneous_first_bindings_cannot_create_all_type_overlap(c, isolation
 
     with ThreadPoolExecutor(max_workers=2) as executor:
         futures = [executor.submit(save, value) for value in (None, type_id)]
-        assert sorted(f.result(timeout=20) for f in futures) == ["rejected", "saved"]
-    assert c.execute("SELECT count(*) AS n FROM code_generators WHERE enabled").fetchone()["n"] == 1
+        assert sorted(f.result(timeout=20) for f in futures) == ["saved", "saved"]
+    assert c.execute("SELECT count(*) AS n FROM code_generators WHERE enabled").fetchone()["n"] == 2
 
 
 @pytest.mark.parametrize("operation", ["enable", "retarget"])
 def test_simultaneous_existing_definition_changes_cannot_overlap(c, operation):
     type_id = resource_type(c)
-    first = generator(c,primary_field="title" if operation=="retarget" else "record_number",enabled=operation=="retarget")
+    first = generator(c,type_id=type_id,primary_field="title" if operation=="retarget" else "record_number",enabled=operation=="retarget")
     second = generator(c,primary_field="description" if operation=="retarget" else "record_number",type_id=type_id,enabled=operation=="retarget")
     c.commit()
     ready = Barrier(2)

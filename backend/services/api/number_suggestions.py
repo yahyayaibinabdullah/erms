@@ -13,7 +13,7 @@ from .database import get_connection
 from . import typed_metadata
 from .code_generation import CodeGenerationError, counter_key, next_serial, render
 from .code_generation_creation import generation_context, item_context, normalize_create_text, source_fingerprint
-from .code_generation_store import available_serial, lock_creation_bindings, read_counter
+from .code_generation_store import EFFECTIVE_GENERATORS_SQL, available_serial, lock_creation_bindings, read_counter
 from .creation_roles import select_creator_role
 from .resource_authorization import require_clearance_for_level, require_global, require_resource_operation
 
@@ -94,8 +94,8 @@ def _suggest(connection, resource, number, root, parent_aggregation_id, classifi
 def custom_suggestion(c,resource,parent_id,classification_id,type_id,creator_role_id,security_level_id,primary_values=None,field_values=None):
     kind=resource[:-1]
     number_field="record_number" if kind=="record" else "aggregation_number"
-    attached=c.execute("""SELECT id FROM code_generators WHERE enabled AND kind=%s AND primary_field=%s
-        AND type_population @> coalesce(%s::bigint,0)""",(kind,number_field,type_id)).fetchone()
+    attached=c.execute(f"SELECT id FROM ({EFFECTIVE_GENERATORS_SQL}) AS winner WHERE primary_field=%s",
+                       (kind,type_id,number_field)).fetchone()
     if attached is None:
         if type_id is not None:
             level=security_level_id or c.execute("SELECT lowest_security_level_id() AS id").fetchone()["id"]

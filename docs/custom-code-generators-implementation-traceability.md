@@ -272,3 +272,50 @@ The English catalogue and canonical Arabic artifact gained one key,
 `aggregation_file_drop.create_typed`. The missing-only seed stored the new
 Arabic draft in local demo for human review and protected all 4,373 existing
 translations. No administrator export was promoted.
+
+
+## Revision 0.18 · Primary-field precedence
+
+Migration 133 retains the unique indexes for identical bindings. Creation, binding discovery,
+number suggestions and live previews all select one enabled generator per field using
+`EFFECTIVE_GENERATORS_SQL`. Selected type wins for that type, Untyped items only wins for
+a blank type, and All items serves the remaining cases.
+
+The [applicability tests](../backend/services/api/tests/test_code_generator_applicability.py)
+cover the two resource kinds, identical-scope races, losing preview IDs, paging, counters,
+occupied numbers, stale accepted suggestions and a populated upgrade. The
+[administration interactions](../frontend/webui/interaction/tests/test_code_generator_administration.py)
+exercise the **Applies to** information button in English and Arabic.
+
+
+The final isolated applicability matrix passed 46 cases. The populated migration 132
+rehearsal passed, including preservation of existing rows and continuation of the
+general counter before introducing an override. All six fresh-install and incremental
+migration checks passed. Chrome verified keyboard opening, sample text, reading
+direction and closing the actual settings guide in English and Arabic. The separate
+creation-screen browser run passed in both languages on retry after a timeout saving
+the language preference in its first run.
+
+With 128 enabled type overrides plus one All items generator, two complete binding
+requests on the shared local host took 54 ms (typed) and 23 ms (untyped). Eight typed
+creations in the concurrent test took 112–1,149 ms each. The mixed batch, including
+a configuration edit, forward adjustment, manual number and search, completed in
+1.461 s. The general counter retained its previous value during that batch.
+
+The broader generator API run passed 280 tests and skipped four older upgrade-only
+cases. The WebUI administration, file-drop and audit suite passed 87 tests and
+the number-control suite passed 10. The engine, settings-matrix and canonical
+schema suite passed 180. Catalogue coverage, artifact hash, placeholder and
+provenance checks passed for all 4,384 entries. The Arabic terminology checker
+still flags the existing published search-result-limit description, which omits
+aggregation and record filters. All 4,381 pre-existing catalogue entries were
+preserved. The three new precedence help entries are generated Arabic review drafts.
+
+The final broad-search gate ran after the generator regressions on the shared
+local PostgreSQL 18.4 host. It used 51,003 aggregations, 153,009 records and
+306,018 chunks, three rounds and 30 seconds after maintenance without a search
+warm-up. All 1,566 measured requests passed correctness checks and the three-second
+target. Median response time was 0.150 s, p95 was 0.416 s, and the maximum was
+2.591 s for the broad combined Global Search matching all 204,012 visible resources.
+The harness dropped its database. The local report and per-query evidence are in
+`.runtime/custom-code-generators/precedence/`.

@@ -11,7 +11,7 @@ from psycopg import Connection
 
 from . import typed_metadata
 from .code_generation import CodeGenerationError, GeneratorConfig, counter_key, is_blank_text, next_serial, render
-from .code_generation_store import available_type_serial
+from .code_generation_store import EFFECTIVE_GENERATORS_SQL, available_type_serial
 from .code_generation_creation import generation_context, normalize_create_text
 from .entity_localization import preferred_language, localized_projection
 from .creation_roles import creation_role_options
@@ -35,10 +35,9 @@ def bindings(kind:Literal["record","aggregation"],
              limit:Annotated[int,Query(ge=1,le=100)]=25,offset:Annotated[int,Query(ge=0)]=0):
     if not authorized_roles(c, kind, parent_aggregation_id, type_id, security_level_id):
         return {"items": [], "total": 0}
-    rows=c.execute("""WITH matching AS MATERIALIZED (
-        SELECT id AS generator_id,primary_field,field_id FROM code_generators
-        WHERE enabled AND kind=%s AND type_population @> coalesce(%s::bigint,0)
-          AND (primary_field IS NOT NULL OR field_id=ANY(%s))
+    rows=c.execute(f"""WITH matching AS MATERIALIZED (
+        SELECT id AS generator_id,primary_field,field_id FROM ({EFFECTIVE_GENERATORS_SQL}) AS winner
+        WHERE primary_field IS NOT NULL OR field_id=ANY(%s)
         ), total AS(SELECT count(*) AS total FROM matching),page AS(
         SELECT * FROM matching ORDER BY generator_id LIMIT %s OFFSET %s)
         SELECT total.total,to_jsonb(page) AS item FROM total LEFT JOIN page ON true ORDER BY page.generator_id""",
@@ -97,16 +96,15 @@ def field_previews(kind: Literal["record", "aggregation"], body: FieldPreviewReq
         raise HTTPException(403, detail={"code": "creator_acl_role_not_eligible"})
     if len(roles) == 1:
         role = roles[0]
-    definitions = c.execute("""SELECT g.*, target.unique_values, resource_field_json(target.default_value) AS target_default,
-            coalesce(src.fields,'{}'::jsonb) AS sources
-        FROM code_generators g LEFT JOIN resource_type_fields target ON target.id=g.field_id
+    definitions = c.execute(f"""SELECT g.*, target.unique_values, resource_field_json(target.default_value) AS target_default,
+            coalesce(src.fields,'{{}}'::jsonb) AS sources
+        FROM ({EFFECTIVE_GENERATORS_SQL}) g LEFT JOIN resource_type_fields target ON target.id=g.field_id
         LEFT JOIN LATERAL (
             SELECT jsonb_object_agg('TYPE.'||f.code, jsonb_build_object('id',f.id,'name',f.name,
                 'translations',f.translations,'default',resource_field_json(f.default_value))) AS fields
             FROM code_generator_field_sources s JOIN resource_type_fields f ON f.id=s.field_id
             WHERE s.generator_id=g.id) src ON true
-        WHERE g.enabled AND g.kind=%s AND g.type_population @> coalesce(%s::bigint,0)
-          AND g.id=ANY(%s) AND g.primary_field IS DISTINCT FROM %s""",
+        WHERE g.id=ANY(%s) AND g.primary_field IS DISTINCT FROM %s""",
         (kind, body.type_id, body.generator_ids, kind + "_number")).fetchall()
     if not definitions:
         return {"items": results}

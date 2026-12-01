@@ -714,3 +714,23 @@ async def test_next_code_uses_entered_text_without_adjusting_counter(user):
     assert calls[-1][1].endswith('/counter/preview')
     assert calls[-1][2]['json']['source_values'] == {'PRIMARY.TITLE': 'Budget'}
     assert not any(path.endswith('/advance') for _, path, _ in calls)
+
+
+@pytest.mark.parametrize('language', ['en', 'ar'])
+async def test_applicability_guide_opens_and_closes_without_changing_form(user, language):
+    _, form, _, _ = await open_dialog(user, language=language)
+    label = lambda key: AR['code_generation.ui.' + key] if language == 'ar' else {
+        'precedence_title': 'Which generator applies?', 'close': 'Close'}[key]
+    button = next(b for b in user.find(ui.button).elements
+                  if b.props.get('aria-label') == label('precedence_title'))
+    guide = next(d for d in user.find(ui.dialog).elements if d.props.get('aria-labelledby'))
+    assert not guide.value
+    mark(user, button).click()
+    assert guide.value
+    await user.should_see('INV-1')
+    await user.should_see('UNT-1')
+    await user.should_see('REG-1')
+    close = next(e for e in guide.descendants() if isinstance(e, ui.button) and e.text == label('close'))
+    mark(user, close).click()
+    assert not guide.value
+    assert form['dialog'].value and form['target']['applies_to'] == 'all'

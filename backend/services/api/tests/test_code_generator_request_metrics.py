@@ -66,12 +66,18 @@ def test_complete_requests_with_concentrated_and_independent_counters(client,c,a
     assert c.execute('SELECT last_serial FROM code_generator_counters WHERE generator_id=%s',
                      (definition['id'],)).fetchone()['last_serial']==110
 
-    # Retire the broad binding, retain its counter and create disjoint typed ones.
-    actor(c,reason='Measure independent counters')
-    c.execute('UPDATE code_generators SET enabled=false WHERE id=%s',(definition['id'],))
-    types=[resource_type(c,f'Load {i}') for i in range(8)]
+    # Keep the general series active while exercising a catalogue of overrides.
+    actor(c)
+    types=[resource_type(c,f'Load {i}') for i in range(128)]
     definitions=[generator(c,type_id=identity,pattern=f'T{i}-{{SERIAL}}') for i,identity in enumerate(types)]
     c.commit()
+    for identity in (types[-1], None):
+        params={'kind':'record','parent_aggregation_id':aggregation['id']}
+        if identity is not None:
+            params['type_id']=identity
+        winner=definitions[-1] if identity is not None else definition
+        hints=measured('binding_with_128_overrides','GET','/api/v1/code-generation/bindings',200,params=params)
+        assert [item['generator_id'] for item in hints['items']]==[winner['id']]
     barrier=Barrier(12)
     def independent(index):
         barrier.wait(timeout=15)
@@ -99,8 +105,10 @@ def test_complete_requests_with_concentrated_and_independent_counters(client,c,a
     batches.append(dict(workload='independent_with_mutation_adjustment_manual_and_search',
                         seconds=perf_counter()-started,cursor_execute_calls=len(calls)-before))
     assert c.execute('SELECT count(*) AS n FROM code_generator_counters WHERE generator_id=ANY(%s) AND last_serial=10',
-                     ([d['id'] for d in definitions[1:]],)).fetchone()['n']==7
+                     ([d['id'] for d in definitions[1:8]],)).fetchone()['n']==7
 
+    assert c.execute('SELECT last_serial FROM code_generator_counters WHERE generator_id=%s',
+                     (definition['id'],)).fetchone()['last_serial']==110
     database=c.execute('SELECT current_database() AS name').fetchone()['name']
     output=root/'.runtime/custom-code-generators/request-metrics'
     output.mkdir(parents=True,exist_ok=True)

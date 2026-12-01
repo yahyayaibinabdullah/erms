@@ -403,8 +403,18 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                     target['primary'] = event.value
                     update_capacity(); changed()
                 selector.on_value_change(primary_changed)
-                applicability = ui.select({key:t(label) for key,label in APPLIES_TO.items()},
-                    value=target['applies_to'],label=t('applies_to')).props('outlined dense').classes('w-full')
+                with ui.dialog() as guide, ui.card().props(f'dir={direction()}').classes('w-full max-w-md gap-3'):
+                    heading = ui.label(t('precedence_title')).classes('text-lg font-semibold')
+                    guide.props['aria-labelledby'] = f'c{heading.id}'
+                    ui.label(t('precedence_rule'))
+                    ui.label(t('precedence_examples'))
+                    ui.button(t('close'), on_click=guide.close).props('flat no-caps').classes('self-end')
+                with ui.row().classes('w-full items-center no-wrap gap-2'):
+                    applicability = ui.select({key: t(label) for key, label in APPLIES_TO.items()},
+                        value=target['applies_to'], label=t('applies_to')).props('outlined dense').classes('grow min-w-0')
+                    info = ui.button(icon='info_outline', on_click=guide.open).props('flat round dense aria-haspopup=dialog')
+                    info.props['aria-label'] = t('precedence_title')
+                    info.tooltip(t('precedence_title'))
                 async def applicability_changed(event):
                     target['applies_to'] = event.value
                     if target['applies_to']!='type':

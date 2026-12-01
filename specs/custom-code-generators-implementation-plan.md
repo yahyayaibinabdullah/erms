@@ -1,6 +1,6 @@
 # Custom Code Generators Implementation Plan
 
-**Pending amendment · 1 December 2026.** The [revision 0.18 proposal](custom-code-generators-precedence.md) describes the proposed replacement for the implemented overlap rules below. Its implementation and acceptance checks are pending product approval.
+**Approved · 1 December 2026.** [Revision 0.18](custom-code-generators-precedence.md) defines the selection rule and regression requirements for generator overrides.
 
 **Status:** Specification revision 0.16 defines single-file drops for zero, one and multiple usable record types.
 
@@ -157,29 +157,8 @@ Carry these decisions through every phase:
 
 ### Overlap rules
 
-Two enabled generators overlap if both could fill the same field on the same
-item. Compare the resource kind, stable target field key/ID and types covered.
-The name, pattern, counter scope and reset choice do not decide which generator
-applies. Counting separately by department does not restrict a generator to
-one department.
+Follow the [approved precedence matrix](custom-code-generators-precedence.md#which-generator-applies) for each primary field. Select the winner before filtering by requested IDs, paging or locking counters. The Applies to information button explains both kinds of override with examples.
 
-For the same primary field on the same resource kind:
-
-| First enabled generator | Second enabled generator | Result |
-| --- | --- | --- |
-| All items | All items | Reject: both apply to the same items. |
-| All items | Untyped items only | Reject: All items includes untyped items. |
-| All items | Contract | Reject: All items includes Contract. |
-| Untyped items only | Untyped items only | Reject: both apply to untyped items. |
-| Untyped items only | Contract | Allow: the covered items differ. |
-| Contract | Contract | Reject: both apply to Contract items. |
-| Contract | Employee file | Allow: the covered types differ. |
-
-Primary metadata uses **Applies to** with All items (default), Untyped items
-only, or One selected type. The latter requires the bounded type picker.
-Replace the old checkbox and its all-types hint. Type-specific fields keep their
-defining type and cannot use All items or Untyped items only. Show applicability
-in listings and immutable audit rendering. All items is not an override/fallback.
 Different resource kinds or target fields do not overlap. For a type-specific
 Text field, use its stable field ID and defining type; matching display names
 in different types do not make them the same field.
@@ -194,13 +173,9 @@ writes for the same logical resource-kind/primary-field target before checking
 and saving, including when that target has no existing generator row. Use
 transaction-scoped advisory locks or an equivalent database guard, with old/new
 target locks acquired in a consistent order when a binding moves. Partial
-unique indexes reject identical enabled bindings; a native exclusion constraint
-rejects overlapping type populations, including All items versus untyped-only or a selected type,
-even when a transaction has an older snapshot. Exercise direct database writes,
-enabling, retargeting and simultaneous first saves. This configuration guard
-must not become an exclusive lock on every counter allocation.
-See [PostgreSQL advisory locks](https://www.postgresql.org/docs/18/explicit-locking.html#ADVISORY-LOCKS)
-and [exclusion constraints](https://www.postgresql.org/docs/18/ddl-constraints.html#DDL-CONSTRAINTS-EXCLUSION).
+unique indexes reject duplicate enabled bindings even under concurrent saves.
+Migration 133 removes the earlier population exclusion constraint. Exercise
+direct database writes, enablement, retargeting and simultaneous first saves.
 
 ### Revision 0.6 applicability extension
 

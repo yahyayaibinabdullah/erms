@@ -6,13 +6,11 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.17
+**Revision:** 0.18
 
-**Updated:** 30 November 2026
+**Updated:** 1 December 2026
 
-**Approved:** 30 November 2026
-
-**Pending review · 1 December 2026.** [Proposed revision 0.18 — generator precedence](custom-code-generators-precedence.md) would allow a more specific generator to override **All items** for the same primary field. Revision 0.17 remains the approved, implemented contract.
+**Approved:** 1 December 2026
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -55,9 +53,8 @@ Renaming a generator changes neither its binding nor its counters or stored
 codes. Names do not decide which generator applies. Treat a rename as a
 configuration edit, including its required reason and audit evidence.
 
-Reject overlapping enabled generators for the same target field and resource
-population. Disabling pauses generation and keeps the target, settings, counters
-and history. Re-enabling checks for overlap. Generators have independent counters.
+Reject duplicate enabled bindings for the same resource kind, target and applicability. Disabling pauses generation and keeps the target, settings, counters
+and history. Re-enabling checks for a duplicate binding. Generators have independent counters.
 
 **Retire** replaces **Detach field** in System settings → Code generation. An
 administrator can retire an enabled or disabled generator by confirming and giving
@@ -85,21 +82,13 @@ generator can never issue another code, be edited, reactivated or assigned to
 another field. Its settings, counters and history remain available to view.
 Saving or deleting a field can never trigger retirement.
 
-For the same primary field on the same resource kind, the following combinations apply in approved revision 0.17. The [proposed precedence matrix](custom-code-generators-precedence.md#which-generator-applies) shows the two combinations under review.
+For each primary field, prefer its enabled selected-type generator for an item
+of that type. For a blank type, prefer its enabled untyped-only generator.
+Use All items when the applicable override is absent or disabled. A generation
+error stops creation. See the [approved matrix and examples](custom-code-generators-precedence.md#which-generator-applies).
+Provide a clickable information icon beside **Applies to** with a short guide and examples.
 
-| First enabled generator covers | Second enabled generator covers | Result |
-| --- | --- | --- |
-| All items | All items | Reject: both apply to the same items. |
-| All items | Untyped items only | Reject: All items includes untyped items. |
-| All items | Contract | Reject: All items includes Contract. |
-| Untyped items only | Untyped items only | Reject: both apply to untyped items. |
-| Untyped items only | Contract | Allow: their covered items differ. |
-| Contract | Contract | Reject: both apply to Contract items. |
-| Contract | Employee file | Allow: the covered types differ. |
-
-An untyped-only generator can coexist with generators for individual types on
-the same primary field. All items is not a fallback overridden by a more
-specific generator. Show the selected applicability in the listing and audit
+Show the selected applicability in the listing and audit
 history. In the dialog, replace the former type-restriction checkbox with the
 three-option **Applies to** selector; show the type picker only for One selected
 type. Type-specific metadata requires its defining type and does not offer
@@ -674,3 +663,4 @@ releases.
 | 0.15 | 30 November 2026 | Use the simpler **Create record** label for callers who cannot choose a type. |
 | 0.16 | 30 November 2026 | Name the typed drop target and open its form directly when the creator can Use exactly one record type. |
 | 0.17 | 30 November 2026 | Linked the approved rules for serial allocation and conflicts on unique type-specific Text targets. |
+| 0.18 | 1 December 2026 | Approved per-field generator precedence for named types and untyped items, including examples in the configuration dialog. |
