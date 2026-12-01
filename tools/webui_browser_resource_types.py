@@ -407,6 +407,15 @@ def check_types(page):
     saved.raise_for_status()
 
     def check_field_editor(lang, fields):
+        def check_flags(name, required, unique):
+            field_row = row(name, fields)
+            headers = fields.find_elements("css selector", ".erms-page-table thead th")
+            cells = field_row.find_elements("css selector", "td")
+            by_label = {header.text: cell.text for header, cell in zip(headers, cells, strict=True)}
+            assert by_label[t("required")] == t("yes" if required else "no")
+            assert by_label[t("unique")] == t("yes" if unique else "no")
+
+        check_flags("Note", True, True)
         action("add", fields)
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
         field_name = "Keyboard limit " + lang
@@ -490,6 +499,7 @@ def check_types(page):
             page.wait.until(lambda _: row(field_name, fields).find_elements("css selector", "td")[1].text == str(position))
 
         wait_position(3)
+        check_flags(field_name, False, False)
         assert "BROWSER_CODE" in row(field_name, fields).text
         assert page.driver.execute_script("""
             const table = arguments[0].querySelector('.q-table__middle');
@@ -535,6 +545,7 @@ def check_types(page):
         page.fill(t("default"), "")
         action("save", dialog())
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 1)
+        check_flags(field_name, False, True)
         row_action("edit", field_name, fields)
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
         assert page.one("[role=checkbox]", t("unique"), scope=dialog()).get_attribute("aria-checked") == "true"

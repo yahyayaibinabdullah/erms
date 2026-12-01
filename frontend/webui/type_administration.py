@@ -230,6 +230,8 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                 row["display_name"] = label(row)
                 if level == "field":
                     row["display_type"] = t(row["data_type"])
+                    row["display_required"] = t("yes" if row["required"] else "no")
+                    row["display_unique"] = t("yes" if row["unique_values"] else "no")
                     row["show_moves"] = not submitted and p.sort in ("", "display_order") and not p.descending
                     row["first"] = row["display_order"] <= 1
                     row["last"] = row["display_order"] >= result["total"]
@@ -244,6 +246,8 @@ async def type_administration(*, api, kind, container, languages, active, on_err
         if level == "field":
             columns.append(col("code", "code", True))
             columns.append(col("display_type", "data_type"))
+            columns.append(col("display_required", "required"))
+            columns.append(col("display_unique", "unique"))
         if level == "access":
             columns.extend([col("see", "see"), col("use", "use")])
         columns.append(dict(col("actions", "edit"), label=""))
