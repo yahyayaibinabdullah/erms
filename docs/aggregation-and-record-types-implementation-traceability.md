@@ -8,6 +8,10 @@ Authority: [approved specification](../specs/aggregation-and-record-types.md)
 and [phased implementation plan](../specs/aggregation-and-record-types-implementation-plan.md).
 Phase numbers below refer to that plan. The evidence column describes the complete requirement across its owning phases. Each phase records the portion exercised before the next phase begins.
 
+### Unique values in type-specific fields
+
+The **Fields** list shows **Required** and **Unique** side by side for every field. Use **Unique** in the field editor to prevent two resources of the type from holding the same populated value. The setting applies to both resource kinds and all seven field types. Enabling it checks current values, including values on closed resources and resources hidden from the administrator. An activation conflict leaves the setting off and preserves the values. For a unique Text field with a serial generator, automatic creation skips occupied values by the configured increment. An explicitly supplied duplicate produces a field error. [Rules and examples](../specs/unique-type-specific-field-values.md) · [Implementation and verification](verification/unique-type-specific-field-values.md)
+
 ### Field codes (28 November 2026 amendment to ART-01)
 
 The [field code rules](../specs/aggregation-and-record-types.md#field-codes)

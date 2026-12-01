@@ -6,11 +6,13 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.16
+**Revision:** 0.17
 
 **Updated:** 30 November 2026
 
 **Approved:** 30 November 2026
+
+**Pending review · 1 December 2026.** [Proposed revision 0.18 — generator precedence](custom-code-generators-precedence.md) would allow a more specific generator to override **All items** for the same primary field. Revision 0.17 remains the approved, implemented contract.
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -83,7 +85,7 @@ generator can never issue another code, be edited, reactivated or assigned to
 another field. Its settings, counters and history remain available to view.
 Saving or deleting a field can never trigger retirement.
 
-For the same primary field on the same resource kind, apply these examples:
+For the same primary field on the same resource kind, the following combinations apply in approved revision 0.17. The [proposed precedence matrix](custom-code-generators-precedence.md#which-generator-applies) shows the two combinations under review.
 
 | First enabled generator covers | Second enabled generator covers | Result |
 | --- | --- | --- |
@@ -250,8 +252,7 @@ For an already accepted number, follow CG-10: a conflict stops final creation
 instead of silently choosing a different number.
 Manually submitted duplicate numbers still produce a conflict; do not change
 the user's value automatically. Check hidden resources without revealing them.
-Ordinary Text fields acquire no new uniqueness constraint; uniqueness for
-type-specific field values is a deferred future enhancement.
+For a type-specific Text target marked **Unique**, apply the same automatic skip rule to the complete generated value. A manual value or a serial-free pattern that collides returns a field conflict. The field's Unique setting governs this behavior. [Unique values, UF-05 and UF-06](unique-type-specific-field-values.md#4-what-does-a-generator-do-with-an-occupied-value)
 
 After a record or aggregation is deleted, its number may be manually entered
 when creating or updating another item, provided no existing item in the same
@@ -644,9 +645,7 @@ same submission identity across retries; a new intended creation uses a new key.
 
 ## 11 Deferred enhancements
 
-Uniqueness rules for type-specific field values, including employee codes and
-contract numbers, are a separately planned future enhancement. This version
-does not add those constraints to Text fields. Fiscal-year resets, check digits
+The approved [unique field specification](unique-type-specific-field-values.md) covers type-specific targets. Fiscal-year resets, check digits
 and shared counters across different fields also remain outside this version.
 
 ## 12 Revision history
@@ -674,3 +673,4 @@ releases.
 | 0.14 | 30 November 2026 | Keep single-file untyped drops immediate when possible and offer a separate target for choosing a record type and confirming its generated values. |
 | 0.15 | 30 November 2026 | Use the simpler **Create record** label for callers who cannot choose a type. |
 | 0.16 | 30 November 2026 | Name the typed drop target and open its form directly when the creator can Use exactly one record type. |
+| 0.17 | 30 November 2026 | Linked the approved rules for serial allocation and conflicts on unique type-specific Text targets. |

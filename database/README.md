@@ -44,6 +44,13 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+Apply [migration 132](migrations/132_unique_type_field_values.sql) after 131.
+Existing type fields start with Unique off and retain every stored value.
+The migration adds two initially empty partial exclusion indexes, validates
+a foreign key on existing values, and requires table locks. Schedule it in
+the normal database upgrade window. Enabling Unique later checks the selected
+field’s current values inside the definition change transaction.
+
 Apply [migration 131](migrations/131_optional_generator_serial.sql) after 130 to
 support patterns without a running number. It preserves existing definitions and counters.
 

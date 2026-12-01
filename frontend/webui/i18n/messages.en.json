@@ -33342,6 +33342,78 @@
     "is_html": false
   },
   {
+    "message_key": "resource_types.ui.unique",
+    "context_group": "resource_types.ui",
+    "default_text": "Unique",
+    "semantic_meaning": "Field definition checkbox for unique type-specific values.",
+    "common_locations": [
+      "Aggregation and record type fields"
+    ],
+    "translator_guidance": "Use the field label and preserve any placeholder.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unique",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_types.ui.unique_default",
+    "context_group": "resource_types.ui",
+    "default_text": "Clear the static default before making this field unique.",
+    "semantic_meaning": "Field definition error for unique type-specific values.",
+    "common_locations": [
+      "Aggregation and record type fields"
+    ],
+    "translator_guidance": "Use the field label and preserve any placeholder.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Clear the static default before making this field unique.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_types.ui.unique_existing",
+    "context_group": "resource_types.ui",
+    "default_text": "Existing values repeat in this field. Correct the duplicates before enabling Unique.",
+    "semantic_meaning": "Field definition error for unique type-specific values.",
+    "common_locations": [
+      "Aggregation and record type fields"
+    ],
+    "translator_guidance": "Use the field label and preserve any placeholder.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Existing values repeat in this field. Correct the duplicates before enabling Unique.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_types.ui.unique_scope",
+    "context_group": "resource_types.ui",
+    "default_text": "The generator for this field must include the identifiers for its counter scope.",
+    "semantic_meaning": "Field definition error for unique type-specific values.",
+    "common_locations": [
+      "Aggregation and record type fields"
+    ],
+    "translator_guidance": "Use the field label and preserve any placeholder.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "The generator for this field must include the identifiers for its counter scope.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_types.ui.unique_taken",
+    "context_group": "resource_types.ui",
+    "default_text": "The value entered for {field} is already in use.",
+    "semantic_meaning": "Resource field validation for unique type-specific values.",
+    "common_locations": [
+      "Aggregation and record type fields"
+    ],
+    "translator_guidance": "Use the field label and preserve any placeholder.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "The value entered for Reference is already in use.",
+    "is_html": false
+  },
+  {
     "message_key": "resource_types.ui.unset",
     "context_group": "resource_types.ui",
     "default_text": "No value",

@@ -141,13 +141,15 @@ def configuration(c, body: Configuration, *, allow_unbound=False):
     if type_id is not None and c.execute("SELECT id FROM resource_types WHERE kind=%s AND id=%s",(kind,type_id)).fetchone() is None:
         raise CodeGenerationError("code_generator_invalid_target",field="type_id")
     capacity = 200 if primary in {"assigned_location","current_location"} else None
+    unique_target = primary in {"record_number", "aggregation_number"}
     if field is not None:
-        row = c.execute("SELECT max_length FROM resource_type_fields WHERE kind=%s AND type_id=%s AND id=%s AND data_type='text'",
+        row = c.execute("SELECT max_length,unique_values FROM resource_type_fields WHERE kind=%s AND type_id=%s AND id=%s AND data_type='text'",
                         (kind,type_id,field)).fetchone()
         if row is None:
             raise CodeGenerationError("code_generator_invalid_target",field="field_id")
         capacity = row["max_length"]
-    config = GeneratorConfig.from_mapping(values,globally_unique_number=primary in {"record_number","aggregation_number"},field_max_length=capacity)
+        unique_target = row["unique_values"]
+    config = GeneratorConfig.from_mapping(values,globally_unique_number=unique_target,field_max_length=capacity)
     type_codes = [token.split(".")[1] for token in config.source_tokens if token.startswith("TYPE.")]
     eligible_types = set()
     if type_codes and type_id is not None:

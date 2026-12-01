@@ -1,5 +1,7 @@
 # Custom Code Generators Implementation Plan
 
+**Pending amendment · 1 December 2026.** The [revision 0.18 proposal](custom-code-generators-precedence.md) describes the proposed replacement for the implemented overlap rules below. Its implementation and acceptance checks are pending product approval.
+
 **Status:** Specification revision 0.16 defines single-file drops for zero, one and multiple usable record types.
 
 Revision 0.12 adds inline creation hints and live previews for generated Text fields. [Verification](../docs/custom-code-generators-implementation-traceability.md#revision-012-creation-field-guidance) covers the record dialog, aggregation fields, type changes and preview authorization.

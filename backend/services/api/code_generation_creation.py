@@ -16,6 +16,7 @@ from psycopg import Connection
 from psycopg.errors import UniqueViolation
 from psycopg.types.json import Jsonb
 
+from .typed_metadata import TypeValueTaken
 from .code_generation import CodeGenerationError, GenerationContext, counter_key, is_blank_text, next_serial, render
 from .code_generation_store import (
     PRIMARY_TEXT_FIELDS, CounterState, LockedGenerator, allocate_locked, available_serial,
@@ -127,6 +128,7 @@ class CreationBatch:
         self._context=context
         self._resolved_context=None
         self.items: list[CreationItem]=[]
+        self.manual_values: dict[int, list[str]] = {}
         self.requested: list[RequestedValue]=[]
 
     @property
@@ -152,7 +154,7 @@ class CreationBatch:
         typed=[g.field_id for g in self.definitions if g.field_id is not None]
         blanks={}
         if typed:
-            blanks={row["id"]:row["blank"] for row in self.c.execute("""SELECT id,
+            blanks={row["id"]:row for row in self.c.execute("""SELECT id, value #>> '{}' AS text_value,
                 value IS NULL OR value='null'::jsonb OR
                 (jsonb_typeof(value)='string' AND NOT resource_type_has_text(value#>>'{}')) AS blank
                 FROM unnest(%s::bigint[]) AS requested(id) LEFT JOIN LATERAL (
@@ -167,7 +169,9 @@ class CreationBatch:
                     continue
                 if automatic and not is_blank_text(value):
                     chosen=value
-            elif not blanks.get(definition.field_id,True):
+            elif not blanks[definition.field_id]["blank"]:
+                if definition.unique_field:
+                    self.manual_values.setdefault(definition.field_id, []).append(blanks[definition.field_id]["text_value"])
                 continue
             self.requested.append(RequestedValue(index,definition,chosen))
         return item
@@ -183,6 +187,7 @@ class CreationBatch:
         states=lock_counters(self.c,desired) if allocate else {
             (identity,key):read_counter(self.c,identity,key) for identity,key in
             sorted({(definition.id,key) for definition,key in desired},key=lambda pair:(pair[0],pair[1].scope_kind,pair[1].scope_id,pair[1].reset_frequency,pair[1].period_bucket))}
+        reserved = {key: values.copy() for key, values in self.manual_values.items()}
         for request in self.requested:
             definition = request.definition
             item = self.items[request.item]
@@ -200,14 +205,17 @@ class CreationBatch:
                 continue
             key = keys[definition.id]
             state=states[definition.id,key]
+            options = {"reserved": reserved.setdefault(definition.field_id, [])} if definition.unique_field else {}
             if allocate:
-                code,updated=allocate_locked(self.c,definition,context,state,chosen_code=request.chosen_code)
+                code,updated=allocate_locked(self.c,definition,context,state,chosen_code=request.chosen_code, **options)
             else:
-                serial=available_serial(self.c,definition,context,next_serial(definition.config,state.last_serial,state.forward_next))
+                serial=available_serial(self.c,definition,context,next_serial(definition.config,state.last_serial,state.forward_next), **options)
                 code=render(definition.config,context,serial)
                 if request.chosen_code is not None and code!=request.chosen_code:
                     raise CodeGenerationError("code_generator_recommendation_conflict")
                 updated=CounterState(key,serial,None,state.version)
+            if definition.unique_field:
+                reserved[definition.field_id].append(code)
             states[definition.id,key]=updated
             results[request.item][target]=code
         return results
@@ -275,6 +283,12 @@ def persist_batch(c: Connection, batch: CreationBatch, type_id: int | None, stor
                 for index,(item,metadata) in enumerate(zip(batch.items,prepared,strict=True)):
                     results.append(store(index,item,metadata))
                 return results
+        except TypeValueTaken as error:
+            # A manual writer can claim an automatically selected value after lookup.
+            # Roll back the batch and counters, then read the newly committed holder.
+            if not any(r.item == index and r.definition.field_id == error.field_id
+                       and r.definition.config.has_serial for r in batch.requested):
+                raise
         except UniqueViolation as error:
             if error.diag.constraint_name!=constraint or index is None:
                 raise

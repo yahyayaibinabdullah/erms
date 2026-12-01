@@ -11,6 +11,7 @@ from psycopg import Connection
 
 from . import typed_metadata
 from .code_generation import CodeGenerationError, GeneratorConfig, counter_key, is_blank_text, next_serial, render
+from .code_generation_store import available_type_serial
 from .code_generation_creation import generation_context, normalize_create_text
 from .entity_localization import preferred_language, localized_projection
 from .creation_roles import creation_role_options
@@ -96,7 +97,7 @@ def field_previews(kind: Literal["record", "aggregation"], body: FieldPreviewReq
         raise HTTPException(403, detail={"code": "creator_acl_role_not_eligible"})
     if len(roles) == 1:
         role = roles[0]
-    definitions = c.execute("""SELECT g.*, resource_field_json(target.default_value) AS target_default,
+    definitions = c.execute("""SELECT g.*, target.unique_values, resource_field_json(target.default_value) AS target_default,
             coalesce(src.fields,'{}'::jsonb) AS sources
         FROM code_generators g LEFT JOIN resource_type_fields target ON target.id=g.field_id
         LEFT JOIN LATERAL (
@@ -131,6 +132,7 @@ def field_previews(kind: Literal["record", "aggregation"], body: FieldPreviewReq
     for row, config in configs:
         state = states.get(row["id"], {})
         last, forward = state.get("last_serial"), state.get("forward_next")
+        reserved = [v for item in body.items if (v := item.field_values.get(str(row["field_id"]))) is not None] if row["unique_values"] else []
         for item, primary, output in zip(body.items, primaries, results, strict=True):
             target = row["primary_field"] or str(row["field_id"])
             supplied = (primary.get(target) if row["primary_field"] else
@@ -145,11 +147,16 @@ def field_previews(kind: Literal["record", "aggregation"], body: FieldPreviewReq
                     field = row["sources"][token]
                     sources[token] = item.field_values.get(str(field["id"]), field["default"])
             try:
+                item_context = replace(context, source_values=sources)
                 serial = None
                 if config.has_serial:
                     counter_key(config, context)
                     serial = next_serial(config, last, forward)
-                value = render(config, replace(context, source_values=sources), serial)
+                    if row["unique_values"]:
+                        serial = available_type_serial(c, kind, row["field_id"], config, item_context, serial, reserved)
+                value = render(config, item_context, serial)
+                if row["unique_values"]:
+                    reserved.append(value)
                 output[target] = {"value": value}
                 last, forward = serial, None
             except CodeGenerationError as error:

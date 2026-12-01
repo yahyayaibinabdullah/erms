@@ -48,6 +48,7 @@ TYPE_MESSAGES = {
     "required_help": "resource_types.ui.required_help",
     "matches": "resource_types.ui.matches",
     "required": "resource_types.ui.required",
+    "unique": "resource_types.ui.unique",
     "default": "resource_types.ui.default",
     "text": "resource_types.ui.text",
     "integer": "resource_types.ui.integer",

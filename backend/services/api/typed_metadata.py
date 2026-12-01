@@ -1,8 +1,10 @@
 """Type metadata participates in the resource owner's write transaction."""
 
 from fastapi import HTTPException
+from psycopg.errors import ExclusionViolation
 from psycopg.types.json import Jsonb
 
+from .entity_localization import localized_projection, preferred_language_for_user
 from .continuity_lock import acquire_continuity_shared_lock
 from .resource_types import check_custodian
 from .resource_authorization import _audit_governance_bypass
@@ -117,6 +119,52 @@ def prepare_update(c, kind, existing, payload, raw, metadata_fields):
     return changes, prepared
 
 
+class TypeValueTaken(HTTPException):
+    def __init__(self, field_id: int, label: str):
+        self.field_id = field_id
+        super().__init__(409, detail={
+            "code": "type_value_taken",
+            "field_id": field_id,
+            "message_key": "resource_types.ui.unique_taken",
+            "parameters": {"field": label},
+        })
+
+
+def store_values(c, kind, resource_id, destination, proposed):
+    # The database enforces equality. Only on a collision do we resolve the
+    # permitted field label, without projecting the conflicting resource.
+    if not proposed:
+        return
+    while True:
+        try:
+            with c.transaction():
+                c.execute(
+                    """INSERT INTO resource_type_values(kind,resource_id,type_id,field_id,data_type,text_capacity,value)
+                    SELECT %s,%s,%s,f.id,f.data_type,f.text_capacity,resource_field_decode(f.data_type,input.value)
+                    FROM jsonb_each(%s::jsonb) input JOIN resource_type_fields f ON f.id=input.key::bigint
+                    WHERE f.kind=%s AND f.type_id=%s""",
+                    (kind, resource_id, destination, Jsonb(proposed), kind, destination),
+                )
+            return
+        except ExclusionViolation as exc:
+            if exc.diag.constraint_name != f"{kind}_type_value_taken":
+                raise
+            field = c.execute("""
+                SELECT f.id,f.name,f.translations,current_user_id() AS viewer
+                FROM jsonb_each(%s::jsonb) input
+                JOIN resource_type_fields f ON f.id=input.key::bigint
+                WHERE f.kind=%s AND f.type_id=%s AND f.unique_values AND EXISTS (
+                    SELECT FROM resource_type_values v WHERE v.kind=f.kind AND v.unique_values
+                      AND resource_unique_value(v.field_id,v.value) IS DISTINCT FROM NULL
+                      AND resource_unique_value(v.field_id,v.value)=
+                          resource_unique_value(f.id,resource_field_decode(f.data_type,input.value)))
+                ORDER BY f.display_order LIMIT 1""", (Jsonb(proposed), kind, destination)).fetchone()
+            if field:
+                language = preferred_language_for_user(c, field["viewer"])
+                raise TypeValueTaken(field["id"], localized_projection(field, language, "name")["name"]) from None
+            # The other writer has since released the value. Retry the insert.
+
+
 def finish_metadata(c, kind, row, prepared):
     source, previous, proposed, previous_level = prepared
     create_privilege = (
@@ -130,13 +178,7 @@ def finish_metadata(c, kind, row, prepared):
     )
     destination = row["type_id"]
     if previous != proposed or source != destination:
-        c.execute(
-            """INSERT INTO resource_type_values(kind,resource_id,type_id,field_id,data_type,text_capacity,value)
-            SELECT %s,%s,%s,f.id,f.data_type,f.text_capacity,resource_field_decode(f.data_type,input.value)
-            FROM jsonb_each(%s::jsonb) input JOIN resource_type_fields f ON f.id=input.key::bigint
-            WHERE f.kind=%s AND f.type_id=%s""",
-            (kind, row["id"], destination, Jsonb(proposed), kind, destination),
-        )
+        store_values(c, kind, row["id"], destination, proposed)
         c.execute(
             "SELECT append_domain_event(%s,%s,'TYPE_METADATA_CHANGED',%s)",
             (

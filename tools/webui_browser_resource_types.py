@@ -361,6 +361,16 @@ def check_types(page):
         },
     )
     records.raise_for_status()
+    for kind, (owner, _, _) in fixtures.items():
+        url = f"/api/v1/{kind}-types/{owner['id']}"
+        note = next(row for row in page.api.get(url + "/fields").json() if row["name"] == "Note")
+        page.api.put(f"{url}/fields/{note['id']}", headers={"If-Match": str(page.api.get(url).json()["version"])},
+                     json={"name":"Note","data_type":"text","max_length":700,"required":True,
+                           "unique_values":True}).raise_for_status()
+        parent_key = "aggregation_id" if kind == "record" else "parent_aggregation_id"
+        page.api.post(f"/api/v1/{kind}s",headers={"Idempotency-Key":str(uuid4())},
+                      json={parent_key:root["id"],kind+"_number":"UF-HELD","title":"Occupied reference",
+                            "type_id":owner["id"],"field_values":{str(note["id"]):"already held"}}).raise_for_status()
     owner, field, choice = fixtures["record"]
     sort_key = f"type.{owner['id']}.field.{field['id']}"
     saved = page.api.post(
@@ -397,6 +407,15 @@ def check_types(page):
     saved.raise_for_status()
 
     def check_field_editor(lang, fields):
+        def check_flags(name, required, unique):
+            field_row = row(name, fields)
+            headers = fields.find_elements("css selector", ".erms-page-table thead th")
+            cells = field_row.find_elements("css selector", "td")
+            by_label = {header.text: cell.text for header, cell in zip(headers, cells, strict=True)}
+            assert by_label[t("required")] == t("yes" if required else "no")
+            assert by_label[t("unique")] == t("yes" if unique else "no")
+
+        check_flags("Note", True, True)
         action("add", fields)
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
         field_name = "Keyboard limit " + lang
@@ -480,6 +499,7 @@ def check_types(page):
             page.wait.until(lambda _: row(field_name, fields).find_elements("css selector", "td")[1].text == str(position))
 
         wait_position(3)
+        check_flags(field_name, False, False)
         assert "BROWSER_CODE" in row(field_name, fields).text
         assert page.driver.execute_script("""
             const table = arguments[0].querySelector('.q-table__middle');
@@ -516,6 +536,20 @@ def check_types(page):
         page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 1)
         wait_position(1)
         assert "EDITED_CODE" in row(field_name, fields).text
+        row_action("edit", field_name, fields)
+        page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
+        unique = page.one("[role=checkbox]", t("unique"), scope=dialog())
+        page.activate(unique)
+        action("save", dialog())
+        page.see(t("unique_default"))
+        page.fill(t("default"), "")
+        action("save", dialog())
+        page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 1)
+        check_flags(field_name, False, True)
+        row_action("edit", field_name, fields)
+        page.wait.until(lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2)
+        assert page.one("[role=checkbox]", t("unique"), scope=dialog()).get_attribute("aria-checked") == "true"
+        action("cancel", dialog())
         row_action("delete", field_name, fields)
         page.see(t("delete_confirm"))
         action("delete", dialog())
@@ -851,6 +885,12 @@ def check_types(page):
                 page.one(".type-metadata-section .q-select", scope=editor)
                 page.one(".type-metadata-section textarea", scope=editor)
                 page.capture("types-" + kind + "-editor-" + lang)
+                note = page.one(".type-metadata-section textarea", scope=editor)
+                page.select_field_text(note)
+                note.send_keys("already held")
+                page.click(page.t("webui.open_editor.button.save_46081ed6"), scope=editor)
+                page.see(t("unique_taken").replace("{field}", "Note"))
+                assert note.get_property("value") == "already held"
                 if lang == "en" and kind == "record":
                     note = page.one(".type-metadata-section textarea", scope=editor)
                     page.select_field_text(note)
@@ -903,6 +943,11 @@ def check_types(page):
             with page.check(
                 "create a physical typed record from its parent with a static default"
             ):
+                default_type = page.api.post("/api/v1/record-types", json={"name": "Defaulted permit"}).json()
+                default_field = page.api.post(f"/api/v1/record-types/{default_type['id']}/fields",
+                    headers={"If-Match":str(default_type["version"])}, json={
+                    "name": "Draft note", "data_type": "text", "max_length": 700, "default": "literal",
+                }).json()
                 page.drawer("aggregations")
                 page.fill(
                     page.t(
@@ -935,7 +980,7 @@ def check_types(page):
                     lambda _: len(page.visible(".q-dialog__inner > .q-card")) == 2
                 )
                 picker = dialog()
-                option = row(owner_label, picker)
+                option = row("Defaulted permit", picker)
                 page.activate(page.one("[role=checkbox]", scope=option))
                 confirm = page.button(t("select"), scope=picker)
                 page.wait.until(lambda _: confirm.is_enabled())
@@ -966,8 +1011,8 @@ def check_types(page):
                 ).json()["items"][0]
                 snapshot = page.api.get(f"/api/v1/records/{resource['id']}").json()
                 assert (
-                    snapshot["type_id"] == fixtures["record"][0]["id"]
-                    and "literal" in snapshot["field_values"].values()
+                    snapshot["type_id"] == default_type["id"]
+                    and snapshot["field_values"][str(default_field["id"])] == "literal"
                 )
 
         with page.check(

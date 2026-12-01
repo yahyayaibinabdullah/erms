@@ -230,6 +230,8 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                 row["display_name"] = label(row)
                 if level == "field":
                     row["display_type"] = t(row["data_type"])
+                    row["display_required"] = t("yes" if row["required"] else "no")
+                    row["display_unique"] = t("yes" if row["unique_values"] else "no")
                     row["show_moves"] = not submitted and p.sort in ("", "display_order") and not p.descending
                     row["first"] = row["display_order"] <= 1
                     row["last"] = row["display_order"] >= result["total"]
@@ -244,6 +246,8 @@ async def type_administration(*, api, kind, container, languages, active, on_err
         if level == "field":
             columns.append(col("code", "code", True))
             columns.append(col("display_type", "data_type"))
+            columns.append(col("display_required", "required"))
+            columns.append(col("display_unique", "unique"))
         if level == "access":
             columns.extend([col("see", "see"), col("use", "use")])
         columns.append(dict(col("actions", "edit"), label=""))
@@ -463,6 +467,7 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                         t("required"), value=row.get("required", False)
                     )
                     ui.label(t("required_help")).bind_visibility_from(required, "value")
+                    unique_values = ui.checkbox(t("unique"), value=row.get("unique_values", False))
                     maximum = _integer_input(
                         t("maximum"), row.get("max_length") or 255, MAX_INT32, select_initial=not row,
                     )
@@ -580,6 +585,7 @@ async def type_administration(*, api, kind, container, languages, active, on_err
                                 body.update(
                                     data_type=dtype,
                                     required=required.value,
+                                    unique_values=unique_values.value,
                                     max_length=length,
                                     default=(
                                         choice_value
