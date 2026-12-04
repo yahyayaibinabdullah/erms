@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.1, 4 December 2026 | All nine Spaces phases await implementation and verification |
+| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | All nine Spaces phases await implementation and verification |
 
 ## 1. Authority and approach
 
@@ -12,10 +12,8 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
-Revision 1.1 assigns the approved mockups to Phase 2 and live holdings to Phase 3. It
-identifies the existing generator restriction, the remaining work for full-address
-placeholders, and the points where Spaces must use Wathiq's authorization and destruction
-rules.
+Revision 1.2 assigns the two fixed pseudo-space rows to Phase 1. Phase 3 replaces the two
+aggregation location text columns with nullable foreign keys and implements inheritance.
 
 ## 2. Shared components
 
@@ -68,14 +66,17 @@ rules.
 ### Phase 1 — Site structure, authorization, and event history
 
 **Starting point.** Use the current database and API. Primary requirements are SPM-01, SPM-02,
-SPM-03, SPM-11, and SPM-12.
+SPM-03, SPM-04, SPM-11, and SPM-12.
 
 1. Define permanent IDs, full addresses, space order, settings, publication, deactivation,
-   location states, box references, and request transitions. Identify shared command inputs,
+   location references, box references, and request transitions. Identify shared command inputs,
    lock order, versions, and retry identifiers. Record which fields belong in Site definition
    files.
-2. Implement the Site, space, settings, and role-to-Site grant foundation. Enforce parent and
-   type rules. Start Sites as Draft. Provide bounded queries for later screens.
+2. Implement Sites, spaces, settings, and role-to-Site grants. Give physical spaces positive
+   `bigint` IDs. Enforce their parent and type rules. Start Sites as Draft. Install **Missing**
+   (`-2`) and **Outside registered spaces** (`-3`) as required reference data in `spaces` on
+   fresh installations and upgrades. Protect the two system rows from edits and deletion.
+   Keep them outside Site hierarchies and bounded physical-space queries.
 3. Add the approved global privileges, ACL keys, Site keys, and `SPACE_MANAGER` Profile.
    Implement grants for the creating role and Site grant administration. Prevent loss of the
    last effective Site administrator. Keep `roles.is_information_governance` on the role. Use
@@ -103,6 +104,10 @@ grants, scoped delegation, lockout prevention, and audit rollback. Compare both 
 declarations with actual allowed and denied requests. Test a view-only caller and the
 applicable type checks. Verify access to the new Site events. Record the retention mapping and
 the disposition integration points for Phase 3.
+
+Check that fresh installation and upgrade each produce the same two fixed rows. Test the
+protection against editing and deletion through the API and direct database writes. Verify
+that physical-space queries exclude both rows.
 
 ### Phase 2 — Site administration, approved browser, and publication
 
@@ -143,22 +148,30 @@ publication. Verify Site grants, publication, and deactivation through the API a
 **Depends on Phases 1 and 2.** Primary requirements are SPM-01, SPM-03, SPM-04, SPM-06, and
 SPM-11 to SPM-13.
 
-1. Register boxes with instance-wide `BX` numbers and permanent scan identifiers. Implement
-   independent current and assigned space and box references. Add governed commands for
-   packing, unpacking, movement, reassignment, and clearing an override. Derive separate
-   tracking from medium and explicit locations. Apply the approved Missing, outside, unknown,
-   and inheritance rules.
+1. Register boxes with instance-wide `BX` numbers and permanent scan identifiers. Keep box
+   membership separate from the aggregation's locations. Add `current_space_id` and
+   `assigned_space_id` as nullable `bigint` foreign keys to `spaces.id`. A positive ID must
+   refer to an eligible terminal space. Allow Missing (`-2`) in either field with a reason.
+   Restrict Outside (`-3`) to current location under active custody. Enforce these rules in
+   the database. Add governed commands for packing, unpacking, movement, and reassignment.
+   Derive separate tracking from medium and explicit locations.
 2. Implement one model for slot occupancy, box membership, loose storage, and home
    reservations. Check both Sites for a cross-Site move. Protect the retained-home return to a
    deactivated space. Use the same checks for concurrent admissions and direct writes.
 3. Connect individual commands to aggregation forms, bounded selectors, box details, and the
    **Holdings** tab. Show actual present and assigned items, readable full addresses, box
    codes, and occupied, reserved, and available capacity. Enforce Site scope, type access,
-   clearance, and the existing rules for closed or held resources.
-4. Inventory old location text and valid generator patterns that read it. Preserve originals
-   and explicit or inherited meaning. Present unresolved mappings for operator review. Rehearse
-   the upgrade in a disposable database. Update effective-location views, search, APIs,
-   history, and existing consumers together. Check the fields allowed by closure and legal-hold
+   clearance, and the existing rules for closed or held resources. Add **Inherit from parent**
+   to each location control. On confirmation, write `NULL` to the selected field and record
+   the change. Resolve each field through its own ancestor chain. A pseudo-space stops the
+   lookup. Display **Location not recorded** if no ancestor or local value supplies a location.
+4. Count non-null values in the old `current_location` and `assigned_location` text columns.
+   When both counts are zero, skip value mapping. Otherwise, preserve the original text and
+   its field. Resolve ambiguous or unmatched values through operator review. Keep existing
+   nulls as inherited values. Retire the text columns once the new references are verified.
+   Inventory valid generator patterns that read locations. Rehearse the upgrade in a
+   disposable database. Update effective-location views, search, APIs, history, and existing
+   consumers together. Check the fields allowed by closure and legal-hold
    guards. Keep a single authority for each location at cutover.
 5. Preserve the existing generator target restriction. Migration 134 already blocks enabled and
    disabled location targets until an administrator changes the target or retires the
@@ -179,9 +192,16 @@ SPM-11 to SPM-13.
    mapping to movement and box history at final destruction.
    [Collection report](../backend/services/api/disposition/document_snapshots.py)
 
-**Completion check.** Compare fresh and upgraded locations, including inherited, digital-only,
-ambiguous, and unmapped values. Test both generator placeholders with different selected
-spaces, an absent input, a renamed space, and an issued value. Verify that neither field can be
+**Completion check.** Test an upgrade with both text columns all null. Also test an upgrade
+with explicit, digital-only, ambiguous, and unmapped values. Compare resolved locations on
+fresh and upgraded databases. Check inherited addresses, inherited Missing and Outside, and
+a chain with no recorded location. Clear a current Missing declaration. Verify the inherited
+result, the audit event, and the unchanged assigned location. Test an update that omits
+current location. Reject `-3` for an assigned home, zero, `-1`, other invalid IDs, and
+nonterminal physical destinations. Check that the two pseudo-spaces consume no capacity.
+
+Test both generator placeholders with different selected spaces, an absent input, a renamed
+space, and an issued value. Verify that neither field can be
 a target. Test preview and actual creation. Check an address change that invalidates an exact
 number suggestion. Check a full address that makes the generated value exceed its length limit.
 Reuse the existing generator tests for the earlier restriction.
@@ -275,7 +295,8 @@ custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
 1. Implement pick, dispatch, handover, return transit, receipt, and reshelving through the
    shared commands and scanner workbench. Recheck authority, recipient access, approvals, and
    surviving physical holdings before dispatch. Prevent dispatch of an item destroyed after
-   approval. Record current custody, outside location, and Taken to.
+   approval. Store `-3` in `current_space_id` during outside custody. Record the custodian
+   and Taken to. Preserve the assigned home.
 2. Support explicit item subsets, failed delivery, extensions, recall, and partial return.
    Preserve home and assigned box on loan. Confirm placement before restoring current box
    membership. Permit a verified return to the retained home in a deactivated branch.
@@ -300,8 +321,9 @@ notification or audit failure. Check requester and staff views in English and Ar
 primary requirement is SPM-16.
 
 1. Define the versioned UTF-8 file format, file-local identities, external matching keys, and
-   size limits. Export the complete Site definition and settings. Exclude holdings, accounts,
-   grants, and source history.
+   size limits. Export the complete Site definition and settings. Exclude both system
+   pseudo-spaces, holdings, accounts, grants, and source history. Site import cannot create
+   or replace the destination's fixed system rows.
 2. Provide independent include or blank choices for security levels and Contact User. Match
    included references in the destination. Offer an existing replacement or cancellation for
    each missing or ambiguous match. Collect required values for deliberate blanks.
@@ -352,7 +374,7 @@ database cleanup. Keep a phase open if a required check still fails.
 | SPM-01 Eligible physical units | 1, 3 | 5 to 7 check the physical item still exists. |
 | SPM-02 Hierarchies and codes | 1, 2 | 4 uses storage order. 8 transfers the definition. |
 | SPM-03 Attributes, capacity, security, and deactivation | 2, 3 | 4 tests competing placements. 7 tests return to a retained home. |
-| SPM-04 Locations and inheritance | 3 | 4 handles groups, 5 handles scans, and 7 handles custody. |
+| SPM-04 Locations and inheritance | 1, 3 | 1 installs the fixed rows. 3 implements both foreign keys. 4 handles groups, 5 handles scans, and 7 handles custody. |
 | SPM-05 Bulk changes | 4 | 5 and 7 reuse the commands. |
 | SPM-06 Labels, box identity, and scans | 3 to 5 | 7 adds circulation scans. |
 | SPM-07 Inventory | 5 | 9 checks the integrated result. |

@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.1, 4 December 2026 | Implementation and verification of Spaces are pending |
+| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Implementation and verification of Spaces are pending |
 
 ## 1. Purpose and authority
 
@@ -11,8 +11,8 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
-Revision 1.1 includes the approved space browser, detail page, editors, and Site wizard. It
-also specifies how Spaces uses the existing generator, permission, and destruction rules.
+Revision 1.2 defines how Wathiq stores and inherits aggregation locations. Section 5 specifies
+the two location columns and the fixed IDs for Missing and Outside registered spaces.
 Section 12 records the approved decisions. Section 13 lists the required checks.
 
 Use the existing rules for security, resource types, event history, and notifications. This
@@ -28,6 +28,7 @@ to spaces. [Security](security-and-authorization-subsystem.md) ·
 | --- | --- |
 | Space hierarchy | A named set of space types in a fixed order. Each Site in the hierarchy uses this order. |
 | Space | One physical storage location, such as a Site, room, or shelf. |
+| Pseudo-space | A permanent system row in `spaces` for Missing or Outside registered spaces. It has no physical address or Site. |
 | Terminal space | A space of the lowest configured type. An unfinished branch can end at an intermediate space. |
 | Box | A movable container that can hold several aggregations. A box has its own identity. |
 | Assigned location or home | The place where an aggregation normally belongs. |
@@ -116,7 +117,7 @@ deactivated spaces. Screen filters and page limits do not restrict the file.
 
 | Include | Exclude |
 | --- | --- |
-| Site details, selected types, parent links, codes, names, descriptions, translations, physical order, security ceilings, activation flags, and deactivation reasons | Boxes, aggregations, records, contents, placements, reservations, custody, requests, inventories, movement history, notification deliveries, and the Missing pseudo-space |
+| Site details, selected types, parent links, codes, names, descriptions, translations, physical order, security ceilings, activation flags, and deactivation reasons | Boxes, aggregations, records, contents, placements, reservations, custody, requests, inventories, movement history, notification deliveries, and both system pseudo-spaces |
 | Site settings for box usage, box capacity, terminal capacity, loan duration, reminders, and escalation | Accounts, credentials, grants, role assignments, source audit history, calculated counts, Full, and calculated eligibility |
 
 Use file-local references for the hierarchy, Site, and parents. Ask two independent questions
@@ -158,6 +159,8 @@ operation ID locally. Record each imported space creation. The file grants no de
 authority.
 
 ## 4. Space attributes and eligibility — SPM-03
+
+These fields apply to physical spaces in a hierarchy. Section 5 defines the two system rows.
 
 | Field | Rule |
 | --- | --- |
@@ -266,8 +269,8 @@ replacement. Record each affected aggregation's change.
 #### Aggregation box fields and location semantics
 
 Store `current_box_id` and `assigned_box_id` as independent, optional references to registered
-boxes. Display the box code. Derive the box's member lists from these references. Store
-`current_location` and `assigned_location` as space references or the applicable special state.
+boxes. Display the box code. Derive the box's member lists from these references. Store the
+aggregation's locations separately in `current_space_id` and `assigned_space_id` (section 5).
 
 | Arrangement | Current location | Current box | Assigned location | Assigned box |
 | --- | --- | --- | --- | --- |
@@ -315,16 +318,36 @@ conflicts with holdings or return commitments. Store these settings as Site data
 
 ## 5. Aggregation locations and selection — SPM-04
 
-Store a registered location by its permanent terminal-space ID. Show its full address. Current
-and assigned locations can belong to different hierarchies. Distinguish a reference,
-inheritance, and an explicit special state. After creation, use the governed location command
-to change either field or both together. Require a nonblank reason. Keep ordinary metadata
-edits from changing these fields.
+Store **Current location** in `aggregations.current_space_id` and **Assigned location** in
+`aggregations.assigned_space_id`. Each column is a nullable `bigint` foreign key to
+`spaces.id`. Each field uses one column. No separate state columns are needed. Current and
+assigned locations can belong to different hierarchies.
 
-Resolve each location independently. If an aggregation has no explicit value for that field,
-use the nearest ancestor aggregation with an explicit value. A child can override either field,
-including with the same value as its parent. Keep explicit child values when the parent moves.
-Records show their containing aggregation's effective locations as read-only values.
+| Stored value | Current location | Assigned location | Meaning |
+| --- | --- | --- | --- |
+| `NULL` | Allowed | Allowed | **Inherit from parent**. Look up this field on the nearest ancestor aggregation with a non-null value. |
+| Positive ID | Allowed | Allowed | Reference to an eligible physical space of the configured terminal type. Display the full address. |
+| `-2` | Allowed | Allowed | **Missing**. Require a nonblank reason when setting the field (section 5.1). |
+| `-3` | Allowed with active custody | Prohibited | **Outside registered spaces**. The custody workflow records the destination and custodian (section 8.1). |
+
+Seed exactly two pseudo-space rows in `spaces` with the fixed IDs above. Protect both from editing
+and deletion. They belong to no Site or hierarchy. Exclude them from trees, wizard output,
+capacity, reservations, physical inventory scopes, and Site definition files. Keep them out
+of physical placement and scan destinations. Enforce the allowed values in the database.
+Reject zero, `-1`, any other unlisted negative ID, and a positive ID with no matching row.
+Reject `-3` in `assigned_space_id` even though its row exists.
+
+Resolve each field independently. Stop at the first non-null value, including either
+pseudo-space. If the entire path has no value, display **Location not recorded**. This display
+needs no stored Unknown value. A child can have an explicit value equal to its parent's
+value. Keep explicit child values when the parent moves. Records show their containing
+aggregation's effective locations as read-only values.
+
+After creation, use the governed location command to change either field or both together.
+Require a nonblank reason. Choosing **Inherit from parent** writes `NULL` to the selected
+field. An omitted field keeps its stored value. For example, clearing a child's current
+location of Missing restores its inherited current location and records the change in history.
+Its assigned location stays as it was. Keep ordinary metadata edits from changing these fields.
 
 | Aggregation | Physical tracking and capacity |
 | --- | --- |
@@ -344,8 +367,8 @@ Provide separate selectors for current and assigned locations. Support bounded r
 code, name, and address. Filter by hierarchy and type. Page each branch independently. Keep the
 selection across searches and fetch a selected ID directly when needed. Show the full path,
 effective ceiling, availability, inheritance, and permitted reason for a disabled option. Use
-intermediate spaces for navigation. Select a terminal space or **Missing**. The custody
-workflow sets **Outside registered spaces**.
+intermediate spaces for navigation. Offer a terminal space, **Missing**, and
+**Inherit from parent**. The custody workflow sets **Outside registered spaces**.
 
 Exclude Draft Sites from operational selection. Keep historical values and deactivated homes
 readable within the user's access. Permit the existing-home return in section 4.2.2. Recheck
@@ -632,10 +655,9 @@ Keep the home and the last confirmed space. Show the custodian and last confirme
 active custody evidence for the outside state. A receiving desk may itself be a configured
 terminal space.
 
-Distinguish `inherit`, `space`, `missing`, `outside`, and `unknown` for current location. Only
-inheritance follows the parent. Unknown means that the current location is unknown. Missing
-requires a declaration. Outside requires custody evidence. Do not create a space for a
-borrower.
+Store `-3` in `current_space_id` for the item in custody. Keep its `assigned_space_id`.
+Display **Outside registered spaces** even when the parent has a physical location. Use the
+same system row for all borrowers.
 
 Provide free-text **Taken to** for the external place or organization, for example “Sharjah
 Police” or “Sessions Courts”. Show it with the custodian and outside state. Record changes in
@@ -861,12 +883,17 @@ Check repeated navigation, abandoned requests, and freshness after changes.
 
 ### 11.3 Location migration and existing consumers
 
-Inventory the existing text values and their explicit or inherited meaning. Map each explicit
+Replace the text columns `aggregations.current_location` and `aggregations.assigned_location`
+with the foreign keys in section 5. First count the non-null values in each old column.
+Preserve each existing `NULL`. If both counts are zero, no values need mapping.
+
+If either column contains text, preserve the original value and its field. Map each explicit
 physical address to a terminal ID through operator review. Report ambiguous or unmatched
-values. Preserve originals and migration evidence until reconciliation is approved. Do not
-infer a hierarchy by splitting text or silently clear an unknown code. Review digital-only
-values, inherited occupancy, clearance conflicts, and differences between current and assigned
-locations. Resolve blocking mappings before enabling new writes.
+values. Keep originals and mapping evidence until the operator approves reconciliation.
+Do not guess from the text or turn an unresolved
+value into `NULL` or Missing. Review digital-only values, inherited occupancy, clearance
+conflicts, and differences between current and assigned locations. Verify any required
+mappings before retiring the old text columns and enabling writes to the new columns.
 
 Use a single authority for each location after cutover. Update the API, database views, forms,
 search, history, and reports together. Preserve the existing controlled location command for
@@ -892,7 +919,7 @@ settings in the database.
 The user approved the specification and nine-phase plan on 21 October 2026. The ten decisions
 below are complete. The later whole-group requirement supersedes the former allowance for
 separate commits in one assignment. Revision 1.1 incorporates the approved mockups and the
-December compatibility review.
+December compatibility review. Revision 1.2 records the approved location values in section 5.
 
 | Decision | Approved rule |
 | --- | --- |
@@ -904,7 +931,7 @@ December compatibility review.
 | D6 | Require the signed-in worker's own active badge. |
 | D7 | Use Site grants and aggregation permissions. Provide one `SPACE_MANAGER` Profile. Keep governance designation on the role. |
 | D8 | Use one order of selected types per hierarchy. Require a reviewed mapping for live structural changes. |
-| D9 | Inherit current and assigned locations independently. Preserve explicit overrides and count actual physical units. |
+| D9 | Inherit each location on `NULL`. A positive terminal ID, Missing (`-2`), or Outside (`-3`, current only) stops inheritance. Preserve explicit overrides and count actual physical units. |
 | D10 | Preview and validate the exact mapping again on confirmation. Commit the whole group or none. Make retries safe. |
 
 Approved additions include Missing with a reason, the empty-Site wizard, Site contact details,
@@ -927,7 +954,7 @@ for phase ownership.
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
 | SPM-02 Hierarchies | Create multiple hierarchies and Sites. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
-| SPM-04 Locations | Test independent inheritance, equal-value overrides, clearing one or both, unlocated roots, Missing reasons on every write path, outside custody, Taken to, and restricted selectors. Check full-address generator inputs for both placeholders, absent inputs, and existing issued values. |
+| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
