@@ -9,7 +9,7 @@ import pytest
 from backend.services.api import main
 from backend.services.api.code_generation import CodeGenerationError, render
 from backend.services.api.code_generation_creation import CreationBatch, generation_context
-from backend.services.api.code_generation_store import PRIMARY_TEXT_FIELDS, lock_creation_bindings
+from backend.services.api.code_generation_store import PRIMARY_TARGET_FIELDS, lock_creation_bindings
 from backend.services.api.code_generator_routes import Configuration, configuration
 from tools.tests.test_code_generation_engine import context
 from tools.tests.test_code_generator_settings_matrix import (
@@ -23,7 +23,7 @@ from .test_code_generator_routes import PATH
 
 PRIMARY = {
     "record": ("record_number", "title", "description"),
-    "aggregation": ("aggregation_number", "title", "description", "assigned_location", "current_location"),
+    "aggregation": ("aggregation_number", "title", "description"),
 }
 TARGETS = [
     (kind, field, applies_to)
@@ -39,7 +39,7 @@ def test_settings_and_primary_field_inventory():
         "increment", "scope", "reset_frequency", "padding_width", "max_code_length", "enabled",
     }
     assert {kind: set(fields) for kind, fields in PRIMARY.items()} == {
-        kind: set(fields) for kind, fields in PRIMARY_TEXT_FIELDS.items()
+        kind: set(fields) for kind, fields in PRIMARY_TARGET_FIELDS.items()
     }
 
 

@@ -24,9 +24,15 @@ from .code_generation import (
 )
 
 
-PRIMARY_TEXT_FIELDS = {
+PRIMARY_TARGET_FIELDS = {
     "record": ("record_number", "title", "description"),
-    "aggregation": ("aggregation_number", "title", "description", "assigned_location", "current_location"),
+    "aggregation": ("aggregation_number", "title", "description"),
+}
+
+# Aggregation patterns can read locations entered on the item.
+PRIMARY_TEXT_FIELDS = {
+    **PRIMARY_TARGET_FIELDS,
+    "aggregation": (*PRIMARY_TARGET_FIELDS["aggregation"], "assigned_location", "current_location"),
 }
 
 
@@ -74,21 +80,20 @@ def read_definition(connection: Connection, generator_id: int, *, for_adjustment
         row["id"], row["kind"], row["primary_field"], row["field_id"], row["type_id"], row["version"],
         GeneratorConfig.from_mapping(
             row, globally_unique_number=row["primary_field"] in {"record_number", "aggregation_number"},
-            field_max_length=row["field_max_length"] if row["field_id"] is not None else
-                200 if row["primary_field"] in {"assigned_location", "current_location"} else None,
+            field_max_length=row["field_max_length"],
         ), unique_field=bool(row["unique_values"]),
     )
 
 
 def lock_creation_bindings(connection: Connection, kind: str, type_id: int | None) -> list[LockedGenerator]:
-    if kind not in PRIMARY_TEXT_FIELDS:
+    if kind not in PRIMARY_TARGET_FIELDS:
         raise CodeGenerationError("code_generator_invalid", field="kind")
     fields = connection.execute(
         """SELECT id,code,data_type,max_length,unique_values FROM resource_type_fields
            WHERE kind=%s AND type_id=%s ORDER BY id FOR SHARE""", (kind, type_id),
     ).fetchall()
     targets = [{"kind": kind, "primary_field": name, "field_id": None}
-               for name in PRIMARY_TEXT_FIELDS[kind]]
+               for name in PRIMARY_TARGET_FIELDS[kind]]
     targets.extend({"kind": kind, "primary_field": None, "field_id": field["id"]}
                    for field in fields if field["data_type"] == "text")
     keys = connection.execute(
@@ -110,8 +115,7 @@ def lock_creation_bindings(connection: Connection, kind: str, type_id: int | Non
         row["id"], row["kind"], row["primary_field"], row["field_id"], row["type_id"], row["version"],
         GeneratorConfig.from_mapping(
             row, globally_unique_number=row["primary_field"] in {"record_number", "aggregation_number"},
-            field_max_length=lengths.get(row["field_id"]) if row["field_id"] is not None else
-                200 if row["primary_field"] in {"assigned_location", "current_location"} else None,
+            field_max_length=lengths.get(row["field_id"]),
         ), source_fields, row["field_id"] in unique_fields,
     ) for row in definitions]
 

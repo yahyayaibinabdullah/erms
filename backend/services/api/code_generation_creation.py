@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 from .typed_metadata import TypeValueTaken
 from .code_generation import CodeGenerationError, GenerationContext, counter_key, is_blank_text, next_serial, render
 from .code_generation_store import (
-    PRIMARY_TEXT_FIELDS, CounterState, LockedGenerator, allocate_locked, available_serial,
+    PRIMARY_TARGET_FIELDS, PRIMARY_TEXT_FIELDS, CounterState, LockedGenerator, allocate_locked, available_serial,
     lock_counters, lock_creation_bindings, read_counter,
 )
 
@@ -50,7 +50,7 @@ def generation_context(
 
 
 def validate_intent(kind: str, intent: dict) -> dict:
-    if not isinstance(intent,dict) or any(key not in PRIMARY_TEXT_FIELDS[kind] for key in intent):
+    if not isinstance(intent,dict) or any(key not in PRIMARY_TARGET_FIELDS[kind] for key in intent):
         raise CodeGenerationError("code_generator_invalid",field="generation_intent")
     for value in intent.values():
         if not isinstance(value,dict) or value.get("source") not in {"generator","legacy"}:
@@ -234,7 +234,7 @@ class CreationBatch:
         for item,values in zip(self.items,results,strict=True):
             typed={}
             for key,value in values.items():
-                if key in PRIMARY_TEXT_FIELDS[self.kind]:
+                if key in PRIMARY_TARGET_FIELDS[self.kind]:
                     item.values[key]=value
                 else:
                     typed[key]=value

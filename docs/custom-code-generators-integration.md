@@ -54,11 +54,10 @@ fields that currently fail before the allocator could fill them.
 
 Creation dialogs use each binding’s name for the lightning-bolt hint. The name and explanation come from the form state. Opening a blank number’s hint may read a sample through the existing authorized suggestion endpoint. The form displays it only while its context and winning generator still match. The settings-only `GET /api/v1/code-generators/effective` pages eligible fields together with their winning definitions and any overridden general generator. Both reads use the same SQL selection as creation. A creation-authorized, read-only preview takes current inputs in a POST body and returns rendered values or missing field names. It uses the creation context and source defaults, leaves counters untouched, and exposes no administrator configuration. Number fields retain their explicit recommendation action.
 
-The server target catalogue must describe editable primary Text fields from the
-actual create contracts, not every database text column. Current candidates are
-record number/title/description and aggregation number/title/description plus
-the editable aggregation location codes. Location codes retain their existing
-200-character and governance rules. Dates, ownership IDs, enum/choice fields,
+The primary target catalogue lists the number, Title and Description for each
+resource. Its separate `source_keys` list supplies the primary placeholder menu.
+Assigned location and Current location appear only in the aggregation source
+list because physical space management owns their values. Dates, ownership IDs, enum/choice fields,
 inherited record locations, disposition numbers and system timestamps are not
 eligible merely because a projection or database column contains text.
 

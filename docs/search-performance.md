@@ -25,6 +25,10 @@ and measurement requirements when applying a lesson to another endpoint.
 
 ## Representative usage, stress tests and shared requirements
 
+The [saved generator counter benchmark](verification/code-generator-saved-counter-performance.md)
+covers the 25-row dialog page, the reported 50-row request and larger parent
+histories with and without permission to view the parent labels.
+
 The user's 27 November 2026 direction distinguishes these measurement profiles:
 
 - **Representative usage:** reproduce the actual UI request, page size,

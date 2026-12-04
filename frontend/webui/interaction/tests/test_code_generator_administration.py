@@ -60,8 +60,9 @@ class Api:
         self.calls.append((method,path,deepcopy(kwargs)))
         params=kwargs.get('params',{})
         if path==BASE+'/targets/primary':
-            return {'items':[{'key':params['kind']+'_number','max_length':None},
-                             {'key':'title','max_length':None},{'key':'description','max_length':None}]}
+            targets = [params['kind']+'_number', 'title', 'description']
+            locations = ['assigned_location', 'current_location'] if params['kind'] == 'aggregation' else []
+            return {'items':[{'key': key, 'max_length': None} for key in targets], 'source_keys': targets + locations}
         if path in (BASE+'/targets/types',BASE+'/targets/fields'):
             if path.endswith('/fields') and self.field_handler and params.get('selected'):
                 result=await self.field_handler(params['selected'])
@@ -698,6 +699,18 @@ async def test_retired_generator_opens_read_only_settings_and_history(user, lang
         assert value in [v.text for v in caption.parent_slot.parent if isinstance(v, ui.label)]
     await user.should_not_see('#45')
     assert all(method == 'GET' for method, path, args in api.calls)
+
+
+@pytest.mark.parametrize('language', ['en', 'ar'])
+async def test_aggregation_locations_are_only_offered_as_pattern_inputs(user, language):
+    row = definition(kind='aggregation', primary_field='title')
+    _, form, _, _ = await open_dialog(user, language=language, row=row)
+    selects = [control for control in form['dialog'].descendants() if isinstance(control, ui.select)]
+    target = next(control for control in selects if 'aggregation_number' in control.options)
+    placeholder = next(control for control in selects if 'SERIAL' in control.options)
+    assert set(target.options) == {'aggregation_number', 'title', 'description'}
+    assert {'PRIMARY.ASSIGNED_LOCATION', 'PRIMARY.CURRENT_LOCATION'} <= set(placeholder.options)
+    assert 'PRIMARY.TITLE' not in placeholder.options
 
 
 @pytest.mark.parametrize('language', ['en', 'ar'])

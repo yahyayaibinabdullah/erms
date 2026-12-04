@@ -6,11 +6,11 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.19
+**Revision:** 0.20
 
-**Updated:** 1 December 2026
+**Updated:** 4 December 2026
 
-**Approved:** 1 December 2026
+**Approved:** 4 December 2026
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -22,6 +22,13 @@ and **Text** type-specific metadata, such as contract numbers and employee codes
 Eligibility follows the metadata's declared type, not its database storage.
 Integer, decimal, Boolean, date, datetime, single-choice and system-managed
 fields are ineligible. Generated values remain ordinary stored text.
+
+The eligible primary targets are the record or aggregation number, Title and
+Description. Assigned location and Current location are reserved for references
+to physical storage spaces. The generator editor and effective generator checker
+omit them, and the API and database reject them as targets even for disabled
+generators. Their existing aggregation Text placeholders remain available as
+pattern inputs. Type-specific Text fields have their own identities and eligibility.
 
 The [resource types](aggregation-and-record-types.md),
 [records management](records-management-subsystem.md),
@@ -667,3 +674,4 @@ releases.
 | 0.17 | 30 November 2026 | Linked the approved rules for serial allocation and conflicts on unique type-specific Text targets. |
 | 0.18 | 1 December 2026 | Approved per-field generator precedence for named types and untyped items, including examples in the configuration dialog. |
 | 0.19 | 1 December 2026 | Approved field-level generator explanations and a read-only effective generator checker for administrators. |
+| 0.20 | 4 December 2026 | Excluded Assigned location and Current location from primary targets in preparation for physical space management. Both aggregation fields can still supply text to patterns. |

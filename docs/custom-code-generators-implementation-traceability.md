@@ -1,8 +1,8 @@
 # Custom Code Generators Implementation Traceability
 
-**Authority:** [Approved specification revision 0.19](../specs/custom-code-generators.md).
+**Authority:** [Approved specification revision 0.20](../specs/custom-code-generators.md).
 
-**Updated:** 1 December 2026.
+**Updated:** 4 December 2026.
 
 **Status:** Phases 0–6 and the approved revision 0.6 applicability extension are complete. The two outdated checks recorded in the original applicability run are now repaired, with 166 affected-suite tests passing and application behavior unchanged. Functional, browser, upgrade, permission,
 translation and final measurement/close-out evidence is recorded.
@@ -13,6 +13,21 @@ search changes implement attached-field natural ordering only; performance
 optimization is reserved for a separate session. See the phase 6 scope correction.
 
 See the [settings regression matrix](verification/custom-code-generator-settings-matrix.md) for the categorical coverage, numeric boundaries, creation results and reproduction commands.
+
+## Physical location fields · revision 0.20
+
+| CG-01 behavior | Regression |
+| --- | --- |
+| The editor excludes both primary location targets in English and Arabic and offers both aggregation source placeholders. | `test_aggregation_locations_are_only_offered_as_pattern_inputs` |
+| Create, Edit, Preview and creation intent reject either target. The settings checker lists only eligible targets. Direct database inserts and updates enforce the same rule for enabled and disabled generators. | `test_locations_are_ineligible_for_create_edit_preview_and_creation_intent`, `test_database_rejects_primary_location_targets_on_insert_and_update` |
+| Creating an aggregation preserves its two entered locations and can use both in a pattern targeting a distinct type-specific Text field named Current location. | `test_primary_number_and_locations_as_sources_on_root_and_record` |
+| Migration 134 identifies enabled and disabled conflicts. A populated upgrade succeeds after explicit reassignment or retirement and preserves generator history and counters. | `test_location_target_upgrade_requires_an_explicit_decision_and_preserves_history` |
+
+The 4 December run passed all the location regressions above, including the
+populated upgrade from 133, both editor languages and all 20 eligible
+target/applicability combinations in the settings matrix. All database-backed
+tests used disposable databases, which were dropped after the runs. Migration
+134 was also verified on local `demo`, which had zero conflicting definitions.
 
 ## Effective generator guidance · revision 0.19
 

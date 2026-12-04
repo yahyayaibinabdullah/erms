@@ -1,5 +1,10 @@
 # Project instructions
 
+## Writing standard
+
+Use ASD-STE100 Simplified Technical English (STE) for all specifications,
+documentation, and code comments.
+
 ## Git workflow and user control
 
 - Work on the existing branch provided by the user. Keep all changes local and

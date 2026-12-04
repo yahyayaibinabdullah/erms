@@ -2,7 +2,9 @@
 
 **Approved · 1 December 2026.** [Revision 0.18](custom-code-generators-precedence.md) defines the selection rule and regression requirements for generator overrides.
 
-**Status:** Specification revision 0.16 defines single-file drops for zero, one and multiple usable record types.
+**Location targets (specification revision 0.20).** Separate primary targets from pattern inputs in the API and editor. Exclude both location fields from target selection, effective-target inspection and creation intent. Enforce the restriction for enabled and disabled definitions in the database. On upgrade, identify any existing location targets for an explicit administrator decision. Verify both rejection paths and the use of location placeholders during creation.
+
+Specification revision 0.16 defines single-file drops for zero, one and multiple usable record types.
 
 Revision 0.12 adds inline creation hints and live previews for generated Text fields. [Verification](../docs/custom-code-generators-implementation-traceability.md#revision-012-creation-field-guidance) covers the record dialog, aggregation fields, type changes and preview authorization.
 
@@ -24,12 +26,12 @@ All changes remain local and uncommitted; no deployment/publication is authorize
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.29
+**Revision:** 0.30
 
-**Updated:** 30 November 2026
+**Updated:** 4 December 2026
 
 **Authority:** [Custom Code Generators](custom-code-generators.md), approved
-specification revision 0.16, requirements CG-01–15. The specification was initially
+specification revision 0.20, requirements CG-01–15. The specification was initially
 approved on 26 November 2026; its ICU clarification and applicability extension
 were approved on 27 November 2026. This plan records implementation and verification.
 
@@ -686,3 +688,4 @@ revision and is aligned with specification revision 0.2.
 | 0.27 | 30 November 2026 | Implement and verify the two single-file drop targets from specification revision 0.14. |
 | 0.28 | 30 November 2026 | Verify the single-target wording for a creator with See-only access to Salary Certificate. |
 | 0.29 | 30 November 2026 | Implement and test the named single-type drop target and preserve the quick untyped and multiple-type flows. |
+| 0.30 | 4 December 2026 | Restrict primary targets to the number, Title and Description. Cover editor, API, database and populated-upgrade behavior and retain aggregation location placeholders. |

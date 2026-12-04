@@ -14008,7 +14008,7 @@ CREATE TABLE public.code_generators (
         (NOT enabled AND primary_field IS NULL AND field_id IS NULL AND type_id IS NULL AND applies_to='all')),
     CONSTRAINT code_generators_primary_text CHECK (primary_field IS NULL OR
         (kind='record' AND primary_field IN ('record_number','title','description')) OR
-        (kind='aggregation' AND primary_field IN ('aggregation_number','title','description','assigned_location','current_location'))),
+        (kind='aggregation' AND primary_field IN ('aggregation_number','title','description'))),
     FOREIGN KEY (kind,type_id) REFERENCES public.resource_types(kind,id),
     FOREIGN KEY (kind,type_id,field_id,field_data_type)
         REFERENCES public.resource_type_fields(kind,type_id,id,data_type)

@@ -16,7 +16,10 @@ from .code_generation import (
     counter_key, next_serial, preview_sequence, render, serial_text, whole_number,
 )
 from .code_generation_creation import generation_context
-from .code_generation_store import EFFECTIVE_GENERATORS_SQL, PRIMARY_TEXT_FIELDS, advance_counter, available_serial, read_counter, read_definition
+from .code_generation_store import (
+    EFFECTIVE_GENERATORS_SQL, PRIMARY_TARGET_FIELDS, PRIMARY_TEXT_FIELDS,
+    advance_counter, available_serial, read_counter, read_definition,
+)
 from .crud import get_or_404
 from .operation_policy import operation_policy
 from .concurrency import expected_version
@@ -137,12 +140,13 @@ def configuration(c, body: Configuration, *, allow_unbound=False):
     if unbound and values['applies_to']!='all':
         raise CodeGenerationError("code_generator_invalid_target",field="applies_to")
     if not (allow_unbound and unbound):
-        if ((primary is None)==(field is None) or primary is not None and primary not in PRIMARY_TEXT_FIELDS[kind]
-            or field is not None and type_id is None):
+        if primary is not None and primary not in PRIMARY_TARGET_FIELDS[kind]:
+            raise CodeGenerationError("code_generator_invalid_target", field="primary_field")
+        if (primary is None)==(field is None) or field is not None and type_id is None:
             raise CodeGenerationError("code_generator_invalid_target")
     if type_id is not None and c.execute("SELECT id FROM resource_types WHERE kind=%s AND id=%s",(kind,type_id)).fetchone() is None:
         raise CodeGenerationError("code_generator_invalid_target",field="type_id")
-    capacity = 200 if primary in {"assigned_location","current_location"} else None
+    capacity = None
     unique_target = primary in {"record_number", "aggregation_number"}
     if field is not None:
         row = c.execute("SELECT max_length,unique_values FROM resource_type_fields WHERE kind=%s AND type_id=%s AND id=%s AND data_type='text'",
@@ -217,8 +221,10 @@ def definitions(c: Database, q: str="", kind: Kind | None=None, enabled: bool | 
 
 @router.get("/targets/primary")
 def primary_targets(kind: Kind):
-    return {"items":[{"key":key,"data_type":"text","max_length":200 if key in {"assigned_location","current_location"} else None}
-                     for key in PRIMARY_TEXT_FIELDS[kind]]}
+    return {
+        "items": [{"key": key, "data_type": "text", "max_length": None} for key in PRIMARY_TARGET_FIELDS[kind]],
+        "source_keys": PRIMARY_TEXT_FIELDS[kind],
+    }
 
 
 @router.get("/effective")
@@ -255,7 +261,7 @@ def effective_targets(c: Database, kind: Kind, type_id: Annotated[int | None, Qu
       FROM (VALUES (1)) AS anchor(dummy) LEFT JOIN page ON true
       ORDER BY {ordering}""").format(
         winners=sql.SQL(EFFECTIVE_GENERATORS_SQL), ordering=ordering)
-    rows = c.execute(query, (list(PRIMARY_TEXT_FIELDS[kind]), kind, type_id,
+    rows = c.execute(query, (list(PRIMARY_TARGET_FIELDS[kind]), kind, type_id,
                              kind, type_id, limit, offset)).fetchall()
     return {"total": rows[0]["total"], "items": [row["item"] for row in rows if row["item"]]}
 
@@ -420,6 +426,21 @@ def counter_result(definition, state):
         "next_number":serial_text(next_serial(definition.config,state.last_serial,state.forward_next))}
 
 
+def counter_parent_labels(c: Connection, rows: list[dict]) -> dict:
+    parent_ids = {item["scope_id"] for row in rows if (item := row["item"])
+                  and item["scope_kind"] == "parent_aggregation"}
+    if not parent_ids:
+        return {}
+    # Only the labels require ordinary view access. The settings administrator
+    # can still inspect a saved counter if its parent is missing or inaccessible.
+    visible = c.execute(f"""WITH RECURSIVE candidate_ids AS (
+            SELECT unnest(%s::bigint[]) AS id
+        ), {visibility_ctes(candidate_resource="aggregations", ordinary_access=True)}
+        SELECT a.id, a.aggregation_number, a.title
+        FROM authorized_aggregations JOIN aggregations a USING (id)""", (sorted(parent_ids),))
+    return {r["id"]: {"aggregation_number": r["aggregation_number"], "title": r["title"]} for r in visible}
+
+
 @router.get("/{generator_id}/counters")
 @operation_policy("globally_privileged", "app.settings.manage", conditional_resource_authorization={
     "parent_label": "A parent aggregation's number and title require ordinary view access to that aggregation."
@@ -428,33 +449,28 @@ def counters(generator_id: int, request: Request, c: Database, scope_kind: Scope
              reset_frequency: Reset | None=None, limit: PageSize=25, offset: Offset=0):
     with checked(c):
         read_definition(c,generator_id)
-        rows=c.execute(f"""WITH matching AS MATERIALIZED (
+        rows=c.execute("""WITH matching AS NOT MATERIALIZED (
             SELECT counter.* FROM code_generator_counters counter WHERE generator_id=%s
               AND (%s::text IS NULL OR scope_kind=%s) AND (%s::bigint IS NULL OR scope_id=%s)
               AND (%s::text IS NULL OR reset_frequency=%s)
-            ), total AS (SELECT count(*) AS total FROM matching), page AS (
+            ), total AS (SELECT count(*) AS total FROM matching), page_counters AS (
+            SELECT * FROM matching
+            ORDER BY scope_kind,scope_id,reset_frequency,period_bucket LIMIT %s OFFSET %s
+            ), page AS (
             SELECT counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket,counter.version,
                    trunc(last_serial)::text AS last_serial,trunc(forward_next)::text AS forward_next,
                    trunc(coalesce(forward_next,last_serial+g.increment,g.start))::text AS next_number
-            FROM matching counter JOIN code_generators g ON g.id=counter.generator_id
-            ORDER BY counter.scope_kind,counter.scope_id,counter.reset_frequency,counter.period_bucket LIMIT %s OFFSET %s
-            ), visible_parents AS (
-                WITH RECURSIVE candidate_ids AS (
-                    SELECT DISTINCT scope_id AS id FROM page WHERE scope_kind='parent_aggregation'
-                ), {visibility_ctes(candidate_resource="aggregations", ordinary_access=True)}
-                SELECT a.id, a.aggregation_number, a.title FROM authorized_aggregations
-                JOIN aggregations a USING (id)
+            FROM page_counters counter JOIN code_generators g ON g.id=counter.generator_id
             )
             SELECT total.total,to_jsonb(page) AS item, cl.code, cl.title, scheme.code AS scheme_code,
-                   unit.code AS unit_code, unit.name, coalesce(cl.translations, unit.translations) AS translations,
-                   parent.aggregation_number, parent.title AS parent_title
+                   unit.code AS unit_code, unit.name, coalesce(cl.translations, unit.translations) AS translations
             FROM total LEFT JOIN page ON true
             LEFT JOIN classifications cl ON page.scope_kind='classification' AND cl.id=page.scope_id
             LEFT JOIN classification_schemes scheme ON scheme.id=cl.classification_scheme_id
             LEFT JOIN org_units unit ON page.scope_kind='org_unit' AND unit.id=page.scope_id
-            LEFT JOIN visible_parents parent ON page.scope_kind='parent_aggregation' AND parent.id=page.scope_id
             ORDER BY page.scope_kind,page.scope_id,page.reset_frequency,page.period_bucket""",
             (generator_id,scope_kind,scope_kind,scope_id,scope_id,reset_frequency,reset_frequency,limit,offset)).fetchall()
+        parents = counter_parent_labels(c, rows)
         language = preferred_language(c, request) if any(row["code"] or row["unit_code"] for row in rows) else None
         items = []
         for row in rows:
@@ -468,8 +484,8 @@ def counters(generator_id: int, request: Request, c: Database, scope_kind: Scope
                 }
             elif row["unit_code"] is not None:
                 item["org_unit"] = {"code": row["unit_code"], "name": localized_projection(row, language, "name")["name"]}
-            elif row["aggregation_number"] is not None:
-                item["parent_aggregation"] = {"aggregation_number": row["aggregation_number"], "title": row["parent_title"]}
+            elif item["scope_kind"] == "parent_aggregation" and item["scope_id"] in parents:
+                item["parent_aggregation"] = parents[item["scope_id"]]
             items.append(item)
         return {"items": items, "total": rows[0]["total"]}
 

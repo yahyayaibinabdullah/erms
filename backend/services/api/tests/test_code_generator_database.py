@@ -111,6 +111,60 @@ def test_database_rejects_invalid_definitions(c, changes):
         generator(c, **changes)
 
 
+@pytest.mark.parametrize("location", ["assigned_location", "current_location"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_database_rejects_primary_location_targets_on_insert_and_update(c, location, enabled):
+    with pytest.raises(psycopg.errors.CheckViolation) as rejected, c.transaction():
+        generator(c, kind="aggregation", primary_field=location, enabled=enabled)
+    assert rejected.value.diag.constraint_name == "code_generators_primary_text"
+    row = generator(c, kind="aggregation", primary_field="title", enabled=enabled)
+    actor(c, reason="Change target")
+    with pytest.raises(psycopg.errors.CheckViolation) as rejected, c.transaction():
+        c.execute("UPDATE code_generators SET primary_field=%s WHERE id=%s", (location, row["id"]))
+    assert rejected.value.diag.constraint_name == "code_generators_primary_text"
+
+
+@pytest.mark.skipif(not os.environ.get("ERMS_TEST_DEFERRED_MIGRATIONS", "").endswith("134_code_generator_location_targets.sql"),
+                    reason="requires migration 133 schema")
+def test_location_target_upgrade_requires_an_explicit_decision_and_preserves_history(c, client):
+    from .test_code_generator_routes import PATH, edit
+
+    script = Path(os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"]).read_text()
+    first = generator(c, kind="aggregation", name="Storage assignment", primary_field="assigned_location")
+    second = generator(c, kind="aggregation", name="Storage tracking", primary_field="current_location", enabled=False)
+    initialize_counter(c, first["id"])
+    c.commit()
+    with pytest.raises(psycopg.errors.CheckViolation) as blocked:
+        c.execute(script, prepare=False)
+    c.rollback()
+    for row in (first, second):
+        assert f"{row['name']} (#{row['id']})" in blocked.value.diag.message_detail
+        assert client.get(f"/api/v1/code-generators/{row['id']}").json()["version"] == 1
+    assert not c.execute("SELECT 1 FROM schema_migrations WHERE version='134_code_generator_location_targets'").fetchone()
+    current = client.get(f"{PATH}/{second['id']}").json()
+    reassigned = edit(client, current, primary_field="title", enabled=False)
+    assert reassigned.status_code == 200, reassigned.text
+    retirement = client.post(f"{PATH}/{first['id']}/retire", headers={
+        "If-Match": "1", "X-Change-Reason": "Reserve this location for physical spaces",
+    })
+    assert retirement.status_code == 200, retirement.text
+    assert retirement.json()["primary_field"] == "assigned_location"
+
+    def snapshot():
+        return [c.execute(f"SELECT * FROM {table} ORDER BY {key}").fetchall() for table, key in (
+            ("code_generators", "id"), ("code_generator_counters", "generator_id"), ("event_history", "id"))]
+
+    before = snapshot()
+    c.commit()
+    c.execute(script, prepare=False)
+    assert snapshot() == before
+    assert c.execute("SELECT 1 FROM schema_migrations WHERE version='134_code_generator_location_targets'").fetchone()
+    actor(c)
+    with pytest.raises(psycopg.errors.CheckViolation) as rejected, c.transaction():
+        generator(c, kind="aggregation", primary_field="current_location")
+    assert rejected.value.diag.constraint_name == "code_generators_primary_text"
+
+
 @pytest.mark.parametrize("left,right,rejected", [
     (None, None, True), (None, "Contract", False), ("Contract", None, False),
     ("Contract", "Contract", True), ("Contract", "Employee file", False),

@@ -2,6 +2,12 @@
 
 29 November 2026 · Specification requirements CG-01–07 and CG-11.
 
+The figures below record the November run. From specification revision 0.20,
+both resources have ten target and applicability combinations each. The updated
+matrix exercises those 20 combinations. Separate regressions check rejection of
+both primary location targets and continued use of their values in aggregation
+patterns. See [revision 0.20 coverage](../custom-code-generators-implementation-traceability.md#physical-location-fields--revision-020).
+
 ## Configuration coverage
 
 The tests exercise the same configuration validator used by the administration API, with actual type and Text field definitions in PostgreSQL. For every accepted configuration, they compare the complete formatted code with independently specified placeholder values. For every rejected configuration, they verify which setting is invalid.

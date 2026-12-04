@@ -44,6 +44,15 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+Apply [migration 134](migrations/134_code_generator_location_targets.sql) after 133
+and before starting the updated API and WebUI.
+It checks enabled and disabled generator targets under a table lock. If an
+existing generator targets Assigned location or Current location, the upgrade
+stops and lists its name and ID. In System settings → Code generation, select
+another target or explicitly retire the generator, then retry. Disabling keeps
+the field binding. Retired history and patterns that read a location do not
+block the upgrade.
+
 Apply [migration 133](migrations/133_code_generator_precedence.sql) after 132 to allow generator overrides. It drops the former population exclusion and preserves existing definitions, counters, issued values and history. Update all API instances before enabling an override alongside All items.
 
 Apply [migration 132](migrations/132_unique_type_field_values.sql) after 131.

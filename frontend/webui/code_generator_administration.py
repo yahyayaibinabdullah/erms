@@ -303,8 +303,7 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
 
     def update_capacity():
         options = {key: t(value) for key, value in TOKENS.items()}
-        for item in primary_catalogue.get(target['kind'], {}).get('items', []):
-            key = item['key']
+        for key in primary_catalogue.get(target['kind'], {}).get('source_keys', []):
             if target['mode'] == 'primary' and target['primary'] == key:
                 continue
             code = 'PRIMARY.' + key.upper()
@@ -315,8 +314,7 @@ async def edit_generator(*, api, row, active, on_error, bind_relationship,
                 ui.run_javascript(f'getHtmlElement({pattern.id}).dataset.placeholder = {json.dumps(selected)}')
             token.set_options(options, value=selected)
         source_button.set_visibility(bool(target.get('type')) and target['ready'])
-        maximum = ((target.get('field') or {}).get('max_length') if target['mode'] == 'specific' else
-                   200 if target.get('primary') in {'assigned_location', 'current_location'} else None)
+        maximum = (target.get('field') or {}).get('max_length') if target['mode'] == 'specific' else None
         capacity.text = t('capacity', maximum=maximum) if maximum is not None else ''
 
     def changed(*_):

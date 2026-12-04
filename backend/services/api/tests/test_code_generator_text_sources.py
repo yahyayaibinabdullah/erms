@@ -251,7 +251,8 @@ def test_generator_edit_waits_for_source_before_locking_its_target(c):
 @pytest.mark.parametrize('kind', ['record', 'aggregation'])
 def test_primary_number_and_locations_as_sources_on_root_and_record(client, c, aggregation, kind):
     owner = typed(c, kind)
-    reference = add_field(c, kind, owner, 'Reference', 1)
+    # A custom Text field with the same name is a distinct, eligible target.
+    reference = add_field(c, kind, owner, 'Current location', 1)
     office = add_field(c, kind, owner, 'مكتب', 2)
     number = kind + '_number'
     tokens = [number.upper(), 'TITLE', 'DESCRIPTION']
@@ -269,6 +270,9 @@ def test_primary_number_and_locations_as_sources_on_root_and_record(client, c, a
     response = client.post('/api/v1/' + kind + 's', json=body)
     assert response.status_code == 201, response.text
     assert response.json()['field_values'][str(reference)] == '/'.join([*expected, 'شرق', '10'])
+    if kind == 'aggregation':
+        assert response.json()['assigned_location'] == 'Room A'
+        assert response.json()['current_location'] == 'Room B'
     page = client.get(PATH + '/targets/fields', params={'kind':kind, 'type_id':owner, 'exclude':reference, 'limit':1})
     assert page.status_code == 200 and page.json()['total'] == 1
     assert page.json()['items'][0]['code'] == 'مكتب'

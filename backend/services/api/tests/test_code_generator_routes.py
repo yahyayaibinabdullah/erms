@@ -279,11 +279,38 @@ def test_definition_listing_filters_sorting_and_pages_remain_bounded(client,monk
     assert [item["name"] for item in descending]==["Series 126","Series 125"]
 
 
+@pytest.mark.parametrize("location", ["assigned_location", "current_location"])
+@pytest.mark.parametrize("enabled", [True, False])
+def test_locations_are_ineligible_for_create_edit_preview_and_creation_intent(client, aggregation, location, enabled):
+    row = create(client, kind="aggregation", primary_field="description")
+    changes = {"kind": "aggregation", "primary_field": location, "enabled": enabled}
+    for response in (
+        client.post(PATH, json=configuration(**changes)),
+        edit(client, row, **changes),
+        client.post(PATH + "/preview", json=simulation(configuration=configuration(**changes))),
+    ):
+        assert response.status_code == 422, response.text
+        detail = response.json()["detail"]
+        assert (detail["code"], detail["field"]) == ("code_generator_invalid_target", "primary_field")
+    assert client.get(f"{PATH}/{row['id']}").json() == row
+    effective = client.get(PATH + "/effective", params={"kind": "aggregation"})
+    assert {item["primary_field"] for item in effective.json()["items"]} == {"aggregation_number", "title", "description"}
+    creation = client.post("/api/v1/aggregations", json={
+        "classification_id": aggregation["classification_id"], "aggregation_number": "MANUAL", "title": "Files",
+        location: "Room A", "generation_intent": {location: {"source": "generator", "generator_id": row["id"]}},
+    })
+    assert creation.status_code == 422, creation.text
+    assert creation.json()["detail"]["field"] == "generation_intent"
+
+
 def test_settings_administrator_can_select_definitions_without_business_or_type_edit_access(client, record):
     primary=client.get(PATH+"/targets/primary",params={"kind":"record"})
     assert primary.status_code==200,primary.text
     assert {item["key"] for item in primary.json()["items"]}=={"record_number","title","description"}
-    assert {item["key"] for item in client.get(PATH+"/targets/primary",params={"kind":"aggregation"}).json()["items"]}=={
+    assert set(primary.json()["source_keys"]) == {"record_number", "title", "description"}
+    catalogue = client.get(PATH+"/targets/primary",params={"kind":"aggregation"}).json()
+    assert {item["key"] for item in catalogue["items"]} == {"aggregation_number", "title", "description"}
+    assert set(catalogue["source_keys"]) == {
         "aggregation_number","title","description","assigned_location","current_location"}
     with db() as c:
         actor(c)
@@ -468,6 +495,57 @@ def test_counter_listing_reaches_every_saved_scope_with_server_pagination(client
         scopes.extend(item["scope_id"] for item in response.json()["items"])
         assert all(item["next_number"]=="20" for item in response.json()["items"])
     assert scopes==list(range(1,126))
+
+
+def test_saved_counter_page_looks_up_only_its_distinct_parent_labels(client, aggregation, monkeypatch):
+    child = client.post("/api/v1/aggregations", json={
+        "parent_aggregation_id": aggregation["id"], "aggregation_number": "CHILD", "title": "Child files",
+    })
+    assert child.status_code == 201, child.text
+    parents = [aggregation, child.json()]
+    row = create(client, scope="parent_aggregation", pattern="{PARENT_AGGREGATION_NUMBER}/{YYYY}/{SERIAL}",
+                 reset_frequency="yearly")
+    with db() as c:
+        actor(c)
+        # One older organizational-unit series and two years for each parent.
+        # The same numeric ID can identify a unit and a parent.
+        c.execute("""INSERT INTO code_generator_counters(generator_id,scope_kind,scope_id,reset_frequency,period_bucket)
+                     VALUES (%s,'org_unit',%s,'never','0001-01-01')""", (row["id"], aggregation["owning_org_unit_id"]))
+        c.cursor().executemany("""INSERT INTO code_generator_counters(generator_id,scope_kind,scope_id,reset_frequency,period_bucket)
+            VALUES (%s,'parent_aggregation',%s,'yearly',%s)""",
+            [(row["id"], parent["id"], f"{year}-01-01") for parent in parents for year in (2025, 2026)])
+        missing_id = child.json()["id"] + 100
+        c.execute("""INSERT INTO code_generator_counters(generator_id,scope_kind,scope_id,reset_frequency,period_bucket)
+                     VALUES (%s,'parent_aggregation',%s,'yearly','2025-01-01')""", (row["id"], missing_id))
+
+    parent_lookups = []
+    original = psycopg.Cursor.execute
+
+    def capture(cursor, query, params=None, *args, **kwargs):
+        if isinstance(query, str) and "authorized_aggregations" in query:
+            parent_lookups.append(params)
+        return original(cursor, query, params, *args, **kwargs)
+
+    monkeypatch.setattr(psycopg.Cursor, "execute", capture)
+    path = f"{PATH}/{row['id']}/counters"
+    for params in ({"limit": 1}, {"offset": 6}, {"scope_kind": "classification"}):
+        response = client.get(path, params=params)
+        assert response.status_code == 200, response.text
+        assert all("parent_aggregation" not in item for item in response.json()["items"])
+    assert parent_lookups == []
+
+    response = client.get(path, params={"limit": 4})
+    assert response.status_code == 200, response.text
+    page = response.json()
+    assert page["total"] == 6
+    unit, first, again, second = page["items"]
+    assert "org_unit" in unit and "parent_aggregation" not in unit
+    for item, parent in zip((first, again, second), (parents[0], parents[0], parents[1])):
+        assert item["parent_aggregation"] == {"aggregation_number": parent["aggregation_number"], "title": parent["title"]}
+    assert [item["period_bucket"] for item in (first, again, second)] == ["2025-01-01", "2026-01-01", "2025-01-01"]
+    assert parent_lookups == [([parent["id"] for parent in parents],)]
+    last = client.get(path, params={"offset": 5}).json()["items"]
+    assert len(last) == 1 and last[0]["scope_id"] == missing_id and "parent_aggregation" not in last[0]
 
 
 def test_saved_classification_counters_show_localized_identity_and_keep_missing_scopes(client):

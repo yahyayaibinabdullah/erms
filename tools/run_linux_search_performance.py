@@ -51,7 +51,7 @@ def main():
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--settle-seconds', type=int, default=0)
-    parser.add_argument('--workload', choices=('standard', 'large-text', 'cold-ranking', 'classification-tree'), default='standard')
+    parser.add_argument('--workload', choices=('standard', 'large-text', 'cold-ranking', 'classification-tree', 'counter-pages'), default='standard')
     parser.add_argument('--resource-types', action='store_true', help='Include equivalent-access typed resources')
     parser.add_argument('--type-text', action='store_true', help='Verify type-specific Text matching and ranks')
     parser.add_argument('--code-generators', action='store_true', help='Include the standard generator ordering/navigation matrix')
@@ -64,6 +64,8 @@ def main():
                         help='Set the I/O worker count on this disposable PostgreSQL instance')
     args = parser.parse_args()
     args.code_generators |= args.code_generators_only
+    if args.workload == 'counter-pages' and (args.resource_types or args.type_text):
+        parser.error('counter-pages uses its own counter scopes and permission fixtures')
     if args.workload=='classification-tree' and args.type_text:
         parser.error('classification-tree is a separate representative workload')
     args.resource_types |= args.workload=='classification-tree'
@@ -145,6 +147,7 @@ def main():
         print('Disposable Linux PostgreSQL ready: ' + name, flush=True)
         gate = {'standard': 'check_search_performance.py',
                 'classification-tree':'check_search_performance.py',
+                'counter-pages':'check_search_performance.py',
                 'large-text': 'check_large_text_search_performance.py',
                 'cold-ranking': 'check_cold_ranking_performance.py'}[args.workload]
         evidence['workload'] = args.workload
@@ -154,6 +157,8 @@ def main():
                    '--output', str(args.output), '--settle-seconds', str(args.settle_seconds)]
         if args.workload=='classification-tree':
             command.append('--classification-tree-only')
+        if args.workload == 'counter-pages':
+            command.append('--counter-pages-only')
         if args.workload == 'cold-ranking':
             command.extend(['--container', name])
         if args.resource_types:
