@@ -27,6 +27,16 @@ Closure, and Holds icons. The title and number form one control that opens the
 same dialog as the visible **Details** button. Keep **Back** and **Favourite**
 in the header. Keep eligible **Preview** on the record header and authorized
 **Add child aggregation** and **Add record** actions on the aggregation page.
+On an open aggregation, enable each Add button only when its operation is
+permitted and the user has an eligible **Create for** role in the parent’s
+owning organizational unit. This role requirement also applies to information
+governance users. A disabled Add button cannot open a dialog or a type menu.
+Hovering over the disabled action or focusing it with the keyboard explains
+which requirement the signed-in user lacks for that action.
+For both Add actions, **Why this Access?** checks the creation role in the
+owning unit for the user being examined. A governance bypass at the type or
+ACL gate cannot satisfy this separate requirement.
+Dropping files to create records requires the same eligibility as **Add record**.
 
 Use the same symbol for direct Vital status on both pages. Each icon has a localized name.
 Its tooltip and accessible description report the current state. Clicking,

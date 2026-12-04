@@ -28,8 +28,10 @@ def log(message):
 
 
 def identity(pid):
+    # Keep the saved start identity independent of timezone/locale changes.
     result = subprocess.run(['ps', '-p', str(pid), '-o', 'lstart=', '-o', 'command='],
-                            capture_output=True, text=True, check=False)
+                            capture_output=True, text=True, check=False,
+                            env=dict(os.environ, TZ='UTC', LC_ALL='C'))
     return result.stdout.strip() if result.returncode == 0 else None
 
 

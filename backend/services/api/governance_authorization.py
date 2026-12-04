@@ -17,6 +17,7 @@ from .authorization_admin import CUSTODY_PRIVILEGE_CODES
 from .application_settings import destination_warnings as _destination_warnings
 from .application_settings_registry import SettingsInvalid
 from .database import get_connection
+from .creation_roles import has_creator_role_in_unit
 from .entity_localization import localized_projection, preferred_language
 from .resource_acls import _effective_aggregation, _effective_record, _grant_rows
 from .schemas import AccessExplanationRead, ExplainableUserRead, GovernanceCustodyRead
@@ -283,6 +284,9 @@ def explain_access(
         ).fetchone()["level_number"],),
         acl=acl,
         owning_org_unit_id=resource["owning_org_unit_id"],
+        creator_role_eligible=has_creator_role_in_unit(
+            connection, resource["owning_org_unit_id"], user_id=selected_user_id,
+        ) if payload.operation in {"aggregation.add_record", "aggregation.add_child"} else None,
         integrity_allowed=integrity_allowed, integrity_reason=integrity_reason,
     ))
     required_security_level = connection.execute(

@@ -44,7 +44,7 @@ from .content_storage import GovernedUpload, configured_storage, inspect_upload,
 from .database import close_pool, get_connection, get_consistent_connection, open_pool, pool
 from .document_conversion import ConversionUnavailable, UnsupportedPreview, pdf_rendition
 from .number_suggestions import next_numbers, router as number_suggestions_router
-from .creation_roles import creation_role_options as _creation_role_options, select_creator_role as _select_creator_role
+from .creation_roles import creation_role_options as _creation_role_options, has_creator_role_in_unit, select_creator_role as _select_creator_role
 from . import creation_requests
 from .creation_requests import CreationKey,DirectSubmission,CompletedCreation
 from .code_generation import CodeGenerationError, is_blank_text
@@ -832,12 +832,37 @@ def get_aggregation_capabilities(
     }
     capabilities = {name: operation_allowed(connection, "aggregation", aggregation_id, *policy)
                     for name, policy in mappings.items()}
+    capability_reasons = {}
+    add_actions = ("add_child", "add_record")
+    # For a visible aggregation the operation checks global privilege, type Use,
+    # then the resource ACL (including the governance bypass).
+    if not all(capabilities[action] for action in add_actions):
+        grants = connection.execute(
+            """SELECT user_has_global_privilege(current_user_id(),%s) AS add_child,
+                      user_has_global_privilege(current_user_id(),%s) AS add_record,
+                      user_passes_type_gate(current_user_id(),'aggregation',%s,%s,true) AS type_use""",
+            (mappings["add_child"][0], mappings["add_record"][0], resource["type_id"], resource["security_level_id"]),
+        ).fetchone()
+        for action in add_actions:
+            if not capabilities[action]:
+                if not grants[action]:
+                    capability_reasons[action] = "insufficient_privilege"
+                elif not grants["type_use"]:
+                    capability_reasons[action] = "insufficient_type_access"
+                else:
+                    capability_reasons[action] = "insufficient_resource_permission"
+    if (capabilities["add_child"] or capabilities["add_record"]) and not has_creator_role_in_unit(
+        connection, resource["owning_org_unit_id"],
+    ):
+        for action in add_actions:
+            if capabilities[action]:
+                capabilities[action] = False
+                capability_reasons[action] = "creator_acl_role_not_eligible"
     capabilities["view"] = True
     capabilities["close"] = capabilities["close"] and resource["date_closed"] is None
     capabilities["reopen"] = capabilities["reopen"] and resource["date_closed"] is not None
     vital_descendants = connection.execute("SELECT aggregation_has_vital_descendants(%s) AS value", (aggregation_id,)).fetchone()["value"]
     capabilities["delete"] = capabilities["delete"] and not resource["is_vital"] and not vital_descendants
-    capability_reasons = {}
     hold_status = connection.execute(
         """SELECT count(*) effective_hold_count,
                   COALESCE(bool_or(preserve_resource_state),false) state_blocked

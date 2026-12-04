@@ -212,6 +212,10 @@ def check_split_button(page, kind, lang, owner_label):
     default_form = dialog()
     type_section = page.one(".type-metadata-section", scope=default_form)
     assert page.button(t("type") + " · " + t("unset"), scope=type_section).is_enabled()
+    if kind == "record":
+        role_label = page.t("webui.open_record_draft_editor.select.create_for_857b2d59")
+        empty_role = page.one(".q-field--disabled .q-field__label", role_label, scope=default_form)
+        assert empty_role.is_displayed()
     page.check_dialog_field_layout(default_form)
     suggest = page.button(page.t("webui.number_conflict.suggest"), scope=default_form)
     geometry = page.driver.execute_script("""
@@ -285,7 +289,25 @@ def check_split_button(page, kind, lang, owner_label):
             leading = option.find_element("css selector", ".q-item__section--side")
             value = option.find_element("css selector", ".q-item__section--main")
             assert (leading.rect["x"] < value.rect["x"]) == (lang == "en")
+            started = len(page.events())
             parent.send_keys(Keys.ARROW_DOWN, Keys.ENTER)
+            request = page.wait.until(lambda _: next((e for e in page.events()[started:]
+                if e["path"] == "/api/v1/creation-role-options" and "parent_aggregation_id=" in e["query"]
+                and e["status"] == 200), None))
+            expected = page.api.get(request["path"] + "?" + request["query"])
+            expected.raise_for_status()
+            roles = expected.json()
+            assert roles, "The fixture parent must have an eligible creator role"
+            role_field = page.one(".q-field__label", role_label, scope=create_dialog).find_element(
+                "xpath", "ancestor::label[1]")
+            if len(roles) == 1:
+                page.wait.until(lambda _: roles[0]["label"] in role_field.text
+                                and "q-field--readonly" in role_field.get_attribute("class"))
+            else:
+                page.activate(role_field)
+                page.wait.until(lambda _: {item.text for item in page.visible(".q-menu [role=option]")}
+                                == {role["label"] for role in roles})
+                page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
         bolt = page.one(".q-field__label button[aria-expanded]", scope=create_dialog)
         title_field = bolt.find_element("xpath", "ancestor::label[1]")
         title_field.find_element("css selector", "input,textarea").send_keys("123")

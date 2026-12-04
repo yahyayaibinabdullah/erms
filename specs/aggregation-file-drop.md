@@ -19,7 +19,12 @@ permission to Use a record type.
 For several files, show both multi-file targets
 together in the overlay. Dropping
 several files outside those two targets creates no records.
-Dismiss the overlay on leave, cancellation, or drop. For a **Physical**
+Dismiss the targets on leave, cancellation, or drop. When creation is denied,
+show the same reason as the disabled **Add record** button as soon as files
+are dragged over the aggregation page. Use the prohibited cursor and a single
+message for the whole batch. On release, keep the message visible briefly
+and keep the page open. Do not stage files, start an upload or create a draft.
+Explain closure when the aggregation or an ancestor is closed. For a **Physical**
 aggregation, disable dropping and show “Physical aggregations cannot accept
 digital files.” Apply the existing **Add record** authorization and
 eligibility checks to the drop and recheck them before saving.
@@ -153,7 +158,11 @@ the submitted filter, if any. Disable the control on the last page.
 
 ## Acceptance checks
 
-- **AFD-1–3.** Verify the Physical overlay and denied creation. Drop a single
+- **AFD-1–3.** Verify the Physical overlay. For a user without a role in the
+  owning unit, drag one file and then several files in English and Arabic.
+  Check the explanation against the Add record tooltip and confirm that release
+  keeps the page open without offering targets, uploading files or creating a draft.
+  For a user who can create records, drop a single
   file on the page outside the central card in English and Arabic. Verify
   that several files dropped there create no records. Test both single-file targets
   and both multi-file targets with one and multiple effective roles.

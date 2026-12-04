@@ -48,6 +48,8 @@ PERMISSION_DISPLAY_ORDER = {
 
 
 GATE_LABELS = {
+    "creator_role": "Creation role in the owning unit",
+    "resource_type": "Resource type access",
     "authentication": "Authentication and account state",
     "effective_roles": "Effective role assignment",
     "operation_integrity": "Resource state rules",
@@ -151,6 +153,8 @@ PRIVILEGE_HELP = {
 
 
 DECISION_CODE_LABELS = {
+    "creator_acl_role_not_eligible": "The user has no current role in the organizational unit that owns this aggregation.",
+    "insufficient_type_access": "The user lacks the required access to this resource type.",
     "allowed": "Allowed",
     "authentication_required": "Authentication is required",
     "session_revoked": "Login session was revoked",
@@ -298,6 +302,8 @@ def gate_detail(gate: dict[str, Any]) -> str:
     if gate.get("gate") == "resource_type" and gate.get("detail") == "everyone":
         return render_message("webui.render_principals.label.everyone_8d69f084")
     if gate.get("detail") == "information_governance_bypass":
+        if gate.get("gate") == "resource_type":
+            return render_message("authorization.explanation.type_bypass")
         return render_message('authorization.explanation.bypass')
     if gate.get("gate") == "resource_acl" and gate.get("detail"):
         return "، ".join(operation_label(code.strip()) for code in gate["detail"].split(","))
@@ -310,6 +316,8 @@ def denied_gate(explanation: dict[str, Any]) -> dict[str, Any] | None:
 
 def gate_label(code: str) -> str:
     return {
+        'creator_role': render_message('authorization.explanation.gate.creator_role'),
+        'resource_type': render_message('authorization.explanation.gate.resource_type'),
         'authentication': render_message('authorization.explanation.gate.authentication'),
         'effective_roles': render_message('authorization.explanation.gate.effective_roles'),
         'operation_integrity': render_message('authorization.explanation.gate.operation_integrity'),
@@ -321,6 +329,8 @@ def gate_label(code: str) -> str:
 
 def localized_decision_label(code: str) -> str:
     return {
+        'creator_acl_role_not_eligible': render_message('authorization.explanation.decision.creator_acl_role_not_eligible'),
+        'insufficient_type_access': render_message('authorization.explanation.decision.insufficient_type_access'),
         'allowed': render_message('authorization.explanation.decision.allowed'),
         'authentication_required': render_message('authorization.explanation.decision.authentication_required'),
         'session_revoked': render_message('authorization.explanation.decision.session_revoked'),

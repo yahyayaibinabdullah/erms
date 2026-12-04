@@ -19,8 +19,11 @@ STATE = RUNTIME / 'state.json'
 
 
 def identity(pid):
+    # lstart is rendered in ps's timezone/locale. Ownership must stay stable
+    # when a laptop changes timezone or commands use different locales.
     result = subprocess.run(['ps', '-p', str(pid), '-o', 'lstart=', '-o', 'command='],
-                            capture_output=True, text=True, check=False)
+                            capture_output=True, text=True, check=False,
+                            env=dict(os.environ, TZ='UTC', LC_ALL='C'))
     return result.stdout.strip() if result.returncode == 0 else None
 
 
@@ -37,7 +40,8 @@ def owned_tree(processes):
     if not processes:
         return []
     result = subprocess.run(['ps', '-axo', 'pid=', '-o', 'ppid=', '-o', 'lstart=', '-o', 'command='],
-                            capture_output=True, text=True, check=True)
+                            capture_output=True, text=True, check=True,
+                            env=dict(os.environ, TZ='UTC', LC_ALL='C'))
     table = {}
     for line in result.stdout.splitlines():
         match = re.match(r'\s*(\d+)\s+(\d+)\s+(.*)', line)

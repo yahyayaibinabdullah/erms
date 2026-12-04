@@ -14,7 +14,7 @@ from frontend.webui.disposition.messages import text as disposition_text
 from .resource_relationships import relationship_panel
 from .retention_timeline import render_disposition_date
 from .i18n_catalogue import render_message
-from .i18n_catalogue import render_message_plain
+from .i18n_catalogue import render_message_plain, strip_diagnostic_metadata
 from .retention_timeline import render_retention_stages
 from datetime import timezone
 from nicegui import ui
@@ -24,6 +24,34 @@ from .aggregation_file_drop import AggregationFileDrop
 from .aggregation_recent_activity import AggregationRecentActivity
 from .type_controls import MetadataForm, t as type_label
 from .resource_detail_header import detail_action_group, detail_read, metadata_layout, open_details_dialog, read_closure, render_resource_detail_header
+
+
+def disabled_add_hint_key(action, reason):
+    if reason == "creator_acl_role_not_eligible":
+        return f"resource_details.{action}_requires_owning_unit_role"
+    if reason == "insufficient_type_access":
+        return "resource_details.add_requires_type_use"
+    if reason == "insufficient_privilege":
+        return f"resource_details.{action}_requires_privilege"
+    if reason == "insufficient_resource_permission":
+        return f"resource_details.{action}_requires_parent_permission"
+    return "common.error.forbidden"
+
+
+def show_disabled_add_hint(group, button, action, reason):
+    key = disabled_add_hint_key(action, reason)
+
+    # A disabled native button cannot receive keyboard focus. Its group can.
+    group.props("tabindex=0 role=group")
+    group.props["aria-label"] = strip_diagnostic_metadata(button.text)
+    with group:
+        message = render_message(key)
+        hint = ui.tooltip(message)
+    group.props["aria-description"] = button.props["aria-description"] = strip_diagnostic_metadata(message)
+    group.on("focus", lambda: hint.run_method("show"))
+    group.on("blur", lambda: hint.run_method("hide"))
+    group.on("keydown.escape", lambda: hint.run_method("hide"))
+
 
 def build_aggregation_details(
     *, add_button, add_record_button, add_child, add_record, add_resource_to_hold_dialog, aggregation_mode_bar, aggregation_state, api, bind_remote_relationship_select, breadcrumb_back, browse_advanced_aggregation, current_direction, enter_details, error_message, favourite_button, format_timestamp, get_configuration, get_record_detail_id, get_relationship_page_token, get_resource, guidance, hold_reason_dialog, load_recent, localized_disposition_value, medium_label, open_editor, open_related_resource, principal, register_navigation, render_compact_resource_result, restore_compact_result_anchor, review_datetime_input_minimum, review_datetime_input_value, review_datetime_payload, review_display, search_bar, select_classification_workspace, select_entity, set_relationship_page_token, show_access_explanation, show_acl_editor, show_authenticated_view, render_effective_holds, show_entity_history, show_governed_move, show_ownership_correction, show_record_details, show_reopen_aggregation, show_security_level_change, subtitle, table_container, title,
@@ -889,9 +917,10 @@ def build_aggregation_details(
                                 child_count = ui.badge(color="blue-2", text_color="blue-10").props("rounded")
                                 child_count.set_visibility(False)
                             with ui.button_group().props("flat").style("flex-direction: row") as add_child_control:
-                                ui.button(render_message("webui.open_aggregation.text.add_child_aggregation_13879ca9"),
+                                child_button = ui.button(render_message("webui.open_aggregation.text.add_child_aggregation_13879ca9"),
                                     icon="add", on_click=lambda: add_child()).props("flat dense no-caps").classes("max-w-full text-start")
-                                refresh_add_child = creation_shortcut(api, lambda: ("aggregation", identifier) if active() and add_child_control.visible else None, add_child, error_message, direction=lambda: current_direction["value"], flat=True)
+                                child_button.disable()
+                                refresh_add_child = creation_shortcut(api, lambda: ("aggregation", identifier) if active() and child_button.enabled else None, add_child, error_message, direction=lambda: current_direction["value"], flat=True)
                             add_child_control.set_visibility(False)
                         child_host = ui.column().classes("w-full px-3 py-2 gap-2")
                     with ui.grid().classes("w-full grid-cols-1 gap-4 items-start lg:grid-cols-3"):
@@ -904,9 +933,10 @@ def build_aggregation_details(
                                     record_count = ui.badge(color="blue-2", text_color="blue-10").props("rounded")
                                     record_count.set_visibility(False)
                                 with ui.button_group().props("flat").style("flex-direction: row") as add_record_control:
-                                    ui.button(render_message("webui.index.button.add_record_fc8125c4"),
+                                    record_button = ui.button(render_message("webui.index.button.add_record_fc8125c4"),
                                         icon="note_add", on_click=lambda: add_record()).props("flat dense no-caps").classes("max-w-full text-start")
-                                    refresh_add_record = creation_shortcut(api, lambda: ("record", identifier) if active() and add_record_control.visible else None, add_record, error_message, direction=lambda: current_direction["value"], flat=True, availability_limit=2)
+                                    record_button.disable()
+                                    refresh_add_record = creation_shortcut(api, lambda: ("record", identifier) if active() and record_button.enabled else None, add_record, error_message, direction=lambda: current_direction["value"], flat=True, availability_limit=2)
                                 add_record_control.set_visibility(False)
                             with ui.row().classes("items-center w-full px-3 pt-2 gap-2", remove="row").style("flex-wrap: wrap"):
                                 record_filter = ui.input(
@@ -1117,18 +1147,31 @@ def build_aggregation_details(
                 async def load_header():
                     nonlocal capabilities, closure, closure_known, hold_count
                     capability_result, closure_result = await asyncio.gather(
-                        detail_read(api.resource_capabilities("aggregations", identifier), notify_error),
+                        detail_read(api.resource_capability_details("aggregations", identifier), notify_error),
                         read_closure(api.effective_aggregation_closure(identifier), notify_error),
                     )
                     if not active():
                         return
-                    capabilities = capability_result or {}
+                    capabilities = (capability_result or {}).get("capabilities", {})
+                    reasons = (capability_result or {}).get("capability_reasons", {})
                     hold_count = capabilities.get("effective_hold_count")
                     closure_known, closure = closure_result
-                    add_child_control.set_visibility(closure_known and closure is None and bool(capabilities.get("add_child")))
-                    can_add_record = closure_known and closure is None and bool(capabilities.get("add_record"))
-                    add_record_control.set_visibility(can_add_record)
-                    drop_target.set_enabled(can_add_record)
+                    parent_open = closure_known and closure is None
+                    for group, button, capability in (
+                        (add_child_control, child_button, "add_child"),
+                        (add_record_control, record_button, "add_record"),
+                    ):
+                        button.set_enabled(parent_open and bool(capabilities.get(capability)))
+                        group.set_visibility(parent_open and capability in capabilities)
+                        if group.visible and not button.enabled:
+                            show_disabled_add_hint(group, button, capability, reasons.get(capability))
+                    if closure_known and closure is not None:
+                        drop_reason = "authorization.explanation.state_closed"
+                    elif parent_open and "add_record" in capabilities:
+                        drop_reason = disabled_add_hint_key("add_record", reasons.get("add_record"))
+                    else:
+                        drop_reason = "resource_details.unavailable"
+                    drop_target.set_enabled(record_button.enabled, reason_key=drop_reason)
                     with header:
                         render_resource_detail_header(
                             current, kind="aggregation", closure=closure, closure_known=closure_known,

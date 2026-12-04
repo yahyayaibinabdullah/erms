@@ -3972,6 +3972,20 @@
     "is_html": false
   },
   {
+    "message_key": "authorization.explanation.decision.creator_acl_role_not_eligible",
+    "context_group": "authorization.explanation",
+    "default_text": "The user has no current role in the organizational unit that owns this aggregation.",
+    "semantic_meaning": "Explain the selected user’s access when evaluating a resource operation.",
+    "common_locations": [
+      "Access explanation dialog"
+    ],
+    "translator_guidance": "Use the terminology for information governance, resource types and organizational units. The selected user can differ from the viewer.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The user has no current role in the organizational unit that owns this aggregation.",
+    "is_html": false
+  },
+  {
     "message_key": "authorization.explanation.decision.insufficient_clearance",
     "context_group": "authorization.explanation",
     "default_text": "Security clearance is too low",
@@ -4011,6 +4025,20 @@
     "grammatical_role": "guidance",
     "parameter_schema": {},
     "rendered_example": "Resource ACL permission is missing",
+    "is_html": false
+  },
+  {
+    "message_key": "authorization.explanation.decision.insufficient_type_access",
+    "context_group": "authorization.explanation",
+    "default_text": "The user lacks the required access to this resource type.",
+    "semantic_meaning": "Explain the selected user’s access when evaluating a resource operation.",
+    "common_locations": [
+      "Access explanation dialog"
+    ],
+    "translator_guidance": "Use the terminology for information governance, resource types and organizational units. The selected user can differ from the viewer.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The user lacks the required access to this resource type.",
     "is_html": false
   },
   {
@@ -4154,6 +4182,20 @@
     "is_html": false
   },
   {
+    "message_key": "authorization.explanation.gate.creator_role",
+    "context_group": "authorization.explanation",
+    "default_text": "Creation role in the owning unit",
+    "semantic_meaning": "Explain the selected user’s access when evaluating a resource operation.",
+    "common_locations": [
+      "Access explanation dialog"
+    ],
+    "translator_guidance": "Use the terminology for information governance, resource types and organizational units. The selected user can differ from the viewer.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Creation role in the owning unit",
+    "is_html": false
+  },
+  {
     "message_key": "authorization.explanation.gate.effective_roles",
     "context_group": "authorization.explanation",
     "default_text": "Effective role assignment",
@@ -4207,6 +4249,20 @@
     "grammatical_role": "guidance",
     "parameter_schema": {},
     "rendered_example": "Resource ACL",
+    "is_html": false
+  },
+  {
+    "message_key": "authorization.explanation.gate.resource_type",
+    "context_group": "authorization.explanation",
+    "default_text": "Resource type access",
+    "semantic_meaning": "Explain the selected user’s access when evaluating a resource operation.",
+    "common_locations": [
+      "Access explanation dialog"
+    ],
+    "translator_guidance": "Use the terminology for information governance, resource types and organizational units. The selected user can differ from the viewer.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Resource type access",
     "is_html": false
   },
   {
@@ -4355,6 +4411,20 @@
     "grammatical_role": "guidance",
     "parameter_schema": {},
     "rendered_example": "A business-state rule prevents this operation.",
+    "is_html": false
+  },
+  {
+    "message_key": "authorization.explanation.type_bypass",
+    "context_group": "authorization.explanation",
+    "default_text": "An information governance role grants access to this resource type.",
+    "semantic_meaning": "Explain the selected user’s access when evaluating a resource operation.",
+    "common_locations": [
+      "Access explanation dialog"
+    ],
+    "translator_guidance": "Use the terminology for information governance, resource types and organizational units. The selected user can differ from the viewer.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "An information governance role grants access to this resource type.",
     "is_html": false
   },
   {
@@ -32367,6 +32437,104 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Relationship type",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_child_requires_owning_unit_role",
+    "context_group": "resource_details",
+    "default_text": "You do not have an effective role in the organizational unit that owns this aggregation, so you cannot add a child aggregation here.",
+    "semantic_meaning": "Explain why creation is disabled on the open aggregation when the user lacks an effective role in its owning unit.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Refer to the aggregation currently on screen. Use the approved terms for records, aggregations and organizational units.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "You do not have an effective role in the organizational unit that owns this aggregation, so you cannot add a child aggregation here.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_child_requires_parent_permission",
+    "context_group": "resource_details",
+    "default_text": "The access rules for this aggregation do not grant you permission to add a child aggregation here.",
+    "semantic_meaning": "Explain the authorization decision for a disabled creation action.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Distinguish system privileges, access to the parent, and Use access to its type.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "The access rules for this aggregation do not grant you permission to add a child aggregation here.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_child_requires_privilege",
+    "context_group": "resource_details",
+    "default_text": "None of your current roles grants the privilege to create child aggregations.",
+    "semantic_meaning": "Explain the authorization decision for a disabled creation action.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Distinguish system privileges, access to the parent, and Use access to its type.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "None of your current roles grants the privilege to create child aggregations.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_record_requires_owning_unit_role",
+    "context_group": "resource_details",
+    "default_text": "You do not have an effective role in the organizational unit that owns this aggregation, so you cannot create a record here.",
+    "semantic_meaning": "Explain why creation is disabled on the open aggregation when the user lacks an effective role in its owning unit.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Refer to the aggregation currently on screen. Use the approved terms for records, aggregations and organizational units.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "You do not have an effective role in the organizational unit that owns this aggregation, so you cannot create a record here.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_record_requires_parent_permission",
+    "context_group": "resource_details",
+    "default_text": "The access rules for this aggregation do not grant you permission to add a record here.",
+    "semantic_meaning": "Explain the authorization decision for a disabled creation action.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Distinguish system privileges, access to the parent, and Use access to its type.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "The access rules for this aggregation do not grant you permission to add a record here.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_record_requires_privilege",
+    "context_group": "resource_details",
+    "default_text": "None of your current roles grants the privilege to create records.",
+    "semantic_meaning": "Explain the authorization decision for a disabled creation action.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Distinguish system privileges, access to the parent, and Use access to its type.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "None of your current roles grants the privilege to create records.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_details.add_requires_type_use",
+    "context_group": "resource_details",
+    "default_text": "Your roles let you view this aggregation type. Adding items requires Use access to the type.",
+    "semantic_meaning": "Explain the authorization decision for a disabled creation action.",
+    "common_locations": [
+      "Aggregation page, disabled Add action"
+    ],
+    "translator_guidance": "Distinguish system privileges, access to the parent, and Use access to its type.",
+    "grammatical_role": "tooltip",
+    "parameter_schema": {},
+    "rendered_example": "Your roles let you view this aggregation type. Adding items requires Use access to the type.",
     "is_html": false
   },
   {

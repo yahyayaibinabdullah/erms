@@ -117,8 +117,50 @@ def test_creation_under_parent_requires_effective_role_in_owning_unit(client: Te
         "aggregation_number": "PH6-OTHER", "title": "Other owner",
         "classification_id": 1, "creator_acl_role_id": role_id,
     }).json()
+    capabilities_url = f"/api/v1/aggregations/{root['id']}/capabilities"
+    def check_explanation(operation, expected, **subject):
+        response = client.post("/api/v1/authorization/explain", json={
+            "resource_type": "aggregation", "resource_id": root["id"],
+            "operation": operation, **subject,
+        })
+        assert response.status_code == 200, response.text
+        result = response.json()
+        assert result["allowed"] is expected
+        if operation == "aggregation.view":
+            assert "creator_role" not in [gate["gate"] for gate in result["gates"]]
+        else:
+            assert result["gates"][-1]["gate"] == "creator_role"
+            assert result["gates"][-1]["passed"] is expected
+            assert result["decision_code"] == ("allowed" if expected else "creator_acl_role_not_eligible")
+
+    from .test_phase7_mutation_authorization import _grant_principal
+    from .test_phase9_governance_authorization import _governance
+    other_user, other_role = _grant_principal({"aggregation.view", "aggregation.create_child", "record.create"})
+    _governance(other_role)
+    for operation in ("aggregation.add_child", "aggregation.add_record"):
+        check_explanation(operation, True)
+        check_explanation(operation, False, user_id=other_user)
+    response = client.get(capabilities_url)
+    assert response.status_code == 200, response.text
+    assert response.json()["capabilities"]["add_child"] is True
+    assert response.json()["capabilities"]["add_record"] is True
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         connection.execute("DELETE FROM user_role_assignments WHERE role_id=%s", (role_id,))
+    response = client.get(capabilities_url)
+    assert response.status_code == 200, response.text
+    capabilities = response.json()["capabilities"]
+    assert capabilities["view"] is True
+    assert capabilities["add_child"] is False
+    assert capabilities["add_record"] is False
+    for action in ("add_child", "add_record"):
+        assert response.json()["capability_reasons"][action] == "creator_acl_role_not_eligible"
+        check_explanation(f"aggregation.{action}", False)
+    check_explanation("aggregation.view", True)
+    response = client.post("/api/v1/records", json={
+        "aggregation_id": root["id"], "record_number": "PH6-DENIED-RECORD", "title": "Denied",
+    })
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "creator_acl_role_not_eligible"
     response = client.post("/api/v1/aggregations", json={
         "aggregation_number": "PH6-DENIED", "title": "Denied",
         "parent_aggregation_id": root["id"],

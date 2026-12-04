@@ -2,12 +2,26 @@
 from uuid import uuid4
 import re
 import base64
+import subprocess
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.common.action_chains import ActionChains
 from selenium.common.exceptions import StaleElementReferenceException
 from tools.check_webui_browser import plain
 
 
 def check_aggregation_file_drop(page):
+    subprocess.run([page.args.api_python, '-c', """
+import psycopg
+from tools.seed_webui_regression import disposable_url
+with psycopg.connect(disposable_url()) as c:
+    c.execute("SELECT set_config('app.event_source','seeding',true)")
+    unit = c.execute("INSERT INTO org_units(code,name) VALUES('OTHER','Other unit') RETURNING id").fetchone()[0]
+    c.execute('''
+        INSERT INTO aggregations(aggregation_number,title,classification_id,owning_org_unit_id)
+        SELECT 'OTHER-OWNER','Other unit file',classification_id,%s
+        FROM aggregations WHERE aggregation_number='TEST-AGG'
+    ''', (unit,))
+"""], check=True)
     base=page.api.post('/api/v1/aggregations/search',json={'where':{'field':'aggregation_number','operator':'eq','value':'TEST-AGG'},'limit':1}).json()['items'][0]
     created=page.api.post('/api/v1/aggregations', headers={'Idempotency-Key': str(uuid4()), 'X-Event-Source': 'seeding'},json={'aggregation_number':'DROP-ROOT','title':'Drop acceptance',
                            'classification_id':base['classification_id'],'medium':'mixed'})
@@ -163,6 +177,56 @@ def check_aggregation_file_drop(page):
 
     for language in ('en','ar'):
         if language=='ar':page.settings();page.language_change('ar')
+        with page.check('creation disabled without a role in the owning unit '+language):
+            start = len(page.events())
+            enter('OTHER-OWNER')
+            for key, help_key in (
+                ('webui.open_aggregation.text.add_child_aggregation_13879ca9',
+                 'resource_details.add_child_requires_owning_unit_role'),
+                ('webui.index.button.add_record_fc8125c4',
+                 'resource_details.add_record_requires_owning_unit_role'),
+            ):
+                button = page.button(page.t(key))
+                assert not button.is_enabled()
+                group = button.find_element('xpath', '..')
+                assert len(group.find_elements('css selector', 'button')) == 1
+                explanation = page.t(help_key)
+                description = group.get_attribute('aria-description')
+                assert description == explanation, (language, key, description, explanation)
+                ActionChains(page.driver).move_to_element(button).perform()
+                page.one('.q-tooltip', explanation)
+                ActionChains(page.driver).move_to_element(page.one('.resource-detail-header')).perform()
+                page.wait.until(lambda _: not page.visible('.q-tooltip'))
+                page.driver.execute_script('arguments[0].focus()', group)
+                page.one('.q-tooltip', explanation)
+                group.send_keys(Keys.ESCAPE)
+                page.wait.until(lambda _: not page.visible('.q-tooltip'))
+                page.driver.execute_script('arguments[0].click()', button)
+            assert not page.visible('.q-dialog__inner > .q-card')
+            assert not any(e['path'] == '/api/v1/record-drafts' for e in page.events()[start:])
+            for names in (['denied.txt'], ['denied-one.txt', 'denied-two.txt']):
+                address = page.driver.current_url
+                start = len(page.events())
+                page.driver.execute_script('performance.clearResourceTimings()')
+                drag(names)
+                overlay = page.one('.record-component-drop-target')
+                notice = page.one('[role=status]', page.t('resource_details.add_record_requires_owning_unit_role'), overlay)
+                assert not page.visible('[data-drop-mode]')
+                assert page.driver.execute_script("""
+                    clearInterval(window.dragTimer);
+                    const section = document.querySelector('.resource-contents-section');
+                    const release = new DragEvent('drop', {bubbles:true, cancelable:true, dataTransfer:window.dropTransfer});
+                    section.dispatchEvent(release);
+                    section.dispatchEvent(new DragEvent('dragend', {bubbles:true}));
+                    return release.defaultPrevented && window.dropTransfer.dropEffect === 'none';
+                """)
+                assert notice.is_displayed()
+                page.wait.until(lambda _: not page.visible('.record-component-drop-target'))
+                assert page.driver.current_url == address and not page.visible('.q-dialog__inner > .q-card')
+                assert not any(e['method'] == 'POST' for e in page.events()[start:])
+                assert not page.driver.execute_script("""
+                    return performance.getEntriesByType('resource').some(e => e.name.includes('/upload/'));
+                """)
         with page.check('file drop, scoped activity and preserved paging '+language):
             start=len(page.events());enter()
             page.wait.until(lambda _:len(entries())==25)

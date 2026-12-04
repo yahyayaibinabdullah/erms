@@ -1,5 +1,6 @@
 """Lifecycle safety checks; no database, SMTP service or external network."""
 import importlib.util
+import os
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
@@ -17,6 +18,14 @@ def launcher(tmp_path, monkeypatch):
     monkeypatch.setattr(module, 'CERT', tmp_path / 'localhost.pem')
     monkeypatch.setattr(module, 'KEY', tmp_path / 'localhost.key')
     return module
+
+
+def test_process_ownership_survives_timezone_change(launcher, monkeypatch):
+    monkeypatch.setenv('TZ', 'Asia/Dubai')
+    state = {'pid': os.getpid(), 'identity': launcher.identity(os.getpid())}
+    assert state['identity']
+    monkeypatch.setenv('TZ', 'Asia/Kuala_Lumpur')
+    assert launcher.running(state)
 
 
 def test_reused_pid_is_never_signalled(launcher, monkeypatch):

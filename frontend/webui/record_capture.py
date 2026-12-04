@@ -34,14 +34,16 @@ def build_record_capture(
         spec = ENTITIES["records"]
         try:
             draft = existing_capture_draft or await api.create_record_draft(**({"medium": "digital"} if dropped else {}))
-            security_levels, creation_roles = await asyncio.gather(
-                api.list("security-levels", limit=25),
-                api.creation_role_options(target_aggregation_id),
-            )
-            target_aggregation = (
-                await api.get("aggregations", target_aggregation_id)
-                if target_aggregation_id is not None else None
-            )
+            if target_aggregation_id is None:
+                security_levels = await api.list("security-levels", limit=25)
+                creation_roles = []
+                target_aggregation = None
+            else:
+                security_levels, creation_roles, target_aggregation = await asyncio.gather(
+                    api.list("security-levels", limit=25),
+                    api.creation_role_options(target_aggregation_id),
+                    api.get("aggregations", target_aggregation_id),
+                )
             aggregations_by_id = (
                 {target_aggregation["id"]: target_aggregation}
                 if target_aggregation is not None else {}
@@ -329,12 +331,12 @@ def build_record_capture(
 
                     role_options = {
                         item["role_id"]: item["label"] for item in creation_roles
-                    } if target_aggregation_id is not None else {}
+                    }
                     controls["creator_acl_role_id"] = ui.select(
                         role_options,
                         value=(
                             creation_roles[0]["role_id"]
-                            if target_aggregation_id is not None and len(creation_roles) == 1
+                            if len(creation_roles) == 1
                             else None
                         ),
                         label=render_message("webui.open_record_draft_editor.select.create_for_857b2d59"),

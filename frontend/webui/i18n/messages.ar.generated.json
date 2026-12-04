@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "e01bba5243e089cbfa08b64574c40aaa9c1e0b00b5decfeb5dcfbb01ee9ff9f2",
+  "catalogue_sha256": "a342dc9e62220cc5713d67db3af83bace506b51044e9996ef9fe1296d84e6a37",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -3709,6 +3709,17 @@
       }
     },
     {
+      "message_key": "authorization.explanation.decision.creator_acl_role_not_eligible",
+      "translated_text": "ليس للمستخدم دور سارٍ في الوحدة التنظيمية المالكة لهذا الملف.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "authorization.explanation.decision.insufficient_clearance",
       "translated_text": "درجة التصريح الأمني غير كافية",
       "quality_flags": [],
@@ -3742,6 +3753,17 @@
         "source_status": "published",
         "date_reviewed": "2026-09-28T16:48:34.047497+00:00",
         "date_published": "2026-09-28T16:48:34.047497+00:00"
+      }
+    },
+    {
+      "message_key": "authorization.explanation.decision.insufficient_type_access",
+      "translated_text": "ليس للمستخدم صلاحية الوصول المطلوبة إلى نوع المورد هذا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {
@@ -3865,6 +3887,17 @@
       }
     },
     {
+      "message_key": "authorization.explanation.gate.creator_role",
+      "translated_text": "دور الإنشاء في الوحدة التنظيمية المالكة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "authorization.explanation.gate.effective_roles",
       "translated_text": "تكليف الدور الفعلي",
       "quality_flags": [],
@@ -3910,6 +3943,17 @@
         "source_status": "published",
         "date_reviewed": "2026-09-28T16:48:34.047497+00:00",
         "date_published": "2026-09-28T16:48:34.047497+00:00"
+      }
+    },
+    {
+      "message_key": "authorization.explanation.gate.resource_type",
+      "translated_text": "صلاحية الوصول إلى نوع المورد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {
@@ -4030,6 +4074,17 @@
         "source_status": "published",
         "date_reviewed": "2026-09-28T16:48:34.047497+00:00",
         "date_published": "2026-09-28T16:48:34.047497+00:00"
+      }
+    },
+    {
+      "message_key": "authorization.explanation.type_bypass",
+      "translated_text": "يمنح أحد أدوار حوكمة المعلومات صلاحية الوصول إلى نوع المورد هذا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {
@@ -26974,6 +27029,83 @@
         "source_status": "published",
         "date_reviewed": "2026-10-08T09:31:53.566524+00:00",
         "date_published": "2026-10-08T09:31:53.566524+00:00"
+      }
+    },
+    {
+      "message_key": "resource_details.add_child_requires_owning_unit_role",
+      "translated_text": "ليس لديك دور سارٍ في الوحدة التنظيمية المالكة لهذا الملف، لذلك لا يمكنك إضافة ملف فرعي هنا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_child_requires_parent_permission",
+      "translated_text": "لا تسمح لك قواعد الوصول إلى هذا الملف بإضافة ملف فرعي إليه.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_child_requires_privilege",
+      "translated_text": "لا يمنحك أيّ من أدوارك السارية صلاحية إنشاء ملفات فرعية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_record_requires_owning_unit_role",
+      "translated_text": "ليس لديك دور سارٍ في الوحدة التنظيمية المالكة لهذا الملف، لذلك لا يمكنك إنشاء وثيقة هنا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_record_requires_parent_permission",
+      "translated_text": "لا تسمح لك قواعد الوصول إلى هذا الملف بإضافة وثيقة إليه.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_record_requires_privilege",
+      "translated_text": "لا يمنحك أيّ من أدوارك السارية صلاحية إنشاء الوثائق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "resource_details.add_requires_type_use",
+      "translated_text": "تتيح لك أدوارك عرض نوع الملف هذا. ولإضافة محتوى إليه، تحتاج إلى صلاحية استخدام النوع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {

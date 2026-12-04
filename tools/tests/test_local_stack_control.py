@@ -23,6 +23,22 @@ def load_control():
     return module
 
 
+def test_process_ownership_survives_timezone_change(monkeypatch):
+    module = load_control()
+    monkeypatch.setenv('TZ', 'Asia/Dubai')
+    process = {'pid': os.getpid(), 'identity': module.identity(os.getpid())}
+    assert process['identity']
+    monkeypatch.setenv('TZ', 'Asia/Kuala_Lumpur')
+    assert module.running(process)
+    captured = module.owned_tree([process])
+    assert any(p['pid'] == process['pid'] and p['identity'] == process['identity']
+               for p in captured)
+    kill = Mock()
+    monkeypatch.setattr(module.os, 'kill', kill)
+    module.signal_owned([process], signal.SIGTERM)
+    kill.assert_called_once_with(process['pid'], signal.SIGTERM)
+
+
 @pytest.mark.parametrize('parent_exits', [False, True])
 def test_stubborn_reloader_tree_is_removed_but_untracked_service_survives(tmp_path, parent_exits):
     module = load_control()
@@ -249,15 +265,15 @@ trap cleanup EXIT INT TERM
 worker=$!
 while true; do sleep 0.1; done
 ''')
-    def run(mode, expected=0):
+    def run(mode, expected=0, timezone='Asia/Kuala_Lumpur'):
         result = subprocess.run([sys.executable, str(control), mode], capture_output=True,
-                                text=True, timeout=30)
+                                text=True, timeout=30, env=dict(os.environ, TZ=timezone))
         assert result.returncode == expected, (result.stdout, result.stderr)
         return result
     statefile = tmp_path / '.runtime/local-stack/state.json'
     try:
         run('status', 1)
-        started = run('up')
+        started = run('up', timezone='Asia/Dubai')
         assert 'MailDev inbox: http://127.0.0.1:11080/' in started.stdout
         assert 'MailDev MCP:   http://127.0.0.1:11080/mcp' in started.stdout
         first = json.loads(statefile.read_text())
@@ -272,7 +288,7 @@ while true; do sleep 0.1; done
         assert second['pid'] != first['pid']
         with pytest.raises(ProcessLookupError):
             os.kill(first['processes']['http']['pid'], 0)
-        run('down')
+        run('down', timezone='Asia/Dubai')
         run('down')
         run('status', 1)
         with pytest.raises(ProcessLookupError):

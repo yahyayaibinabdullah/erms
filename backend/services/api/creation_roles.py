@@ -6,6 +6,23 @@ from psycopg import Connection
 from .entity_localization import localized_projection
 
 
+_ELIGIBLE_CREATOR_ROLES = """FROM user_role_assignments assignment
+    JOIN roles role ON role.id=assignment.role_id
+    JOIN org_units unit ON unit.id=role.org_unit_id
+    WHERE CURRENT_TIMESTAMP>=assignment.valid_from
+      AND (assignment.valid_until IS NULL OR CURRENT_TIMESTAMP<assignment.valid_until)
+      AND role_effectively_active(role.id)"""
+
+
+def has_creator_role_in_unit(connection: Connection, org_unit_id: int, *, user_id: int | None = None) -> bool:
+    return connection.execute(
+        f"""SELECT EXISTS(SELECT 1 {_ELIGIBLE_CREATOR_ROLES}
+                          AND assignment.user_id=COALESCE(%s,current_user_id())
+                          AND role.org_unit_id=%s) AS eligible""",
+        (user_id, org_unit_id),
+    ).fetchone()["eligible"]
+
+
 def creation_role_options(
     connection: Connection, parent_aggregation_id: int | None = None,
     *, language_tag: str | None = None,
@@ -22,19 +39,13 @@ def creation_role_options(
         owner_clause = " AND role.org_unit_id=%s"
         parameters.append(parent["owning_org_unit_id"])
     rows = connection.execute(
-        """SELECT DISTINCT role.id AS role_id,role.code AS role_code,
+        f"""SELECT DISTINCT role.id AS role_id,role.code AS role_code,
                   role.name AS role_name,unit.id AS org_unit_id,
                   unit.code AS org_unit_code,unit.name AS org_unit_name,
                   role.translations AS role_translations,
                   unit.translations AS org_unit_translations
-             FROM user_role_assignments assignment
-             JOIN roles role ON role.id=assignment.role_id
-             JOIN org_units unit ON unit.id=role.org_unit_id
-            WHERE assignment.user_id=current_user_id()
-              AND CURRENT_TIMESTAMP>=assignment.valid_from
-              AND (assignment.valid_until IS NULL OR CURRENT_TIMESTAMP<assignment.valid_until)
-              AND role_effectively_active(role.id)""" + owner_clause +
-        " ORDER BY org_unit_name,role_name,role_id",
+             {_ELIGIBLE_CREATOR_ROLES} AND assignment.user_id=current_user_id(){owner_clause}
+             ORDER BY org_unit_name,role_name,role_id""",
         parameters,
     ).fetchall()
     for row in rows:

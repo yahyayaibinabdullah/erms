@@ -37,6 +37,7 @@ class DecisionCode(StrEnum):
     INSUFFICIENT_PRIVILEGE = "insufficient_privilege"
     INSUFFICIENT_CLEARANCE = "insufficient_clearance"
     INSUFFICIENT_RESOURCE_PERMISSION = "insufficient_resource_permission"
+    CREATOR_ROLE_NOT_ELIGIBLE = "creator_acl_role_not_eligible"
 
 
 @dataclass(frozen=True)
@@ -138,6 +139,7 @@ class AuthorizationRequest:
     integrity_allowed: bool = True
     integrity_reason: str | None = None
     type_everyone_grant: bool = False
+    creator_role_eligible: bool | None = None
 
 
 @dataclass(frozen=True)
@@ -383,9 +385,14 @@ def authorize(context: PolicyContext, request: AuthorizationRequest) -> Authoriz
         "resource_acl", True, DecisionCode.ALLOWED.value,
         "information_governance_bypass" if bypass else None,
     ))
+    code = DecisionCode.ALLOWED
+    if request.creator_role_eligible is not None:
+        if not request.creator_role_eligible:
+            code = DecisionCode.CREATOR_ROLE_NOT_ELIGIBLE
+        gates.append(GateResult("creator_role", request.creator_role_eligible, code.value))
     return AuthorizationDecision(
-        allowed=True,
-        code=DecisionCode.ALLOWED,
+        allowed=code == DecisionCode.ALLOWED,
+        code=code,
         operation=request.operation,
         gates=tuple(gates),
         effective_role_ids=tuple(role.role_id for role in context.effective_roles),

@@ -44,6 +44,16 @@ managed workers. Independently running API, WebUI, PostgreSQL and MailDev instan
 that were reused remain running. Do not delete runtime state while the stack
 runs. A stale PID never authorizes signalling an unrelated replacement process.
 
+Process start identities use UTC and the C locale for both the stack and
+MailDev, so timezone or locale changes do not affect ownership checks. Service
+environments and log timestamps still follow the invoking environment. When
+upgrading an already running launcher that saved local-time identities, stop
+it with the old scripts and its original timezone before updating the scripts
+(for example, `TZ=Asia/Dubai ./run-local-stack.sh down` for a UTC+4 launch).
+If its old cleanup hook cannot recognize MailDev after a timezone change, use
+the old `run-maildev.py down --owner <recorded-owner>` with that same `TZ` to
+finish its owned cleanup. Preserve runtime state and do not delete the lock.
+
 `status` exits 0 only when the recorded launcher is ready, its managed processes
 are alive, API/UI respond and MailDev passes its TLS/mailbox/MCP checks. Stopped,
 starting or unhealthy returns 1. `up` waits up to 240 seconds for health; startup

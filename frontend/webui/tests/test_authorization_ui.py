@@ -120,6 +120,7 @@ def test_access_explanation_uses_arabic_catalogue_for_gates_and_decisions():
         for code in DECISION_CODE_LABELS:
             assert decision_code_label(code) == messages['authorization.explanation.decision.' + code]
         assert gate_detail({'gate': 'resource_type', 'passed': True, 'detail': 'everyone'}) == messages['webui.render_principals.label.everyone_8d69f084']
+        assert gate_detail({'gate': 'resource_type', 'passed': True, 'detail': 'information_governance_bypass'}) == messages['authorization.explanation.type_bypass']
         assert gate_detail({'gate': 'authentication', 'code': 'allowed', 'passed': True}) == 'مسموح'
         assert gate_detail({'gate': 'operation_integrity', 'passed': True}) == messages['authorization.explanation.state_allowed']
         assert 'سري' in security_level_label({'code': 'S', 'name': 'Secret', 'localized': {'name': 'سري'}, 'level_number': 75})

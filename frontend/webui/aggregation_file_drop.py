@@ -27,9 +27,10 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
         with self:
             self.uploader = ui.upload(multiple=True, on_multi_upload=self.receive).classes("hidden")
         self._props["uploadUrl"] = self.uploader._props["url"]
-        with self.add_slot("physical"), ui.card().classes("items-center p-6 text-center"):
+        with self.add_slot("blocked"), ui.card().props("role=status").classes("items-center p-6 text-center max-w-md"):
             ui.icon("block", color="negative", size="32px")
-            ui.label(render_message("aggregation_file_drop.physical"))
+            self.blocked_label = ui.label(render_message(
+                "aggregation_file_drop.physical" if self._props["physical"] else "resource_details.unavailable"))
         with self.add_slot("single"), ui.row().classes("items-stretch justify-center gap-4"):
             main_target, self.main_label = self.target("single", render_message("aggregation_file_drop.create_record"))
             main_target.classes("sm:min-w-72")
@@ -63,7 +64,10 @@ class AggregationFileDrop(Element, component="aggregation_file_drop.js"):
                 self.typed_label.set_text(render_message("aggregation_file_drop.choose_type"))
         self.typed_target.set_visibility(bool(rows))
 
-    def set_enabled(self, enabled):
+    def set_enabled(self, enabled, *, reason_key="resource_details.unavailable"):
+        if not enabled and not self._props["physical"]:
+            with self:
+                self.blocked_label.set_text(render_message(reason_key))
         self._props["enabled"] = enabled
         self.update()
 

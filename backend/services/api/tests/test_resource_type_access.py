@@ -30,6 +30,28 @@ def ok(response, status=200):
     return response.json() if response.content else None
 
 
+def test_disabled_add_actions_explain_the_callers_missing_access(client, aggregation, catalogue):
+    _, role = _grant_principal({"aggregation.view", "record.create"})
+    parent_path = f"/api/v1/aggregations/{aggregation['id']}"
+    kind = ok(client.post("/api/v1/aggregation-types", json={"name": "Case file"}), 201)
+    ok(client.patch(parent_path, headers={"If-Match": str(aggregation["version"])},
+                    json={"type_id": kind["id"]}))
+    grants = f"/api/v1/aggregation-types/{kind['id']}/role-grants"
+    ok(client.put(grants, headers={"If-Match": str(kind["version"])},
+                  json={"see_role_ids": [role], "use_role_ids": []}))
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view"})
+    _login_as_phase7(client)
+    reasons = ok(client.get(parent_path + "/capabilities"))["capability_reasons"]
+    assert reasons["add_child"] == "insufficient_privilege"
+    assert reasons["add_record"] == "insufficient_type_access"
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("""UPDATE resource_type_role_grants SET can_use=true
+                     WHERE kind='aggregation' AND type_id=%s AND role_id=%s""", (kind["id"], role))
+    reasons = ok(client.get(parent_path + "/capabilities"))["capability_reasons"]
+    assert reasons["add_record"] == "insufficient_resource_permission"
+
+
 @pytest.mark.parametrize("kind", ["record", "aggregation"])
 def test_admin_operations_assignment_and_versions(
     client, record, aggregation, catalogue, kind

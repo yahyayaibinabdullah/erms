@@ -823,10 +823,13 @@ class ErmsApiClient:
         result["source_resource_id"] = result.get("effective_acl_source_id")
         return result
 
-    async def resource_capabilities(self, resource: str, entity_id: int) -> dict[str, bool | int]:
-        response = await self.request(
+    async def resource_capability_details(self, resource: str, entity_id: int) -> dict[str, Any]:
+        return await self.request(
             "GET", f"/api/v1/{resource}/{entity_id}/capabilities",
         )
+
+    async def resource_capabilities(self, resource: str, entity_id: int) -> dict[str, bool | int]:
+        response = await self.resource_capability_details(resource, entity_id)
         return response["capabilities"]
 
     async def change_vital_status(self, resource: str, entity_id: int, version: int, is_vital: bool, reason: str) -> dict[str, Any]:
