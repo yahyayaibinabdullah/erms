@@ -17,12 +17,12 @@ def test_database_rejects_past_review_dates_and_unauthorized_location_changes(
             )
 
     with pytest.raises(
-        psycopg.errors.RaiseException,
-        match="location_change_requires_governed_authorization_and_reason",
+        psycopg.errors.CheckViolation,
+        match="Use the location command",
     ):
         with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
             connection.execute(
-                "UPDATE aggregations SET current_location='UNCONTROLLED' WHERE id=%s",
+                "UPDATE aggregations SET current_space_id=-2 WHERE id=%s",
                 (aggregation["id"],),
             )
 

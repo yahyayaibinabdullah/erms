@@ -525,8 +525,11 @@ class AggregationCreate(TypeAssignment):
     medium: Literal["digital", "physical", "mixed"] | None = None
     is_vital: bool = False
     date_of_next_review: AwareDatetime | None = None
-    assigned_location: str | None = None
-    current_location: str | None = None
+    current_space_id: int | None = None
+    assigned_space_id: int | None = None
+    current_box_id: int | None = None
+    assigned_box_id: int | None = None
+    location_reason: NonBlankString | None = None
 
     @model_validator(mode="after")
     def validate_dates(self):
@@ -581,6 +584,12 @@ class AggregationRead(ApiModel):
     is_vital: bool = False
     has_vital_descendants: bool = False
     date_of_next_review: datetime | None = None
+    current_space_id: int | None = None
+    assigned_space_id: int | None = None
+    current_box_id: int | None = None
+    assigned_box_id: int | None = None
+    current_box_code: str | None = None
+    assigned_box_code: str | None = None
     assigned_location: str | None = None
     current_location: str | None = None
     effective_assigned_location: str | None = None
@@ -696,6 +705,12 @@ class BrowseAggregationNode(ApiModel):
     disposition_job_id: int | None = None
     has_vital_descendants: bool = False
     date_of_next_review: datetime | None = None
+    current_space_id: int | None = None
+    assigned_space_id: int | None = None
+    current_box_id: int | None = None
+    assigned_box_id: int | None = None
+    current_box_code: str | None = None
+    assigned_box_code: str | None = None
     assigned_location: str | None = None
     current_location: str | None = None
     effective_assigned_location: str | None = None
@@ -931,26 +946,38 @@ class ReviewDateChange(ApiModel):
         return self
 
 
+class AccompanyingAggregation(ApiModel):
+    id: int = Field(gt=0)
+    version: int = Field(gt=0)
+
+
 class AggregationLocationChange(ApiModel):
-    assigned_location: LocationCode | None = None
-    current_location: LocationCode | None = None
+    review_token: str | None = None
+    accompanying: list[AccompanyingAggregation] = Field(default_factory=list)
+    current_space_id: int | None = None
+    assigned_space_id: int | None = None
+    current_box_id: int | None = None
+    assigned_box_id: int | None = None
     reason: NonBlankString
 
     @model_validator(mode="after")
     def require_location_change(self):
-        if not self.model_fields_set & {"assigned_location", "current_location"}:
-            raise ValueError("provide assigned_location, current_location, or both")
+        if not self.model_fields_set & {"assigned_space_id","current_space_id","assigned_box_id","current_box_id"}:
+            raise ValueError("Select a location or a box to change.")
         return self
 
 
 class AggregationLocationPreview(ApiModel):
-    assigned_location: LocationCode | None = None
-    current_location: LocationCode | None = None
+    accompanying: list[AccompanyingAggregation] = Field(default_factory=list)
+    current_space_id: int | None = None
+    assigned_space_id: int | None = None
+    current_box_id: int | None = None
+    assigned_box_id: int | None = None
 
     @model_validator(mode="after")
     def require_location_change(self):
-        if not self.model_fields_set & {"assigned_location", "current_location"}:
-            raise ValueError("provide assigned_location, current_location, or both")
+        if not self.model_fields_set & {"assigned_space_id","current_space_id","assigned_box_id","current_box_id"}:
+            raise ValueError("Select a location or a box to change.")
         return self
 
 
@@ -962,6 +989,9 @@ class AggregationLocationImpactItem(ApiModel):
 
 
 class AggregationLocationPreviewRead(ApiModel):
+    current_address: str | None
+    assigned_address: str | None
+    review_token: str
     affected_descendant_count: int
     affected_descendants: list[AggregationLocationImpactItem]
     preview_truncated: bool

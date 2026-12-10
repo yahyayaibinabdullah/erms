@@ -33,7 +33,7 @@ class CreationBindings:
         intent = generation_intent(self.controls)
         inputs['generation_intent'] = intent
         # Match form_payload's normal trimming while preserving accepted suggestions.
-        inputs['primary_values'] = {key: value if key in intent else value.strip()
+        inputs['primary_values'] = {key: value if key in intent or not isinstance(value,str) else value.strip()
                                     for key, value in inputs.get('primary_values', {}).items()}
         classification = self.controls.get('classification_id')
         return {**self.context(), **context, 'items': [inputs],
@@ -89,8 +89,8 @@ def suggestion_context(controls, typed):
         if name in controls:
             result[name] = controls[name].value
     primary = {key: controls[key].value for key in (
-        "record_number", "aggregation_number", "title", "description", "assigned_location", "current_location"
-    ) if key in controls and isinstance(controls[key].value, str)}
+        "record_number", "aggregation_number", "title", "description", "assigned_space_id", "current_space_id","current_box_id","assigned_box_id"
+    ) if key in controls and isinstance(controls[key].value, (str,int))}
     existing = typed.existing if typed.selected == typed.original else {}
     field_values = {key: value for key, value in {**existing, **typed.changes}.items()
                     if (key in typed.definitions and typed.definitions[key]["data_type"] == "text"

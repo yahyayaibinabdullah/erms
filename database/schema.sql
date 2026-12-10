@@ -2991,6 +2991,8 @@ CREATE FUNCTION disposition_private.retain_unit(p_job bigint, p_root bigint, p_r
 DECLARE physical_id bigint;rule jsonb;due timestamptz;acceleration jsonb;item record;
 BEGIN
  IF NOT disposition_private.destruction_active('finalize',p_root) THEN RAISE EXCEPTION 'disposition_destruction_command_required'; END IF;
+ DELETE FROM public.physical_location_upgrade_map WHERE aggregation_id IN (SELECT disposition_private.unit_ids(p_root));
+ DELETE FROM public.physical_custody WHERE aggregation_id IN (SELECT disposition_private.unit_ids(p_root));
  PERFORM disposition_private.capture_retiring_identities(p_root);
  SELECT id INTO physical_id FROM disposition_physical_confirmations WHERE job_id=p_job;
  SELECT e.rule_snapshot,e.calculated_disposition_at INTO rule,due FROM disposition_private.eligibility(p_root) e;
@@ -3010,7 +3012,7 @@ BEGIN
    (SELECT id FROM records WHERE aggregation_id IN (SELECT disposition_private.unit_ids(p_root)));
  DELETE FROM user_favourite_aggregations WHERE aggregation_id IN (SELECT disposition_private.unit_ids(p_root));
  DELETE FROM user_favourite_records WHERE record_id IN (SELECT id FROM records WHERE aggregation_id IN (SELECT disposition_private.unit_ids(p_root)));
- UPDATE aggregations SET disposition_status=10,description=NULL,date_opened=NULL,date_created=p_at,date_of_next_review=NULL,assigned_location=NULL,current_location=NULL,
+ UPDATE aggregations SET disposition_status=10,description=NULL,date_opened=NULL,date_created=p_at,date_of_next_review=NULL,assigned_space_id=NULL,current_space_id=NULL,assigned_box_id=NULL,current_box_id=NULL,
  final_disposition_at=p_at,final_disposition_by_user_id=p_executor,disposition_job_id=p_job,destruction_number=(SELECT destruction_number FROM disposition_jobs WHERE id=p_job),final_disposition_event_id=p_event
  WHERE id IN (SELECT disposition_private.unit_ids(p_root));
  UPDATE records SET disposition_status=10,description=NULL,date_originated=NULL,date_created=p_at,date_of_next_review=NULL,
@@ -3558,52 +3560,48 @@ BEGIN
  END LOOP;
 END $$;
 
+CREATE FUNCTION public.physical_location_address(p_space bigint) RETURNS text LANGUAGE sql STABLE STRICT AS $$
+    SELECT CASE p_space WHEN -2 THEN 'Missing' WHEN -3 THEN 'Outside registered spaces'
+           ELSE public.space_full_address(p_space) END
+$$;
+
+CREATE FUNCTION public.physical_location_ids(p_id bigint)
+RETURNS TABLE(current_id bigint,assigned_id bigint,current_source bigint,assigned_source bigint)
+LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE parents AS (
+        SELECT id,parent_aggregation_id,current_space_id,assigned_space_id,0 AS depth FROM public.aggregations WHERE id=p_id
+          AND disposition_private.physical_item_remaining('aggregations',id)
+        UNION ALL SELECT a.id,a.parent_aggregation_id,a.current_space_id,a.assigned_space_id,p.depth+1
+        FROM parents p JOIN public.aggregations a ON a.id=p.parent_aggregation_id
+    ) SELECT (array_agg(current_space_id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL))[1],
+             (array_agg(assigned_space_id ORDER BY depth) FILTER (WHERE assigned_space_id IS NOT NULL))[1],
+             (array_agg(id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL))[1],
+             (array_agg(id ORDER BY depth) FILTER (WHERE assigned_space_id IS NOT NULL))[1] FROM parents
+$$;
+
+
 CREATE FUNCTION public.aggregation_effective_assigned_location(p_aggregation_id bigint) RETURNS text
     LANGUAGE sql STABLE
     AS $$
-    WITH RECURSIVE ancestors AS (
-        SELECT id,parent_aggregation_id,assigned_location,0 AS depth
-        FROM aggregations WHERE id=p_aggregation_id
-        UNION ALL
-        SELECT parent.id,parent.parent_aggregation_id,parent.assigned_location,child.depth+1
-        FROM ancestors child
-        JOIN aggregations parent ON parent.id=child.parent_aggregation_id
-    )
-    SELECT assigned_location FROM ancestors
-    WHERE assigned_location IS NOT NULL ORDER BY depth LIMIT 1
+ SELECT public.physical_visible_address(assigned_id) FROM public.physical_location_ids(p_aggregation_id)
 $$;
 
 CREATE FUNCTION public.aggregation_effective_assigned_location_source_id(p_aggregation_id bigint) RETURNS bigint
     LANGUAGE sql STABLE
     AS $$
- WITH RECURSIVE ancestors AS (
-  SELECT id,parent_aggregation_id,assigned_location,0 depth FROM aggregations WHERE id=p_aggregation_id
-  UNION ALL SELECT p.id,p.parent_aggregation_id,p.assigned_location,a.depth+1 FROM ancestors a JOIN aggregations p ON p.id=a.parent_aggregation_id)
- SELECT id FROM ancestors WHERE assigned_location IS NOT NULL ORDER BY depth LIMIT 1
+ SELECT assigned_source FROM public.physical_location_ids(p_aggregation_id)
 $$;
 
 CREATE FUNCTION public.aggregation_effective_current_location(p_aggregation_id bigint) RETURNS text
     LANGUAGE sql STABLE
     AS $$
-    WITH RECURSIVE ancestors AS (
-        SELECT id,parent_aggregation_id,current_location,0 AS depth
-        FROM aggregations WHERE id=p_aggregation_id
-        UNION ALL
-        SELECT parent.id,parent.parent_aggregation_id,parent.current_location,child.depth+1
-        FROM ancestors child
-        JOIN aggregations parent ON parent.id=child.parent_aggregation_id
-    )
-    SELECT current_location FROM ancestors
-    WHERE current_location IS NOT NULL ORDER BY depth LIMIT 1
+ SELECT public.physical_visible_address(current_id) FROM public.physical_location_ids(p_aggregation_id)
 $$;
 
 CREATE FUNCTION public.aggregation_effective_current_location_source_id(p_aggregation_id bigint) RETURNS bigint
     LANGUAGE sql STABLE
     AS $$
- WITH RECURSIVE ancestors AS (
-  SELECT id,parent_aggregation_id,current_location,0 depth FROM aggregations WHERE id=p_aggregation_id
-  UNION ALL SELECT p.id,p.parent_aggregation_id,p.current_location,a.depth+1 FROM ancestors a JOIN aggregations p ON p.id=a.parent_aggregation_id)
- SELECT id FROM ancestors WHERE current_location IS NOT NULL ORDER BY depth LIMIT 1
+ SELECT current_source FROM public.physical_location_ids(p_aggregation_id)
 $$;
 
 CREATE FUNCTION public.aggregation_effective_retention_rule(p_aggregation_id bigint) RETURNS TABLE(governing_root_aggregation_id bigint, classification_id bigint, rule_source text, rule_id bigint, defined_by_classification_id bigint, inheritance_depth integer, current_period_years integer, intermediate_period_years integer, final_disposition text, instructions text, justification text)
@@ -3671,9 +3669,7 @@ CREATE FUNCTION public.aggregation_has_vital_descendants(p_id bigint) RETURNS bo
            )
 $$;
 
-CREATE FUNCTION public.allow_governed_aggregation_location_change() RETURNS trigger
-    LANGUAGE plpgsql
-    AS $$ BEGIN IF (NEW.assigned_location IS DISTINCT FROM OLD.assigned_location OR NEW.current_location IS DISTINCT FROM OLD.current_location) AND (current_setting('app.location_change_authorized',true)<>'authorized' OR NULLIF(btrim(current_setting('app.change_reason',true)), '') IS NULL) THEN RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='location_change_requires_governed_authorization_and_reason'; END IF; RETURN NEW; END; $$;
+
 
 CREATE FUNCTION public.allow_governed_review_date_change() RETURNS trigger
     LANGUAGE plpgsql
@@ -3720,7 +3716,7 @@ BEGIN
         COALESCE(NULLIF(current_setting('app.event_source', true), ''), 'database'),
         NULLIF(current_setting('app.request_id', true), '')::uuid,
         NULLIF(current_setting('app.correlation_id', true), '')::uuid,
-        COALESCE(event_reason, NULLIF(current_setting('app.change_reason', true), '')),
+        CASE WHEN event_operation='RESOURCE_LOCATION_CHANGED' THEN NULL ELSE COALESCE(event_reason, NULLIF(current_setting('app.change_reason', true), '')) END,
         event_metadata
     )
     RETURNING id INTO event_id;
@@ -4190,14 +4186,62 @@ CREATE FUNCTION public.current_user_can_view_aggregation(p_id bigint) RETURNS bo
   SELECT current_user_id() IS NOT NULL AND user_can_view_aggregation(current_user_id(),p_id)
 $$;
 
+CREATE FUNCTION public.physical_site_readable(p_site bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT coalesce((SELECT public.space_site_access(id,'spaces.administer') OR
+        (publication='published' AND (public.space_site_access(id,'spaces.view')
+            OR public.space_site_access(id,'aggregation.location.change'))) FROM public.space_sites WHERE id=p_site),false)
+$$;
+
+CREATE FUNCTION public.physical_readable_space(p_space bigint) RETURNS bigint LANGUAGE sql STABLE STRICT AS $$
+    SELECT CASE WHEN p_space IN (-2,-3) OR EXISTS(SELECT FROM public.spaces s
+        WHERE s.id=p_space AND public.physical_site_readable(s.site_id)) THEN p_space END
+$$;
+
+CREATE FUNCTION public.physical_visible_address(p_space bigint) RETURNS text LANGUAGE sql STABLE STRICT AS $$
+    SELECT public.physical_location_address(public.physical_readable_space(p_space))
+$$;
+
+CREATE FUNCTION public.physical_event_sites_visible(p_old jsonb,p_new jsonb) RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT NOT EXISTS(SELECT FROM (SELECT DISTINCT x.value::bigint AS site FROM
+        (VALUES (p_old),(p_new)) snapshot(data) CROSS JOIN LATERAL jsonb_each_text(coalesce(snapshot.data,'{}')) x
+        WHERE x.key IN ('site_id','current_site_id','assigned_site_id') AND x.value IS NOT NULL) sites
+        WHERE NOT public.physical_site_readable(site))
+$$;
+
 CREATE FUNCTION public.current_user_can_view_event_resource(p_entity_type text, p_entity_id bigint, p_before jsonb, p_after jsonb) RETURNS boolean
     LANGUAGE plpgsql STABLE
     AS $_$
 DECLARE record_id bigint;
+DECLARE historical_site bigint;
 DECLARE historical_level_id bigint;
 DECLARE disposition_job bigint;
 DECLARE proposal_data jsonb;
 BEGIN
+    IF p_entity_type='physical_box' THEN
+        RETURN coalesce((p_before->>'site_id')::bigint,(p_after->>'site_id')::bigint) IS NOT NULL
+               AND public.physical_event_sites_visible(p_before,p_after);
+    END IF;
+    IF p_entity_type='aggregation' AND EXISTS (
+        SELECT FROM (VALUES(p_before),(p_after)) history(data) CROSS JOIN LATERAL
+          (VALUES ((data->>'current_space_id')::bigint),((data->>'assigned_space_id')::bigint)) places(id)
+        WHERE places.id>0 AND public.physical_readable_space(places.id) IS NULL) THEN RETURN false; END IF;
+    IF p_entity_type='aggregation' AND (p_before ? 'current_site_id' OR p_before ? 'assigned_site_id'
+        OR p_after ? 'current_site_id' OR p_after ? 'assigned_site_id')
+        AND NOT public.physical_event_sites_visible(p_before,p_after) THEN RETURN false; END IF;
+    IF p_entity_type='space_hierarchy' THEN
+        RETURN EXISTS (
+            SELECT FROM public.spaces s JOIN public.space_sites cfg ON cfg.id=s.id
+            WHERE s.hierarchy_id=p_entity_id AND
+              (public.space_site_access(s.id,'spaces.administer') OR
+              (cfg.publication='published' AND public.space_site_access(s.id,'spaces.view')))
+        );
+    ELSIF p_entity_type IN ('space','space_site','space_site_grant') THEN
+        historical_site:=CASE WHEN p_entity_type='space_site' THEN p_entity_id
+            ELSE (coalesce(p_after,p_before)->>'site_id')::bigint END;
+        RETURN public.space_site_access(historical_site,'spaces.administer') OR
+          (p_entity_type<>'space_site_grant' AND public.space_site_access(historical_site,'spaces.view')
+           AND EXISTS (SELECT FROM public.space_sites cfg WHERE cfg.id=historical_site AND cfg.publication='published'));
+    END IF;
  IF p_entity_type IN ('aggregation','record') AND EXISTS(SELECT 1 FROM disposition_retained_records WHERE resource_kind=p_entity_type AND resource_id=p_entity_id) THEN RETURN disposition_private.retained_access(p_entity_type,p_entity_id,true) OR disposition_private.retained_access(p_entity_type,p_entity_id,false); END IF;
 
  IF p_entity_type='aggregation' AND p_after ? 'recovery_job_id' THEN
@@ -5897,10 +5941,10 @@ BEGIN
      RETURN NEW;
    END IF;
    IF current_setting('app.location_change_authorized',true)='authorized'
-      AND (NEW.assigned_location IS DISTINCT FROM OLD.assigned_location
-           OR NEW.current_location IS DISTINCT FROM OLD.current_location)
-      AND (to_jsonb(NEW)-'assigned_location'-'current_location'-'version')
-          =(to_jsonb(OLD)-'assigned_location'-'current_location'-'version') THEN
+      AND (NEW.assigned_space_id IS DISTINCT FROM OLD.assigned_space_id
+           OR NEW.current_space_id IS DISTINCT FROM OLD.current_space_id OR NEW.current_box_id IS DISTINCT FROM OLD.current_box_id OR NEW.assigned_box_id IS DISTINCT FROM OLD.assigned_box_id)
+      AND (to_jsonb(NEW)-'assigned_space_id'-'current_space_id'-'assigned_box_id'-'current_box_id'-'version')
+          =(to_jsonb(OLD)-'assigned_space_id'-'current_space_id'-'assigned_box_id'-'current_box_id'-'version') THEN
      RETURN NEW;
    END IF;
    IF current_setting('app.review_date_change_authorized',true)='authorized'
@@ -6097,9 +6141,9 @@ BEGIN
             ) THEN RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='hold_held_item_management_required_for_held_move'; END IF;
         END IF;
         IF blocked THEN
-            allowed_old:=to_jsonb(OLD)-ARRAY['security_level_id','owning_org_unit_id','assigned_location','current_location',
+            allowed_old:=to_jsonb(OLD)-ARRAY['security_level_id','owning_org_unit_id','assigned_space_id','current_space_id','assigned_box_id','current_box_id',
                 'inherit_acl_from_parent','resource_acl_version','child_aggregation_acl_version','child_record_acl_version','version'];
-            allowed_new:=to_jsonb(NEW)-ARRAY['security_level_id','owning_org_unit_id','assigned_location','current_location',
+            allowed_new:=to_jsonb(NEW)-ARRAY['security_level_id','owning_org_unit_id','assigned_space_id','current_space_id','assigned_box_id','current_box_id',
                 'inherit_acl_from_parent','resource_acl_version','child_aggregation_acl_version','child_record_acl_version','version'];
             IF allowed_old IS DISTINCT FROM allowed_new THEN
                 RAISE EXCEPTION USING ERRCODE='P0001',MESSAGE='effective_hold_prevents_metadata_change';
@@ -7717,8 +7761,10 @@ CREATE TABLE public.aggregations (
     medium text DEFAULT 'mixed'::text NOT NULL,
     is_vital boolean DEFAULT false NOT NULL,
     date_of_next_review timestamp with time zone,
-    assigned_location text,
-    current_location text,
+    assigned_space_id bigint,
+    assigned_box_id bigint,
+    current_space_id bigint,
+    current_box_id bigint,
     disposition_status smallint DEFAULT 1 NOT NULL,
     final_disposition_at timestamp with time zone,
     final_disposition_by_user_id bigint,
@@ -7728,9 +7774,7 @@ CREATE TABLE public.aggregations (
     final_disposition_event_id bigint,
     type_id bigint,
     CONSTRAINT aggregations_acl_versions_positive CHECK (((resource_acl_version > 0) AND (child_aggregation_acl_version > 0) AND (child_record_acl_version > 0))),
-    CONSTRAINT aggregations_assigned_location_valid CHECK (((assigned_location IS NULL) OR ((assigned_location = btrim(assigned_location)) AND (assigned_location <> ''::text) AND (char_length(assigned_location) <= 200)))),
     CONSTRAINT aggregations_child_acl_mode_valid CHECK ((default_child_aggregation_acl_mode = ANY (ARRAY['mirror_resource_acl'::text, 'custom'::text]))),
-    CONSTRAINT aggregations_current_location_valid CHECK (((current_location IS NULL) OR ((current_location = btrim(current_location)) AND (current_location <> ''::text) AND (char_length(current_location) <= 200)))),
     CONSTRAINT aggregations_dates_in_order CHECK (((date_closed IS NULL) OR (date_closed >= date_opened))),
     CONSTRAINT aggregations_disposition_status_check CHECK (((disposition_status >= 1) AND (disposition_status <= 13))),
     CONSTRAINT aggregations_medium_valid CHECK ((medium = ANY (ARRAY['digital'::text, 'physical'::text, 'mixed'::text]))),
@@ -7832,8 +7876,8 @@ CREATE VIEW public.authorized_aggregations_for_search AS
     resource.medium,
     resource.is_vital,
     resource.date_of_next_review,
-    resource.assigned_location,
-    resource.current_location,
+    public.physical_visible_address(resource.assigned_space_id) AS assigned_location,
+    public.physical_visible_address(resource.current_space_id) AS current_location,
         CASE
             WHEN (resource.disposition_status <> 10) THEN public.aggregation_effective_assigned_location(resource.id)
             ELSE NULL::text
@@ -7983,11 +8027,13 @@ CREATE VIEW public.authorized_event_history AS
    FROM (public.event_history event
      CROSS JOIN LATERAL ( SELECT public.current_user_can_view_event_resource(event.entity_type, event.entity_id, COALESCE(event.before_state,
                 CASE
+                    WHEN event.operation='RESOURCE_LOCATION_CHANGED' THEN event.metadata->'old'
                     WHEN (event.entity_type ~~ 'disposition_%'::text OR event.operation='TYPE_METADATA_CHANGED') THEN (event.metadata -> 'before'::text)
                     ELSE NULL::jsonb
                 END), COALESCE(event.after_state,
                 CASE
                     WHEN ((event.entity_type = 'aggregation'::text) AND (event.metadata ? 'recovery_job_id'::text)) THEN event.metadata
+                    WHEN event.operation='RESOURCE_LOCATION_CHANGED' THEN event.metadata->'new'
                     WHEN (event.entity_type ~~ 'disposition_%'::text OR event.operation='TYPE_METADATA_CHANGED') THEN (event.metadata -> 'after'::text)
                     ELSE NULL::jsonb
                 END)) AS allowed OFFSET 0) visible);
@@ -11639,7 +11685,7 @@ CREATE TRIGGER aggregations_enforce_security_hierarchy BEFORE INSERT OR UPDATE O
 
 CREATE TRIGGER aggregations_future_next_review BEFORE INSERT OR UPDATE OF date_of_next_review ON public.aggregations FOR EACH ROW EXECUTE FUNCTION public.enforce_future_next_review_date();
 
-CREATE TRIGGER aggregations_govern_location_change BEFORE UPDATE OF assigned_location, current_location ON public.aggregations FOR EACH ROW EXECUTE FUNCTION public.allow_governed_aggregation_location_change();
+
 
 CREATE TRIGGER aggregations_govern_review_date BEFORE UPDATE OF date_of_next_review ON public.aggregations FOR EACH ROW EXECUTE FUNCTION public.allow_governed_review_date_change();
 
@@ -14512,5 +14558,1105 @@ ALTER TABLE public.record_type_values ADD CONSTRAINT record_type_value_taken
 ALTER TABLE public.aggregation_type_values ADD CONSTRAINT aggregation_type_value_taken
     EXCLUDE USING hash (public.resource_unique_value(field_id,value) WITH =)
     WHERE (unique_values AND public.resource_unique_value(field_id,value) IS DISTINCT FROM NULL);
+
+CREATE FUNCTION public.space_template_valid(levels text[]) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT AS $$
+    SELECT levels[1] = 'site' AND cardinality(levels) BETWEEN 1 AND 8
+       AND levels = ARRAY(
+           SELECT level FROM unnest(ARRAY['site','building','floor','room','bay','row','shelf','slot'])
+              WITH ORDINALITY AS canonical(level, position)
+           WHERE level = ANY(levels) ORDER BY position
+       )
+$$;
+
+CREATE TABLE public.space_command_receipts (
+    actor_user_id bigint NOT NULL REFERENCES public.users(id),
+    command_id uuid NOT NULL,
+    operation text NOT NULL,
+    input_digest text NOT NULL,
+    result jsonb NOT NULL CHECK (jsonb_typeof(result)='object'),
+    date_created timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (actor_user_id,command_id)
+);
+
+CREATE TABLE public.space_hierarchies (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    code text NOT NULL CHECK (btrim(code) <> '' AND code !~ '/'),
+    name text NOT NULL CHECK (btrim(name) <> ''),
+    levels text[] NOT NULL CHECK (public.space_template_valid(levels)),
+    deactivated boolean NOT NULL DEFAULT false,
+    deactivation_reason text,
+    version integer NOT NULL DEFAULT 1,
+    date_created timestamptz NOT NULL DEFAULT now(),
+    date_updated timestamptz NOT NULL DEFAULT now(),
+    CHECK (NOT deactivated OR nullif(btrim(deactivation_reason),'') IS NOT NULL)
+);
+CREATE UNIQUE INDEX space_hierarchy_code ON public.space_hierarchies(lower(code));
+
+CREATE TABLE public.spaces (
+    id bigint GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,
+    hierarchy_id bigint REFERENCES public.space_hierarchies(id),
+    site_id bigint REFERENCES public.spaces(id),
+    parent_id bigint REFERENCES public.spaces(id),
+    space_type text NOT NULL,
+    code text NOT NULL CHECK (btrim(code) <> '' AND code !~ '/'),
+    name text NOT NULL CHECK (btrim(name) <> ''),
+    description text,
+    storage_order integer CHECK (storage_order > 0),
+    security_level_id bigint REFERENCES public.security_levels(id),
+    scan_id uuid UNIQUE,
+    deactivated boolean NOT NULL DEFAULT false,
+    deactivation_reason text,
+    version integer NOT NULL DEFAULT 1,
+    date_created timestamptz NOT NULL DEFAULT now(),
+    date_updated timestamptz NOT NULL DEFAULT now(),
+    CHECK (NOT deactivated OR nullif(btrim(deactivation_reason),'') IS NOT NULL),
+    CONSTRAINT space_kind_and_identity CHECK (
+        (id > 0 AND space_type IN ('site','building','floor','room','bay','row','shelf','slot')
+         AND hierarchy_id IS NOT NULL AND site_id IS NOT NULL AND storage_order IS NOT NULL
+         AND security_level_id IS NOT NULL AND scan_id IS NOT NULL
+         AND ((space_type='site' AND site_id=id AND parent_id IS NULL)
+           OR (space_type<>'site' AND parent_id IS NOT NULL AND site_id<>id AND parent_id<>id)))
+        OR (((id=-2 AND space_type='missing') OR (id=-3 AND space_type='outside'))
+         AND hierarchy_id IS NULL AND site_id IS NULL AND parent_id IS NULL AND scan_id IS NULL
+         AND security_level_id IS NULL AND storage_order IS NULL AND NOT deactivated)
+    )
+);
+CREATE UNIQUE INDEX space_root_code ON public.spaces(hierarchy_id,lower(code)) WHERE space_type='site';
+CREATE UNIQUE INDEX space_sibling_code ON public.spaces(parent_id,lower(code)) WHERE parent_id IS NOT NULL;
+CREATE INDEX space_branch_order ON public.spaces(parent_id,storage_order,id) WHERE id>0;
+CREATE INDEX space_site_roots ON public.spaces(hierarchy_id,storage_order,id) WHERE space_type='site';
+
+CREATE TABLE public.space_sites (
+    id bigint PRIMARY KEY REFERENCES public.spaces(id) ON DELETE CASCADE,
+    address text NOT NULL CHECK (btrim(address)<>''),
+    telephone text NOT NULL CHECK (btrim(telephone)<>''),
+    contact_user_id bigint NOT NULL REFERENCES public.users(id),
+    box_usage text NOT NULL CHECK (box_usage IN ('required','optional','not_used')),
+    box_limit integer NOT NULL DEFAULT 4 CHECK (box_limit>0),
+    terminal_limit integer CHECK (terminal_limit>0),
+    loan_days integer NOT NULL DEFAULT 4 CHECK (loan_days>0),
+    reminder_days_before integer[] NOT NULL DEFAULT ARRAY[3,1,0]
+        CHECK (coalesce(array_ndims(reminder_days_before),1)=1
+               AND array_position(reminder_days_before,NULL) IS NULL AND 0<=ALL(reminder_days_before)),
+    overdue_reminder_days integer NOT NULL DEFAULT 1 CHECK (overdue_reminder_days>0),
+    escalation_days integer NOT NULL DEFAULT 7 CHECK (escalation_days>0),
+    publication text NOT NULL DEFAULT 'draft' CHECK (publication IN ('draft','published')),
+    published_at timestamptz,
+    published_by bigint REFERENCES public.users(id),
+    CHECK ((publication='draft' AND published_at IS NULL AND published_by IS NULL)
+        OR (publication='published' AND published_at IS NOT NULL AND published_by IS NOT NULL))
+);
+
+CREATE TABLE public.space_site_permissions (
+    code text PRIMARY KEY,
+    privilege_id bigint NOT NULL UNIQUE REFERENCES public.privileges(id)
+);
+
+CREATE TABLE public.space_site_grants (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    site_id bigint NOT NULL REFERENCES public.space_sites(id) ON DELETE CASCADE,
+    role_id bigint NOT NULL REFERENCES public.roles(id),
+    permission_code text NOT NULL REFERENCES public.space_site_permissions(code),
+    UNIQUE (site_id, role_id, permission_code)
+);
+CREATE INDEX space_grants_by_role ON public.space_site_grants(role_id,permission_code,site_id);
+
+CREATE FUNCTION public.validate_space_row() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    template text[];
+    parent_space public.spaces;
+    position integer;
+    owning_site bigint;
+BEGIN
+    IF TG_OP <> 'INSERT' AND OLD.id < 0 THEN
+        RAISE EXCEPTION 'The system space is permanent' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP <> 'INSERT' AND OLD.parent_id IS NOT NULL THEN
+        PERFORM id FROM public.spaces WHERE id=OLD.site_id FOR UPDATE;
+    ELSIF TG_OP='INSERT' AND NEW.parent_id IS NOT NULL THEN
+        SELECT site_id INTO owning_site FROM public.spaces WHERE id=NEW.parent_id;
+        PERFORM id FROM public.spaces WHERE id=owning_site FOR UPDATE;
+    END IF;
+    IF TG_OP='DELETE' THEN
+        RETURN OLD;
+    END IF;
+    IF TG_OP='UPDATE' AND (NEW.id,NEW.site_id,NEW.hierarchy_id,NEW.space_type,NEW.scan_id)
+           IS DISTINCT FROM (OLD.id,OLD.site_id,OLD.hierarchy_id,OLD.space_type,OLD.scan_id) THEN
+        RAISE EXCEPTION 'The space identity cannot change' USING ERRCODE='23514';
+    END IF;
+    IF NEW.id<0 THEN RETURN NEW; END IF;
+    IF TG_OP='INSERT' OR NEW.parent_id IS DISTINCT FROM OLD.parent_id
+        OR NEW.security_level_id IS DISTINCT FROM OLD.security_level_id THEN
+        -- Keep the catalogue order stable until the space change commits.
+        LOCK TABLE public.security_levels IN SHARE MODE;
+    END IF;
+    SELECT levels INTO template FROM public.space_hierarchies
+        WHERE id=NEW.hierarchy_id FOR SHARE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Hierarchy not found' USING ERRCODE='23503';
+    END IF;
+    position:=array_position(template,NEW.space_type);
+    IF position IS NULL THEN
+        RAISE EXCEPTION 'Space type is absent from the hierarchy' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='INSERT' THEN
+        NEW.scan_id:=gen_random_uuid();
+        IF NEW.space_type='site' THEN NEW.site_id:=NEW.id; END IF;
+    ELSE
+        NEW.version:=OLD.version+1;
+        NEW.date_updated:=clock_timestamp();
+    END IF;
+    IF NEW.parent_id IS NOT NULL THEN
+        SELECT * INTO parent_space FROM public.spaces WHERE id=NEW.parent_id FOR SHARE;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Parent space not found' USING ERRCODE='23503';
+        END IF;
+        IF parent_space.space_type IS DISTINCT FROM template[position-1]
+            OR parent_space.hierarchy_id IS DISTINCT FROM NEW.hierarchy_id THEN
+            RAISE EXCEPTION 'The parent does not match the hierarchy template' USING ERRCODE='23514';
+        END IF;
+        IF TG_OP='UPDATE' AND parent_space.site_id<>OLD.site_id THEN
+            RAISE EXCEPTION 'The parent belongs to another Site' USING ERRCODE='23514';
+        END IF;
+        NEW.site_id:=parent_space.site_id;
+        IF (SELECT level_number FROM public.security_levels WHERE id=NEW.security_level_id)
+           > (SELECT level_number FROM public.security_levels WHERE id=parent_space.security_level_id) THEN
+            RAISE EXCEPTION 'The parent security ceiling is lower' USING ERRCODE='23514';
+        END IF;
+    END IF;
+    IF TG_OP='UPDATE' AND EXISTS (
+        SELECT FROM public.spaces child JOIN public.security_levels level ON level.id=child.security_level_id
+        WHERE child.parent_id=NEW.id AND level.level_number >
+            (SELECT level_number FROM public.security_levels WHERE id=NEW.security_level_id)
+    ) THEN
+        RAISE EXCEPTION 'A child exceeds the new security ceiling' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE FUNCTION public.check_space_security_order() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (
+        SELECT FROM public.spaces child JOIN public.spaces parent ON parent.id=child.parent_id
+        JOIN public.security_levels cl ON cl.id=child.security_level_id
+        JOIN public.security_levels pl ON pl.id=parent.security_level_id
+        WHERE (cl.id=NEW.id OR pl.id=NEW.id)
+          AND (CASE WHEN cl.id=NEW.id THEN NEW.level_number ELSE cl.level_number END) >
+              (CASE WHEN pl.id=NEW.id THEN NEW.level_number ELSE pl.level_number END)
+    ) THEN
+        RAISE EXCEPTION 'The security order conflicts with a space ceiling' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER check_space_security_order BEFORE UPDATE OF level_number ON public.security_levels
+    FOR EACH ROW WHEN (OLD.level_number IS DISTINCT FROM NEW.level_number)
+    EXECUTE FUNCTION public.check_space_security_order();
+
+CREATE TRIGGER validate_space BEFORE INSERT OR UPDATE OR DELETE ON public.spaces
+    FOR EACH ROW EXECUTE FUNCTION public.validate_space_row();
+
+CREATE FUNCTION public.prevent_space_truncation() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'The two system spaces must remain available' USING ERRCODE='23514';
+END $$;
+CREATE TRIGGER protect_system_spaces BEFORE TRUNCATE ON public.spaces
+    FOR EACH STATEMENT EXECUTE FUNCTION public.prevent_space_truncation();
+
+CREATE FUNCTION public.validate_space_hierarchy() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.id<>OLD.id THEN
+        RAISE EXCEPTION 'The hierarchy identity cannot change' USING ERRCODE='23514';
+    END IF;
+    IF NEW.levels IS DISTINCT FROM OLD.levels AND EXISTS (
+        SELECT FROM public.spaces s LEFT JOIN public.spaces parent ON parent.id=s.parent_id
+        WHERE s.hierarchy_id=OLD.id AND
+          (array_position(NEW.levels,s.space_type) IS NULL OR
+           (s.parent_id IS NOT NULL AND parent.space_type IS DISTINCT FROM
+            NEW.levels[array_position(NEW.levels,s.space_type)-1]))
+    ) THEN
+        RAISE EXCEPTION 'The template conflicts with existing spaces' USING ERRCODE='23514';
+    END IF;
+    IF NEW.levels IS DISTINCT FROM OLD.levels AND 'slot'=ANY(NEW.levels) AND EXISTS (
+        SELECT FROM public.space_sites cfg JOIN public.spaces root ON root.id=cfg.id
+        WHERE root.hierarchy_id=NEW.id AND cfg.box_usage='not_used'
+    ) THEN
+        RAISE EXCEPTION 'Slots require boxes' USING ERRCODE='23514';
+    END IF;
+    NEW.version:=OLD.version+1;
+    NEW.date_updated:=clock_timestamp();
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER validate_space_template BEFORE UPDATE ON public.space_hierarchies
+    FOR EACH ROW EXECUTE FUNCTION public.validate_space_hierarchy();
+
+CREATE FUNCTION public.validate_space_site() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    template text[];
+BEGIN
+    IF TG_OP='UPDATE' AND NEW.id<>OLD.id THEN
+        RAISE EXCEPTION 'Site settings cannot change owner' USING ERRCODE='23514';
+    END IF;
+    SELECT h.levels INTO template FROM public.spaces s JOIN public.space_hierarchies h ON h.id=s.hierarchy_id
+        WHERE s.id=NEW.id AND s.space_type='site' FOR SHARE OF h;
+    IF NOT FOUND OR (NEW.box_usage='not_used' AND 'slot'=ANY(template)) THEN
+        RAISE EXCEPTION 'Invalid Site or incompatible box usage' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='INSERT' AND NEW.publication<>'draft' THEN
+        RAISE EXCEPTION 'A new Site must start as Draft' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='UPDATE' AND OLD.publication='draft' AND NEW.publication='published' THEN
+        PERFORM id FROM public.spaces WHERE id=NEW.id FOR UPDATE;
+        IF NOT EXISTS (
+            WITH RECURSIVE usable AS (
+                SELECT s.id,s.space_type FROM public.spaces s
+                JOIN public.space_hierarchies h ON h.id=s.hierarchy_id
+                WHERE s.id=NEW.id AND NOT s.deactivated AND NOT h.deactivated
+                UNION ALL
+                SELECT child.id,child.space_type FROM public.spaces child
+                JOIN usable parent ON child.parent_id=parent.id WHERE NOT child.deactivated
+            )
+            SELECT FROM usable WHERE space_type=template[cardinality(template)]
+        ) THEN
+            RAISE EXCEPTION 'Publication requires an active terminal space' USING ERRCODE='23514';
+        END IF;
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER validate_site_settings BEFORE INSERT OR UPDATE ON public.space_sites
+    FOR EACH ROW EXECUTE FUNCTION public.validate_space_site();
+
+CREATE FUNCTION public.space_site_access(p_site bigint, p_permission text) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT public.user_has_global_privilege(public.current_user_id(),p_permission) AND EXISTS (
+        SELECT FROM public.space_site_grants g
+        JOIN public.user_role_assignments a ON a.role_id=g.role_id
+        WHERE g.site_id=p_site AND g.permission_code=p_permission AND a.user_id=public.current_user_id()
+          AND public.role_effectively_active(a.role_id)
+          AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
+    )
+$$;
+
+CREATE FUNCTION public.check_space_site_admin() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    site_key bigint;
+BEGIN
+    IF TG_TABLE_NAME='space_site_grants' THEN
+        site_key:=OLD.site_id;
+    ELSE
+        site_key:=COALESCE(NEW.id,OLD.id);
+    END IF;
+    IF NOT EXISTS (SELECT FROM public.spaces WHERE id=site_key AND space_type='site') THEN RETURN NULL; END IF;
+    PERFORM id FROM public.spaces WHERE id=site_key FOR UPDATE;
+    IF NOT EXISTS (
+        SELECT FROM public.space_site_grants g
+        JOIN public.roles r ON r.id=g.role_id
+        JOIN public.user_role_assignments a ON a.role_id=r.id
+        JOIN public.users u ON u.id=a.user_id
+        WHERE g.site_id=site_key AND g.permission_code='spaces.administer' AND public.role_effectively_active(r.id)
+          AND u.status='active' AND public.user_has_global_privilege(u.id,'spaces.administer')
+          AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
+    ) THEN
+        RAISE EXCEPTION 'A Site requires an effective administrator' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE CONSTRAINT TRIGGER ensure_site_setup AFTER INSERT ON public.spaces
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.space_type='site')
+    EXECUTE FUNCTION public.check_space_site_admin();
+CREATE CONSTRAINT TRIGGER preserve_site_setup AFTER DELETE ON public.space_sites
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_space_site_admin();
+CREATE CONSTRAINT TRIGGER preserve_site_admin AFTER DELETE OR UPDATE ON public.space_site_grants
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_space_site_admin();
+
+CREATE FUNCTION public.space_full_address(p_space bigint) RETURNS text LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE path AS (
+        SELECT id,hierarchy_id,parent_id,code AS address FROM public.spaces WHERE id=p_space AND id>0
+        UNION ALL
+        SELECT parent.id,parent.hierarchy_id,parent.parent_id,parent.code || '/' || path.address
+        FROM path JOIN public.spaces parent ON parent.id=path.parent_id
+    )
+    SELECT h.code || '/' || path.address FROM path JOIN public.space_hierarchies h ON h.id=path.hierarchy_id
+    WHERE path.parent_id IS NULL
+$$;
+
+CREATE FUNCTION public.space_history_snapshot(kind text, snapshot jsonb) RETURNS jsonb
+LANGUAGE plpgsql STABLE STRICT AS $$
+DECLARE
+    address text;
+BEGIN
+    IF kind='physical_box' THEN
+        RETURN snapshot || jsonb_strip_nulls(jsonb_build_object('site_address',public.space_full_address((snapshot->>'site_id')::bigint),
+            'current_address',public.space_full_address((snapshot->>'current_space_id')::bigint),
+            'assigned_address',public.space_full_address((snapshot->>'assigned_space_id')::bigint),
+            'current_site_id',(SELECT site_id FROM public.spaces WHERE id=(snapshot->>'current_space_id')::bigint),
+            'assigned_site_id',(SELECT site_id FROM public.spaces WHERE id=(snapshot->>'assigned_space_id')::bigint)));
+    ELSIF kind='space' THEN
+        SELECT coalesce(public.space_full_address((snapshot->>'parent_id')::bigint),h.code)
+               || '/' || (snapshot->>'code') INTO address
+        FROM public.space_hierarchies h WHERE h.id=(snapshot->>'hierarchy_id')::bigint;
+    ELSIF kind IN ('space_site','space_site_grant') THEN
+        address:=public.space_full_address(
+            (CASE WHEN kind='space_site' THEN snapshot->>'id' ELSE snapshot->>'site_id' END)::bigint);
+    END IF;
+    RETURN snapshot || jsonb_strip_nulls(jsonb_build_object('full_address',address));
+END $$;
+
+CREATE FUNCTION public.record_space_history() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    previous jsonb;
+    following jsonb;
+BEGIN
+    IF TG_OP<>'INSERT' THEN previous:=public.space_history_snapshot(TG_ARGV[0],to_jsonb(OLD)); END IF;
+    IF TG_OP<>'DELETE' THEN following:=public.space_history_snapshot(TG_ARGV[0],to_jsonb(NEW)); END IF;
+    IF TG_ARGV[0]='physical_box' AND TG_OP='UPDATE' THEN
+        IF following->>'replaced_by_id' IS NOT NULL THEN
+            following:=following||jsonb_build_object('replacement_code',
+                (SELECT code FROM public.physical_boxes WHERE id=(following->>'replaced_by_id')::bigint));
+        ELSIF coalesce(current_setting('app.replacement_box',true),'')=NEW.id::text THEN
+            SELECT following||jsonb_build_object('replaces_id',b.id,'previous_box_code',b.code)
+                INTO following FROM public.physical_boxes b WHERE b.replaced_by_id=NEW.id;
+        END IF;
+    END IF;
+    INSERT INTO public.event_history(entity_type,entity_id,operation,before_state,after_state,actor_user_id,
+        actor_type,source,request_id,correlation_id,reason,metadata,changed_fields)
+    VALUES (TG_ARGV[0],coalesce(NEW.id,OLD.id),CASE WHEN TG_OP='INSERT' THEN 'CREATE' ELSE TG_OP END,
+        previous,following,public.current_user_id(),
+        coalesce(nullif(current_setting('app.actor_type',true),''),'automated_process'),
+        coalesce(nullif(current_setting('app.event_source',true),''),'database'),
+        nullif(current_setting('app.request_id',true),'')::uuid,
+        nullif(current_setting('app.correlation_id',true),'')::uuid,
+        CASE WHEN TG_ARGV[0]='physical_box' AND TG_OP='UPDATE' THEN NULL
+             ELSE nullif(current_setting('app.change_reason',true),'') END,
+        CASE WHEN TG_ARGV[0]='physical_box' AND TG_OP='UPDATE'
+            AND coalesce(current_setting('app.replacement_box',true),'')<>NEW.id::text AND NOT EXISTS (
+              SELECT FROM public.aggregations a WHERE a.current_box_id=NEW.id OR a.assigned_box_id=NEW.id)
+            THEN jsonb_strip_nulls(jsonb_build_object('movement_reason',nullif(current_setting('app.change_reason',true),'')))
+            ELSE '{}'::jsonb END,
+        ARRAY(SELECT key FROM jsonb_object_keys(coalesce(previous,'{}')||coalesce(following,'{}')) key
+              WHERE previous->key IS DISTINCT FROM following->key ORDER BY key));
+    RETURN NULL;
+END $$;
+CREATE TRIGGER space_hierarchy_history AFTER INSERT OR DELETE OR UPDATE ON public.space_hierarchies
+    FOR EACH ROW EXECUTE FUNCTION public.record_space_history('space_hierarchy');
+CREATE TRIGGER space_site_history AFTER INSERT OR DELETE OR UPDATE ON public.space_sites
+    FOR EACH ROW EXECUTE FUNCTION public.record_space_history('space_site');
+CREATE TRIGGER space_site_grant_history AFTER INSERT OR DELETE OR UPDATE ON public.space_site_grants
+    FOR EACH ROW EXECUTE FUNCTION public.record_space_history('space_site_grant');
+CREATE TRIGGER space_history AFTER INSERT OR DELETE OR UPDATE ON public.spaces
+    FOR EACH ROW EXECUTE FUNCTION public.record_space_history('space');
+
+CREATE TABLE public.physical_boxes (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY CHECK (id > 0),
+    version integer NOT NULL DEFAULT 1 CHECK (version>0),
+    site_id bigint NOT NULL REFERENCES public.space_sites(id),
+    current_space_id bigint REFERENCES public.spaces(id),
+    assigned_space_id bigint REFERENCES public.spaces(id),
+    replaced_by_id bigint UNIQUE REFERENCES public.physical_boxes(id),
+    CHECK (replaced_by_id<>id),
+    CHECK (replaced_by_id IS NULL OR (current_space_id IS NULL AND assigned_space_id IS NULL)),
+    code text GENERATED ALWAYS AS ('BX' || lpad(id::text, greatest(6, length(id::text)), '0')) STORED UNIQUE,
+    scan_id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
+    date_created timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX physical_boxes_site_page ON public.physical_boxes(site_id, id DESC);
+CREATE INDEX box_registration_site_history ON public.event_history
+    ((coalesce(after_state,before_state)->>'site_id'), occurred_at DESC, id DESC)
+    WHERE entity_type='physical_box' AND operation IN ('CREATE','DELETE');
+-- Keep each identity in use after the box is removed.
+CREATE UNIQUE INDEX box_registered_identity ON public.event_history(entity_id)
+    WHERE entity_type='physical_box' AND operation='CREATE';
+CREATE UNIQUE INDEX box_registered_scan_id ON public.event_history((after_state->>'scan_id'))
+    WHERE entity_type='physical_box' AND operation='CREATE';
+
+CREATE INDEX physical_box_current_space ON public.physical_boxes(current_space_id) WHERE current_space_id IS NOT NULL;
+CREATE INDEX physical_box_assigned_space ON public.physical_boxes(assigned_space_id) WHERE assigned_space_id IS NOT NULL;
+
+CREATE FUNCTION public.space_active_path(p_space bigint) RETURNS boolean LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE path AS (
+        SELECT id,parent_id,deactivated,hierarchy_id FROM public.spaces WHERE id=p_space AND id>0
+        UNION ALL SELECT s.id,s.parent_id,s.deactivated,s.hierarchy_id FROM public.spaces s JOIN path ON s.id=path.parent_id
+    ) SELECT coalesce(bool_and(NOT path.deactivated AND NOT h.deactivated),false)
+      FROM path JOIN public.space_hierarchies h ON h.id=path.hierarchy_id
+$$;
+
+CREATE FUNCTION public.check_physical_destination(p_space bigint, p_home bigint, p_return boolean, p_box boolean)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE dest record;
+BEGIN
+    IF p_space IS NULL THEN RETURN; END IF;
+    SELECT s.*,cfg.publication,cfg.box_usage,h.levels INTO dest FROM public.spaces s
+      JOIN public.space_sites cfg ON cfg.id=s.site_id JOIN public.space_hierarchies h ON h.id=s.hierarchy_id
+      WHERE s.id=p_space AND s.id>0;
+    IF NOT FOUND OR dest.publication<>'published' OR dest.space_type<>dest.levels[cardinality(dest.levels)] THEN
+        RAISE EXCEPTION 'Select a published terminal space' USING ERRCODE='23514';
+    END IF;
+    IF NOT public.space_active_path(p_space) AND NOT (p_return AND p_space IS NOT DISTINCT FROM p_home) THEN
+        RAISE EXCEPTION 'This space is deactivated' USING ERRCODE='23514';
+    END IF;
+    IF (p_box AND dest.box_usage='not_used') OR
+       (NOT p_box AND (dest.space_type='slot' OR dest.box_usage='required')) THEN
+        RAISE EXCEPTION 'The Site box setting prevents this placement' USING ERRCODE='23514';
+    END IF;
+END $$;
+
+CREATE FUNCTION public.check_placement_sites(p_spaces bigint[],p_registration bigint DEFAULT NULL)
+RETURNS void LANGUAGE plpgsql AS $$
+DECLARE item bigint;
+BEGIN
+    PERFORM pg_advisory_xact_lock_shared(1163021645,1);
+    FOR item IN SELECT target FROM (
+        SELECT s.site_id AS target FROM public.spaces s WHERE s.id=ANY(p_spaces) AND s.id>0
+        UNION SELECT p_registration WHERE p_registration IS NOT NULL) sites ORDER BY target
+    LOOP
+        PERFORM id FROM public.spaces WHERE id=item FOR UPDATE;
+        IF NOT public.space_site_access(item,'aggregation.location.change') THEN
+            RAISE EXCEPTION 'Location change requires Site access' USING ERRCODE='42501';
+        END IF;
+    END LOOP;
+END $$;
+
+CREATE FUNCTION public.guard_box_registration() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    site_key bigint;
+    moved boolean;
+BEGIN
+    site_key:=CASE WHEN TG_OP='DELETE' THEN OLD.site_id ELSE NEW.site_id END;
+    IF TG_OP <> 'INSERT' AND OLD.replaced_by_id IS NOT NULL THEN
+        RAISE EXCEPTION 'This box is retired' USING ERRCODE='23514';
+    END IF;
+    IF TG_OP='UPDATE' THEN
+        IF ROW(NEW.id,NEW.site_id,NEW.scan_id,NEW.date_created) IS DISTINCT FROM
+           ROW(OLD.id,OLD.site_id,OLD.scan_id,OLD.date_created) THEN
+            RAISE EXCEPTION 'The box registration cannot change' USING ERRCODE='23514';
+        END IF;
+        moved:=ROW(NEW.current_space_id,NEW.assigned_space_id) IS DISTINCT FROM
+               ROW(OLD.current_space_id,OLD.assigned_space_id);
+        IF NEW.replaced_by_id IS NOT NULL AND
+           (current_setting('app.replacement_box',true) IS DISTINCT FROM NEW.replaced_by_id::text
+            OR NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL
+            OR NOT EXISTS (SELECT FROM public.physical_boxes b WHERE b.id=NEW.replaced_by_id
+                  AND b.replaced_by_id IS NULL AND b.current_space_id IS NULL AND b.assigned_space_id IS NULL)) THEN
+            RAISE EXCEPTION 'Select an empty replacement box' USING ERRCODE='23514';
+        END IF;
+        IF (NOT moved AND NEW.replaced_by_id IS NULL AND NOT (
+             coalesce(current_setting('app.replacement_box',true),'')=NEW.id::text AND
+             EXISTS (SELECT FROM public.physical_boxes WHERE replaced_by_id=NEW.id))) OR current_setting('app.location_change_authorized',true) IS DISTINCT FROM 'authorized'
+           OR nullif(btrim(current_setting('app.change_reason',true)),'') IS NULL THEN
+            RAISE EXCEPTION 'Use the box placement command and give a reason' USING ERRCODE='23514';
+        END IF;
+        PERFORM public.check_placement_sites(ARRAY[OLD.current_space_id,OLD.assigned_space_id,
+             NEW.current_space_id,NEW.assigned_space_id],
+             CASE WHEN OLD.current_space_id IS NULL AND OLD.assigned_space_id IS NULL THEN OLD.site_id END);
+        IF OLD.current_space_id IS DISTINCT FROM NEW.current_space_id THEN
+            PERFORM public.check_physical_destination(NEW.current_space_id,OLD.assigned_space_id,true,true);
+        END IF;
+        IF OLD.assigned_space_id IS DISTINCT FROM NEW.assigned_space_id THEN
+            PERFORM public.check_physical_destination(NEW.assigned_space_id,NULL,false,true);
+        END IF;
+        IF current_setting('app.bulk_storage',true) IS DISTINCT FROM 'authorized' AND
+           EXISTS(SELECT FROM public.spaces s JOIN public.physical_boxes other
+            ON other.id<>NEW.id AND (other.current_space_id=s.id OR other.assigned_space_id=s.id)
+            WHERE s.space_type='slot' AND s.id IN (NEW.current_space_id,NEW.assigned_space_id)) THEN
+            RAISE EXCEPTION 'The slot is occupied or reserved' USING ERRCODE='23514';
+        END IF;
+        NEW.version:=OLD.version+1;
+        RETURN NEW;
+    END IF;
+    PERFORM pg_advisory_xact_lock_shared(1163021645,1);
+    PERFORM id FROM public.spaces WHERE id=site_key FOR UPDATE;
+    IF NOT public.space_site_access(site_key,'spaces.administer') THEN
+        RAISE EXCEPTION 'Site administration required' USING ERRCODE='42501';
+    END IF;
+    IF TG_OP='DELETE' THEN
+        IF OLD.current_space_id IS NOT NULL OR OLD.assigned_space_id IS NOT NULL THEN
+            RAISE EXCEPTION 'Remove the placement before deleting the box' USING ERRCODE='23514';
+        END IF;
+        RETURN OLD;
+    END IF;
+    IF NEW.replaced_by_id IS NOT NULL OR NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL THEN
+        RAISE EXCEPTION 'Registration does not set a box location' USING ERRCODE='23514';
+    END IF;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER guard_box_registration BEFORE INSERT OR UPDATE OR DELETE ON public.physical_boxes
+    FOR EACH ROW EXECUTE FUNCTION public.guard_box_registration();
+CREATE TRIGGER physical_box_history AFTER INSERT OR UPDATE OR DELETE ON public.physical_boxes
+    FOR EACH ROW EXECUTE FUNCTION public.record_space_history('physical_box');
+
+-- Use this table only for an installation with old location text.
+-- Keep the review report with the approved mappings. Each row covers one explicit value.
+CREATE TABLE IF NOT EXISTS public.physical_location_upgrade_map (
+    aggregation_id bigint NOT NULL,
+    field_name text NOT NULL CHECK (field_name IN ('current_location','assigned_location')),
+    original_value text NOT NULL,
+    space_id bigint,
+    box_id bigint,
+    review_note text NOT NULL CHECK (btrim(review_note)<>''),
+    reviewed_by bigint NOT NULL REFERENCES public.users(id),
+    PRIMARY KEY (aggregation_id,field_name)
+);
+
+ALTER TABLE public.aggregations ADD CONSTRAINT aggregation_current_space_id_fk FOREIGN KEY (current_space_id) REFERENCES public.spaces(id);
+CREATE INDEX aggregation_current_space_id_index ON public.aggregations(current_space_id) WHERE current_space_id IS NOT NULL;
+ALTER TABLE public.aggregations ADD CONSTRAINT aggregation_current_box_id_fk FOREIGN KEY (current_box_id) REFERENCES public.physical_boxes(id);
+CREATE INDEX aggregation_current_box_id_index ON public.aggregations(current_box_id) WHERE current_box_id IS NOT NULL;
+ALTER TABLE public.aggregations ADD CONSTRAINT aggregation_assigned_space_id_fk FOREIGN KEY (assigned_space_id) REFERENCES public.spaces(id);
+CREATE INDEX aggregation_assigned_space_id_index ON public.aggregations(assigned_space_id) WHERE assigned_space_id IS NOT NULL;
+ALTER TABLE public.aggregations ADD CONSTRAINT aggregation_assigned_box_id_fk FOREIGN KEY (assigned_box_id) REFERENCES public.physical_boxes(id);
+CREATE INDEX aggregation_assigned_box_id_index ON public.aggregations(assigned_box_id) WHERE assigned_box_id IS NOT NULL;
+ALTER TABLE public.aggregations ADD CONSTRAINT assigned_space_value CHECK (assigned_space_id IS NULL OR assigned_space_id=-2 OR assigned_space_id>0);
+CREATE FUNCTION public.physical_space_claims(p_space bigint)
+RETURNS TABLE(aggregation_id bigint,present boolean,home boolean) LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE paths(id,side) AS (
+        (SELECT id,1 FROM public.aggregations WHERE current_space_id=p_space
+         UNION ALL SELECT id,2 FROM public.aggregations WHERE assigned_space_id=p_space)
+        UNION ALL SELECT a.id,p.side FROM paths p JOIN public.aggregations a ON a.parent_aggregation_id=p.id
+        WHERE CASE p.side WHEN 1 THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+    ) SELECT a.id,bool_or(p.side=1),bool_or(p.side=2) FROM paths p JOIN public.aggregations a ON a.id=p.id
+      WHERE a.medium IN ('mixed','physical') AND (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL)
+        AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)
+      GROUP BY a.id
+$$;
+
+CREATE FUNCTION public.physical_space_measures(p_space bigint)
+RETURNS TABLE(occupied bigint,reserved bigint,available bigint,full boolean) LANGUAGE sql STABLE AS $$
+    WITH RECURSIVE tree AS (
+        SELECT id,space_type,site_id,hierarchy_id FROM public.spaces WHERE id=p_space AND id>0
+        UNION ALL SELECT s.id,s.space_type,s.site_id,s.hierarchy_id FROM public.spaces s JOIN tree t ON t.id=s.parent_id
+    ), leaves AS (
+        SELECT t.id,t.space_type,c.terminal_limit FROM tree t JOIN public.space_sites c ON c.id=t.site_id
+        JOIN public.space_hierarchies h ON h.id=t.hierarchy_id WHERE t.space_type=h.levels[cardinality(h.levels)]
+    ), totals AS (
+        SELECT l.*,CASE WHEN l.space_type='slot' THEN x.here::int ELSE a.here END AS here,
+            CASE WHEN l.space_type='slot' THEN (x.at_home OR a.at_home>0)::int ELSE a.at_home END AS at_home,
+            CASE WHEN l.space_type='slot' THEN (NOT (x.here OR x.at_home OR a.at_home>0))::int
+                 ELSE l.terminal_limit-a.claimed END AS free,
+            CASE WHEN l.space_type='slot' THEN x.here ELSE a.here>=l.terminal_limit END AS is_full
+        FROM leaves l CROSS JOIN LATERAL (
+            SELECT EXISTS(SELECT FROM public.physical_boxes WHERE current_space_id=l.id) AS here,
+                EXISTS(SELECT FROM public.physical_boxes WHERE assigned_space_id=l.id) AS at_home
+        ) x CROSS JOIN LATERAL (
+            SELECT count(*) FILTER(WHERE present) AS here,count(*) FILTER(WHERE home) AS at_home,count(*) AS claimed
+            FROM public.physical_space_claims(l.id)
+        ) a
+    ) SELECT coalesce(sum(here),0)::bigint,coalesce(sum(at_home),0)::bigint,
+        CASE WHEN count(free)=count(*) THEN sum(free)::bigint END,
+        CASE WHEN count(is_full)=count(*) THEN bool_and(is_full) END FROM totals
+$$;
+
+-- Dispatch and receipt supply this evidence. A manual location change cannot create it.
+CREATE TABLE public.physical_custody (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    aggregation_id bigint NOT NULL REFERENCES public.aggregations(id),
+    custodian_id bigint NOT NULL REFERENCES public.users(id),
+    last_space_id bigint REFERENCES public.spaces(id) CHECK (last_space_id>0),
+    taken_to text,
+    dispatched_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    received_at timestamptz CHECK (received_at>=dispatched_at)
+);
+CREATE UNIQUE INDEX physical_active_custody ON public.physical_custody(aggregation_id) WHERE received_at IS NULL;
+REVOKE ALL ON public.physical_custody FROM PUBLIC;
+
+CREATE FUNCTION public.check_physical_custody_location() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE item bigint;
+BEGIN
+    IF TG_OP='UPDATE' AND OLD.aggregation_id<>NEW.aggregation_id THEN
+        RAISE EXCEPTION 'The custody item cannot change' USING ERRCODE='23514';
+    END IF;
+    item:=CASE WHEN TG_OP='DELETE' THEN OLD.aggregation_id ELSE NEW.aggregation_id END;
+    IF EXISTS(SELECT FROM public.aggregations a WHERE a.id=item AND a.current_space_id=-3)
+       AND NOT EXISTS(SELECT FROM public.physical_custody c WHERE c.aggregation_id=item AND c.received_at IS NULL) THEN
+        RAISE EXCEPTION 'Outside registered spaces requires active custody' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER physical_custody_location AFTER DELETE OR UPDATE ON public.physical_custody
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_physical_custody_location();
+
+-- Serialize physical content changes with moves of the containing aggregation.
+CREATE FUNCTION public.physical_lock_contents() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE parents bigint[]; key bigint;
+BEGIN
+    IF NEW.medium='digital' AND (TG_OP='INSERT' OR OLD.medium='digital') THEN RETURN NEW; END IF;
+    IF TG_TABLE_NAME='records' THEN
+        parents:=ARRAY[NEW.aggregation_id,CASE WHEN TG_OP='UPDATE' THEN OLD.aggregation_id END];
+    ELSE
+        parents:=ARRAY[coalesce(NEW.parent_aggregation_id,NEW.id),
+                       CASE WHEN TG_OP='UPDATE' THEN coalesce(OLD.parent_aggregation_id,OLD.id) END];
+    END IF;
+    FOR key IN SELECT DISTINCT coalesce(disposition_private.root_id(id),id) AS root_id FROM unnest(parents) id
+        WHERE id IS NOT NULL ORDER BY root_id LOOP
+        PERFORM pg_advisory_xact_lock(hashtextextended('physical-storage-root/'||key::text,0));
+    END LOOP;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER physical_contents_lock BEFORE INSERT OR UPDATE OF parent_aggregation_id,medium,security_level_id,
+    current_space_id,assigned_space_id,current_box_id,assigned_box_id ON public.aggregations
+    FOR EACH ROW EXECUTE FUNCTION public.physical_lock_contents();
+CREATE TRIGGER physical_contents_lock BEFORE INSERT OR UPDATE OF aggregation_id,security_level_id,medium ON public.records
+    FOR EACH ROW EXECUTE FUNCTION public.physical_lock_contents();
+
+CREATE FUNCTION public.physical_check_unit() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE source record; box record; dest bigint; container bigint; home bigint; old_current bigint; parent_values record; side integer;
+BEGIN
+    IF TG_OP='UPDATE' THEN
+        IF ROW(OLD.current_space_id,OLD.assigned_space_id,OLD.current_box_id,OLD.assigned_box_id)
+          IS NOT DISTINCT FROM ROW(NEW.current_space_id,NEW.assigned_space_id,NEW.current_box_id,NEW.assigned_box_id) THEN RETURN NEW; END IF;
+        IF OLD.current_space_id IS NULL AND OLD.assigned_space_id IS NULL
+           AND OLD.current_box_id IS NULL AND OLD.assigned_box_id IS NULL AND NEW.disposition_status=10 THEN RETURN NEW; END IF;
+        IF (disposition_private.destruction_active('finalize',disposition_private.root_id(NEW.id)) OR NOT disposition_private.physical_item_remaining('aggregations',NEW.id))
+            AND NEW.current_space_id IS NULL AND NEW.assigned_space_id IS NULL
+            AND NEW.current_box_id IS NULL AND NEW.assigned_box_id IS NULL THEN RETURN NEW; END IF;
+        IF current_setting('app.location_change_authorized',true) IS DISTINCT FROM 'authorized' OR
+           nullif(btrim(current_setting('app.change_reason',true)),'') IS NULL THEN
+            RAISE EXCEPTION 'Use the location command and give a reason' USING ERRCODE='23514';
+        END IF;
+        IF NOT public.current_user_can_aggregation_operation(OLD.id,'aggregation.location.change','aggregation.location.change')
+           OR NOT public.user_passes_type_gate(public.current_user_id(),'aggregation',OLD.type_id,OLD.security_level_id,true) THEN
+            RAISE EXCEPTION 'Location change requires aggregation access' USING ERRCODE='42501';
+        END IF;
+        SELECT * INTO source FROM public.physical_location_ids(OLD.id);
+        home:=source.assigned_id;
+        old_current:=source.current_id;
+    ELSIF NEW.current_space_id IS NULL AND NEW.assigned_space_id IS NULL
+       AND NEW.current_box_id IS NULL AND NEW.assigned_box_id IS NULL THEN RETURN NEW;
+    END IF;
+    IF NOT public.user_has_global_privilege(public.current_user_id(),'aggregation.location.change') THEN
+        RAISE EXCEPTION 'Location change authority is required' USING ERRCODE='42501';
+    END IF;
+    IF NEW.medium='digital' OR NOT disposition_private.physical_item_remaining('aggregations',NEW.id) THEN
+        RAISE EXCEPTION 'The aggregation has no physical unit' USING ERRCODE='23514';
+    END IF;
+    SELECT * INTO parent_values FROM public.physical_location_ids(NEW.parent_aggregation_id);
+    PERFORM public.check_placement_sites(ARRAY[old_current,home,coalesce(NEW.current_space_id,parent_values.current_id),
+       coalesce(NEW.assigned_space_id,parent_values.assigned_id)]);
+    FOR side IN 1..2 LOOP
+        dest:=CASE side WHEN 1 THEN NEW.current_space_id ELSE NEW.assigned_space_id END;
+        container:=CASE side WHEN 1 THEN NEW.current_box_id ELSE NEW.assigned_box_id END;
+        IF container IS NOT NULL THEN
+            SELECT * INTO box FROM public.physical_boxes WHERE id=container FOR UPDATE;
+            IF NOT FOUND OR dest IS NULL OR dest<=0 OR dest IS DISTINCT FROM
+               (CASE side WHEN 1 THEN box.current_space_id ELSE box.assigned_space_id END) THEN
+                RAISE EXCEPTION 'The box and the aggregation must have the same location' USING ERRCODE='23514';
+            END IF;
+        END IF;
+        IF TG_OP='UPDATE' AND dest IS NOT DISTINCT FROM (CASE side WHEN 1 THEN OLD.current_space_id ELSE OLD.assigned_space_id END)
+           AND container IS NOT DISTINCT FROM (CASE side WHEN 1 THEN OLD.current_box_id ELSE OLD.assigned_box_id END) THEN CONTINUE; END IF;
+        IF dest IS NULL AND (NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL) THEN
+            dest:=CASE side WHEN 1 THEN parent_values.current_id ELSE parent_values.assigned_id END;
+            IF dest>0 AND dest IS DISTINCT FROM (CASE side WHEN 1 THEN old_current ELSE home END) THEN
+                SELECT CASE side WHEN 1 THEN a.current_box_id ELSE a.assigned_box_id END INTO container
+                    FROM public.aggregations a WHERE a.id=CASE side WHEN 1 THEN parent_values.current_source ELSE parent_values.assigned_source END;
+                PERFORM public.check_physical_destination(dest,home,side=1,container IS NOT NULL);
+            END IF;
+            CONTINUE;
+        END IF;
+        IF dest=-2 THEN
+            IF nullif(btrim(CASE WHEN TG_OP='INSERT' THEN current_setting('app.placement_reason',true)
+                ELSE current_setting('app.change_reason',true) END),'') IS NULL THEN
+                RAISE EXCEPTION 'Give a reason for Missing' USING ERRCODE='23514';
+            END IF;
+        ELSIF dest=-3 AND side=1 AND current_setting('app.physical_custody_change',true)='authorized'
+           AND EXISTS(SELECT FROM public.physical_custody WHERE aggregation_id=NEW.id AND received_at IS NULL) THEN
+            CONTINUE;
+        ELSIF dest<0 THEN
+            RAISE EXCEPTION 'This location requires active custody' USING ERRCODE='23514';
+        ELSIF dest IS NOT NULL THEN
+            PERFORM public.check_physical_destination(dest,home,side=1,container IS NOT NULL);
+        END IF;
+    END LOOP;
+    RETURN NEW;
+END $$;
+
+CREATE TRIGGER physical_unit_placement BEFORE INSERT OR UPDATE OF current_space_id,assigned_space_id,current_box_id,assigned_box_id
+ON public.aggregations FOR EACH ROW EXECUTE FUNCTION public.physical_check_unit();
+
+CREATE FUNCTION public.physical_check_space_load(p_space bigint) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE dest record;
+BEGIN
+    IF p_space IS NULL OR p_space<1 THEN RETURN; END IF;
+    SELECT s.id,s.space_type,s.security_level_id,c.terminal_limit,c.box_usage,sl.level_number AS ceiling INTO dest
+        FROM public.spaces s JOIN public.space_sites c ON c.id=s.site_id
+        JOIN public.security_levels sl ON sl.id=s.security_level_id WHERE s.id=p_space;
+    IF NOT FOUND THEN RETURN; END IF;
+    IF dest.space_type<>'slot' AND dest.terminal_limit IS NOT NULL AND
+       (SELECT count(*) FROM public.physical_space_claims(p_space))>dest.terminal_limit THEN
+        RAISE EXCEPTION 'The space has insufficient capacity' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (WITH RECURSIVE units(id,side) AS (
+            (SELECT id,1 FROM public.aggregations WHERE current_space_id=p_space UNION ALL
+             SELECT id,2 FROM public.aggregations WHERE assigned_space_id=p_space)
+            UNION ALL SELECT a.id,u.side FROM units u JOIN public.aggregations a ON a.parent_aggregation_id=u.id
+              WHERE CASE u.side WHEN 1 THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+        ), levels AS (
+            SELECT a.security_level_id FROM units u JOIN public.aggregations a ON a.id=u.id WHERE a.medium<>'digital'
+            AND disposition_private.physical_item_remaining('aggregations',a.id)
+            UNION SELECT r.security_level_id FROM units u JOIN public.records r ON r.aggregation_id=u.id
+            WHERE r.medium<>'digital' AND disposition_private.physical_item_remaining('records',r.id)
+        ) SELECT FROM levels JOIN public.security_levels sl ON sl.id=levels.security_level_id WHERE sl.level_number>dest.ceiling) THEN
+        RAISE EXCEPTION 'Stored material exceeds the space security level' USING ERRCODE='23514';
+    END IF;
+    IF EXISTS (SELECT FROM public.physical_space_claims(p_space) c JOIN public.aggregations a ON a.id=c.aggregation_id
+         WHERE ((dest.space_type='slot' OR dest.box_usage='required') AND
+          ((c.present AND a.current_space_id IS NOT NULL AND a.current_box_id IS NULL)
+            OR (c.home AND a.assigned_space_id IS NOT NULL AND a.assigned_box_id IS NULL)))
+         OR (dest.box_usage='not_used' AND ((c.present AND a.current_box_id IS NOT NULL)
+          OR (c.home AND a.assigned_box_id IS NOT NULL)))) THEN
+        RAISE EXCEPTION 'The Site box setting prevents this placement' USING ERRCODE='23514';
+    END IF;
+END $$;
+
+CREATE FUNCTION public.physical_check_box_load(p_box bigint) RETURNS void LANGUAGE plpgsql AS $$
+DECLARE b record;
+BEGIN
+    IF p_box IS NULL THEN RETURN; END IF;
+    SELECT * INTO b FROM public.physical_boxes WHERE id=p_box;
+    IF NOT FOUND THEN RETURN; END IF;
+    IF EXISTS(SELECT FROM public.aggregations a WHERE
+        (a.current_box_id=p_box AND a.current_space_id IS DISTINCT FROM b.current_space_id) OR
+        (a.assigned_box_id=p_box AND a.assigned_space_id IS DISTINCT FROM b.assigned_space_id)) THEN
+        RAISE EXCEPTION 'The box and its members must move together' USING ERRCODE='23514';
+    END IF;
+    IF (SELECT count(*) FROM public.aggregations WHERE current_box_id=p_box OR assigned_box_id=p_box)>
+       (SELECT min(c.box_limit) FROM public.spaces s JOIN public.space_sites c ON c.id=s.site_id
+           WHERE s.id IN (b.current_space_id,b.assigned_space_id)) THEN
+        RAISE EXCEPTION 'The box has insufficient capacity' USING ERRCODE='23514';
+    END IF;
+END $$;
+
+CREATE FUNCTION public.physical_check_final_load() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE p record;
+BEGIN
+    IF NEW.current_space_id IS NULL AND NEW.assigned_space_id IS NULL AND TG_TABLE_NAME='aggregations' THEN
+        IF TG_OP='INSERT' AND (NEW.parent_aggregation_id IS NULL OR
+           (NOT EXISTS(SELECT FROM public.aggregations WHERE current_space_id IS NOT NULL) AND
+            NOT EXISTS(SELECT FROM public.aggregations WHERE assigned_space_id IS NOT NULL))) THEN RETURN NULL; END IF;
+    END IF;
+    IF TG_TABLE_NAME='physical_boxes' THEN PERFORM public.physical_check_box_load(NEW.id);
+    ELSE
+        PERFORM public.physical_check_box_load(NEW.current_box_id);
+        IF NEW.assigned_box_id IS DISTINCT FROM NEW.current_box_id THEN PERFORM public.physical_check_box_load(NEW.assigned_box_id); END IF;
+    END IF;
+    PERFORM public.physical_check_space_load(NEW.current_space_id);
+    IF NEW.assigned_space_id IS DISTINCT FROM NEW.current_space_id THEN PERFORM public.physical_check_space_load(NEW.assigned_space_id); END IF;
+    IF TG_TABLE_NAME='aggregations' THEN
+      IF NEW.parent_aggregation_id IS NOT NULL THEN
+        SELECT * INTO p FROM public.physical_location_ids(NEW.parent_aggregation_id);
+        PERFORM public.physical_check_space_load(p.current_id);
+        PERFORM public.physical_check_space_load(p.assigned_id);
+      END IF;
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE CONSTRAINT TRIGGER physical_item_load AFTER INSERT OR UPDATE OF current_space_id,assigned_space_id,
+    current_box_id,assigned_box_id,security_level_id,medium,parent_aggregation_id ON public.aggregations
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.physical_check_final_load();
+CREATE CONSTRAINT TRIGGER physical_container_load AFTER UPDATE OF current_space_id,assigned_space_id ON public.physical_boxes
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.physical_check_final_load();
+
+CREATE FUNCTION public.physical_release_destroyed_units() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE old_auth text; old_reason text;
+BEGIN
+    old_auth:=current_setting('app.location_change_authorized',true);
+    old_reason:=current_setting('app.change_reason',true);
+    PERFORM set_config('app.location_change_authorized','authorized',true),
+            set_config('app.change_reason','Physical destruction confirmed',true);
+    UPDATE public.aggregations SET current_space_id=NULL,assigned_space_id=NULL,current_box_id=NULL,assigned_box_id=NULL,
+        version=version+1 WHERE id IN (SELECT (value->>'id')::bigint FROM jsonb_array_elements(NEW.physical_scope->'aggregations'))
+        AND (current_space_id IS NOT NULL OR assigned_space_id IS NOT NULL OR current_box_id IS NOT NULL OR assigned_box_id IS NOT NULL);
+    PERFORM set_config('app.location_change_authorized',coalesce(old_auth,''),true),
+            set_config('app.change_reason',coalesce(old_reason,''),true);
+    RETURN NULL;
+END $$;
+CREATE TRIGGER physical_release_storage AFTER INSERT ON public.disposition_physical_confirmations
+FOR EACH ROW EXECUTE FUNCTION public.physical_release_destroyed_units();
+
+CREATE FUNCTION public.physical_check_storage_policy() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE box_key bigint; space_key bigint; parent_key bigint;
+BEGIN
+    IF TG_TABLE_NAME='space_sites' THEN
+        IF ROW(NEW.box_limit,NEW.box_usage,NEW.terminal_limit) IS NOT DISTINCT FROM ROW(OLD.box_limit,OLD.box_usage,OLD.terminal_limit) THEN RETURN NULL; END IF;
+        PERFORM id FROM public.spaces WHERE id=NEW.id FOR UPDATE;
+        IF NEW.box_usage='not_used' AND EXISTS(SELECT FROM public.spaces s JOIN public.physical_boxes b
+            ON b.current_space_id=s.id OR b.assigned_space_id=s.id WHERE s.site_id=NEW.id) THEN
+            RAISE EXCEPTION 'The Site still has placed boxes' USING ERRCODE='23514';
+        END IF;
+        FOR space_key IN SELECT id FROM public.spaces WHERE site_id=NEW.id LOOP
+            PERFORM public.physical_check_space_load(space_key);
+        END LOOP;
+        FOR box_key IN SELECT DISTINCT b.id FROM public.spaces s JOIN public.physical_boxes b
+            ON b.current_space_id=s.id OR b.assigned_space_id=s.id WHERE s.site_id=NEW.id LOOP
+            PERFORM public.physical_check_box_load(box_key);
+        END LOOP;
+    ELSIF TG_TABLE_NAME='spaces' THEN
+        PERFORM public.physical_check_space_load(NEW.id);
+    ELSIF TG_TABLE_NAME='space_hierarchies' THEN
+        IF EXISTS(SELECT FROM public.spaces s WHERE s.hierarchy_id=NEW.id AND s.space_type<>NEW.levels[cardinality(NEW.levels)]
+           AND (EXISTS(SELECT FROM public.physical_boxes b WHERE b.current_space_id=s.id OR b.assigned_space_id=s.id)
+             OR EXISTS(SELECT FROM public.aggregations a WHERE a.current_space_id=s.id OR a.assigned_space_id=s.id))) THEN
+            RAISE EXCEPTION 'The hierarchy change would remove a holding from terminal storage' USING ERRCODE='23514';
+        END IF;
+    ELSIF TG_TABLE_NAME='security_levels' THEN
+        FOR space_key IN SELECT DISTINCT k FROM public.aggregations a
+            CROSS JOIN LATERAL (VALUES(a.current_space_id),(a.assigned_space_id)) v(k) WHERE k>0 LOOP
+            PERFORM public.physical_check_space_load(space_key);
+        END LOOP;
+    ELSE
+        IF NOT EXISTS(SELECT FROM public.aggregations WHERE current_space_id IS NOT NULL) AND
+           NOT EXISTS(SELECT FROM public.aggregations WHERE assigned_space_id IS NOT NULL) THEN RETURN NULL; END IF;
+        parent_key:=NEW.aggregation_id;
+        FOR space_key IN SELECT DISTINCT k FROM public.physical_location_ids(parent_key) p
+            CROSS JOIN LATERAL (VALUES(p.current_id),(p.assigned_id)) v(k) WHERE k>0 LOOP
+            PERFORM public.physical_check_space_load(space_key);
+        END LOOP;
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER physical_site_capacity AFTER UPDATE OF box_usage,box_limit,terminal_limit ON public.space_sites
+    FOR EACH ROW EXECUTE FUNCTION public.physical_check_storage_policy();
+CREATE TRIGGER physical_space_ceiling AFTER UPDATE OF security_level_id ON public.spaces
+    FOR EACH ROW WHEN (OLD.security_level_id IS DISTINCT FROM NEW.security_level_id) EXECUTE FUNCTION public.physical_check_storage_policy();
+CREATE TRIGGER physical_security_order AFTER UPDATE OF level_number ON public.security_levels
+    FOR EACH ROW WHEN (OLD.level_number IS DISTINCT FROM NEW.level_number) EXECUTE FUNCTION public.physical_check_storage_policy();
+CREATE TRIGGER physical_template_holdings AFTER UPDATE OF levels ON public.space_hierarchies
+    FOR EACH ROW WHEN (OLD.levels IS DISTINCT FROM NEW.levels) EXECUTE FUNCTION public.physical_check_storage_policy();
+CREATE CONSTRAINT TRIGGER physical_record_ceiling AFTER INSERT OR UPDATE OF security_level_id,aggregation_id,medium ON public.records
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.physical_check_storage_policy();
+
+
+
+CREATE FUNCTION public.check_retired_box_members() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT FROM public.aggregations WHERE current_box_id=NEW.id OR assigned_box_id=NEW.id) THEN
+        RAISE EXCEPTION 'Transfer all box memberships before retirement' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER retired_box_members AFTER UPDATE OF replaced_by_id ON public.physical_boxes
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.replaced_by_id IS NOT NULL)
+    EXECUTE FUNCTION public.check_retired_box_members();
+
+CREATE FUNCTION public.check_final_slot_claim() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS (SELECT s.id FROM public.spaces s JOIN public.physical_boxes b
+          ON b.current_space_id=s.id OR b.assigned_space_id=s.id
+          WHERE s.space_type='slot' AND s.id IN (NEW.current_space_id,NEW.assigned_space_id)
+          GROUP BY s.id HAVING count(*)>1) THEN
+        RAISE EXCEPTION 'The slot is occupied or reserved' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER final_slot_claim AFTER UPDATE OF current_space_id,assigned_space_id ON public.physical_boxes
+    DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.check_final_slot_claim();
+
+-- Assign larger and more restricted loads first. Try another placement if a later load cannot fit.
+CREATE FUNCTION public.physical_pack_bins(loads integer[], required_levels integer[], ceilings integer[],
+    remaining integer[], used boolean[], item integer DEFAULT 1)
+RETURNS integer[] LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+DECLARE
+    place integer;
+    next_remaining integer[];
+    next_used boolean[];
+    state text;
+    tried text[] := '{}';
+    rest integer[];
+BEGIN
+    IF item>cardinality(loads) THEN
+        IF false=ANY(used) THEN RETURN NULL; END IF;
+        RETURN '{}'::integer[];
+    END IF;
+    IF cardinality(array_positions(used,false))>cardinality(loads)-item+1 THEN RETURN NULL; END IF;
+    FOR place IN 1..cardinality(ceilings) LOOP
+        IF loads[item]>remaining[place] OR required_levels[item]>ceilings[place] THEN CONTINUE; END IF;
+        state:=concat_ws('/',remaining[place],ceilings[place],used[place]);
+        IF state=ANY(tried) THEN CONTINUE; END IF;
+        tried:=array_append(tried,state);
+        next_remaining:=remaining;
+        next_used:=used;
+        next_remaining[place]:=remaining[place]-loads[item];
+        next_used[place]:=true;
+        rest:=public.physical_pack_bins(loads,required_levels,ceilings,next_remaining,next_used,item+1);
+        IF rest IS NOT NULL THEN RETURN place||rest; END IF;
+    END LOOP;
+    RETURN NULL;
+END $$;
+
+CREATE FUNCTION public.physical_pack_run(loads integer[], required_levels integer[], ceilings integer[], capacity integer)
+RETURNS integer[] LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+DECLARE
+    width integer;
+    minimum integer;
+    answer integer[];
+BEGIN
+    IF capacity<1 OR cardinality(loads)=0 THEN RETURN NULL; END IF;
+    SELECT greatest(1,ceil(sum(n)::numeric/capacity)::integer) INTO minimum FROM unnest(loads) n;
+    FOR width IN minimum..least(cardinality(loads),cardinality(ceilings)) LOOP
+        IF (SELECT max(n) FROM unnest(required_levels) n)>(SELECT max(n) FROM unnest(ceilings[1:width]) n) THEN CONTINUE; END IF;
+        answer:=public.physical_pack_bins(loads,required_levels,ceilings[1:width],array_fill(capacity,ARRAY[width]),
+                                          array_fill(false,ARRAY[width]));
+        IF answer IS NOT NULL THEN RETURN answer; END IF;
+    END LOOP;
+    RETURN NULL;
+END $$;
+
+CREATE TABLE public.physical_scan_labels (
+    identifier uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    kind text NOT NULL CHECK (kind IN ('space','aggregation','box','worker')),
+    entity_id bigint NOT NULL CHECK (entity_id>0),
+    retired_at timestamptz
+);
+CREATE UNIQUE INDEX physical_active_label ON public.physical_scan_labels(kind,entity_id) WHERE retired_at IS NULL;
+CREATE INDEX physical_label_identity ON public.physical_scan_labels(kind,entity_id);
+
+CREATE FUNCTION public.protect_scan_label() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF TG_OP='UPDATE' AND OLD.retired_at IS NULL AND NEW.retired_at IS NOT NULL
+       AND (NEW.identifier,NEW.kind,NEW.entity_id)=(OLD.identifier,OLD.kind,OLD.entity_id) THEN
+        RETURN NEW;
+    END IF;
+    RAISE EXCEPTION 'A scan identifier cannot be reused' USING ERRCODE='23514';
+END $$;
+CREATE TRIGGER protect_scan_label BEFORE UPDATE OR DELETE ON public.physical_scan_labels
+    FOR EACH ROW EXECUTE FUNCTION public.protect_scan_label();
+
+CREATE TABLE public.physical_scan_sessions (
+    id uuid PRIMARY KEY,
+    actor_id bigint NOT NULL REFERENCES public.users(id),
+    site_id bigint NOT NULL,
+    action text NOT NULL CHECK (action IN ('inventory','move','replace','reprint')),
+    mode text NOT NULL CHECK (mode IN ('move','home','relocate')),
+    subtree boolean NOT NULL,
+    step text NOT NULL CHECK (step IN ('space','items','old_box','new_box','badge','review','done','cancelled')),
+    space_id bigint,
+    old_box_id bigint,
+    new_box_id bigint,
+    verified_worker_id bigint REFERENCES public.users(id),
+    CHECK (verified_worker_id=actor_id),
+    space_label uuid REFERENCES public.physical_scan_labels(identifier),
+    badge_label uuid REFERENCES public.physical_scan_labels(identifier),
+    manifest_version text,
+    limited boolean NOT NULL DEFAULT false,
+    incomplete boolean NOT NULL DEFAULT false,
+    manifest_changed boolean NOT NULL DEFAULT false,
+    unresolved integer NOT NULL DEFAULT 0,
+    version integer NOT NULL DEFAULT 1,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    completed_at timestamptz,
+    confirmation_key uuid,
+    confirmation_digest text
+);
+CREATE INDEX physical_scan_recovery ON public.physical_scan_sessions(actor_id,site_id,created_at DESC);
+CREATE INDEX physical_inventory_completed ON public.physical_scan_sessions(space_id,completed_at DESC)
+    WHERE action='inventory' AND step='done' AND NOT incomplete AND NOT limited AND NOT manifest_changed;
+
+CREATE TABLE public.physical_scan_items (
+    session_id uuid NOT NULL REFERENCES public.physical_scan_sessions(id),
+    kind text NOT NULL CHECK (kind IN ('space','aggregation','box')),
+    entity_id bigint NOT NULL,
+    expected boolean NOT NULL DEFAULT false,
+    expected_space_id bigint,
+    expected_address text,
+    observed_address text,
+    observed_space_id bigint,
+    identifier uuid REFERENCES public.physical_scan_labels(identifier),
+    observed_at timestamptz,
+    recorded_at timestamptz,
+    destination_id bigint,
+    destination_label uuid REFERENCES public.physical_scan_labels(identifier),
+    group_box_id bigint,
+    outcome text CHECK (outcome IN ('found','unscanned','elsewhere','unresolved')),
+    PRIMARY KEY(session_id,kind,entity_id)
+);
+CREATE INDEX physical_scan_item_identity ON public.physical_scan_items(entity_id) WHERE kind='aggregation';
+CREATE FUNCTION public.remove_destroyed_scan_details() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF NEW.resource_kind='aggregation' THEN
+        DELETE FROM public.physical_scan_items WHERE kind='aggregation' AND entity_id=NEW.resource_id;
+        UPDATE public.physical_scan_labels SET retired_at=now()
+            WHERE kind='aggregation' AND entity_id=NEW.resource_id AND retired_at IS NULL;
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER physical_scan_retention AFTER INSERT ON public.disposition_retained_records
+    FOR EACH ROW EXECUTE FUNCTION public.remove_destroyed_scan_details();
+
+CREATE FUNCTION public.attribute_physical_scan() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE session_key uuid:=nullif(current_setting('app.physical_scan_session',true),'')::uuid;
+DECLARE worker bigint;
+DECLARE observation timestamptz;
+BEGIN
+    IF session_key IS NOT NULL THEN
+        SELECT verified_worker_id INTO worker FROM public.physical_scan_sessions
+            WHERE id=session_key AND actor_id=public.current_user_id();
+        SELECT observed_at INTO observation FROM public.physical_scan_items WHERE session_id=session_key
+            AND kind=CASE NEW.entity_type WHEN 'physical_box' THEN 'box' ELSE NEW.entity_type END
+            AND entity_id=NEW.entity_id;
+        NEW.metadata:=coalesce(NEW.metadata,'{}')||jsonb_strip_nulls(jsonb_build_object(
+            'scan_session_id',session_key,'verified_worker_id',worker,'observed_at',observation,
+            'scan_action',coalesce(nullif(current_setting('app.scan_action',true),''),
+                (SELECT action FROM public.physical_scan_sessions WHERE id=session_key))));
+    END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER physical_scan_attribution BEFORE INSERT ON public.event_history
+    FOR EACH ROW WHEN (nullif(current_setting('app.physical_scan_session',true),'') IS NOT NULL)
+    EXECUTE FUNCTION public.attribute_physical_scan();
+
+
+-- Keep labels for removed spaces, discarded boxes, and replacement boxes out of circulation.
+CREATE FUNCTION public.retire_storage_label() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE public.physical_scan_labels SET retired_at=clock_timestamp()
+        WHERE kind=TG_ARGV[0] AND entity_id=OLD.id AND retired_at IS NULL;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER retire_worker_badge AFTER DELETE ON public.users FOR EACH ROW
+    EXECUTE FUNCTION public.retire_storage_label('worker');
+CREATE TRIGGER retire_aggregation_label AFTER DELETE ON public.aggregations FOR EACH ROW
+    EXECUTE FUNCTION public.retire_storage_label('aggregation');
+CREATE TRIGGER retire_space_label AFTER DELETE ON public.spaces FOR EACH ROW
+    EXECUTE FUNCTION public.retire_storage_label('space');
+CREATE TRIGGER retire_box_label AFTER DELETE ON public.physical_boxes FOR EACH ROW
+    EXECUTE FUNCTION public.retire_storage_label('box');
+CREATE TRIGGER retire_replaced_box_label AFTER UPDATE OF replaced_by_id ON public.physical_boxes
+    FOR EACH ROW WHEN (OLD.replaced_by_id IS NULL AND NEW.replaced_by_id IS NOT NULL)
+    EXECUTE FUNCTION public.retire_storage_label('box');
+
+
+-- Keep a completed survey unchanged. Final destruction can remove only its own item.
+CREATE FUNCTION public.protect_scan_evidence() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE key uuid;
+BEGIN
+    IF TG_TABLE_NAME='physical_scan_sessions' THEN
+        IF OLD.step IN ('done','cancelled') THEN
+            RAISE EXCEPTION 'The scan session is closed' USING ERRCODE='23514';
+        END IF;
+        IF TG_OP='UPDATE' AND NEW.step='done' AND (NEW.completed_at IS NULL OR NEW.confirmation_key IS NULL
+            OR NEW.confirmation_digest IS NULL OR (NEW.action<>'reprint' AND NEW.badge_label IS NULL)
+            OR current_setting('app.physical_scan_session',true) IS DISTINCT FROM NEW.id::text) THEN
+            RAISE EXCEPTION 'Confirm the reviewed scan session' USING ERRCODE='23514';
+        END IF;
+    ELSE
+        key:=CASE WHEN TG_OP='DELETE' THEN OLD.session_id ELSE NEW.session_id END;
+        IF TG_OP='DELETE' AND OLD.kind='aggregation' AND EXISTS (SELECT FROM public.disposition_retained_records
+            WHERE resource_kind='aggregation' AND resource_id=OLD.entity_id) THEN RETURN OLD; END IF;
+        IF EXISTS (SELECT FROM public.physical_scan_sessions WHERE id=key AND step IN ('done','cancelled')) THEN
+            RAISE EXCEPTION 'The scan session is closed' USING ERRCODE='23514';
+        END IF;
+    END IF;
+    IF TG_OP='DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER protect_scan_sessions BEFORE UPDATE OR DELETE ON public.physical_scan_sessions
+    FOR EACH ROW EXECUTE FUNCTION public.protect_scan_evidence();
+CREATE TRIGGER protect_scan_items BEFORE INSERT OR UPDATE OR DELETE ON public.physical_scan_items
+    FOR EACH ROW EXECUTE FUNCTION public.protect_scan_evidence();
 
 COMMIT;

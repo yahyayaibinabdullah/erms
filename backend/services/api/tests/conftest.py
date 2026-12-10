@@ -102,6 +102,13 @@ def clean_database(client: TestClient):
         _allow_settings_fixture_reset(connection)
         existing_levels = [row[0] for row in connection.execute('SELECT id FROM security_levels')]
         connection.execute("TRUNCATE saved_searches, user_favourite_records, user_favourite_aggregations, user_classification_selections, aggregation_retention_rules, classification_retention_rules, classifications, classification_schemes, login_sessions, user_credentials, user_role_assignments, roles, users, org_units, record_draft_components, record_drafts, digital_components, records, aggregations RESTART IDENTITY CASCADE")
+        if connection.execute("SELECT to_regclass('public.physical_scan_labels')").fetchone()[0]:
+            # Test identities restart at one. Start each test with its own label register.
+            connection.execute("TRUNCATE physical_scan_labels CASCADE")
+        has_spaces = connection.execute("SELECT to_regclass('public.spaces')").fetchone()[0] is not None
+        if has_spaces:
+            connection.execute("DELETE FROM spaces WHERE id>0")
+            connection.execute("DELETE FROM space_hierarchies")
         # Resetting the now-complete UI catalogue for every test is fixture
         # setup, not a governed user change. Suppress per-row audit events here
         # to avoid generating thousands of throwaway WAL records per test.
@@ -185,6 +192,9 @@ def clean_database(client: TestClient):
             """
         )
         connection.execute("ALTER TABLE event_history DISABLE TRIGGER USER")
+        if has_spaces:
+            connection.execute("DELETE FROM spaces WHERE id>0")
+            connection.execute("DELETE FROM space_hierarchies")
         # Disposition scenarios can create a clearance above the seeded maximum.
         # Remove their levels after their referencing roles and resources are gone.
         connection.execute("DELETE FROM security_levels WHERE NOT (id = ANY(%s))", (existing_levels,))

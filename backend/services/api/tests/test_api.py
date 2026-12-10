@@ -281,16 +281,22 @@ def test_review_dates_must_be_future_but_can_be_cleared(client: TestClient, aggr
 
 
 def test_governed_locations_inherit_and_can_change_on_closed_aggregation(client: TestClient, aggregation: dict):
+    import os,psycopg
+    from psycopg.rows import dict_row
+    from .physical_storage_fixture import shelves
+    with psycopg.connect(os.environ["DATABASE_URL"],row_factory=dict_row) as c:
+        (aid,home),(cid,actual),(next_id,next_address)=shelves(c,"STORE-A-01","DESK-07","STORE-A-02")
+
     changed = client.post(
         f"/api/v1/aggregations/{aggregation['id']}/location",
-        json={"assigned_location": "STORE-A-01", "current_location": "DESK-07", "reason": "Initial physical placement"},
+        json={"assigned_space_id":aid, "current_space_id":cid, "reason": "Initial physical placement"},
         headers={"If-Match": str(aggregation["version"])},
     )
     assert changed.status_code == 200, changed.text
     child = client.post("/api/v1/aggregations", json={
         "parent_aggregation_id": aggregation["id"], "aggregation_number": "LOC-CHILD", "title": "Location child",
     }).json()
-    assert child["effective_assigned_location"] == "STORE-A-01"
+    assert child["effective_assigned_location"] == home
     assert child["effective_assigned_location_source_aggregation_id"] == aggregation["id"]
     record = client.post("/api/v1/records", json={
         "aggregation_id": child["id"], "record_number": "LOC-REC", "title": "Inherited-location record",
@@ -298,7 +304,7 @@ def test_governed_locations_inherit_and_can_change_on_closed_aggregation(client:
     assert record["effective_assigned_location_source_aggregation_id"] == aggregation["id"]
     preview = client.post(
         f"/api/v1/aggregations/{aggregation['id']}/location-preview",
-        json={"current_location": "STORE-A-02"},
+        json={"current_space_id":next_id},
     )
     assert preview.status_code == 200, preview.text
     assert preview.json()["affected_descendant_count"] == 2
@@ -310,11 +316,11 @@ def test_governed_locations_inherit_and_can_change_on_closed_aggregation(client:
     assert closed.status_code == 200, closed.text
     moved = client.post(
         f"/api/v1/aggregations/{aggregation['id']}/location",
-        json={"current_location": "STORE-A-02", "reason": "Container moved after closure"},
+        json={"current_space_id":next_id, "reason": "Container moved after closure"},
         headers={"If-Match": str(closed.json()["version"])},
     )
     assert moved.status_code == 200, moved.text
-    assert moved.json()["effective_current_location"] == "STORE-A-02"
+    assert moved.json()["effective_current_location"] == next_address
     history = client.get(f"/api/v1/aggregations/{aggregation['id']}/history").json()
     assert any(item["operation"] == "RESOURCE_LOCATION_CHANGED" for item in history)
     assert not any(

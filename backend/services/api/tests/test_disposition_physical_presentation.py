@@ -130,21 +130,23 @@ def test_actual_report_settings_inherited_locations_and_frozen_retry(monkeypatch
         job,root,mgr,_=approved(c)
         c.execute("UPDATE org_units SET name='Organization',translations='{\"ar\":{\"name\":\"الجهة\"}}' WHERE id=1")
         c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Disposable collection-location fixture',true)")
-        c.execute("UPDATE aggregations SET current_location='Store A',assigned_location='Store B' WHERE id=%s",(root,))
+        from .physical_storage_fixture import shelves
+        (a,current),(b,home),(later,_)=shelves(c,"SH01","SH02","SH03")
+        c.execute("UPDATE aggregations SET current_space_id=%s,assigned_space_id=%s WHERE id=%s",(a,b,root))
         c.execute("INSERT INTO user_preferences(user_id,language_tag,working_timezone) VALUES(1,%s,'Asia/Dubai') ON CONFLICT(user_id) DO UPDATE SET language_tag=EXCLUDED.language_tag",(language,))
         settings(c,{'DISPOSITION_REQUEST_LANGUAGE':mode,'DISPOSITION_ORGANIZATION_NAME':None,'DEFAULT_WORKING_TIMEZONE':'Asia/Dubai'})
         snap=s.preparation_snapshot(c,job['id'],report_version=1,generated_at='2026-11-02T05:00:00+00:00',settings=load_snapshot(c))
         assert snap['fields']['organization.name']==expected
         assert snap['fields']['report.generated_at']=='2026-11-02 09:00 +04'
-        assert snap['aggregations'] and all(r['aggregation.current_location']=='Store A' for r in snap['aggregations'])
-        assert all('Store B' in r['aggregation.assigned_note'] for r in snap['aggregations'])
+        assert snap['aggregations'] and all(r['aggregation.current_location']==current for r in snap['aggregations'])
+        assert all(home in r['aggregation.assigned_note'] for r in snap['aggregations'])
         from uuid import uuid4
         key=uuid4();saved=report(c,job,mgr,key)
         before=artifacts.document(c,job['id'],saved['id'])
         assert before['template_version'].startswith('default.v2:')
         settings(c,{'DISPOSITION_ORGANIZATION_NAME':'Future organization'})
         c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Disposable location revision',true)")
-        c.execute("UPDATE aggregations SET current_location='Changed later' WHERE id=%s",(root,))
+        c.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s",(later,root))
         c.commit();actor(c)
         assert report(c,job,mgr,key)==saved
         assert artifacts.document(c,job['id'],saved['id'])==before

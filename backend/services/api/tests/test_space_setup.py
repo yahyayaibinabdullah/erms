@@ -1,0 +1,229 @@
+"""Test the Site wizard and publication through the application API."""
+import os
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier
+from uuid import uuid4
+
+import psycopg
+import pytest
+
+from .test_physical_space_foundation import BASE, manager, site_payload
+
+
+def test_setup_selectors_history_capacity_and_shared_template(client):
+    assert client.get(BASE+"/setup-options/contacts").status_code == 403
+    site, role = setup_site(client, ["site","room","shelf"])
+    sid = site["id"]
+    path = f"{BASE}/sites/{sid}"
+    for kind in ("hierarchies","security","contacts","creating-roles","roles"):
+        options = client.get(BASE+"/setup-options/"+kind,params={"site_id":sid,"limit":1})
+        assert options.status_code == 200, options.text
+        row = options.json()["items"][0]
+        lookup = client.get(BASE+"/setup-options/"+kind,params={"site_id":sid,"selected_id":row["id"]})
+        assert lookup.json()["items"] == [row]
+    assert client.get(BASE+"/setup-options/roles").status_code == 422
+    assert client.get(BASE+"/setup-options/hierarchies",params={"q":"no such hierarchy"}).json()["items"]==[]
+    node_path = f"{BASE}/nodes/{sid}"
+    detail = client.get(node_path).json()
+    assert detail["can_administer"] and detail["slot_count"]==0 and not detail["has_children"]
+    history = client.get(node_path+"/history",params={"limit":1}).json()
+    assert history["has_more"] and len(history["items"])==1
+    assert client.get(node_path+"/history",params={"limit":1,"offset":1}).json()["items"][0]["id"]!=history["items"][0]["id"]
+    edit = {"code":"H-NEW","name":"New hierarchy","levels":["site","slot"],"deactivated":False}
+    headers = {"If-Match":str(detail["hierarchy_version"])}
+    reviewed = client.post(path+"/hierarchy/preview",headers=headers,json=edit)
+    assert reviewed.status_code==200,reviewed.text
+    assert reviewed.json()["can_save"]
+    assert client.get(node_path).json()["levels"]==["site","room","shelf"]
+    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==200
+    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==412
+    child = client.post(node_path+"/children",headers={"If-Match":"1"},json={
+        "code":"SL01","name":"Slot 1","security_level_id":1,"storage_order":1})
+    assert child.status_code==201,child.text
+    detail = client.get(node_path).json()
+    assert detail["slot_count"]==detail["terminal_count"]==1
+    headers = {"If-Match":str(detail["hierarchy_version"])}
+    edit["levels"]=["site","shelf"]
+    assert not client.post(path+"/hierarchy/preview",headers=headers,json=edit).json()["can_save"]
+    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==409
+    # A second Site uses the same template and transfers its administration to a different role.
+    body = site_payload(role)
+    body.pop("hierarchy")
+    body.update(hierarchy_id=site["hierarchy_id"],code="OTHER")
+    other = client.post(BASE+"/sites",json=body).json()["id"]
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='SPACE_MANAGER') WHERE id=1")
+    grants = f"{BASE}/sites/{other}/grants"
+    assert client.put(grants+"/1/spaces.administer").status_code==204
+    assert client.delete(grants+f"/{role}/spaces.administer").status_code==204
+    assert client.get(f"{BASE}/nodes/{other}/history").status_code==404
+    assert client.get(BASE+"/setup-options/roles",params={"site_id":other}).status_code==404
+    assert client.post(path+"/hierarchy/preview",headers=headers,json=edit).status_code==403
+    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==403
+
+
+def test_create_edit_and_reload_every_type_with_address_history(client):
+    levels = ["site","building","floor","room","bay","row","shelf","slot"]
+    site, _ = setup_site(client,levels)
+    current = site
+    for kind in levels:
+        path = f"{BASE}/nodes/{current['id']}"
+        if kind!="site":
+            child = client.post(path+"/children",headers={"If-Match":str(current["version"])},
+                                json={"name":kind,"code":kind[:2].upper()+"01","security_level_id":1,"storage_order":1})
+            assert child.status_code==201,child.text
+            current = child.json()
+            path = f"{BASE}/nodes/{current['id']}"
+        assert current["space_type"]==kind
+        old_address = current["full_address"]
+        edit = {key:current[key] for key in ("code","name","storage_order","security_level_id")}
+        edit.update(name=kind+" West",code=current["code"]+"W")
+        response = client.put(path,json=edit,headers={"If-Match":str(current["version"])})
+        assert response.status_code==200,response.text
+        current=client.get(path).json()
+        assert current["name"]==edit["name"] and current["full_address"]==old_address+"W"
+        event = next(e for e in client.get(path+"/history").json()["items"] if e["entity_type"]=="space" and e["operation"]=="UPDATE")
+        assert event["before_state"]["full_address"]==old_address
+        assert event["after_state"]["full_address"]==current["full_address"]
+
+
+def setup_site(client, levels):
+    role = manager(client)
+    body = site_payload(role)
+    body["hierarchy"]["levels"] = levels
+    response = client.post(BASE+"/sites", json=body)
+    assert response.status_code == 201, response.text
+    return response.json(), role
+
+
+def test_inactive_parent_blocks_publication_until_reactivated(client):
+    site, _ = setup_site(client, ["site", "room", "shelf"])
+    root = f"{BASE}/nodes/{site['id']}"
+    settings_path = f"{BASE}/sites/{site['id']}"
+    headers = {"If-Match":"1"}
+    room_fields = {"name":"East room","code":"RM01","security_level_id":1,"storage_order":1,
+                   "deactivated":True,"deactivation_reason":"Roof repair"}
+    room = client.post(root+"/children", headers=headers, json=room_fields).json()
+    room_path = f"{BASE}/nodes/{room['id']}"
+    shelf = client.post(room_path+"/children", headers=headers,
+                        json={"name":"Shelf","code":"SH01","security_level_id":1,"storage_order":1}).json()
+    shelf_path = f"{BASE}/nodes/{shelf['id']}"
+    detail = client.get(shelf_path).json()
+    assert not detail["deactivated"] and detail["inactive_reason"] == "Roof repair"
+    assert client.post(settings_path+"/publish",headers=headers).status_code == 422
+    assert client.get(root).json()["publication"] == "draft"
+    assert client.put(room_path,headers=headers,json={**room_fields,"deactivated":False,
+                                                     "deactivation_reason":None}).status_code == 200
+    assert client.post(settings_path+"/publish",headers=headers).status_code == 200
+    detail = client.get(shelf_path).json()
+    assert detail["publication"] == "published" and detail["inactive_reason"] is None
+
+
+def test_catalogue_reorder_keeps_child_within_parent_ceiling(client):
+    site, _ = setup_site(client, ["site", "room"])
+    path = f"{BASE}/nodes/{site['id']}"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        levels = db.execute("""INSERT INTO security_levels(code,name,level_number) VALUES
+            ('ARC110','Archive room',110), ('ARC120','Archive Site',120) RETURNING id""").fetchall()
+    room_level, site_level = (row[0] for row in levels)
+    updated = client.put(path,headers={"If-Match":"1"},json={
+        "name":site["name"],"code":site["code"],"storage_order":1,"security_level_id":site_level})
+    assert updated.status_code == 200, updated.text
+    created = client.post(path+"/children",headers={"If-Match":str(updated.json()["version"])},json={
+        "name":"Room","code":"RM01","storage_order":1,"security_level_id":room_level})
+    assert created.status_code == 201, created.text
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        for level,rank in ((room_level,130),(site_level,105)):
+            with pytest.raises(psycopg.errors.CheckViolation,match="space ceiling"), db.transaction():
+                db.execute("UPDATE security_levels SET level_number=%s WHERE id=%s",(rank,level))
+        db.execute("UPDATE security_levels SET level_number=115 WHERE id=%s",(room_level,))
+
+
+def test_wizard_handles_skipped_levels_retries_and_publication(client):
+    site, role = setup_site(client, ["site", "floor", "room", "shelf", "slot"])
+    sid = site["id"]
+    path = f"{BASE}/sites/{sid}"
+    version = {"If-Match":"1"}
+    refused = client.post(path+"/publish", headers=version)
+    assert refused.status_code == 422
+    assert refused.json()["detail"]["message_key"] == "spaces.ui.publication_requires_terminal"
+    assert client.get(f"{BASE}/nodes/{sid}").json()["publication"] == "draft"
+    start = client.get(path+"/wizard").json()
+    assert start["levels"] == ["floor","room","shelf","slot"]
+    payload = {"children_per_parent":{"floor":2,"room":3,"shelf":5,"slot":4},
+               "security_level_id":1, "hierarchy_version":start["hierarchy_version"]}
+    large_counts = {"floor":10, "room":100, "shelf":1000, "slot":1000}
+    last_page = client.post(path+"/wizard/preview", json={**payload,"children_per_parent":large_counts},
+                            params={"offset":1_001_001_009,"limit":1}, headers=version)
+    assert last_page.status_code == 200, last_page.text
+    assert last_page.json()["addresses"] == [site["full_address"]+"/F10/RM100/SH1000/SL1000"]
+    assert not last_page.json()["has_more"]
+    review = client.post(path+"/wizard/preview", json=payload, headers=version)
+    assert review.status_code == 200, review.text
+    assert review.json()["totals"] == {"floor":2,"room":6,"shelf":30,"slot":120}
+    assert review.json()["aggregation_capacity"] == 480
+    addresses = []
+    for offset in range(0, 158, 50):
+        page = client.post(path+"/wizard/preview", params={"offset":offset}, json=payload, headers=version).json()
+        assert len(page["addresses"]) == min(50, 158-offset)
+        assert page["has_more"] == (offset+50 < 158)
+        addresses.extend(page["addresses"])
+    assert len(set(addresses)) == 158
+    assert addresses[2].endswith("/F01/RM01")
+    assert addresses[-1] == review.json()["example_addresses"][-1]
+    assert client.get(BASE+"/nodes", params={"parent_id":sid}).json()["items"] == []
+    headers = {**version, "Idempotency-Key":str(uuid4())}
+    built = client.post(path+"/wizard/confirm", json=payload, headers=headers)
+    assert built.status_code == 201, built.text
+    assert built.json()["created"] == 158
+    assert client.post(path+"/wizard/confirm", json=payload, headers=headers).json() == built.json()
+    assert client.get(path+"/wizard").status_code == 409
+    assert client.post(path+"/wizard/preview", json=payload, headers=version).status_code == 409
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        assert db.execute("SELECT count(*) FROM event_history WHERE entity_type='space' AND correlation_id=%s",
+                          (headers["Idempotency-Key"],)).fetchone() == (158,)
+    assert client.get(f"{BASE}/nodes/{sid}").json()["publication"] == "draft"
+    publication = client.post(path+"/publish", headers=version)
+    assert publication.status_code == 200, publication.text
+    assert publication.json()["site_settings"]["published_by"]
+    assert publication.json()["publication"] == "published"
+    items = client.get(BASE+"/nodes", params={"parent_id":sid}).json()["items"]
+    assert [i["code"] for i in items] == ["F01","F02"]
+    assert all(i["publication"] == "published" for i in items)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='SPACE_MANAGER') WHERE id=1")
+    assert client.put(path+"/grants/1/spaces.administer").status_code == 204
+    assert client.delete(path+f"/grants/{role}/spaces.administer").status_code == 204
+    assert client.get(path+"/wizard").status_code == 404
+    assert client.post(path+"/wizard/preview", json=payload, headers=version).status_code == 404
+    assert client.post(path+"/wizard/confirm", json=payload, headers=headers).status_code == 404
+    assert client.post(path+"/publish", headers=version).status_code == 404
+
+
+def test_wizard_rechecks_manual_creation(client):
+    site, _ = setup_site(client, ["site","shelf"])
+    sid = site["id"]
+    path = f"{BASE}/sites/{sid}/wizard"
+    version = {"If-Match":"1"}
+    payload = {"children_per_parent":{"shelf":100},"security_level_id":1,"hierarchy_version":1}
+    preview = client.post(path+"/preview", json=payload, headers=version)
+    assert preview.json()["example_addresses"][-1].endswith("/SH100")
+    db = psycopg.connect(os.environ["DATABASE_URL"])
+    try:
+        db.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+                      VALUES (%s,%s,'shelf','CUSTOM','Custom',1,1)""",(site["hierarchy_id"],sid))
+        ready = Barrier(2)
+
+        def confirm():
+            ready.wait(timeout=10)
+            return client.post(path+"/confirm", json=payload,
+                               headers={**version,"Idempotency-Key":str(uuid4())})
+
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result = pool.submit(confirm)
+            ready.wait(timeout=10)
+            db.commit()
+            assert result.result(timeout=20).status_code == 409
+        assert db.execute("SELECT code FROM spaces WHERE parent_id=%s",(sid,)).fetchall() == [("CUSTOM",)]
+    finally:
+        db.close()

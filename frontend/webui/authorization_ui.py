@@ -198,6 +198,8 @@ def decision_code_label(code: str | None) -> str:
 
 
 PERMISSION_MESSAGE_KEYS = {
+    "aggregation.physical_request.create": "authorization.permission.aggregation.physical_request.create",
+    "aggregation.physical_request.fulfil": "authorization.permission.aggregation.physical_request.fulfil",
     "aggregation.acl.manage": "authorization.permission.aggregation.acl.manage",
     "aggregation.add_child": "authorization.permission.aggregation.add_child",
     "aggregation.add_record": "authorization.permission.aggregation.add_record",

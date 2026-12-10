@@ -175,14 +175,18 @@ def test_migration_111_preserves_entries_unlogged_storage_and_login_cascade(clie
 def test_inherited_hold_and_location_criteria_keep_canonical_values(client, record, resource):
     with psycopg.connect(os.environ['DATABASE_URL']) as connection:
         connection.execute("SELECT set_config('app.user_id','1',true),set_config('app.change_reason','Cache projection fixture',true),set_config('app.location_change_authorized','authorized',true)")
-        connection.execute("UPDATE aggregations SET assigned_location='Archive',current_location='Room 5' WHERE id=%s", (record['aggregation_id'],))
+        from .physical_storage_fixture import shelves
+        from psycopg.rows import dict_row
+        with connection.cursor(row_factory=dict_row) as cur:
+            (first,home),(second,actual)=shelves(cur,"SH01","SH02")
+        connection.execute("UPDATE aggregations SET assigned_space_id=%s,current_space_id=%s WHERE id=%s",(first,second,record['aggregation_id']))
         hold = connection.execute("INSERT INTO holds(code,name,valid_from,owner_user_id,preserve_resource_state) VALUES('CACHE','Cache hold',now()-interval '1 day',1,true) RETURNING id").fetchone()[0]
         connection.execute('INSERT INTO hold_aggregation_assignments(hold_id,aggregation_id) VALUES(%s,%s)', (hold, record['aggregation_id']))
         # Same hold both directly and by inheritance must still count only once.
         connection.execute('INSERT INTO hold_record_assignments(hold_id,record_id) VALUES(%s,%s)', (hold, record['id']))
     for field, operator, value in [('on_effective_hold', 'eq', True), ('resource_state_changes_blocked', 'eq', True),
-                                    ('effective_hold_id', 'eq', hold), ('effective_assigned_location', 'eq', 'Archive'),
-                                    ('effective_current_location', 'eq', 'Room 5')]:
+                                    ('effective_hold_id', 'eq', hold), ('effective_assigned_location', 'eq', home),
+                                    ('effective_current_location', 'eq', actual)]:
         payload = {'where': {'field': field, 'operator': operator, 'value': value}}
         expected = post(client, resource + '/search', payload)
         cached = post(client, resource + '/search', {**payload, 'tab_id': str(uuid4())})

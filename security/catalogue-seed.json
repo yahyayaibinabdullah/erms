@@ -8,6 +8,14 @@
     {"code": "TS", "name": "Top Secret", "level_number": 100, "prevents_disposition": true}
   ],
   "privileges": [
+    {"code": "spaces.view", "category": "administration"},
+    {"code": "spaces.administer", "category": "administration"},
+    {"code": "aggregation.location.change", "category": "aggregation"},
+    {"code": "physical_requests.create", "category": "aggregation"},
+    {"code": "physical_requests.manage", "category": "aggregation"},
+    {"code": "physical_requests.approve", "category": "aggregation"},
+    {"code": "physical_requests.fulfil", "category": "aggregation"},
+    {"code": "physical_requests.view_all", "category": "aggregation"},
     {"code": "disposition.jobs.manage", "category": "administration", "reserved": false},
     {"code": "app.settings.manage", "category": "administration", "reserved": false},
     {"code": "relationships.link", "category": "record", "reserved": false},
@@ -74,6 +82,9 @@
   ],
   "permissions": {
     "aggregation": [
+      "aggregation.location.change",
+      "aggregation.physical_request.create",
+      "aggregation.physical_request.fulfil",
       "aggregation.view",
       "aggregation.modify_metadata",
       "aggregation.delete",
@@ -109,6 +120,9 @@
     ]
   },
   "permission_dependencies": {
+    "aggregation.location.change": ["aggregation.view"],
+    "aggregation.physical_request.create": ["aggregation.view"],
+    "aggregation.physical_request.fulfil": ["aggregation.view"],
     "aggregation.modify_metadata": ["aggregation.view"],
     "aggregation.delete": ["aggregation.view"],
     "aggregation.close": ["aggregation.view"],
@@ -139,6 +153,22 @@
     "record.component.print": ["record.component.view"]
   },
   "profiles": [
+    {
+      "code": "SPACE_MANAGER",
+      "name": "Space Manager",
+      "purpose": "Manage physical storage and requests within assigned Sites",
+      "privilege_codes": [
+        "aggregation.view",
+        "spaces.view",
+        "spaces.administer",
+        "aggregation.location.change",
+        "physical_requests.create",
+        "physical_requests.manage",
+        "physical_requests.approve",
+        "physical_requests.fulfil",
+        "physical_requests.view_all"
+      ]
+    },
     {
       "code": "ALL_PRIVS",
       "name": "All privileges",

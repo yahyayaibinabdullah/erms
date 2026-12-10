@@ -5,7 +5,7 @@ from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, Field, StrictStr
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 from psycopg import Connection, sql
 
 from .operation_policy import operation_policy
@@ -32,7 +32,7 @@ def suggest_number(resource: str, number: str | None = Query(None, min_length=1)
 
 class SuggestionInputs(BaseModel):
     number: Annotated[StrictStr, Field(min_length=1)] | None = None
-    primary_values: dict[str, StrictStr | None] = Field(default_factory=dict)
+    primary_values: dict[str, StrictStr | StrictInt | None] = Field(default_factory=dict)
     field_values: dict[str, StrictStr | None] = Field(default_factory=dict)
 
 
@@ -125,7 +125,7 @@ def custom_suggestion(c,resource,parent_id,classification_id,type_id,creator_rol
         if any(token.startswith("TYPE.") for token in definition.config.source_tokens):
             raw = typed_metadata.creation_defaults(c, kind, type_id, raw)
         primary = normalize_create_text(kind, dict(primary_values or {}), {})
-        context = item_context(context, definition, primary, raw)
+        context = item_context(context, definition, primary, raw,c)
         intent["source_fingerprint"] = source_fingerprint(context)
     if not definition.config.has_serial:
         number = render(definition.config, context)

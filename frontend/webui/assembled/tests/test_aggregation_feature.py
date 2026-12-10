@@ -58,12 +58,15 @@ async def test_aggregation_child_metadata_location_vital_review_close_and_reopen
             if action=='vital':next(e for e in d.descendants() if isinstance(e,ui.checkbox)).value=True
             elif action=='review':next(e for e in d.descendants() if isinstance(e,ui.input) and not isinstance(e,ui.textarea)).value='2099-01-01T09:30'
             else:
-                fields(d)[t('webui.change_location.input.assigned_location_7abee0ea')].value='ROOM01'
-                fields(d)[t('webui.change_location.input.current_location_53a3ef86')].value='DESK02'
+                fields(d)[t('entity_metadata.field.assigned_location')].value=-2
+                fields(d)[t('entity_metadata.field.current_location')].value=-2
+        if action=='location':
+            click(t('spaces.ui.review_move'),d)
+            await eventually(lambda:any(b.enabled for b in buttons('Save',d)))
         await eventually(lambda:user.pending_requests==0)
         click('Save',d);await eventually(lambda:not d.value);await refreshed(old)
     saved=await api.get('aggregations',child['id']);assert saved['is_vital'] and saved['date_of_next_review'].startswith('2099-')
-    assert saved['assigned_location']=='ROOM01' and saved['current_location']=='DESK02'
+    assert saved['assigned_location']=='Missing' and saved['current_location']=='Missing'
     click(t('webui.open_aggregation.button.close_5dfd4eee'))
     await eventually(lambda:bool(buttons(t('webui.open_aggregation.button.reopen_96cb2ac2'))) and user.pending_requests==0)
     assert (await api.get('aggregations',child['id']))['date_closed'] is not None

@@ -96,7 +96,27 @@ class RequestedValue:
     chosen_code: str | None
 
 
-def item_context(context, definition, primary_values, raw):
+def placement_source(connection,primary_values,code):
+    side="current" if code=="CURRENT_LOCATION" else "assigned"
+    space_id=primary_values.get(side+"_space_id")
+    box_id=primary_values.get(side+"_box_id")
+    if type(box_id) is int and box_id>0:
+        box=connection.execute(f"""SELECT b.{side}_space_id AS id FROM physical_boxes b
+            JOIN spaces s ON s.id=b.{side}_space_id WHERE b.id=%s AND space_site_access(s.site_id,'aggregation.location.change')""",
+            (box_id,)).fetchone()
+        if not box or (space_id is not None and space_id!=box["id"]):
+            return None
+        space_id=box["id"]
+    if type(space_id) is not int or space_id<=0:
+        return None
+    row=connection.execute("""SELECT space_full_address(s.id) AS address FROM spaces s
+        JOIN space_sites cfg ON cfg.id=s.site_id JOIN space_hierarchies h ON h.id=s.hierarchy_id
+        WHERE s.id=%s AND cfg.publication='published' AND s.space_type=h.levels[cardinality(h.levels)]
+            AND space_site_access(s.site_id,'aggregation.location.change')""",(space_id,)).fetchone()
+    return row["address"] if row else None
+
+
+def item_context(context, definition, primary_values, raw, connection=None):
     tokens = definition.config.source_tokens
     if not tokens:
         return context
@@ -109,6 +129,8 @@ def item_context(context, definition, primary_values, raw):
         namespace, code = token.split(".")
         value = (primary_values.get(code.lower()) if namespace == "PRIMARY" else
                  typed.get(str(definition.source_fields[token])))
+        if token in ("PRIMARY.CURRENT_LOCATION","PRIMARY.ASSIGNED_LOCATION") and connection is not None:
+            value=placement_source(connection,primary_values,code)
         sources[token] = value if isinstance(value, str) else None
     return replace(context, source_values=sources)
 
@@ -191,7 +213,7 @@ class CreationBatch:
         for request in self.requested:
             definition = request.definition
             item = self.items[request.item]
-            context = item_context(self.context, definition, item.values, item.raw)
+            context = item_context(self.context, definition, item.values, item.raw,self.c)
             if request.chosen_code is not None:
                 original = item.intent[definition.primary_field].get("source_fingerprint")
                 if original != source_fingerprint(context):

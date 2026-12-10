@@ -4777,6 +4777,34 @@
     "is_html": false
   },
   {
+    "message_key": "authorization.permission.aggregation.physical_request.create",
+    "context_group": "authorization.acl",
+    "default_text": "Request this aggregation",
+    "semantic_meaning": "Permission to create a physical request for this aggregation.",
+    "common_locations": [
+      "Aggregation ACL editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Request this aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "authorization.permission.aggregation.physical_request.fulfil",
+    "context_group": "authorization.acl",
+    "default_text": "Handle this aggregation",
+    "semantic_meaning": "Permission to fulfil a physical request for this aggregation.",
+    "common_locations": [
+      "Aggregation ACL editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Handle this aggregation",
+    "is_html": false
+  },
+  {
     "message_key": "authorization.permission.aggregation.receive_child",
     "context_group": "authorization.acl",
     "default_text": "Receive Child Aggregation",
@@ -30550,6 +30578,156 @@
     "is_html": false
   },
   {
+    "message_key": "privilege.physical_requests.approve.description",
+    "context_group": "privilege.physical_requests.approve",
+    "default_text": "Decide referred requests for physical items.",
+    "semantic_meaning": "Description of the physical_requests.approve privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Decide referred requests for physical items.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.approve.name",
+    "context_group": "privilege.physical_requests.approve",
+    "default_text": "Approve physical requests",
+    "semantic_meaning": "Name of the physical_requests.approve privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Approve physical requests",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.create.description",
+    "context_group": "privilege.physical_requests.create",
+    "default_text": "Request access to eligible physical aggregations.",
+    "semantic_meaning": "Description of the physical_requests.create privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Request access to eligible physical aggregations.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.create.name",
+    "context_group": "privilege.physical_requests.create",
+    "default_text": "Request physical items",
+    "semantic_meaning": "Name of the physical_requests.create privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Request physical items",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.fulfil.description",
+    "context_group": "privilege.physical_requests.fulfil",
+    "default_text": "Dispatch, receive, and reshelve physical items.",
+    "semantic_meaning": "Description of the physical_requests.fulfil privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Dispatch, receive, and reshelve physical items.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.fulfil.name",
+    "context_group": "privilege.physical_requests.fulfil",
+    "default_text": "Fulfil physical requests",
+    "semantic_meaning": "Name of the physical_requests.fulfil privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Fulfil physical requests",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.manage.description",
+    "context_group": "privilege.physical_requests.manage",
+    "default_text": "Review requests and coordinate loans.",
+    "semantic_meaning": "Description of the physical_requests.manage privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Review requests and coordinate loans.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.manage.name",
+    "context_group": "privilege.physical_requests.manage",
+    "default_text": "Manage physical requests",
+    "semantic_meaning": "Name of the physical_requests.manage privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Manage physical requests",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.view_all.description",
+    "context_group": "privilege.physical_requests.view_all",
+    "default_text": "Inspect physical requests within the assigned Sites.",
+    "semantic_meaning": "Description of the physical_requests.view_all privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Inspect physical requests within the assigned Sites.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.physical_requests.view_all.name",
+    "context_group": "privilege.physical_requests.view_all",
+    "default_text": "View physical requests",
+    "semantic_meaning": "Name of the physical_requests.view_all privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View physical requests",
+    "is_html": false
+  },
+  {
     "message_key": "privilege.profile.modify_metadata.description",
     "context_group": "privilege.profile.modify_metadata",
     "default_text": "Modify multilingual names and descriptions for authorization profiles.",
@@ -31450,6 +31628,66 @@
     "is_html": false
   },
   {
+    "message_key": "privilege.spaces.administer.description",
+    "context_group": "privilege.spaces.administer",
+    "default_text": "Manage Sites, spaces, Site grants, and inventories.",
+    "semantic_meaning": "Description of the spaces.administer privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Manage Sites, spaces, Site grants, and inventories.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.spaces.administer.name",
+    "context_group": "privilege.spaces.administer",
+    "default_text": "Administer spaces",
+    "semantic_meaning": "Name of the spaces.administer privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Administer spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.spaces.view.description",
+    "context_group": "privilege.spaces.view",
+    "default_text": "Browse storage spaces within the assigned Sites.",
+    "semantic_meaning": "Description of the spaces.view privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Browse storage spaces within the assigned Sites.",
+    "is_html": false
+  },
+  {
+    "message_key": "privilege.spaces.view.name",
+    "context_group": "privilege.spaces.view",
+    "default_text": "View spaces",
+    "semantic_meaning": "Name of the spaces.view privilege.",
+    "common_locations": [
+      "Role details",
+      "Profile privilege editor"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View spaces",
+    "is_html": false
+  },
+  {
     "message_key": "profile.built_in.all_privileges.description",
     "context_group": "profile.built_in.all_privileges",
     "default_text": "Migration and controlled compatibility profile",
@@ -31531,6 +31769,34 @@
     "grammatical_role": "entity name",
     "parameter_schema": {},
     "rendered_example": "Information Governance Officer",
+    "is_html": false
+  },
+  {
+    "message_key": "profile.built_in.space_manager.description",
+    "context_group": "profile.built_in.space_manager",
+    "default_text": "Manage physical storage and requests within assigned Sites.",
+    "semantic_meaning": "Description of the built-in Space Manager Profile.",
+    "common_locations": [
+      "Profile details and selectors"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Manage physical storage and requests within assigned Sites.",
+    "is_html": false
+  },
+  {
+    "message_key": "profile.built_in.space_manager.name",
+    "context_group": "profile.built_in.space_manager",
+    "default_text": "Space Manager",
+    "semantic_meaning": "Name of the built-in Space Manager Profile.",
+    "common_locations": [
+      "Profile details and selectors"
+    ],
+    "translator_guidance": "Use the approved records-management terminology.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Space Manager",
     "is_html": false
   },
   {
@@ -36919,6 +37185,3339 @@
     "rendered_example": "Something went wrong. Try again or contact your system administrator."
   },
   {
+    "message_key": "spaces.ui.accompanying",
+    "context_group": "spaces.ui",
+    "default_text": "Select aggregations to move with this aggregation",
+    "semantic_meaning": "Physical storage. Select aggregations to move with this aggregation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select aggregations to move with this aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.active",
+    "context_group": "spaces.ui",
+    "default_text": "Active",
+    "semantic_meaning": "Physical storage administration. Active",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Active",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.add_mapping",
+    "context_group": "spaces.ui",
+    "default_text": "Add branch mapping",
+    "semantic_meaning": "Physical storage. Add branch mapping",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Add branch mapping",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.add_selected",
+    "context_group": "spaces.ui",
+    "default_text": "Add selected items",
+    "semantic_meaning": "Physical storage. Add selected items",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Add selected items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.add_type",
+    "context_group": "spaces.ui",
+    "default_text": "Add {kind}",
+    "semantic_meaning": "Physical storage administration. Add {kind}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "kind": "text"
+    },
+    "rendered_example": "Add Shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.address",
+    "context_group": "spaces.ui",
+    "default_text": "Site address",
+    "semantic_meaning": "Physical storage administration. Site address",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.affected_locations",
+    "context_group": "spaces.ui",
+    "default_text": "Affected aggregations and records",
+    "semantic_meaning": "Physical storage. Affected aggregations and records",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Affected aggregations and records",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.affected_members",
+    "context_group": "spaces.ui",
+    "default_text": "Affected box members",
+    "semantic_meaning": "Physical storage. Affected box members",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Affected box members",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.assigned_box",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned box",
+    "semantic_meaning": "Physical storage. Assigned box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.available",
+    "context_group": "spaces.ui",
+    "default_text": "Available",
+    "semantic_meaning": "Physical storage administration. Available",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Available",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.back_tree",
+    "context_group": "spaces.ui",
+    "default_text": "Back to hierarchy",
+    "semantic_meaning": "Physical storage administration. Back to hierarchy",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Back to hierarchy",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bay",
+    "context_group": "spaces.ui",
+    "default_text": "Bay",
+    "semantic_meaning": "Physical storage administration. Bay",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Bay",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.both_claims",
+    "context_group": "spaces.ui",
+    "default_text": "Both locations",
+    "semantic_meaning": "Physical storage. Both locations",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Both locations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.box_limit",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per box",
+    "semantic_meaning": "Physical storage administration. Maximum aggregations per box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.box_usage",
+    "context_group": "spaces.ui",
+    "default_text": "Box usage",
+    "semantic_meaning": "Physical storage administration. Box usage",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box usage",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.boxes_awaiting_placement",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes awaiting placement",
+    "semantic_meaning": "Box registration at a Site. Boxes awaiting placement",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes awaiting placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.boxes_prohibited",
+    "context_group": "spaces.ui",
+    "default_text": "This Site does not use boxes",
+    "semantic_meaning": "Physical storage. This Site does not use boxes",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This Site does not use boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.branch_mapping",
+    "context_group": "spaces.ui",
+    "default_text": "Map source and destination branches",
+    "semantic_meaning": "Physical storage. Map source and destination branches",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Map source and destination branches",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.browse_locations",
+    "context_group": "spaces.ui",
+    "default_text": "Browse spaces",
+    "semantic_meaning": "Physical storage. Browse spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.building",
+    "context_group": "spaces.ui",
+    "default_text": "Building",
+    "semantic_meaning": "Physical storage administration. Building",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Building",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_assignment",
+    "context_group": "spaces.ui",
+    "default_text": "Assign or move a group",
+    "semantic_meaning": "Physical storage. Assign or move a group",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign or move a group",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Destination space",
+    "semantic_meaning": "Physical storage. Destination space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_mode",
+    "context_group": "spaces.ui",
+    "default_text": "Operation",
+    "semantic_meaning": "Physical storage. Operation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Operation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_saved",
+    "context_group": "spaces.ui",
+    "default_text": "Changes saved",
+    "semantic_meaning": "Physical storage. Changes saved",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Changes saved",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_source",
+    "context_group": "spaces.ui",
+    "default_text": "Source space",
+    "semantic_meaning": "Physical storage. Source space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregation capacity: {value}",
+    "semantic_meaning": "Physical storage administration. Aggregation capacity: {value}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "value": "text"
+    },
+    "rendered_example": "Aggregation capacity: 24",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.capacity_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "A slot is occupied or reserved, or a box or space has insufficient capacity.",
+    "semantic_meaning": "Physical storage. A slot is occupied or reserved, or a box or space has insufficient capacity.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "A slot is occupied or reserved, or a box or space has insufficient capacity.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.capacity_needed",
+    "context_group": "spaces.ui",
+    "default_text": "Required / available capacity",
+    "semantic_meaning": "Physical storage. Required / available capacity",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Required / available capacity",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.ceiling_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "Select a security level within the limits of the parent and its children.",
+    "semantic_meaning": "Physical storage administration. Select a security level within the limits of the parent and its children.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a security level within the limits of the parent and its children.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.changed_items",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes and aggregations in this change",
+    "semantic_meaning": "Physical storage. Boxes and aggregations in this change",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes and aggregations in this change",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.changed_review",
+    "context_group": "spaces.ui",
+    "default_text": "The selection or its storage settings have changed. Review the changes again.",
+    "semantic_meaning": "Physical storage. The selection or its storage settings have changed. Review the changes again.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The selection or its storage settings have changed. Review the changes again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_box",
+    "context_group": "spaces.ui",
+    "default_text": "Select box",
+    "semantic_meaning": "Physical storage. Select box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_container",
+    "context_group": "spaces.ui",
+    "default_text": "Select a box at this location",
+    "semantic_meaning": "Physical storage. Select a box at this location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a box at this location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_item",
+    "context_group": "spaces.ui",
+    "default_text": "Select aggregation",
+    "semantic_meaning": "Physical storage. Select aggregation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_location",
+    "context_group": "spaces.ui",
+    "default_text": "Choose a storage location",
+    "semantic_meaning": "Physical storage. Choose a storage location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose a storage location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_new_box",
+    "context_group": "spaces.ui",
+    "default_text": "Select a different, empty registered box without a location.",
+    "semantic_meaning": "Physical storage. Select a different, empty registered box without a location.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a different, empty registered box without a location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.choose_scope",
+    "context_group": "spaces.ui",
+    "default_text": "Select the Site or branch for the recommendations.",
+    "semantic_meaning": "Physical storage. Select the Site or branch for the recommendations.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select the Site or branch for the recommendations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.close",
+    "context_group": "spaces.ui",
+    "default_text": "Close",
+    "semantic_meaning": "Physical storage administration. Close",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Close",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.code",
+    "context_group": "spaces.ui",
+    "default_text": "Code",
+    "semantic_meaning": "Physical storage administration. Code",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Code",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.collapse",
+    "context_group": "spaces.ui",
+    "default_text": "Collapse {name}",
+    "semantic_meaning": "Physical storage administration. Collapse {name}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "Collapse Archive",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.configure",
+    "context_group": "spaces.ui",
+    "default_text": "Set the number of spaces",
+    "semantic_meaning": "Physical storage administration. Set the number of spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Set the number of spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.confirm_assignment",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm changes",
+    "semantic_meaning": "Physical storage. Confirm changes",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm changes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.confirm_physical",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm the physical move before you save.",
+    "semantic_meaning": "Physical storage. Confirm the physical move before you save.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm the physical move before you save.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.contact",
+    "context_group": "spaces.ui",
+    "default_text": "Contact person",
+    "semantic_meaning": "Physical storage administration. Contact person",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Contact person",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.contents",
+    "context_group": "spaces.ui",
+    "default_text": "Immediate contents",
+    "semantic_meaning": "Physical storage administration. Immediate contents",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Immediate contents",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.create_site",
+    "context_group": "spaces.ui",
+    "default_text": "Create Site",
+    "semantic_meaning": "Physical storage administration. Create Site",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Create Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.creating_role",
+    "context_group": "spaces.ui",
+    "default_text": "Role creating this Site",
+    "semantic_meaning": "Physical storage administration. Role creating this Site",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Role creating this Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.current_box",
+    "context_group": "spaces.ui",
+    "default_text": "Current box",
+    "semantic_meaning": "Physical storage. Current box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Current box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.current_claim",
+    "context_group": "spaces.ui",
+    "default_text": "Current location",
+    "semantic_meaning": "Physical storage. Current location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Current location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.deactivation_reason",
+    "context_group": "spaces.ui",
+    "default_text": "Reason for deactivation",
+    "semantic_meaning": "Physical storage administration. Reason for deactivation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reason for deactivation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.delete",
+    "context_group": "spaces.ui",
+    "default_text": "Delete",
+    "semantic_meaning": "Physical storage administration. Delete",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delete",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.descendant_levels",
+    "context_group": "spaces.ui",
+    "default_text": "Levels below Site",
+    "semantic_meaning": "Physical storage administration. Levels below Site",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Levels below Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.description",
+    "context_group": "spaces.ui",
+    "default_text": "Description",
+    "semantic_meaning": "Physical storage administration. Description",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Description",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.draft",
+    "context_group": "spaces.ui",
+    "default_text": "Draft",
+    "semantic_meaning": "Physical storage administration. Draft",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Draft",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.duplicate_code",
+    "context_group": "spaces.ui",
+    "default_text": "This code is already in use here.",
+    "semantic_meaning": "Physical storage administration. This code is already in use here.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This code is already in use here.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.edit",
+    "context_group": "spaces.ui",
+    "default_text": "Edit",
+    "semantic_meaning": "Physical storage administration. Edit",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Edit",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.edit_hierarchy",
+    "context_group": "spaces.ui",
+    "default_text": "Edit hierarchy",
+    "semantic_meaning": "Physical storage administration. Edit hierarchy",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Edit hierarchy",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.edit_type",
+    "context_group": "spaces.ui",
+    "default_text": "Edit {kind}",
+    "semantic_meaning": "Physical storage administration. Edit {kind}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "kind": "text"
+    },
+    "rendered_example": "Edit Shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.eligible",
+    "context_group": "spaces.ui",
+    "default_text": "Available for placement",
+    "semantic_meaning": "Physical storage administration. Available for placement",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Available for placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.empty_selection",
+    "context_group": "spaces.ui",
+    "default_text": "The selected source contains no matching items.",
+    "semantic_meaning": "Physical storage. The selected source contains no matching items.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The selected source contains no matching items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.escalation_days",
+    "context_group": "spaces.ui",
+    "default_text": "Days overdue before escalation",
+    "semantic_meaning": "Physical storage administration. Days overdue before escalation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Days overdue before escalation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_create",
+    "context_group": "spaces.ui",
+    "default_text": "Created",
+    "semantic_meaning": "Physical storage administration. Created",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Created",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_delete",
+    "context_group": "spaces.ui",
+    "default_text": "Deleted",
+    "semantic_meaning": "Physical storage administration. Deleted",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Deleted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_inventory_completed",
+    "context_group": "spaces.ui",
+    "default_text": "Inventory recorded",
+    "semantic_meaning": "Physical storage. Inventory recorded",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inventory recorded",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_inventory_observation",
+    "context_group": "spaces.ui",
+    "default_text": "Inventory observation recorded",
+    "semantic_meaning": "Physical storage. Inventory observation recorded",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inventory observation recorded",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_scan_label_retired",
+    "context_group": "spaces.ui",
+    "default_text": "Scan identifier retired",
+    "semantic_meaning": "Physical storage. Scan identifier retired",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan identifier retired",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_update",
+    "context_group": "spaces.ui",
+    "default_text": "Updated",
+    "semantic_meaning": "Physical storage administration. Updated",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Updated",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.expand",
+    "context_group": "spaces.ui",
+    "default_text": "Expand {name}",
+    "semantic_meaning": "Physical storage administration. Expand {name}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "Expand Archive",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.find_location",
+    "context_group": "spaces.ui",
+    "default_text": "Search",
+    "semantic_meaning": "Physical storage. Search",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.floor",
+    "context_group": "spaces.ui",
+    "default_text": "Floor",
+    "semantic_meaning": "Physical storage administration. Floor",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Floor",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.full",
+    "context_group": "spaces.ui",
+    "default_text": "Full",
+    "semantic_meaning": "Physical storage administration. Full",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Full",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.full_address",
+    "context_group": "spaces.ui",
+    "default_text": "Full space address",
+    "semantic_meaning": "Physical storage administration. Full space address",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Full space address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.generate",
+    "context_group": "spaces.ui",
+    "default_text": "Create spaces",
+    "semantic_meaning": "Physical storage administration. Create spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Create spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.grant",
+    "context_group": "spaces.ui",
+    "default_text": "Grant permission",
+    "semantic_meaning": "Physical storage administration. Grant permission",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Grant permission",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.group_in_box",
+    "context_group": "spaces.ui",
+    "default_text": "Pack the selected aggregation in this box",
+    "semantic_meaning": "Physical storage. Pack the selected aggregation in this box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack the selected aggregation in this box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.hierarchy",
+    "context_group": "spaces.ui",
+    "default_text": "Hierarchy",
+    "semantic_meaning": "Physical storage administration. Hierarchy",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hierarchy",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.hierarchy_code",
+    "context_group": "spaces.ui",
+    "default_text": "Hierarchy code",
+    "semantic_meaning": "Physical storage administration. Hierarchy code",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hierarchy code",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.hierarchy_name",
+    "context_group": "spaces.ui",
+    "default_text": "Hierarchy name",
+    "semantic_meaning": "Physical storage administration. Hierarchy name",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hierarchy name",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.history",
+    "context_group": "spaces.ui",
+    "default_text": "Event history",
+    "semantic_meaning": "Physical storage administration. Event history",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Event history",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.holdings",
+    "context_group": "spaces.ui",
+    "default_text": "Holdings",
+    "semantic_meaning": "Physical storage administration. Holdings",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Holdings",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.home",
+    "context_group": "spaces.ui",
+    "default_text": "Reassign home",
+    "semantic_meaning": "Physical storage. Reassign home",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reassign home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.home_claim",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned location",
+    "semantic_meaning": "Physical storage. Assigned location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.inactive",
+    "context_group": "spaces.ui",
+    "default_text": "Deactivated",
+    "semantic_meaning": "Physical storage administration. Deactivated",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Deactivated",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.inactive_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Select an active terminal space in a published Site.",
+    "semantic_meaning": "Physical storage. Select an active terminal space in a published Site.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select an active terminal space in a published Site.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.include_descendants",
+    "context_group": "spaces.ui",
+    "default_text": "Include spaces below the source",
+    "semantic_meaning": "Physical storage. Include spaces below the source",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Include spaces below the source",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.ineligible",
+    "context_group": "spaces.ui",
+    "default_text": "Unavailable for placement",
+    "semantic_meaning": "Physical storage administration. Unavailable for placement",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unavailable for placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.inherit_location",
+    "context_group": "spaces.ui",
+    "default_text": "Inherit from parent",
+    "semantic_meaning": "Physical storage. Inherit from parent",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inherit from parent",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.invalid_code",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a code without a slash (/).",
+    "semantic_meaning": "Physical storage administration. Enter a code without a slash (/).",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "error message",
+    "parameter_schema": {},
+    "rendered_example": "Enter a code without a slash (/).",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.invalid_mapping",
+    "context_group": "spaces.ui",
+    "default_text": "Check the items, their boxes, and their destination branches.",
+    "semantic_meaning": "Physical storage. Check the items, their boxes, and their destination branches.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check the items, their boxes, and their destination branches.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.invalid_reminders",
+    "context_group": "spaces.ui",
+    "default_text": "Enter whole numbers of zero or more, separated by commas.",
+    "semantic_meaning": "Physical storage administration. Enter whole numbers of zero or more, separated by commas.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter whole numbers of zero or more, separated by commas.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.last_inventory",
+    "context_group": "spaces.ui",
+    "default_text": "Last completed inventory",
+    "semantic_meaning": "Physical storage. Last completed inventory",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Last completed inventory",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loan_days",
+    "context_group": "spaces.ui",
+    "default_text": "Default loan period in days",
+    "semantic_meaning": "Physical storage administration. Default loan period in days",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Default loan period in days",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loan_move",
+    "context_group": "spaces.ui",
+    "default_text": "An item is out on loan. You can change its assigned location.",
+    "semantic_meaning": "Physical storage. An item is out on loan. You can change its assigned location.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "An item is out on loan. You can change its assigned location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.location_load_failed",
+    "context_group": "spaces.ui",
+    "default_text": "The locations could not be loaded.",
+    "semantic_meaning": "Physical storage. The locations could not be loaded.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The locations could not be loaded.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.map_items",
+    "context_group": "spaces.ui",
+    "default_text": "Set a destination for each item",
+    "semantic_meaning": "Physical storage. Set a destination for each item",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Set a destination for each item",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.missing",
+    "context_group": "spaces.ui",
+    "default_text": "Missing",
+    "semantic_meaning": "Physical storage. Missing",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Missing",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.missing_move",
+    "context_group": "spaces.ui",
+    "default_text": "Locate the missing item before you move it.",
+    "semantic_meaning": "Physical storage. Locate the missing item before you move it.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Locate the missing item before you move it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move",
+    "context_group": "spaces.ui",
+    "default_text": "Move now",
+    "semantic_meaning": "Physical storage. Move now",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move now",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_reason",
+    "context_group": "spaces.ui",
+    "default_text": "Reason for the change",
+    "semantic_meaning": "Physical storage. Reason for the change",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reason for the change",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.movement_event",
+    "context_group": "spaces.ui",
+    "default_text": "Location changed",
+    "semantic_meaning": "Physical storage. Location changed",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Location changed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.name",
+    "context_group": "spaces.ui",
+    "default_text": "Name",
+    "semantic_meaning": "Physical storage administration. Name",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Name",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.new_hierarchy",
+    "context_group": "spaces.ui",
+    "default_text": "Define a new hierarchy",
+    "semantic_meaning": "Physical storage administration. Define a new hierarchy",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Define a new hierarchy",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.next",
+    "context_group": "spaces.ui",
+    "default_text": "Next",
+    "semantic_meaning": "Physical storage administration. Next",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Next",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no",
+    "context_group": "spaces.ui",
+    "default_text": "No",
+    "semantic_meaning": "Physical storage administration. No",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "No capacity is available",
+    "semantic_meaning": "Physical storage. No capacity is available",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No capacity is available",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_children",
+    "context_group": "spaces.ui",
+    "default_text": "This space has no sub-spaces.",
+    "semantic_meaning": "Physical storage administration. This space has no sub-spaces.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This space has no sub-spaces.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_events",
+    "context_group": "spaces.ui",
+    "default_text": "No events to show.",
+    "semantic_meaning": "Physical storage administration. No events to show.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No events to show.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_holdings",
+    "context_group": "spaces.ui",
+    "default_text": "No holdings in this space.",
+    "semantic_meaning": "Physical storage administration. No holdings in this space.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No holdings in this space.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_levels",
+    "context_group": "spaces.ui",
+    "default_text": "This hierarchy ends at the Site.",
+    "semantic_meaning": "Physical storage administration. This hierarchy ends at the Site.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This hierarchy ends at the Site.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_locations",
+    "context_group": "spaces.ui",
+    "default_text": "No matching locations.",
+    "semantic_meaning": "Physical storage. No matching locations.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matching locations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_registered_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "No boxes await placement at this Site.",
+    "semantic_meaning": "Box registration at a Site. No boxes await placement at this Site.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No boxes await placement at this Site.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_run",
+    "context_group": "spaces.ui",
+    "default_text": "No contiguous spaces can hold the whole group.",
+    "semantic_meaning": "Physical storage. No contiguous spaces can hold the whole group.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No contiguous spaces can hold the whole group.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_sites",
+    "context_group": "spaces.ui",
+    "default_text": "No Sites are available.",
+    "semantic_meaning": "Physical storage administration. No Sites are available.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No Sites are available.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.not_recorded",
+    "context_group": "spaces.ui",
+    "default_text": "Location not recorded",
+    "semantic_meaning": "Physical storage. Location not recorded",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Location not recorded",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.not_used",
+    "context_group": "spaces.ui",
+    "default_text": "Not used",
+    "semantic_meaning": "Physical storage administration. Not used",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Not used",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.occupied",
+    "context_group": "spaces.ui",
+    "default_text": "Occupied",
+    "semantic_meaning": "Physical storage administration. Occupied",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Occupied",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.open_details",
+    "context_group": "spaces.ui",
+    "default_text": "Open detail page",
+    "semantic_meaning": "Physical storage administration. Open detail page",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Open detail page",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.optional",
+    "context_group": "spaces.ui",
+    "default_text": "Optional",
+    "semantic_meaning": "Physical storage administration. Optional",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Optional",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.outside",
+    "context_group": "spaces.ui",
+    "default_text": "Outside registered spaces",
+    "semantic_meaning": "Physical storage. Outside registered spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Outside registered spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.overdue_reminder_days",
+    "context_group": "spaces.ui",
+    "default_text": "Days between overdue reminders",
+    "semantic_meaning": "Physical storage administration. Days between overdue reminders",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Days between overdue reminders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.pack_item",
+    "context_group": "spaces.ui",
+    "default_text": "Pack aggregation",
+    "semantic_meaning": "Physical storage. Pack aggregation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.page",
+    "context_group": "spaces.ui",
+    "default_text": "Page {number}",
+    "semantic_meaning": "Physical storage administration. Page {number}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "integer"
+    },
+    "rendered_example": "Page 4",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.per_parent",
+    "context_group": "spaces.ui",
+    "default_text": "{child} per {parent}",
+    "semantic_meaning": "Physical storage administration. {child} per {parent}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "child": "text",
+      "parent": "text"
+    },
+    "rendered_example": "Shelf per Room",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.permission",
+    "context_group": "spaces.ui",
+    "default_text": "Permission",
+    "semantic_meaning": "Physical storage administration. Permission",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Permission",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.permissions",
+    "context_group": "spaces.ui",
+    "default_text": "Site permissions",
+    "semantic_meaning": "Physical storage administration. Site permissions",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site permissions",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.physical_confirmation",
+    "context_group": "spaces.ui",
+    "default_text": "I confirm that the physical items have moved.",
+    "semantic_meaning": "Physical storage. I confirm that the physical items have moved.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I confirm that the physical items have moved.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.place_box",
+    "context_group": "spaces.ui",
+    "default_text": "Place box",
+    "semantic_meaning": "Physical storage. Place box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.positive_counts",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a positive whole number for each level.",
+    "semantic_meaning": "Physical storage administration. Enter a positive whole number for each level.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a positive whole number for each level.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.positive_number",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a whole number of 1 or more.",
+    "semantic_meaning": "Physical storage administration. Enter a whole number of 1 or more.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "error message",
+    "parameter_schema": {},
+    "rendered_example": "Enter a whole number of 1 or more.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.previous",
+    "context_group": "spaces.ui",
+    "default_text": "Previous",
+    "semantic_meaning": "Physical storage administration. Previous",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Previous",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.properties",
+    "context_group": "spaces.ui",
+    "default_text": "Properties",
+    "semantic_meaning": "Physical storage administration. Properties",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Properties",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.proposed_addresses",
+    "context_group": "spaces.ui",
+    "default_text": "Proposed addresses",
+    "semantic_meaning": "Full addresses of the spaces that the Site wizard will create.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Proposed addresses",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.publication_requires_terminal",
+    "context_group": "spaces.ui",
+    "default_text": "To publish this Site, make sure that at least one space at the lowest level and all its parents are active.",
+    "semantic_meaning": "Physical storage administration. To publish this Site, make sure that at least one space at the lowest level and all its parents are active.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "error message",
+    "parameter_schema": {},
+    "rendered_example": "To publish this Site, make sure that at least one space at the lowest level and all its parents are active.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.publication_status",
+    "context_group": "spaces.ui",
+    "default_text": "Publication status",
+    "semantic_meaning": "Physical storage administration. Publication status",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Publication status",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.publish",
+    "context_group": "spaces.ui",
+    "default_text": "Publish Site",
+    "semantic_meaning": "Physical storage administration. Publish Site",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Publish Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.published",
+    "context_group": "spaces.ui",
+    "default_text": "Published",
+    "semantic_meaning": "Physical storage administration. Published",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Published",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.recommend_run",
+    "context_group": "spaces.ui",
+    "default_text": "Recommend contiguous spaces",
+    "semantic_meaning": "Physical storage. Recommend contiguous spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Recommend contiguous spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.register_box",
+    "context_group": "spaces.ui",
+    "default_text": "Register empty box",
+    "semantic_meaning": "Box registration at a Site. Register empty box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Register empty box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.registration_site",
+    "context_group": "spaces.ui",
+    "default_text": "Site of registration",
+    "semantic_meaning": "The Site that registered this box before its first placement.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site of registration",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.relocate",
+    "context_group": "spaces.ui",
+    "default_text": "Relocate permanently",
+    "semantic_meaning": "Physical storage. Relocate permanently",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Relocate permanently",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_days_before",
+    "context_group": "spaces.ui",
+    "default_text": "Reminder days before return, separated by commas",
+    "semantic_meaning": "Physical storage administration. Reminder days before return, separated by commas",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reminder days before return, separated by commas",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.replace_box",
+    "context_group": "spaces.ui",
+    "default_text": "Replace box",
+    "semantic_meaning": "Physical storage. Replace box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replace box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.replaced_by",
+    "context_group": "spaces.ui",
+    "default_text": "Replacement box",
+    "semantic_meaning": "Physical storage. Replacement box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replacement box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.replacement_box",
+    "context_group": "spaces.ui",
+    "default_text": "New registered box",
+    "semantic_meaning": "Physical storage. New registered box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New registered box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.replaces_box",
+    "context_group": "spaces.ui",
+    "default_text": "Replaces box",
+    "semantic_meaning": "Physical storage. Replaces box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replaces box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.required",
+    "context_group": "spaces.ui",
+    "default_text": "Required",
+    "semantic_meaning": "Physical storage administration. Required",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Required",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reserved",
+    "context_group": "spaces.ui",
+    "default_text": "Reserved",
+    "semantic_meaning": "Physical storage administration. Reserved",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reserved",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.review",
+    "context_group": "spaces.ui",
+    "default_text": "Review spaces",
+    "semantic_meaning": "Physical storage administration. Review spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.review_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Review storage settings",
+    "semantic_meaning": "Physical storage administration. Review storage settings",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review storage settings",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.review_move",
+    "context_group": "spaces.ui",
+    "default_text": "Review movement",
+    "semantic_meaning": "Physical storage. Review movement",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review movement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.revoke",
+    "context_group": "spaces.ui",
+    "default_text": "Revoke",
+    "semantic_meaning": "Physical storage administration. Revoke",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Revoke",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.role",
+    "context_group": "spaces.ui",
+    "default_text": "Role",
+    "semantic_meaning": "Physical storage administration. Role",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Role",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.room",
+    "context_group": "spaces.ui",
+    "default_text": "Room",
+    "semantic_meaning": "Physical storage administration. Room",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Room",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.row",
+    "context_group": "spaces.ui",
+    "default_text": "Row",
+    "semantic_meaning": "Physical storage administration. Row",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Row",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.run_changed",
+    "context_group": "spaces.ui",
+    "default_text": "The selected spaces have changed. Request recommendations again.",
+    "semantic_meaning": "Physical storage. The selected spaces have changed. Request recommendations again.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The selected spaces have changed. Request recommendations again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_accepted",
+    "context_group": "spaces.ui",
+    "default_text": "Scan accepted",
+    "semantic_meaning": "Physical storage. Scan accepted",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan accepted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_action_inventory",
+    "context_group": "spaces.ui",
+    "default_text": "Take inventory",
+    "semantic_meaning": "Physical storage. Take inventory",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Take inventory",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_action_move",
+    "context_group": "spaces.ui",
+    "default_text": "Move or assign items",
+    "semantic_meaning": "Physical storage. Move or assign items",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move or assign items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_action_replace",
+    "context_group": "spaces.ui",
+    "default_text": "Replace a physical box",
+    "semantic_meaning": "Physical storage. Replace a physical box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replace a physical box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_action_reprint",
+    "context_group": "spaces.ui",
+    "default_text": "Reprint a label",
+    "semantic_meaning": "Physical storage. Reprint a label",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reprint a label",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_another",
+    "context_group": "spaces.ui",
+    "default_text": "Scan another destination",
+    "semantic_meaning": "Physical storage. Scan another destination",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan another destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_badge_print",
+    "context_group": "spaces.ui",
+    "default_text": "Print my badge",
+    "semantic_meaning": "Physical storage. Print my badge",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Print my badge",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_begin",
+    "context_group": "spaces.ui",
+    "default_text": "Start scanning",
+    "semantic_meaning": "Physical storage. Start scanning",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Start scanning",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_changed",
+    "context_group": "spaces.ui",
+    "default_text": "The session or its contents changed. Open it again and review the items.",
+    "semantic_meaning": "Physical storage. The session or its contents changed. Open it again and review the items.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The session or its contents changed. Open it again and review the items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_confirm",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm this operation",
+    "semantic_meaning": "Physical storage. Confirm this operation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm this operation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_correct",
+    "context_group": "spaces.ui",
+    "default_text": "Correct this location",
+    "semantic_meaning": "Physical storage. Correct this location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Correct this location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_count",
+    "context_group": "spaces.ui",
+    "default_text": "Scanned units",
+    "semantic_meaning": "Physical storage. Scanned units",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scanned units",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_details",
+    "context_group": "spaces.ui",
+    "default_text": "View inventory evidence",
+    "semantic_meaning": "Physical storage. View inventory evidence",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View inventory evidence",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_discard",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel this operation",
+    "semantic_meaning": "Physical storage. Cancel this operation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancel this operation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_duplicate",
+    "context_group": "spaces.ui",
+    "default_text": "You already scanned this item.",
+    "semantic_meaning": "Physical storage. You already scanned this item.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You already scanned this item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_elsewhere",
+    "context_group": "spaces.ui",
+    "default_text": "Found elsewhere",
+    "semantic_meaning": "Physical storage. Found elsewhere",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Found elsewhere",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_finish",
+    "context_group": "spaces.ui",
+    "default_text": "Finish scanning items",
+    "semantic_meaning": "Physical storage. Finish scanning items",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Finish scanning items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_found",
+    "context_group": "spaces.ui",
+    "default_text": "Found as expected",
+    "semantic_meaning": "Physical storage. Found as expected",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Found as expected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_incomplete",
+    "context_group": "spaces.ui",
+    "default_text": "This inventory is incomplete.",
+    "semantic_meaning": "Physical storage. This inventory is incomplete.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This inventory is incomplete.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_input",
+    "context_group": "spaces.ui",
+    "default_text": "Scan or type the code and press Enter",
+    "semantic_meaning": "Physical storage. Scan or type the code and press Enter",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan or type the code and press Enter",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_limited",
+    "context_group": "spaces.ui",
+    "default_text": "Access to this inventory is restricted.",
+    "semantic_meaning": "Physical storage. Access to this inventory is restricted.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Access to this inventory is restricted.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_manifest_changed",
+    "context_group": "spaces.ui",
+    "default_text": "The expected contents changed during this inventory.",
+    "semantic_meaning": "Physical storage. The expected contents changed during this inventory.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The expected contents changed during this inventory.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_observed",
+    "context_group": "spaces.ui",
+    "default_text": "Observed",
+    "semantic_meaning": "Physical storage. Observed",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Observed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_own_badge",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the active badge for your own account.",
+    "semantic_meaning": "Physical storage. Scan the active badge for your own account.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the active badge for your own account.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_partial",
+    "context_group": "spaces.ui",
+    "default_text": "I could not survey the entire space.",
+    "semantic_meaning": "Physical storage. I could not survey the entire space.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I could not survey the entire space.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_print",
+    "context_group": "spaces.ui",
+    "default_text": "Print label",
+    "semantic_meaning": "Physical storage. Print label",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Print label",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_reason",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a reason before you review the move.",
+    "semantic_meaning": "Physical storage. Enter a reason before you review the move.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a reason before you review the move.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_recorded",
+    "context_group": "spaces.ui",
+    "default_text": "Recorded",
+    "semantic_meaning": "Physical storage. Recorded",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Recorded",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_recover",
+    "context_group": "spaces.ui",
+    "default_text": "Your recent scan sessions",
+    "semantic_meaning": "Physical storage. Your recent scan sessions",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Your recent scan sessions",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_resume_items",
+    "context_group": "spaces.ui",
+    "default_text": "Continue scanning items",
+    "semantic_meaning": "Physical storage. Continue scanning items",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Continue scanning items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_retire",
+    "context_group": "spaces.ui",
+    "default_text": "Retire identifier",
+    "semantic_meaning": "Physical storage. Retire identifier",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retire identifier",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_retire_warning",
+    "context_group": "spaces.ui",
+    "default_text": "Retire this identifier? Existing copies of this label will stop working.",
+    "semantic_meaning": "Physical storage. Retire this identifier? Existing copies of this label will stop working.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retire this identifier? Existing copies of this label will stop working.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step",
+    "context_group": "spaces.ui",
+    "default_text": "This action is unavailable at this step.",
+    "semantic_meaning": "Physical storage. This action is unavailable at this step.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This action is unavailable at this step.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_badge",
+    "context_group": "spaces.ui",
+    "default_text": "Scan your own worker badge",
+    "semantic_meaning": "Physical storage. Scan your own worker badge",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan your own worker badge",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_cancelled",
+    "context_group": "spaces.ui",
+    "default_text": "Session cancelled",
+    "semantic_meaning": "Physical storage. Session cancelled",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Session cancelled",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_done",
+    "context_group": "spaces.ui",
+    "default_text": "Operation complete",
+    "semantic_meaning": "Physical storage. Operation complete",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Operation complete",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_items",
+    "context_group": "spaces.ui",
+    "default_text": "Scan each item",
+    "semantic_meaning": "Physical storage. Scan each item",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan each item",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_new_box",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the new box",
+    "semantic_meaning": "Physical storage. Scan the new box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the new box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_old_box",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the old box",
+    "semantic_meaning": "Physical storage. Scan the old box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the old box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_review",
+    "context_group": "spaces.ui",
+    "default_text": "Review before you confirm",
+    "semantic_meaning": "Physical storage. Review before you confirm",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review before you confirm",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_step_space",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the space",
+    "semantic_meaning": "Physical storage. Scan the space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_subtree",
+    "context_group": "spaces.ui",
+    "default_text": "Include all spaces below the scanned space",
+    "semantic_meaning": "Physical storage. Include all spaces below the scanned space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Include all spaces below the scanned space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_unavailable",
+    "context_group": "spaces.ui",
+    "default_text": "This code is unavailable or you cannot access it.",
+    "semantic_meaning": "Physical storage. This code is unavailable or you cannot access it.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This code is unavailable or you cannot access it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_unresolved",
+    "context_group": "spaces.ui",
+    "default_text": "Unresolved scans",
+    "semantic_meaning": "Physical storage. Unresolved scans",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unresolved scans",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_unscanned",
+    "context_group": "spaces.ui",
+    "default_text": "Expected but not scanned",
+    "semantic_meaning": "Physical storage. Expected but not scanned",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Expected but not scanned",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_workbench",
+    "context_group": "spaces.ui",
+    "default_text": "Scan physical holdings",
+    "semantic_meaning": "Physical storage. Scan physical holdings",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan physical holdings",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_worker",
+    "context_group": "spaces.ui",
+    "default_text": "Verified worker",
+    "semantic_meaning": "Physical storage. Verified worker",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Verified worker",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_wrong_type",
+    "context_group": "spaces.ui",
+    "default_text": "This label is for a different type of item.",
+    "semantic_meaning": "Physical storage. This label is for a different type of item.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This label is for a different type of item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.security",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum security level",
+    "semantic_meaning": "Physical storage administration. Maximum security level",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum security level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.security_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "The security level of the material exceeds the limit for the destination.",
+    "semantic_meaning": "Physical storage. The security level of the material exceeds the limit for the destination.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The security level of the material exceeds the limit for the destination.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.select_item_box",
+    "context_group": "spaces.ui",
+    "default_text": "Select an aggregation and a box.",
+    "semantic_meaning": "Physical storage. Select an aggregation and a box.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select an aggregation and a box.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.select_items",
+    "context_group": "spaces.ui",
+    "default_text": "Select individual boxes or aggregations",
+    "semantic_meaning": "Physical storage. Select individual boxes or aggregations",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select individual boxes or aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.select_space",
+    "context_group": "spaces.ui",
+    "default_text": "Select a space to see its details.",
+    "semantic_meaning": "Physical storage administration. Select a space to see its details.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a space to see its details.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.setting_change",
+    "context_group": "spaces.ui",
+    "default_text": "{field} changes from {old} to {new}.",
+    "semantic_meaning": "Physical storage administration. {field} changes from {old} to {new}.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "field": "text",
+      "old": "text",
+      "new": "text"
+    },
+    "rendered_example": "field changes from old to new.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.shelf",
+    "context_group": "spaces.ui",
+    "default_text": "Shelf",
+    "semantic_meaning": "Physical storage administration. Shelf",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.site",
+    "context_group": "spaces.ui",
+    "default_text": "Site",
+    "semantic_meaning": "Physical storage administration. Site",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.site_has_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "This Site has registered boxes. You cannot delete it.",
+    "semantic_meaning": "Box registration at a Site. This Site has registered boxes. You cannot delete it.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This Site has registered boxes. You cannot delete it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.site_settings",
+    "context_group": "spaces.ui",
+    "default_text": "Site settings",
+    "semantic_meaning": "Physical storage administration. Site settings",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site settings",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.slot",
+    "context_group": "spaces.ui",
+    "default_text": "Slot",
+    "semantic_meaning": "Physical storage administration. Slot",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.slots",
+    "context_group": "spaces.ui",
+    "default_text": "Slots",
+    "semantic_meaning": "Physical storage administration. Slots",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Slots",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.slots_require_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "This hierarchy has slots. Select optional or required box usage.",
+    "semantic_meaning": "Physical storage administration. This hierarchy has slots. Select optional or required box usage.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "error message",
+    "parameter_schema": {},
+    "rendered_example": "This hierarchy has slots. Select optional or required box usage.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.source_matches",
+    "context_group": "spaces.ui",
+    "default_text": "Select by location",
+    "semantic_meaning": "Physical storage. Select by location",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select by location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.spaces_created",
+    "context_group": "spaces.ui",
+    "default_text": "Created {number} spaces.",
+    "semantic_meaning": "Physical storage administration. Created {number} spaces.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "integer"
+    },
+    "rendered_example": "Created 4 spaces.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.storage_order",
+    "context_group": "spaces.ui",
+    "default_text": "Physical storage order",
+    "semantic_meaning": "Physical storage administration. Physical storage order",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical storage order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.telephone",
+    "context_group": "spaces.ui",
+    "default_text": "Telephone number",
+    "semantic_meaning": "Physical storage administration. Telephone number",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Telephone number",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.template_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "The new hierarchy conflicts with existing spaces or Site settings.",
+    "semantic_meaning": "Physical storage administration. The new hierarchy conflicts with existing spaces or Site settings.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The new hierarchy conflicts with existing spaces or Site settings.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.template_effect",
+    "context_group": "spaces.ui",
+    "default_text": "This change applies to {sites} Sites and {spaces} sub-spaces.",
+    "semantic_meaning": "Physical storage administration. This change applies to {sites} Sites and {spaces} sub-spaces.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "sites": "integer",
+      "spaces": "integer"
+    },
+    "rendered_example": "This change applies to 2 Sites and 40 sub-spaces.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per terminal space",
+    "semantic_meaning": "Physical storage administration. Maximum aggregations per terminal space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per terminal space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_mapping",
+    "context_group": "spaces.ui",
+    "default_text": "Select one terminal space for each item.",
+    "semantic_meaning": "Physical storage. Select one terminal space for each item.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select one terminal space for each item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.title",
+    "context_group": "spaces.ui",
+    "default_text": "Physical spaces",
+    "semantic_meaning": "Physical storage administration. Physical spaces",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.toggle_tree",
+    "context_group": "spaces.ui",
+    "default_text": "Show or hide tree",
+    "semantic_meaning": "Physical storage administration. Show or hide tree",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Show or hide tree",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.total_spaces",
+    "context_group": "spaces.ui",
+    "default_text": "Total spaces to create: {number}",
+    "semantic_meaning": "Physical storage administration. Total spaces to create: {number}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "integer"
+    },
+    "rendered_example": "Total spaces to create: 4",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transaction_limit",
+    "context_group": "spaces.ui",
+    "default_text": "Select a smaller group. The limit is 100 boxes and aggregations, including box members and affected children.",
+    "semantic_meaning": "Physical storage. Select a smaller group. The limit is 100 boxes and aggregations, including box members and affected children.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a smaller group. The limit is 100 boxes and aggregations, including box members and affected children.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.type_total",
+    "context_group": "spaces.ui",
+    "default_text": "{kind} · {number}",
+    "semantic_meaning": "Physical storage administration. {kind} · {number}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "kind": "text",
+      "number": "integer"
+    },
+    "rendered_example": "Shelf · 4",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.types",
+    "context_group": "spaces.ui",
+    "default_text": "Space type",
+    "semantic_meaning": "Physical storage. Space type",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Space type",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.unknown",
+    "context_group": "spaces.ui",
+    "default_text": "Unavailable",
+    "semantic_meaning": "Physical storage administration. Unavailable",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unavailable",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.usage_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "The box usage setting for this Site prevents this assignment.",
+    "semantic_meaning": "Physical storage. The box usage setting for this Site prevents this assignment.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The box usage setting for this Site prevents this assignment.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.value_required",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a value.",
+    "semantic_meaning": "Physical storage administration. Enter a value.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a value.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard",
+    "context_group": "spaces.ui",
+    "default_text": "Hierarchy wizard",
+    "semantic_meaning": "Physical storage administration. Hierarchy wizard",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hierarchy wizard",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_has_children",
+    "context_group": "spaces.ui",
+    "default_text": "This Site already has sub-spaces. Open an empty Site to use the wizard.",
+    "semantic_meaning": "Physical storage administration. This Site already has sub-spaces. Open an empty Site to use the wizard.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This Site already has sub-spaces. Open an empty Site to use the wizard.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.yes",
+    "context_group": "spaces.ui",
+    "default_text": "Yes",
+    "semantic_meaning": "Physical storage. Yes",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Yes",
+    "is_html": false
+  },
+  {
     "message_key": "timezone.validation.wall_time.ambiguous",
     "context_group": "timezone.validation",
     "default_text": "The local time {local_time} occurs twice in {timezone}. Choose whether you mean the earlier or later occurrence.",
@@ -37847,48 +41446,6 @@
     "is_html": false
   },
   {
-    "message_key": "webui.change_location.button.save_b8a2bd1a",
-    "context_group": "webui.change_location",
-    "default_text": "Save",
-    "semantic_meaning": "Action label in the change location workflow.",
-    "common_locations": [
-      "WebUI: change location"
-    ],
-    "translator_guidance": "Translate as a concise action label; preserve the intent used in this workflow.",
-    "grammatical_role": "action label",
-    "parameter_schema": {},
-    "rendered_example": "Save",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.change_location.input.assigned_location_7abee0ea",
-    "context_group": "webui.change_location",
-    "default_text": "Assigned location",
-    "semantic_meaning": "Field label in the change location workflow.",
-    "common_locations": [
-      "WebUI: change location"
-    ],
-    "translator_guidance": "Translate as a concise field label; preserve the intent used in this workflow.",
-    "grammatical_role": "field label",
-    "parameter_schema": {},
-    "rendered_example": "Assigned location",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.change_location.input.current_location_53a3ef86",
-    "context_group": "webui.change_location",
-    "default_text": "Current location",
-    "semantic_meaning": "Field label in the change location workflow.",
-    "common_locations": [
-      "WebUI: change location"
-    ],
-    "translator_guidance": "Translate as a concise field label; preserve the intent used in this workflow.",
-    "grammatical_role": "field label",
-    "parameter_schema": {},
-    "rendered_example": "Current location",
-    "is_html": false
-  },
-  {
     "message_key": "webui.change_location.label.change_location_ee3c1037",
     "context_group": "webui.change_location",
     "default_text": "Change location",
@@ -37914,20 +41471,6 @@
     "grammatical_role": "interface text",
     "parameter_schema": {},
     "rendered_example": "Leave a location blank to clear its local value and inherit it from the nearest parent.",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.change_location.textarea.reason_f58258f8",
-    "context_group": "webui.change_location",
-    "default_text": "Reason *",
-    "semantic_meaning": "Field label in the change location workflow.",
-    "common_locations": [
-      "WebUI: change location"
-    ],
-    "translator_guidance": "Translate as a concise field label; preserve the intent used in this workflow.",
-    "grammatical_role": "field label",
-    "parameter_schema": {},
-    "rendered_example": "Reason *",
     "is_html": false
   },
   {
@@ -46325,83 +49868,6 @@
     "is_html": false
   },
   {
-    "message_key": "webui.refresh_location_impact.label.descendant_impact_count_resource_value_b7d4133c",
-    "context_group": "webui.refresh_location_impact",
-    "default_text": "Descendant impact: {count} resource{value}",
-    "semantic_meaning": "Interpolated interface text in the refresh location impact workflow.",
-    "common_locations": [
-      "WebUI: refresh location impact"
-    ],
-    "translator_guidance": "Translate the complete message naturally and preserve every named placeholder exactly.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {
-      "count": "text",
-      "value": "text"
-    },
-    "rendered_example": "Descendant impact: <count> resource<value>",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.refresh_location_impact.label.kind_number_title_a042b696",
-    "context_group": "webui.refresh_location_impact",
-    "default_text": "{kind}: {number} — {title}",
-    "semantic_meaning": "Interpolated interface text in the refresh location impact workflow.",
-    "common_locations": [
-      "WebUI: refresh location impact"
-    ],
-    "translator_guidance": "Translate the complete message naturally and preserve every named placeholder exactly.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {
-      "kind": "text",
-      "number": "text",
-      "title": "text"
-    },
-    "rendered_example": "<kind>: <number> — <title>",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.refresh_location_impact.label.no_descendant_s_effective_location_will_ch_daa579cd",
-    "context_group": "webui.refresh_location_impact",
-    "default_text": "No descendant's effective location will change.",
-    "semantic_meaning": "Interface text in the refresh location impact workflow.",
-    "common_locations": [
-      "WebUI: refresh location impact"
-    ],
-    "translator_guidance": "Translate as a concise interface text; preserve the intent used in this workflow.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {},
-    "rendered_example": "No descendant's effective location will change.",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.refresh_location_impact.label.only_the_first_50_affected_descendants_are_d865e3b2",
-    "context_group": "webui.refresh_location_impact",
-    "default_text": "Only the first 50 affected descendants are shown.",
-    "semantic_meaning": "Interface text in the refresh location impact workflow.",
-    "common_locations": [
-      "WebUI: refresh location impact"
-    ],
-    "translator_guidance": "Translate as a concise interface text; preserve the intent used in this workflow.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {},
-    "rendered_example": "Only the first 50 affected descendants are shown.",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.refresh_location_impact.label.the_descendant_impact_preview_could_not_be_43c4fd0e",
-    "context_group": "webui.refresh_location_impact",
-    "default_text": "The descendant impact preview could not be calculated. You can cancel and try again.",
-    "semantic_meaning": "Interface text in the refresh location impact workflow.",
-    "common_locations": [
-      "WebUI: refresh location impact"
-    ],
-    "translator_guidance": "Translate as a concise interface text; preserve the intent used in this workflow.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {},
-    "rendered_example": "The descendant impact preview could not be calculated. You can cancel and try again.",
-    "is_html": false
-  },
-  {
     "message_key": "webui.refresh_preview.label.acl_impact_added_count_grants_added_remove_7a89dbba",
     "context_group": "webui.refresh_preview",
     "default_text": "ACL impact: {added_count} grants added · {removed_count} removed",
@@ -48534,20 +52000,6 @@
     "grammatical_role": "action guidance",
     "parameter_schema": {},
     "rendered_example": "Open user",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.render_detail_content.text.unknown_d3c1ce73",
-    "context_group": "webui.render_detail_content",
-    "default_text": "Unknown",
-    "semantic_meaning": "Interface text in the render detail content workflow.",
-    "common_locations": [
-      "WebUI: render detail content"
-    ],
-    "translator_guidance": "Translate as a concise interface text; preserve the intent used in this workflow.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {},
-    "rendered_example": "Unknown",
     "is_html": false
   },
   {
@@ -63262,20 +66714,6 @@
     "grammatical_role": "notification message",
     "parameter_schema": {},
     "rendered_example": "Hold and reason are required",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.submit.notify.no_location_changes_have_been_entered_3a447a79",
-    "context_group": "webui.submit",
-    "default_text": "No location changes have been entered",
-    "semantic_meaning": "Notification message in the submit workflow.",
-    "common_locations": [
-      "WebUI: submit"
-    ],
-    "translator_guidance": "Translate as a concise notification message; preserve the intent used in this workflow.",
-    "grammatical_role": "notification message",
-    "parameter_schema": {},
-    "rendered_example": "No location changes have been entered",
     "is_html": false
   },
   {

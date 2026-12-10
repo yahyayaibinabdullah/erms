@@ -1,6 +1,7 @@
 """Existing aggregation behavior with explicit view dependencies."""
 from __future__ import annotations
 from typing import Any
+from .physical_location_controls import display_location
 from .api_client import ApiError
 from .entities import ENTITIES
 from frontend.webui.disposition.screens import accelerate_dialog
@@ -26,16 +27,24 @@ from .type_controls import MetadataForm, t as type_label
 from .resource_detail_header import detail_action_group, detail_read, metadata_layout, open_details_dialog, read_closure, render_resource_detail_header
 
 
+ADD_HINT_MESSAGE_KEYS = {
+    "add_child": {
+        "creator_acl_role_not_eligible": "resource_details.add_child_requires_owning_unit_role",
+        "insufficient_privilege": "resource_details.add_child_requires_privilege",
+        "insufficient_resource_permission": "resource_details.add_child_requires_parent_permission",
+        "insufficient_type_access": "resource_details.add_requires_type_use",
+    },
+    "add_record": {
+        "creator_acl_role_not_eligible": "resource_details.add_record_requires_owning_unit_role",
+        "insufficient_privilege": "resource_details.add_record_requires_privilege",
+        "insufficient_resource_permission": "resource_details.add_record_requires_parent_permission",
+        "insufficient_type_access": "resource_details.add_requires_type_use",
+    },
+}
+
+
 def disabled_add_hint_key(action, reason):
-    if reason == "creator_acl_role_not_eligible":
-        return f"resource_details.{action}_requires_owning_unit_role"
-    if reason == "insufficient_type_access":
-        return "resource_details.add_requires_type_use"
-    if reason == "insufficient_privilege":
-        return f"resource_details.{action}_requires_privilege"
-    if reason == "insufficient_resource_permission":
-        return f"resource_details.{action}_requires_parent_permission"
-    return "common.error.forbidden"
+    return ADD_HINT_MESSAGE_KEYS.get(action, {}).get(reason, "common.error.forbidden")
 
 
 def show_disabled_add_hint(group, button, action, reason):
@@ -395,13 +404,16 @@ def build_aggregation_details(
                                 aggregation_metadata.extend([
                                     (
                                         "assigned_location", render_message("entity_metadata.field.assigned_location"),
-                                        current.get("effective_assigned_location") or render_message("webui.render_detail_content.text.unknown_d3c1ce73"),
+                                        display_location(current.get("effective_assigned_location")),
                                     ),
                                     (
                                         "current_location", render_message("entity_metadata.field.current_location"),
-                                        current.get("effective_current_location") or render_message("webui.render_detail_content.text.unknown_d3c1ce73"),
+                                        display_location(current.get("effective_current_location")),
                                     ),
                                 ])
+                                for side in ("current","assigned"):
+                                    if current.get(side+"_box_code"):
+                                        aggregation_metadata.append((side+"_box",render_message("spaces.ui.current_box" if side=="current" else "spaces.ui.assigned_box"),current[side+"_box_code"]))
                             direct_classification = metadata_path[-1] if metadata_path else None
                             parent_aggregation = aggregation_context_by_id.get(
                                 current.get("parent_aggregation_id")
@@ -497,6 +509,9 @@ def build_aggregation_details(
                         await MetadataForm(api, "aggregation", current, readonly=True).render()
 
                     def render_advanced_actions():
+                        if current.get("medium") in ("physical","mixed"):
+                            from .physical_scan_workbench import label_button
+                            label_button(api,"aggregation",current["id"],error_message,can_retire=capabilities.get("modify_metadata",False))
                         with detail_action_group(render_message("webui.open_aggregation.label.metadata_and_review_8b297ce3")) as metadata_review:
                             metadata_review.set_visibility(any(
                                 capabilities.get(action) for action in ("change_location", "change_vital_status", "change_review_date")
@@ -507,58 +522,79 @@ def build_aggregation_details(
                                     with dialog, ui.card().classes("w-[520px] max-w-full"):
                                         ui.label(render_message("webui.change_location.label.change_location_ee3c1037")).classes("text-xl font-semibold")
                                         ui.label(render_message("webui.change_location.label.leave_a_location_blank_to_clear_its_local_448d79ab")).classes("text-sm text-slate-500")
-                                        assigned = ui.input(render_message("webui.change_location.input.assigned_location_7abee0ea"), value=current.get("assigned_location") or "").classes("w-full")
-                                        current_location = ui.input(render_message("webui.change_location.input.current_location_53a3ef86"), value=current.get("current_location") or "").classes("w-full")
-                                        impact_host = ui.column().classes("w-full gap-1 rounded-lg bg-slate-50 p-3")
-                                        impact_host.set_visibility(False)
-                                        initial_locations = (
-                                            current.get("assigned_location") or "",
-                                            current.get("current_location") or "",
-                                        )
-                                        async def refresh_location_impact() -> None:
-                                            impact_host.clear()
-                                            proposed_locations = (
-                                                (assigned.value or "").strip(),
-                                                (current_location.value or "").strip(),
-                                            )
-                                            if proposed_locations == initial_locations:
-                                                impact_host.set_visibility(False)
-                                                return
-                                            impact_host.set_visibility(True)
+                                        from .physical_location_controls import movement_fields,changed_locations
+                                        from .physical_space_messages import space_text
+                                        controls=movement_fields(api,current,unit=True,error_text=error_message)
+                                        reason=ui.textarea(space_text("move_reason")).props("outlined autogrow").classes("w-full")
+                                        selected={}
+                                        if (current.get("current_space_id") or 0)>0 or current.get("effective_current_location"):
+                                            async def choose_accompanying():
+                                                with ui.dialog() as picker,ui.card():
+                                                    ui.label(space_text("accompanying"))
+                                                    options=ui.column()
+                                                    async def page_children(page=0):
+                                                        try:
+                                                            data=await api.request("GET",f"/api/v1/physical-spaces/aggregations/{current['id']}/accompanying-options",
+                                                                                   params={"offset":25*page,"limit":25})
+                                                        except ApiError as err:
+                                                            feedback.set_text(error_message(err))
+                                                            picker.close()
+                                                            return
+                                                        options.clear()
+                                                        with options:
+                                                            for row in data["items"]:
+                                                                def toggle(e,row=row):
+                                                                    if e.value:
+                                                                        selected[row["id"]]=row["version"]
+                                                                    else:
+                                                                        selected.pop(row["id"],None)
+                                                                ui.checkbox(row["code"]+" · "+row["title"],value=row["id"] in selected,on_change=toggle)
+                                                            if not data["items"]:
+                                                                ui.label(space_text("no_holdings"))
+                                                            with ui.row():
+                                                                from functools import partial
+                                                                ui.button(space_text("previous"),on_click=partial(page_children,page-1)).set_enabled(page>0)
+                                                                ui.button(space_text("next"),on_click=partial(page_children,page+1)).set_enabled(data["has_more"])
+                                                    ui.button(space_text("close"),on_click=picker.close)
+                                                picker.open()
+                                                await page_children()
+                                            ui.button(space_text("accompanying"),on_click=choose_accompanying).props("flat")
+                                        def movement():
+                                            fields=changed_locations(controls,current)
+                                            if selected:
+                                                fields["accompanying"]=[{"id":k,"version":v} for k,v in sorted(selected.items())]
+                                            return fields
+                                        feedback=ui.label()
+                                        reviewed={}
+                                        async def preview():
+                                            changes=movement()
                                             try:
-                                                preview = await api.preview_aggregation_location(current["id"], {
-                                                    "assigned_location": proposed_locations[0] or None,
-                                                    "current_location": proposed_locations[1] or None,
-                                                })
-                                            except ApiError as error:
-                                                with impact_host:
-                                                    ui.label(
-                                                        render_message("webui.refresh_location_impact.label.the_descendant_impact_preview_could_not_be_43c4fd0e")
-                                                    ).classes("text-sm text-negative")
+                                                impact=await api.request("POST",f"/api/v1/aggregations/{current['id']}/location-preview",json=changes)
+                                                feedback.set_text(render_message("entity_metadata.field.current_location")+" · "+display_location(impact["current_address"])
+                                                    +" · "+render_message("entity_metadata.field.assigned_location")+" · "+display_location(impact["assigned_address"])
+                                                    +" · "+render_message("spaces.ui.affected_locations")+" · "+str(impact["affected_descendant_count"])
+                                                    +" "+", ".join(x["number"] for x in impact["affected_descendants"]))
+                                                from uuid import uuid4
+                                                reviewed.update(changes=changes,key=str(uuid4()),token=impact["review_token"])
+                                                save.enable()
+                                            except ApiError as err:
+                                                save.disable()
+                                                feedback.set_text(error_message(err))
+                                        async def submit():
+                                            changes=movement()
+                                            if changes!=reviewed.get("changes"):
+                                                await preview()
                                                 return
-                                            with impact_host:
-                                                count = preview["affected_descendant_count"]
-                                                ui.label(render_message("webui.refresh_location_impact.label.descendant_impact_count_resource_value_b7d4133c", count=count, value='s' if count != 1 else '')).classes("text-sm font-semibold")
-                                                if not count:
-                                                    ui.label(render_message("webui.refresh_location_impact.label.no_descendant_s_effective_location_will_ch_daa579cd")).classes("text-xs text-slate-500")
-                                                for descendant in preview["affected_descendants"]:
-                                                    kind = "Aggregation" if descendant["entity_type"] == "aggregation" else "Record"
-                                                    ui.label(render_message("webui.refresh_location_impact.label.kind_number_title_a042b696", kind=kind, number=descendant['number'], title=descendant['title'])).classes("text-xs text-slate-600")
-                                                if preview.get("preview_truncated"):
-                                                    ui.label(render_message("webui.refresh_location_impact.label.only_the_first_50_affected_descendants_are_d865e3b2")).classes("text-xs text-slate-500")
-                                        assigned.on_value_change(lambda _: refresh_location_impact())
-                                        current_location.on_value_change(lambda _: refresh_location_impact())
-                                        reason = ui.textarea(render_message("webui.change_location.textarea.reason_f58258f8")).props("outlined autogrow").classes("w-full")
-                                        async def submit() -> None:
-                                            if not (reason.value or "").strip(): ui.notify(render_message("webui.submit.notify.enter_a_reason_f7e81e79"), color="warning"); return
-                                            if ((assigned.value or "").strip(), (current_location.value or "").strip()) == initial_locations:
-                                                ui.notify(render_message("webui.submit.notify.no_location_changes_have_been_entered_3a447a79"), color="warning"); return
                                             try:
-                                                saved = await api.change_aggregation_location(current["id"], current["version"], {"assigned_location": assigned.value.strip() or None, "current_location": current_location.value.strip() or None, "reason": reason.value.strip()})
+                                                saved=await api.change_aggregation_location(current["id"],current["version"],
+                                                    {**changes,"reason":(reason.value or "").strip(),"review_token":reviewed["token"]},command_id=reviewed["key"])
                                                 dialog.close()
                                                 await refresh(saved)
-                                            except ApiError as error: ui.notify(error_message(error), color="negative", close_button=True)
-                                        ui.button(render_message("webui.change_location.button.save_b8a2bd1a"), on_click=submit).props("unelevated")
+                                            except ApiError as err:
+                                                feedback.set_text(error_message(err))
+                                        ui.button(space_text("review_move"),on_click=preview)
+                                        save=ui.button(render_message("common.action.save"),on_click=submit)
+                                        save.disable()
                                     dialog.open()
                                 ui.button(
                                     render_message("webui.open_aggregation.button.location_5c67a431"), icon="location_on", on_click=change_location,

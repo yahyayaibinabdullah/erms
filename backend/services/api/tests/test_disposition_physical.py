@@ -210,7 +210,9 @@ def test_location_change_during_render_rejects_stale_report_without_record(clien
         def render(*args):
             with db() as other:
                 actor(other);other.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
-                other.execute("UPDATE aggregations SET assigned_location='Shelf B' WHERE id=%s",(root,))
+                from .physical_storage_fixture import shelves
+                (shelf,_),=shelves(other,"SH02")
+                other.execute("UPDATE aggregations SET assigned_space_id=%s WHERE id=%s",(shelf,root))
             return preview_pdf(),{}
         monkeypatch.setattr(documents.engine,'render',render)
         with pytest.raises(HTTPException) as error,c.transaction():report(c,job,mgr)
@@ -276,12 +278,14 @@ def test_real_inherited_locations_and_report_totals_are_frozen(client):
     with db() as c:
         job,root,mgr,_=approved(c)
         c.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
-        c.execute("UPDATE aggregations SET assigned_location='Shelf A' WHERE id=%s",(root,))
+        from .physical_storage_fixture import shelves
+        (first,home),(second,actual)=shelves(c,"SH01","SH02")
+        c.execute("UPDATE aggregations SET assigned_space_id=%s WHERE id=%s",(first,root))
         child=c.execute('SELECT id FROM aggregations WHERE parent_aggregation_id=%s',(root,)).fetchone()['id']
-        c.execute("UPDATE aggregations SET current_location='Shelf B' WHERE id=%s",(child,));c.commit();actor(c)
+        c.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s",(second,child));c.commit();actor(c)
         saved=artifacts.document(c,job['id'],report(c,job,mgr)['id']);snapshot=saved['provenance']['snapshot']
-        assert all(r['aggregation.assigned_location']=='Shelf A' for r in snapshot['aggregations'])
-        assert [r['aggregation.current_location'] for r in snapshot['aggregations']].count('Shelf B')==2
+        assert all(r['aggregation.assigned_location']==home for r in snapshot['aggregations'])
+        assert [r['aggregation.current_location'] for r in snapshot['aggregations']].count(actual)==2
         assert [r['aggregation.current_location'] for r in snapshot['aggregations']].count('الموقع الحالي غير مسجّل / Current location not recorded')==1
         assert snapshot['fields']['totals.mixed_aggregations']==3 and snapshot['fields']['totals.mixed_records']==1
 
@@ -306,3 +310,70 @@ def test_confirmation_requires_real_manager_and_own_claim(client):
         with pytest.raises(HTTPException) as error,c.transaction():confirmation(c,job,officer(c))
         assert error.value.status_code==403
         with pytest.raises(psycopg.Error,match='task_claim_required'),c.transaction():confirmation(c,job,mgr)
+
+
+@pytest.mark.parametrize("terminate",[False,True])
+def test_confirmation_releases_only_the_destroyed_box_members(client,terminate):
+    from .physical_storage_fixture import shelves
+    from .test_disposition_destruction import request
+    from .test_disposition_recovery import terminate as terminate_job
+    from backend.services.api.disposition.destruction_worker import run_pass
+    with db() as c:
+        job,root,mgr,_=approved(c)
+        (shelf,_),=shelves(c,"SH01")
+        sid=c.execute("SELECT site_id FROM spaces WHERE id=%s",(shelf,)).fetchone()["site_id"]
+        box=c.execute("INSERT INTO physical_boxes(site_id) VALUES(%s) RETURNING id,code",(sid,)).fetchone()
+        c.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
+        c.execute("UPDATE physical_boxes SET current_space_id=%s,assigned_space_id=%s WHERE id=%s",(shelf,shelf,box["id"]))
+        other=c.execute("""INSERT INTO aggregations(aggregation_number,title,classification_id,owning_org_unit_id,medium)
+                    SELECT %s,'Surviving box member',classification_id,owning_org_unit_id,'mixed' FROM aggregations WHERE id=%s
+                    RETURNING id""",(str(uuid4()),root)).fetchone()["id"]
+        from backend.services.api.physical_placement import unit_change
+        for unit in (root,other):
+            version=c.execute("SELECT version FROM aggregations WHERE id=%s",(unit,)).fetchone()["version"]
+            unit_change(c,unit,{"current_box_id":box["id"],"assigned_box_id":box["id"]},version,"Storage inspection")
+        from backend.services.api import physical_inventory as survey
+        from backend.services.api.physical_scan_labels import active_id
+        scan=uuid4()
+        session=c.execute("""INSERT INTO physical_scan_sessions(id,actor_id,site_id,space_id,verified_worker_id,action,mode,subtree,step)
+            VALUES(%s,current_user_id(),%s,%s,current_user_id(),'inventory','move',false,'review') RETURNING *""",
+            (scan,sid,shelf)).fetchone()
+        survey.manifest(c,session,True)
+        issued=active_id(c,"aggregation",root)
+        c.execute("SELECT set_config('app.physical_scan_session',%s,true)",(str(scan),))
+        survey.save_evidence(c,session)
+        c.commit();actor(c)
+        report(c,job,mgr);claim(c,job);c.commit();actor(c)
+        key=uuid4()
+        confirmation(c,job,mgr,key);c.commit();actor(c)
+        state=c.execute("SELECT current_space_id,assigned_space_id,current_box_id,assigned_box_id FROM aggregations WHERE id=%s",(root,)).fetchone()
+        assert all(v is None for v in state.values())
+        assert c.execute("SELECT current_box_id,assigned_box_id FROM aggregations WHERE id=%s",(other,)).fetchone()==dict(current_box_id=box["id"],assigned_box_id=box["id"])
+        assert c.execute("SELECT current_space_id FROM physical_boxes WHERE id=%s",(box["id"],)).fetchone()["current_space_id"]==shelf
+        visible=survey.page(c,session,0,25)["items"]
+        assert {r["id"] for r in visible if r["kind"]=="aggregation"}=={other}
+        if terminate:
+            terminate_job(c,job)
+            assert c.execute("SELECT disposition_status FROM aggregations WHERE id=%s",(root,)).fetchone()["disposition_status"]==13
+            assert not c.execute("SELECT disposition_private.physical_item_remaining('aggregations',%s) AS remaining",(root,)).fetchone()["remaining"]
+            return
+        claim(c,job);c.commit();actor(c);request(c,job,mgr);c.commit()
+    assert run_pass(db,1)["units_processed"]==1
+    with db() as c:
+        actor(c)
+        assert c.execute("SELECT disposition_status FROM aggregations WHERE id=%s",(root,)).fetchone()["disposition_status"]==10
+        assert c.execute("SELECT retired_at IS NOT NULL AS retired FROM physical_scan_labels WHERE identifier=%s",(issued,)).fetchone()["retired"]
+        remaining=c.execute("SELECT entity_id FROM physical_scan_items WHERE session_id=%s AND kind='aggregation'",(scan,)).fetchall()
+        assert [r["entity_id"] for r in remaining]==[other]
+        restored=c.execute("SELECT metadata FROM event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='INVENTORY_OBSERVATION'",(root,)).fetchone()
+        assert restored and "scan_session_id" not in restored["metadata"] and "observed_address" not in restored["metadata"]
+        events=c.execute("""SELECT reason,metadata FROM event_history WHERE entity_type='aggregation' AND entity_id=%s
+            AND operation='RESOURCE_LOCATION_CHANGED'""",(root,)).fetchall()
+        assert events and all(box["code"] not in str(e) and 'Storage inspection' not in str(e) for e in events)
+        assert c.execute("SELECT current_box_id FROM aggregations WHERE id=%s",(other,)).fetchone()["current_box_id"]==box["id"]
+        visible=c.execute("SELECT metadata FROM authorized_event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='RESOURCE_LOCATION_CHANGED'",(root,)).fetchall()
+        assert visible and all(box["code"] not in str(v) and 'Storage inspection' not in str(v) for v in visible)
+        assert c.execute("SELECT after_state FROM authorized_event_history WHERE entity_type='physical_box' AND entity_id=%s AND operation='UPDATE'",(box["id"],)).fetchone()["after_state"]["code"]==box["code"]
+        c.execute("SELECT set_config('app.user_id','0',true)")
+        denied=c.execute("SELECT after_state,metadata FROM authorized_event_history WHERE (entity_type='aggregation' AND entity_id=%s AND operation='RESOURCE_LOCATION_CHANGED') OR (entity_type='physical_box' AND entity_id=%s)",(root,box["id"])).fetchall()
+        assert all(v["after_state"] is None and v["metadata"].get("redacted") for v in denied)

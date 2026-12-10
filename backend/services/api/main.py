@@ -10,7 +10,7 @@ from urllib.parse import quote
 from uuid import UUID, uuid4
 
 import psycopg
-from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
+from fastapi import Header, Depends, FastAPI, File, Form, HTTPException, Query, Request, Response, UploadFile, status
 from fastapi.responses import JSONResponse, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from psycopg import Connection
@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 from backend.services.component_formats import native_preview_kind
 
 from .dashboard_visibility import visibility_ctes
-from . import converted_previews
+from . import converted_previews, physical_spaces, space_setup
 from .operation_policy import operation_policy
 from .component_pages import component_summary, previewable_component_page
 from .audit_context import (
@@ -220,6 +220,14 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(converted_previews.router)
+from . import physical_bulk, physical_placement, physical_runs, physical_scan_labels, physical_scanning
+app.include_router(physical_placement.router)
+app.include_router(physical_scanning.router)
+app.include_router(physical_scan_labels.router)
+app.include_router(physical_bulk.router)
+app.include_router(physical_runs.router)
+app.include_router(physical_spaces.router)
+app.include_router(space_setup.router)
 app.include_router(messaging_realtime_router)
 app.include_router(notification_administration_router)
 app.include_router(number_suggestions_router)
@@ -576,6 +584,21 @@ async def database_error_handler(_, exception: psycopg.Error):
             "code": "unique_existing", "message_key": "resource_types.ui.unique_existing"}})
     if constraint_name == "resource_field_code_unique":
         return JSONResponse(status_code=409, content={"detail": {"code": "resource_field_code_taken"}})
+    if constraint_name in {"space_root_code","space_sibling_code","space_hierarchy_code"}:
+        return JSONResponse(status_code=409, content={"detail":{
+            "message_key":"spaces.ui.duplicate_code","field":"hierarchy_code" if constraint_name=="space_hierarchy_code" else "code"}})
+    if primary in {"The parent security ceiling is lower","A child exceeds the new security ceiling"}:
+        return JSONResponse(status_code=422, content={"detail":{
+            "message_key":"spaces.ui.ceiling_conflict","field":"security_level_id"}})
+    if primary == "The security order conflicts with a space ceiling":
+        return JSONResponse(status_code=422, content={"detail":{
+            "message_key":"spaces.ui.ceiling_conflict","field":"level_number"}})
+    if primary == "Publication requires an active terminal space":
+        return JSONResponse(status_code=422, content={"detail":{
+            "message_key":"spaces.ui.publication_requires_terminal"}})
+    if primary == "Invalid Site or incompatible box usage":
+        return JSONResponse(status_code=422, content={"detail":{
+            "message_key":"spaces.ui.slots_require_boxes","field":"box_usage"}})
     if constraint_name == "resource_field_code_format":
         return JSONResponse(status_code=422, content={"detail": {"code": "resource_field_code_invalid"}})
     friendly_constraint = constraint_messages.get(constraint_name or "")
@@ -703,7 +726,20 @@ def create_aggregation(
     earlier=creation_requests.replay(connection,submission)
     if earlier is not None:
         return earlier
-    values = payload.model_dump(exclude={"creator_acl_role_id","field_values","generation_intent"})
+    values = payload.model_dump(exclude={"creator_acl_role_id","field_values","generation_intent","location_reason"})
+    if payload.location_reason:
+        connection.execute("SELECT set_config('app.placement_reason',%s,true)",(payload.location_reason,))
+    if any(values.get(k) is not None for k in physical_placement.FIELDS):
+        require_global(connection,"aggregation.location.change")
+        for side in ("current","assigned"):
+            member=values.get(side+"_box_id")
+            if member is not None:
+                box=connection.execute(f"""SELECT b.{side}_space_id AS destination FROM physical_boxes b
+                  JOIN spaces s ON s.id=b.{side}_space_id WHERE b.id=%s
+                  AND space_site_access(s.site_id,'aggregation.location.change')""",(member,)).fetchone()
+                if not box or (values.get(side+"_space_id") is not None and values[side+"_space_id"]!=box["destination"]):
+                    raise HTTPException(422,detail="Select a box at the specified location")
+                values[side+"_space_id"]=box["destination"]
     selected_role = _select_creator_role(
         connection, payload.creator_acl_role_id, payload.parent_aggregation_id,
     )
@@ -738,6 +774,11 @@ def create_aggregation(
         })),
     )
     row=_create_generated_resource(connection,"aggregation",payload,raw,selected_role,level_id,values)
+    if any(values.get(k) is not None for k in physical_placement.FIELDS):
+        effective=connection.execute("SELECT current_id AS current,assigned_id AS assigned FROM physical_location_ids(%s)",(row["id"],)).fetchone()
+        connection.execute("SELECT append_domain_event('aggregation',%s,'RESOURCE_LOCATION_CHANGED',%s,NULL)",
+            (row["id"],Jsonb({"old":{},"new":physical_placement.location_snapshot(connection,values,effective),
+                              "movement_reason":payload.location_reason,"authorization_basis":"creation"})))
     creation_requests.complete(connection,submission,"aggregation",[row],row)
     creation_requests.finished(request)
     return row
@@ -1072,60 +1113,16 @@ def change_aggregation_vital_status(aggregation_id: int, payload: VitalStatusCha
 
 
 @app.post("/api/v1/aggregations/{aggregation_id}/location", response_model=AggregationRead, tags=["aggregations"])
-@operation_policy("resource_scoped", "aggregation.view", "aggregation.view")
-def change_aggregation_location(aggregation_id: int, payload: AggregationLocationChange, version: int = Depends(expected_version), connection: Connection = Depends(get_connection, scope="function")):
-    existing = require_resource_operation(connection, "aggregation", aggregation_id, "aggregation.location.change", "aggregation.location.change")
-    values = payload.model_dump(exclude={"reason"}, exclude_unset=True)
-    connection.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.suppress_ordinary_history','authorized',true),set_config('app.change_reason',%s,true)", (payload.reason,))
-    updated = update_row(connection, "aggregations", aggregation_id, values, version)
-    connection.execute("SELECT append_domain_event('aggregation',%s,'RESOURCE_LOCATION_CHANGED',%s::jsonb,%s)", (aggregation_id, Jsonb({"old": {key: existing.get(key) for key in values}, "new": values, "authorization_basis": "governed"}), payload.reason))
-    return updated
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def change_aggregation_location(aggregation_id: int, payload: AggregationLocationChange, command_id: Annotated[UUID | None,Header(alias="Idempotency-Key")] = None, version: int = Depends(expected_version), connection: Connection = Depends(get_connection, scope="function")):
+    return physical_placement.unit_change(connection,aggregation_id,
+        payload.model_dump(exclude={"reason"},exclude_unset=True),version,payload.reason,command_id)
 
 
 @app.post("/api/v1/aggregations/{aggregation_id}/location-preview", response_model=AggregationLocationPreviewRead, tags=["aggregations"])
-@operation_policy("resource_scoped", "aggregation.view", "aggregation.view")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
 def preview_aggregation_location_change(aggregation_id: int, payload: AggregationLocationPreview, connection: Connection = Depends(get_connection, scope="function")):
-    require_resource_operation(connection, "aggregation", aggregation_id, "aggregation.location.change", "aggregation.location.change")
-    proposed = payload.model_dump(exclude_unset=True)
-    assigned_supplied = "assigned_location" in proposed
-    current_supplied = "current_location" in proposed
-    rows = list(connection.execute(
-        """WITH RECURSIVE descendants AS (
-               SELECT root.id,root.parent_aggregation_id,root.aggregation_number,root.title,
-                      root.assigned_location,root.current_location,0 depth,
-                      coalesce(CASE WHEN %s THEN %s ELSE root.assigned_location END,
-                               aggregation_effective_assigned_location(root.parent_aggregation_id)) proposed_assigned,
-                      coalesce(CASE WHEN %s THEN %s ELSE root.current_location END,
-                               aggregation_effective_current_location(root.parent_aggregation_id)) proposed_current
-                 FROM aggregations root WHERE root.id=%s
-               UNION ALL
-               SELECT child.id,child.parent_aggregation_id,child.aggregation_number,child.title,
-                      child.assigned_location,child.current_location,parent.depth+1,
-                      coalesce(child.assigned_location,parent.proposed_assigned),
-                      coalesce(child.current_location,parent.proposed_current)
-                 FROM aggregations child JOIN descendants parent ON child.parent_aggregation_id=parent.id
-             ), aggregation_impact AS (
-               SELECT 'aggregation'::text entity_type,item.id entity_id,item.aggregation_number number,item.title,item.depth,
-                      aggregation_effective_assigned_location(item.id) old_assigned,
-                      aggregation_effective_current_location(item.id) old_current,
-                      item.proposed_assigned new_assigned,item.proposed_current new_current
-                 FROM descendants item WHERE item.depth>0
-             ), record_impact AS (
-               SELECT 'record'::text entity_type,record.id entity_id,record.record_number number,record.title,parent.depth,
-                      aggregation_effective_assigned_location(record.aggregation_id) old_assigned,
-                      aggregation_effective_current_location(record.aggregation_id) old_current,
-                      parent.proposed_assigned new_assigned,parent.proposed_current new_current
-                 FROM records record JOIN descendants parent ON parent.id=record.aggregation_id
-             ), impact AS (SELECT * FROM aggregation_impact UNION ALL SELECT * FROM record_impact)
-             SELECT entity_type,entity_id,number,title
-                 FROM impact
-                WHERE old_assigned IS DISTINCT FROM new_assigned OR old_current IS DISTINCT FROM new_current
-                  AND CASE WHEN entity_type='aggregation' THEN current_user_can_view_aggregation(entity_id) ELSE current_user_can_view_record(entity_id) END
-                ORDER BY depth,entity_type,entity_id""",
-        (assigned_supplied, proposed.get("assigned_location"), current_supplied,
-         proposed.get("current_location"), aggregation_id),
-    ).fetchall())
-    return {"affected_descendant_count": len(rows), "affected_descendants": rows[:50], "preview_truncated": len(rows) > 50}
+    return physical_placement.unit_preview(connection,aggregation_id,payload.model_dump(exclude_unset=True))
 
 
 @app.post("/api/v1/aggregations/{aggregation_id}/review-date", response_model=AggregationRead, tags=["aggregations"])

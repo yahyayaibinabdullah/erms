@@ -68,16 +68,20 @@ def redact_hidden_relationships(
         aggregation_context = {
             row["id"]: row for row in connection.execute(
                 f"""WITH RECURSIVE locations AS MATERIALIZED (
-                        SELECT id,aggregation_effective_assigned_location(id) AS effective_assigned_location,
+                        SELECT id,physical_visible_address(assigned_space_id) AS assigned_address,physical_visible_address(current_space_id) AS current_address,
+                               physical_readable_space(assigned_space_id) AS assigned_id,physical_readable_space(current_space_id) AS current_id,
+                               (SELECT code FROM physical_boxes WHERE id=a.current_box_id) AS current_box_code,
+                               (SELECT code FROM physical_boxes WHERE id=a.assigned_box_id) AS assigned_box_code,
+                               aggregation_effective_assigned_location(id) AS effective_assigned_location,
                                aggregation_effective_current_location(id) AS effective_current_location,
                                aggregation_effective_assigned_location_source_id(id) AS assigned_source,
                                aggregation_effective_current_location_source_id(id) AS current_source
-                        FROM aggregations WHERE id=ANY(%s)
+                        FROM aggregations a WHERE id=ANY(%s)
                     ), candidate_ids AS (
                         SELECT id FROM locations UNION SELECT assigned_source FROM locations
                         UNION SELECT current_source FROM locations
                     ), {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)}
-                    SELECT l.id,a.id IS NOT NULL AS visible,l.effective_assigned_location,l.effective_current_location,
+                    SELECT l.id,a.id IS NOT NULL AS visible,l.assigned_address,l.current_address,l.current_id,l.assigned_id,l.current_box_code,l.assigned_box_code,l.effective_assigned_location,l.effective_current_location,
                            original.id AS effective_assigned_location_source_aggregation_id,
                            current_source.id AS effective_current_location_source_aggregation_id
                     FROM locations l LEFT JOIN authorized_aggregations a USING(id)
@@ -89,6 +93,14 @@ def redact_hidden_relationships(
         for row in rows:
             aggregation_id = row["id"] if table == "aggregations" else row.get("aggregation_id")
             locations = aggregation_context.get(aggregation_id, {})
+            if table=="aggregations":
+                row["assigned_location"] = locations.get("assigned_address")
+                row["current_location"] = locations.get("current_address")
+                for side in ("current","assigned"):
+                    row[side+"_space_id"]=locations.get(side+"_id")
+                    if row[side+"_space_id"] is None:
+                        row[side+"_box_id"]=None
+                    row[side+"_box_code"]=locations.get(side+"_box_code") if row.get(side+"_box_id") else None
             row["effective_assigned_location"] = locations.get("effective_assigned_location")
             row["effective_current_location"] = locations.get("effective_current_location")
             row["effective_assigned_location_source_aggregation_id"] = locations.get("effective_assigned_location_source_aggregation_id")

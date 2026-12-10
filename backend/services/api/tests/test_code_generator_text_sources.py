@@ -260,8 +260,10 @@ def test_primary_number_and_locations_as_sources_on_root_and_record(client, c, a
     expected = ['MANUAL', 'T', 'D']
     if kind == 'aggregation':
         tokens.extend(['ASSIGNED_LOCATION','CURRENT_LOCATION'])
-        body.update(classification_id=aggregation['classification_id'], assigned_location='Room A', current_location='Room B')
-        expected.extend(['Room A','Room B'])
+        from .physical_storage_fixture import shelves
+        (assigned,home),(current,actual)=shelves(c,"SH01","SH02")
+        body.update(classification_id=aggregation['classification_id'], assigned_space_id=assigned, current_space_id=current)
+        expected.extend([home,actual])
     else:
         body['aggregation_id'] = aggregation['id']
     pattern = '/'.join('{PRIMARY.' + token + '}' for token in tokens) + '/{TYPE.مكتب}/{SERIAL}'
@@ -271,8 +273,8 @@ def test_primary_number_and_locations_as_sources_on_root_and_record(client, c, a
     assert response.status_code == 201, response.text
     assert response.json()['field_values'][str(reference)] == '/'.join([*expected, 'شرق', '10'])
     if kind == 'aggregation':
-        assert response.json()['assigned_location'] == 'Room A'
-        assert response.json()['current_location'] == 'Room B'
+        assert response.json()['assigned_location'] == home
+        assert response.json()['current_location'] == actual
     page = client.get(PATH + '/targets/fields', params={'kind':kind, 'type_id':owner, 'exclude':reference, 'limit':1})
     assert page.status_code == 200 and page.json()['total'] == 1
     assert page.json()['items'][0]['code'] == 'مكتب'
@@ -343,3 +345,39 @@ def test_quick_drop_can_supply_missing_description_and_replay_without_duplicates
     assert changed.status_code == 409, changed.text
     assert c.execute('SELECT type_id, title, description FROM records').fetchall() == [
         {'type_id': None, 'title': 'Letter to Finance', 'description': 'Finance'}]
+
+
+def test_location_suggestion_checks_both_addresses_again_at_save(client,c,aggregation):
+    from .physical_storage_fixture import shelves
+    (home,assigned),(shelf,current)=shelves(c,"SH01","SH02")
+    generator(c,kind="aggregation",primary_field="aggregation_number",
+              pattern="{PRIMARY.CURRENT_LOCATION}|{PRIMARY.ASSIGNED_LOCATION}/{SERIAL}")
+    c.commit()
+    inputs={"assigned_space_id":home,"current_space_id":shelf}
+    url="/api/v1/number-suggestions/aggregations"
+    params={"classification_id":aggregation["classification_id"]}
+    def suggest():
+        r=client.post(url,params=params,json={"primary_values":inputs})
+        assert r.status_code==200,r.text
+        return r.json()
+    first=suggest()
+    assert first["suggested_number"]==current+"|"+assigned+"/10"
+    body={**params,**inputs,"title":"Store issued code"}
+    create="/api/v1/aggregations"
+    missing=client.post(create,json={k:v for k,v in body.items() if k!="current_space_id"})
+    assert missing.status_code==422,missing.text
+    def accept(suggestion):
+        return client.post(create,json={**body,"aggregation_number":suggestion["suggested_number"],
+             "generation_intent":{"aggregation_number":suggestion["generation_intent"]}})
+    c.execute("UPDATE spaces SET code='SH03' WHERE id=%s",(shelf,))
+    c.commit()
+    assert accept(first).status_code==409
+    latest=suggest()
+    saved=accept(latest)
+    assert saved.status_code==201,saved.text
+    assert saved.json()["aggregation_number"]==latest["suggested_number"]==current[:-1]+"3|"+assigned+"/10"
+    c.execute("UPDATE spaces SET code=%s WHERE id=%s",('A'*220,shelf))
+    c.commit()
+    too_long=client.post(create,json=body)
+    assert too_long.status_code==422,too_long.text
+    assert client.get(create+"/"+str(saved.json()["id"])).json()["aggregation_number"]==latest["suggested_number"]

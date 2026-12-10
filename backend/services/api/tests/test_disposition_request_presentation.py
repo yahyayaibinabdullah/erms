@@ -15,7 +15,10 @@ def test_only_root_rows_include_descendant_record_years_and_counts(client):
         from uuid import uuid4
         from backend.services.api.disposition.eligibility import worker_actor,evaluate_root
         job=setup(c);root,child,leaf,record=ready(c,closed=None)
-        c.execute("UPDATE aggregations SET assigned_location='Main store',medium='mixed' WHERE id=%s",(root,))
+        from .physical_storage_fixture import shelves
+        (shelf,home),=shelves(c,"SH01")
+        c.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
+        c.execute("UPDATE aggregations SET assigned_space_id=%s,medium='mixed' WHERE id=%s",(shelf,root))
         c.execute("INSERT INTO aggregations(parent_aggregation_id,aggregation_number,title) VALUES(%s,%s,'Empty')",(root,str(uuid4())))
         c.execute("UPDATE records SET date_originated='1999-12-31T22:30:00Z' WHERE id=%s",(record,))
         c.execute("INSERT INTO records(aggregation_id,record_number,title,date_originated) VALUES(%s,%s,'Later','2008-01-01')",(root,str(uuid4())))
@@ -33,7 +36,7 @@ def test_only_root_rows_include_descendant_record_years_and_counts(client):
         root_number=c.execute('SELECT aggregation_number FROM aggregations WHERE id=%s',(root,)).fetchone()['aggregation_number']
         root_row=next(r for r in rows if r['aggregation.number']==root_number)
         assert root_row['aggregation.records']==2 and root_row['aggregation.from_year']==2000
-        assert root_row['aggregation.assigned_location']=='Main store'
+        assert root_row['aggregation.assigned_location']==home
         assert any(r['aggregation.assigned_location']=='لا ينطبق / Not applicable' for r in rows)
         empty=next(r for r in rows if r['aggregation.records']==0)
         assert empty['aggregation.from_year']==snapshots.NOT_SPECIFIED

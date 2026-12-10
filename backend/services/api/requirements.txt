@@ -17,3 +17,6 @@ weasyprint==68.1
 
 # Validate generated disposition PDFs and mandatory embedded Changa fonts.
 pypdf>=6,<7
+
+# Generate QR and Code 128 symbols for physical storage labels.
+reportlab>=4,<5

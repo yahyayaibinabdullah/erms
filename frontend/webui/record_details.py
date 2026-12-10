@@ -1,6 +1,7 @@
 """Record detail view and existing actions with explicit shared destinations."""
 from __future__ import annotations
 from typing import Any
+from .physical_location_controls import display_location
 from .api_client import ApiError
 from .entities import ENTITIES
 import asyncio
@@ -221,12 +222,12 @@ def build_record_details(
                             (
                                 "inherited_assigned_location",
                                 f'{render_message("entity_metadata.field.assigned_location")} · {render_message("entity_metadata.field.inherited_location")}',
-                                record.get("effective_assigned_location") or render_message("webui.render_detail_content.text.unknown_d3c1ce73"),
+                                display_location(record.get("effective_assigned_location")),
                             ),
                             (
                                 "inherited_current_location",
                                 f'{render_message("entity_metadata.field.current_location")} · {render_message("entity_metadata.field.inherited_location")}',
-                                record.get("effective_current_location") or render_message("webui.render_detail_content.text.unknown_d3c1ce73"),
+                                display_location(record.get("effective_current_location")),
                             ),
                         ])
                     record_metadata.extend([

@@ -1,3 +1,6 @@
 -r requirements.txt
 httpx>=0.28,<1
 pytest>=8,<9
+
+# Decode both printed symbols with an independent reader.
+zxing-cpp>=2.3,<4

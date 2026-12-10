@@ -2,7 +2,7 @@
 from psycopg import sql
 
 HOLD_FIELDS = {'on_effective_hold', 'resource_state_changes_blocked', 'effective_hold_id'}
-LOCATION_FIELDS = {'effective_assigned_location', 'effective_current_location'}
+LOCATION_FIELDS = {'effective_assigned_location', 'effective_current_location','assigned_location','current_location'}
 
 
 def requested_fields(request):
@@ -77,14 +77,16 @@ def projection_ctes(resource, request):
         joins.append(sql.SQL('LEFT JOIN search_hold_values hold ON hold.id=base.id'))
     if fields & LOCATION_FIELDS:
         ctes.append(sql.SQL('''search_locations(id,assigned,current) AS (
-            SELECT id,assigned_location,current_location FROM aggregations WHERE parent_aggregation_id IS NULL
+            SELECT id,assigned_space_id,current_space_id FROM aggregations WHERE parent_aggregation_id IS NULL
             UNION ALL
-            SELECT child.id,coalesce(child.assigned_location,parent.assigned),coalesce(child.current_location,parent.current)
+            SELECT child.id,coalesce(child.assigned_space_id,parent.assigned),coalesce(child.current_space_id,parent.current)
             FROM aggregations child JOIN search_locations parent ON child.parent_aggregation_id=parent.id
         ), unique_search_locations AS MATERIALIZED (SELECT DISTINCT ON(id) * FROM search_locations)'''))
         for name, column in [('assigned', 'assigned'), ('current', 'current')]:
-            value = sql.SQL('location.{}').format(sql.Identifier(column))
+            value = sql.SQL('physical_visible_address(location.{})').format(sql.Identifier(column))
             if resource == 'aggregations':
+                columns.append(sql.SQL('physical_visible_address(base.{}) AS {}').format(
+                    sql.Identifier(name+'_space_id'),sql.Identifier(name+'_location')))
                 value = sql.SQL('CASE WHEN base.disposition_status<>10 THEN {} END').format(value)
             columns.append(sql.SQL('{} AS {}').format(value, sql.Identifier(f'effective_{name}_location')))
         joins.append(sql.SQL('LEFT JOIN unique_search_locations location ON location.id=base.{}').format(

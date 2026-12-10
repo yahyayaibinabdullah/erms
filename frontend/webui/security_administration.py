@@ -47,6 +47,7 @@ def localized_profile_value(row: dict[str, Any], field: str) -> Any:
     code = str(row.get("code") or "")
     if field == "name":
         values = {
+            "SPACE_MANAGER": render_message("profile.built_in.space_manager.name"),
             "ALL_PRIVS": render_message("profile.built_in.all_privileges.name"),
             "END_USER": render_message("profile.built_in.end_user.name"),
             "INFO_GOV_MGR": render_message("profile.built_in.information_governance_manager.name"),
@@ -60,6 +61,7 @@ def localized_profile_value(row: dict[str, Any], field: str) -> Any:
             return values[code]
     elif field == "description":
         values = {
+            "SPACE_MANAGER": render_message("profile.built_in.space_manager.description"),
             "ALL_PRIVS": render_message("profile.built_in.all_privileges.description"),
             "INFO_GOV_MGR": render_message("profile.built_in.information_governance.description"),
             "INFO_GOV_OFFICER": render_message("profile.built_in.information_governance.description"),

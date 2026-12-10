@@ -214,7 +214,7 @@ def build_entity_editor(
                     if creating and spec.key == "org-units" and field.name in {"managing_role_id", "file_administrator_role_id"}:
                         continue
                     if not creating and spec.key in {"aggregations", "records"} and field.name in {
-                        "date_of_next_review", "is_vital", "assigned_location", "current_location",
+                        "date_of_next_review", "is_vital", "assigned_space_id", "current_space_id", "assigned_box_id", "current_box_id", "location_reason",
                         "security_level_id",
                     }:
                         continue
@@ -242,11 +242,17 @@ def build_entity_editor(
                             None,
                         )
                         initial_value = compatibility["id"] if compatibility else None
-                    controls[field.name] = field_input(
-                        field,
-                        initial_value,
-                        lookup_options.get(field.name),
-                    )
+                    if field.kind in ("space","box"):
+                        from .physical_location_controls import location_control
+                        from .entity_editor_controls import entity_metadata_label
+                        controls[field.name]=location_control(api,entity_metadata_label(field.label),
+                            side=field.name.split("_")[0],box=field.kind=="box",value=initial_value,error_text=error_message)
+                    else:
+                        controls[field.name] = field_input(
+                            field,
+                            initial_value,
+                            lookup_options.get(field.name),
+                        )
                     if field.name == "medium":
                         controls[field.name].on_value_change(
                             lambda _, control=controls[field.name]: clear_medium_error(control)

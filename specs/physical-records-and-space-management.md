@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Implementation and verification of Spaces are pending |
+| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -247,6 +247,13 @@ A slot can be both occupied and reserved. Do not add these counts together. Addi
 the same box within its capacity does not reuse the slot for a different box.
 
 #### Box codes and replacement
+
+An administrator can register an empty box at a Site before selecting a storage
+space. Require `spaces.administer` globally and at that Site. The Site controls
+access to the box until placement. Registration assigns a tracking code and a scan
+identifier. It leaves both locations empty and consumes no storage capacity.
+Record the registration in event history. Apply the placement checks when a worker
+assigns a home or confirms a physical location.
 
 Give each physical box a permanent ID, scan identifier, and instance-wide tracking code. Use
 `BX` followed by a sequence of at least six digits, for example `BX000001`. Continue from
@@ -665,6 +672,8 @@ movement or custody history. After return, stop showing the former destination a
 
 ### 8.2 Due dates and notifications — SPM-10
 
+Store the loan duration, reminder schedule, overdue reminder interval, and escalation
+interval in each Site's settings. The Site administrator can change them in the Site editor.
 Set a return deadline for each dispatched line. The Site default is
 **4 days after actual dispatch**. Confirm the deadline or duration at approval. An explicitly
 approved deadline takes precedence. Calculate the due timestamp when that line departs. Store a
@@ -736,10 +745,10 @@ borrower's access is revoked still requires an authorized worker. Block further 
 the obligation, and refer outstanding custody for authorized review. Limit a participant's
 own-request view to information they may still access.
 
-The existing routes for **location preview** and **location change** both enforce
-`aggregation.location.change`. Their declarations currently list `aggregation.view`. Align both
-declarations and the generated policy inventory with the enforced global privilege and ACL.
-Preserve the handler checks. Cover permitted, view-only, and out-of-scope callers through the
+The routes for **location preview** and **location change** require
+`aggregation.location.change` as a global privilege and as an aggregation ACL permission.
+Use the same keys in the route declarations and the generated policy inventory.
+Cover permitted, view-only, and out-of-scope callers through the
 API. [Location routes](../backend/services/api/main.py) ·
 [API policy inventory guide](../docs/api-policy-inventory.md)
 

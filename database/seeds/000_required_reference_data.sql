@@ -519,4 +519,39 @@ SELECT pg_catalog.setval('public.application_settings_id_seq', (SELECT max("id")
 -- application_settings_state
 INSERT INTO public."application_settings_state" ("singleton", "database_id", "installation_kind") VALUES
  (true, gen_random_uuid(), 'fresh');
+
+INSERT INTO public.spaces(id,space_type,code,name) VALUES
+    (-2,'missing','MISSING','Missing'),
+    (-3,'outside','OUTSIDE','Outside registered spaces');
+
+INSERT INTO public.privileges(code,name,description,category) VALUES
+    ('spaces.view','View spaces','Browse storage spaces within the assigned Sites.','administration'),
+    ('spaces.administer','Administer spaces','Manage Sites, spaces, Site grants, and inventories.','administration'),
+    ('physical_requests.create','Request physical items','Request access to eligible physical aggregations.','aggregation'),
+    ('physical_requests.manage','Manage physical requests','Review requests and coordinate loans.','aggregation'),
+    ('physical_requests.approve','Approve physical requests','Decide referred requests for physical items.','aggregation'),
+    ('physical_requests.fulfil','Fulfil physical requests','Dispatch, receive, and reshelve physical items.','aggregation'),
+    ('physical_requests.view_all','View physical requests','Inspect physical requests within the assigned Sites.','aggregation');
+
+INSERT INTO public.permissions(code,name,description,resource_type) VALUES
+    ('aggregation.physical_request.create','Request this aggregation','Request a loan of this physical aggregation.','aggregation'),
+    ('aggregation.physical_request.fulfil','Handle this aggregation','Handle this physical aggregation during fulfilment.','aggregation');
+INSERT INTO public.permission_dependencies(permission_id,required_permission_id)
+    SELECT p.id,required.id FROM public.permissions p CROSS JOIN public.permissions required
+    WHERE p.code IN ('aggregation.physical_request.create','aggregation.physical_request.fulfil')
+      AND required.code='aggregation.view';
+
+INSERT INTO public.space_site_permissions(code,privilege_id)
+    SELECT code,id FROM public.privileges WHERE code IN (
+        'spaces.view','spaces.administer','aggregation.location.change','physical_requests.manage',
+        'physical_requests.approve','physical_requests.fulfil','physical_requests.view_all');
+
+INSERT INTO public.profiles(code,name,description,is_system)
+    VALUES ('SPACE_MANAGER','Space Manager','Manage physical storage and requests within assigned Sites.',true);
+INSERT INTO public.profile_privileges(profile_id,privilege_id)
+    SELECT profile.id,p.id FROM public.profiles profile CROSS JOIN public.privileges p
+    WHERE profile.code='SPACE_MANAGER' AND p.code IN (
+        'spaces.view','spaces.administer','aggregation.view','aggregation.location.change',
+        'physical_requests.create','physical_requests.manage','physical_requests.approve',
+        'physical_requests.fulfil','physical_requests.view_all');
 COMMIT;

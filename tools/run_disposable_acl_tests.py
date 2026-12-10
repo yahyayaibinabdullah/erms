@@ -56,11 +56,9 @@ def run_tests(targets, fixture_root=ROOT):
                 if seed_reference_data:
                     connection.commit()
                     seed_path = 'database/seeds/000_required_reference_data.sql'
-                    if fixture_root == ROOT:
-                        seed = (ROOT / seed_path).read_text()
-                    else:
-                        seed = subprocess.check_output(['git', 'show', f'{baseline_ref}:{seed_path}'],
-                                                       cwd=ROOT, text=True)
+                    seed = subprocess.check_output(
+                        ['git', 'show', f'{baseline_ref}:{seed_path}'], cwd=ROOT, text=True,
+                    )
                     connection.execute(seed, prepare=False)
             else:
                 initialize(connection)

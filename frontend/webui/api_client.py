@@ -845,8 +845,8 @@ class ErmsApiClient:
             headers={"If-Match": str(version)},
         )
 
-    async def change_aggregation_location(self, entity_id: int, version: int, payload: dict[str, Any]) -> dict[str, Any]:
-        return await self.request("POST", f"/api/v1/aggregations/{entity_id}/location", json=payload, headers={"If-Match": str(version)})
+    async def change_aggregation_location(self, entity_id: int, version: int, payload: dict[str, Any], *, command_id: str | None = None) -> dict[str, Any]:
+        return await self.request("POST", f"/api/v1/aggregations/{entity_id}/location", json=payload, headers={"If-Match": str(version), **({"Idempotency-Key":command_id} if command_id else {})})
 
     async def preview_aggregation_location(self, entity_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         return await self.request("POST", f"/api/v1/aggregations/{entity_id}/location-preview", json=payload)

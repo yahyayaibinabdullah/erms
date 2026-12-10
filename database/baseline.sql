@@ -93,6 +93,12 @@ INSERT INTO schema_migrations(version) VALUES
  ('131_optional_generator_serial'),
  ('132_unique_type_field_values'),
  ('133_code_generator_precedence'),
- ('134_code_generator_location_targets');
+ ('134_code_generator_location_targets'),
+ ('135_physical_space_foundation'),
+ ('136_physical_box_registration'),
+ ('137_physical_box_placement'),
+ ('138_physical_aggregation_locations'),
+ ('139_physical_bulk_assignment'),
+ ('140_physical_scanning');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

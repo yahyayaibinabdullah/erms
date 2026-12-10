@@ -82,3 +82,13 @@ def test_suggestion_sends_current_text_and_explicit_clear_without_unrelated_fiel
     context = suggestion_context(controls(), typed)
     assert context['inputs']['field_values'] == {'1':None, '2':'Stored'}
     assert context['inputs']['primary_values']['title'] == 'Manual title'
+
+def test_creation_preview_keeps_registered_ids_as_numbers():
+    api=SimpleNamespace()
+    typed=MetadataForm(api,'aggregation')
+    fields=controls()
+    for key,value in (("current_space_id",42),("assigned_space_id",83),("current_box_id",12)):
+        fields[key]=SimpleNamespace(value=value,on_value_change=lambda callback:None)
+    binding=CreationBindings(api,'aggregation',fields,typed,active=lambda:True,show_error=lambda err:None)
+    inputs=binding.preview_inputs()["items"][0]["primary_values"]
+    assert (inputs["current_space_id"],inputs["assigned_space_id"],inputs["current_box_id"])==(42,83,12)

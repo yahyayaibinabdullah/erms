@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | All nine Spaces phases await implementation and verification |
+| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Phases 1 to 5 are implemented. See the test results and the general search timing exception in the [implementation record](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -82,8 +82,7 @@ SPM-03, SPM-04, SPM-11, and SPM-12.
    last effective Site administrator. Keep `roles.is_information_governance` on the role. Use
    the existing clearance, ACL, and resource-type **See** and **Use** checks.
 4. Correct the declarations on `POST /api/v1/aggregations/{aggregation_id}/location-preview`
-   and `POST /api/v1/aggregations/{aggregation_id}/location`. Both currently declare
-   `aggregation.view` and enforce `aggregation.location.change`. Declare the enforced global
+   and `POST /api/v1/aggregations/{aggregation_id}/location`. Declare the enforced global
    privilege and resource permission. Regenerate the policy inventory from the routes.
    [Location routes](../backend/services/api/main.py) ·
    [Policy inventory guide](../docs/api-policy-inventory.md)
@@ -148,7 +147,10 @@ publication. Verify Site grants, publication, and deactivation through the API a
 **Depends on Phases 1 and 2.** Primary requirements are SPM-01, SPM-03, SPM-04, SPM-06, and
 SPM-11 to SPM-13.
 
-1. Register boxes with instance-wide `BX` numbers and permanent scan identifiers. Keep box
+1. Permit an administrator with global and Site `spaces.administer` to register an empty
+   box under that Site before placement. The Site controls access until placement. Verify
+   that registration records an event and leaves occupancy and reservations unchanged.
+   Register boxes with instance-wide `BX` numbers and permanent scan identifiers. Keep box
    membership separate from the aggregation's locations. Add `current_space_id` and
    `assigned_space_id` as nullable `bigint` foreign keys to `spaces.id`. A positive ID must
    refer to an eligible terminal space. Allow Missing (`-2`) in either field with a reason.

@@ -1,0 +1,513 @@
+"""Review and confirm a group of physical storage changes in one transaction."""
+import hashlib
+import json
+from typing import Annotated, Literal
+from uuid import UUID
+
+import psycopg
+from fastapi import APIRouter, Header, HTTPException, Query
+from pydantic import Field, model_validator
+from psycopg.types.json import Jsonb
+
+from .continuity_lock import acquire_continuity_shared_lock
+from .dashboard_visibility import visibility_ctes
+from .operation_policy import operation_policy
+from .physical_placement import (
+    _MOVABLE_SITES, authorize_unit, box_review_token, box_scope, location_snapshot,
+    prepare_unit, unit_change, unit_preview, write_box_locations,
+)
+from .physical_spaces import Database
+from .schemas import ApiModel, NonBlankString
+from .space_commands import SpaceCommand
+
+router = APIRouter(prefix="/api/v1/physical-spaces", tags=["physical spaces"])
+LIMIT = 100
+SIDES = {"move": ("current",), "home": ("assigned",), "relocate": ("current", "assigned")}
+Positive = Annotated[int, Field(gt=0)]
+CommandKey = Annotated[UUID, Header(alias="Idempotency-Key")]
+
+
+class Item(ApiModel):
+    kind: Literal["box", "aggregation"]
+    id: Positive
+
+
+class Mapping(Item):
+    destination_id: Positive
+    box_id: Positive | None = None
+
+
+class Branch(ApiModel):
+    source_id: Positive
+    destination_id: Positive
+
+
+class Group(ApiModel):
+    items: list[Item] = Field(default_factory=list, max_length=LIMIT)
+    source_id: Positive | None = None
+    subtree: bool = True
+    match: Literal["current", "assigned", "both"] = "current"
+    mode: Literal["move", "home", "relocate"]
+    # Each entry groups a selected aggregation with an explicitly selected box.
+    grouping: dict[Positive, Positive] = Field(default_factory=dict, max_length=LIMIT)
+
+    @model_validator(mode="after")
+    def selection(self):
+        if not (self.items or self.source_id):
+            raise ValueError("Select a source space or at least one item.")
+        return self
+
+
+class Assignment(Group):
+    mappings: list[Mapping] = Field(default_factory=list, max_length=LIMIT)
+    branches: list[Branch] = Field(default_factory=list, max_length=LIMIT)
+    recommendation_scope: Positive | None = None
+    reason: NonBlankString
+    physical_confirmed: bool = False
+    review_token: str | None = None
+
+
+class Replacement(ApiModel):
+    replacement_id: Positive
+    reason: NonBlankString
+    review_token: str | None = None
+
+
+CONFLICT_KEYS = {'A box cannot be packed in another box': 'invalid_mapping',
+ 'An item in custody can only have its home reassigned': 'loan_move',
+ 'Confirm the location of the missing item before moving it': 'missing_move',
+ 'Confirm the physical relocation': 'confirm_physical',
+ 'Map each selected item to one terminal space': 'terminal_mapping',
+ 'Review the group before confirmation': 'changed_review',
+ 'Review the selected items and their mappings': 'invalid_mapping',
+ 'Select a different box': 'choose_new_box',
+ 'Select a published terminal space': 'inactive_destination',
+ 'Select a terminal space within the destination branch': 'terminal_mapping',
+ 'Select an empty replacement box': 'choose_new_box',
+ 'Select an empty replacement box without a location': 'choose_new_box',
+ 'Select the aggregation and its box before grouping them': 'invalid_mapping',
+ 'Stored material exceeds the space security level': 'security_conflict',
+ 'The Site box setting prevents this placement': 'usage_conflict',
+ 'The aggregation and its selected box have different mappings': 'invalid_mapping',
+ 'The box has insufficient capacity': 'capacity_conflict',
+ 'The boxes or their contents have changed': 'changed_review',
+ 'The group has changed. Review it again.': 'changed_review',
+ 'The reviewed group or destination has changed. Review it again.': 'changed_review',
+ 'The selected run is no longer available. Request recommendations again.': 'run_changed',
+ 'The selection is empty': 'empty_selection',
+ 'The slot is occupied or reserved': 'capacity_conflict',
+ 'The space has insufficient capacity': 'capacity_conflict',
+ 'The terminal space is outside the mapped destination branch': 'invalid_mapping',
+ 'This space is deactivated': 'inactive_destination'}
+
+
+def conflict(message):
+    key = CONFLICT_KEYS.get(message)
+    raise HTTPException(409, detail={"message":message,"message_key":"spaces.ui."+key} if key else message)
+
+
+def bounded(count):
+    if count > LIMIT:
+        raise HTTPException(422,detail={"message_key":"spaces.ui.transaction_limit","limit":LIMIT})
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, default=str, sort_keys=True).encode()).hexdigest()
+
+
+def scope(c, space):
+    row = c.execute("""SELECT s.id,s.site_id,s.space_type,s.version,h.levels,space_full_address(s.id) AS address
+        FROM spaces s JOIN space_hierarchies h ON h.id=s.hierarchy_id JOIN space_sites cfg ON cfg.id=s.site_id
+        WHERE s.id=%s AND cfg.publication='published' AND space_site_access(s.site_id,'aggregation.location.change')""",
+                    (space,)).fetchone()
+    if not row:
+        raise HTTPException(404, detail="Space not found")
+    return row
+
+
+def in_branch(c, location, parent):
+    return c.execute("""WITH RECURSIVE path AS (
+        SELECT id,parent_id FROM spaces WHERE id=%s UNION ALL
+        SELECT s.id,s.parent_id FROM spaces s JOIN path p ON s.id=p.parent_id)
+        SELECT EXISTS(SELECT FROM path WHERE id=%s) AS inside""", (location, parent)).fetchone()["inside"]
+
+
+def selection(c, group):
+    keys = {(item.kind, item.id) for item in group.items}
+    if group.source_id:
+        scope(c, group.source_id)
+        sides = {"current": "present", "assigned": "home", "both": "present AND home"}[group.match]
+        rows = c.execute(f"""WITH RECURSIVE tree(id) AS (
+            SELECT %s::bigint UNION ALL SELECT s.id FROM spaces s JOIN tree t ON s.parent_id=t.id WHERE %s
+        ), claims AS (SELECT x.aggregation_id AS id,bool_or(x.present) AS present,bool_or(x.home) AS home
+            FROM tree t CROSS JOIN LATERAL physical_space_claims(t.id) x GROUP BY x.aggregation_id),
+        items AS (SELECT 'aggregation' AS kind,* FROM claims UNION ALL
+            SELECT 'box',b.id,b.current_space_id IN (SELECT id FROM tree),b.assigned_space_id IN (SELECT id FROM tree)
+            FROM physical_boxes b WHERE b.current_space_id IN (SELECT id FROM tree)
+               OR b.assigned_space_id IN (SELECT id FROM tree))
+            , selected AS MATERIALIZED (SELECT kind,id FROM items WHERE {sides}),
+            candidate_ids AS MATERIALIZED (SELECT id FROM selected WHERE kind='aggregation'),
+            allowed_sites AS MATERIALIZED ({_MOVABLE_SITES}), """+visibility_ctes(candidate_resource="aggregations",ordinary_access=True)+""",
+            denied AS MATERIALIZED (
+                SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
+            ), protected AS MATERIALIZED (
+                SELECT EXISTS(SELECT FROM denied) OR EXISTS(
+                    SELECT FROM selected x JOIN physical_boxes b ON x.kind='box' AND b.id=x.id JOIN spaces s
+                      ON s.id IN (b.current_space_id,b.assigned_space_id)
+                    WHERE s.site_id NOT IN (SELECT id FROM allowed_sites)) AS restricted
+            ) SELECT kind,id FROM selected WHERE NOT (SELECT restricted FROM protected)
+              UNION ALL SELECT 'denied',NULL WHERE (SELECT restricted FROM protected)
+              ORDER BY kind,id LIMIT %s""",
+                         (group.source_id, group.subtree, LIMIT+1)).fetchall()
+        if rows and rows[0]["kind"]=="denied":
+            raise HTTPException(403,detail="The movement affects protected contents")
+        keys.update((r["kind"], r["id"]) for r in rows)
+    bounded(len(keys))
+    if not keys:
+        conflict("The selection is empty")
+    return keys
+
+
+def members(c, box):
+    return c.execute("""SELECT id,version,current_box_id,assigned_box_id FROM aggregations
+        WHERE current_box_id=%s OR assigned_box_id=%s ORDER BY id LIMIT %s""", (box,box,LIMIT+1)).fetchall()
+
+
+def inventory(c, group):
+    keys = selection(c, group)
+    boxes, units = {}, {}
+    ids = {k for kind,k in keys if kind=="aggregation"}
+    for kind,k in sorted(keys):
+        if kind=="box":
+            b,_ = box_scope(c,k,{},lock=False)
+            content = members(c,k)
+            ids.update(r["id"] for r in content)
+            boxes[k] = b
+    bounded(len(boxes)+len(ids))
+    for k in sorted(ids):
+        a,_,old,_ = prepare_unit(c,k,{},lock=False)
+        if a["medium"]=="digital" or not c.execute(
+            "SELECT disposition_private.physical_item_remaining('aggregations',%s) AS live",(k,)
+        ).fetchone()["live"]:
+            conflict("An aggregation has no physical unit")
+        units[k] = {**a,"effective":old}
+    for unit,box in group.grouping.items():
+        if ("aggregation",unit) not in keys or box not in boxes:
+            conflict("Select the aggregation and its box before grouping them")
+    return keys,boxes,units
+
+
+def owners(group, keys, boxes, units):
+    """Return the selected carrier for each side of each aggregation."""
+    result = {}
+    for k,a in units.items():
+        membership = any(a[s+"_box_id"] in boxes for s in ("current","assigned"))
+        for side in SIDES[group.mode]:
+            container = a[side+"_box_id"]
+            if k in group.grouping:
+                result[k,side] = ("box",group.grouping[k])
+            elif container in boxes:
+                result[k,side] = ("box",container)
+            elif ("aggregation",k) in keys and not membership:
+                result[k,side] = ("aggregation",k)
+    return result
+
+
+def origins(key, boxes, units, group):
+    kind,k = key
+    sides = ("current","assigned") if group.match=="both" else (group.match,)
+    if kind=="box":
+        return [boxes[k][s+"_space_id"] for s in sides]
+    return [units[k]["effective"][s+"_id"] for s in sides]
+
+
+def target_map(c, group, keys, boxes, units, carriers):
+    direct = {(m.kind,m.id):m for m in group.mappings}
+    if len(direct)!=len(group.mappings) or direct.keys()-keys:
+        conflict("Review the selected items and their mappings")
+    for rule in group.branches:
+        scope(c,rule.source_id)
+        scope(c,rule.destination_id)
+    targets = {}
+    for key in sorted(carriers):
+        rules = [r.destination_id for r in group.branches
+                 if all(in_branch(c,old,r.source_id) for old in origins(key,boxes,units,group))]
+        mapping = direct.get(key)
+        if mapping:
+            if not all(in_branch(c,mapping.destination_id,branch) for branch in rules):
+                conflict("The terminal space is outside the mapped destination branch")
+            target = mapping.destination_id
+        elif len(set(rules))==1:
+            target = rules[0]
+        else:
+            conflict("Map each selected item to one terminal space")
+        dest = scope(c,target)
+        if dest["space_type"]!=dest["levels"][-1]:
+            conflict("Select a terminal space within the destination branch")
+        targets[key] = target
+    return targets
+
+
+def lock_group(c, locations, boxes, units):
+    acquire_continuity_shared_lock(c)
+    c.execute("SELECT check_placement_sites(%s::bigint[])", (sorted({n for n in locations if n and n>0}),))
+    c.execute("""SELECT pg_advisory_xact_lock(hashtextextended('physical-storage-root/'||root::text,0))
+        FROM (SELECT DISTINCT disposition_private.root_id(id) AS root FROM aggregations WHERE id=ANY(%s)
+            ORDER BY root) roots""",(sorted(units),))
+    c.execute("SELECT id FROM physical_boxes WHERE id=ANY(%s) ORDER BY id FOR UPDATE",(sorted(boxes),)).fetchall()
+    c.execute("SELECT id FROM aggregations WHERE id=ANY(%s) ORDER BY id FOR UPDATE",(sorted(units),)).fetchall()
+
+
+def set_reason(c,reason):
+    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason,))
+
+
+def protected_custody(c,k):
+    return c.execute("SELECT id,custodian_id FROM physical_custody WHERE aggregation_id=%s AND received_at IS NULL",(k,)).fetchone()
+
+
+def change_units(c, units, changes, reason, evidence):
+    rows = []
+    # Update explicit children first so a parent cannot record a temporary inherited move for them.
+    order = c.execute("""WITH RECURSIVE path(id,parent,depth) AS (
+        SELECT id,parent_aggregation_id,0 FROM aggregations WHERE id=ANY(%s) UNION ALL
+        SELECT p.id,a.parent_aggregation_id,p.depth+1 FROM path p JOIN aggregations a ON a.id=p.parent)
+        SELECT id FROM path GROUP BY id ORDER BY max(depth) DESC,id""",(list(changes),)).fetchall()
+    for item in order:
+        k = item["id"]
+        old = units[k]
+        proposed = changes[k]
+        before = location_snapshot(c,old,{s:old["effective"][s+"_id"] for s in ("current","assigned")})
+        impact = unit_preview(c,k,proposed)
+        evidence.append([k,old["version"],impact["review_token"]])
+        after = dict(old)
+        if any(old[f]!=v for f,v in proposed.items()):
+            after = unit_change(c,k,proposed,old["version"],reason)
+        effective = c.execute("SELECT * FROM physical_location_ids(%s)",(k,)).fetchone()
+        rows.append(dict(kind="aggregation",id=k,code=old["aggregation_number"],before=before,
+                         after=location_snapshot(c,after,{s:effective[s+"_id"] for s in ("current","assigned")}),
+                         inherited_count=impact["affected_descendant_count"],inherited=impact["affected_descendants"]))
+    return rows
+
+
+def claim_summary(c,space_ids):
+    rows=c.execute("""WITH RECURSIVE terminals AS (
+        SELECT s.id FROM spaces s JOIN space_hierarchies h ON h.id=s.hierarchy_id
+        WHERE s.id=ANY(%s) AND s.space_type=h.levels[cardinality(h.levels)]
+    ), claims AS MATERIALIZED (
+        SELECT t.id AS space_id,a.aggregation_id AS id FROM terminals t CROSS JOIN LATERAL physical_space_claims(t.id) a
+    ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
+        candidate_resource="aggregations",ordinary_access=True)+"""
+        SELECT t.id,space_full_address(t.id) AS address,m.occupied,m.reserved,m.available
+        FROM terminals t LEFT JOIN LATERAL (
+            SELECT * FROM physical_space_measures(t.id) WHERE NOT EXISTS (
+                SELECT a.id FROM claims a WHERE a.space_id=t.id EXCEPT SELECT id FROM authorized_aggregations)
+        ) m ON true ORDER BY t.id""",(sorted(space_ids),)).fetchall()
+    return {row["id"]:row for row in rows}
+
+
+def check_affected_limit(c,boxes,units,changes):
+    seeds = [{"id":k,"side":side} for (k,side),dest in changes.items() if units[k]["effective"][side+"_id"]!=dest]
+    if not seeds:
+        return
+    extra = c.execute("""WITH RECURSIVE moving(id,side) AS (
+        SELECT id,side FROM jsonb_to_recordset(%s) AS data(id bigint,side text)
+        UNION SELECT a.id,p.side FROM moving p JOIN aggregations a ON a.parent_aggregation_id=p.id
+        WHERE CASE p.side WHEN 'current' THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+          AND disposition_private.physical_item_remaining('aggregations',a.id))
+        SELECT DISTINCT id FROM moving WHERE NOT (id=ANY(%s)) LIMIT %s""",
+        (Jsonb(seeds),list(units),LIMIT+1)).fetchall()
+    bounded(len(boxes)+len(units)+len(extra))
+
+
+def run_assignment(c,p):
+    keys,boxes,units = inventory(c,p)
+    owner = owners(p,keys,boxes,units)
+    carriers = set(owner.values()) | {("box",k) for k in boxes}
+    targets = target_map(c,p,keys,boxes,units,carriers)
+    for m in p.mappings:
+        key=(m.kind,m.id)
+        if key not in carriers:
+            selected_targets={targets[v] for (unit,side),v in owner.items() if unit==m.id}
+            if selected_targets!={m.destination_id} or m.box_id:
+                conflict("The aggregation and its selected box have different mappings")
+        if m.kind=="box" and m.box_id is not None:
+            conflict("A box cannot be packed in another box")
+    locations = [p.source_id,p.recommendation_scope,*targets.values(),*(v for r in p.branches for v in (r.source_id,r.destination_id))]
+    for b in boxes.values():
+        locations.extend((b["site_id"] if not (b["current_space_id"] or b["assigned_space_id"]) else None,b["current_space_id"],b["assigned_space_id"]))
+    for a in units.values():
+        locations.extend((a["effective"]["current_id"],a["effective"]["assigned_id"]))
+    lock_group(c,locations,boxes,units)
+    # Read the source again after the Site and contents locks are held.
+    locked = inventory(c,p)
+    if locked!=(keys,boxes,units) or target_map(c,p,keys,boxes,units,carriers)!=targets:
+        conflict("The group has changed. Review it again.")
+    evidence = [p.model_dump(exclude={"review_token","physical_confirmed"}),sorted(keys)]
+    if p.recommendation_scope:
+        from .physical_runs import check_run
+        evidence.append(check_run(c,p,boxes,units,owner,targets))
+    for target in sorted(set(targets.values())):
+        state = c.execute("""WITH RECURSIVE path AS (
+            SELECT * FROM spaces WHERE id=%s UNION ALL SELECT s.* FROM spaces s JOIN path p ON s.id=p.parent_id)
+            SELECT p.id,p.version,h.version AS template_version,c.box_limit,c.terminal_limit,c.box_usage,
+                   m.occupied,m.reserved,m.available FROM path p JOIN space_sites c ON c.id=p.site_id
+              JOIN space_hierarchies h ON h.id=p.hierarchy_id CROSS JOIN physical_space_measures(%s) m ORDER BY p.id""",(target,target)).fetchall()
+        evidence.append(state)
+    check_affected_limit(c,boxes,units,{k:targets[carrier] for k,carrier in owner.items()})
+    places=set(targets.values())
+    for b in boxes.values():
+        places.update(b[s+"_space_id"] for s in SIDES[p.mode] if b[s+"_space_id"])
+    for (k,side) in owner:
+        old=units[k]["effective"][side+"_id"]
+        if old and old>0:
+            places.add(old)
+    initial_claims=claim_summary(c,places)
+    set_reason(c,p.reason)
+    c.execute("SELECT set_config('app.bulk_storage','authorized',true)")
+    rows = []
+    for k,b in boxes.items():
+        new = {s+"_space_id":(targets["box",k] if s in SIDES[p.mode] else b[s+"_space_id"]) for s in ("current","assigned")}
+        box_scope(c,k,new,lock=True)
+        evidence.append(box_review_token(c,b,new,members(c,k)))
+        rows.append(dict(kind="box",id=k,code=b["code"],before=location_snapshot(c,b),after=location_snapshot(c,new)))
+        write_box_locations(c,b,new)
+    changes = {}
+    assigned_boxes = {(m.kind,m.id):m.box_id for m in p.mappings if m.box_id}
+    for (k,side),key in owner.items():
+        dest = targets[key]
+        a = units[k]
+        if side=="current" and (a["effective"]["current_id"]==-3 or protected_custody(c,k)):
+            conflict("An item in custody can only have its home reassigned")
+        if side=="current" and a["effective"]["current_id"]==-2:
+            conflict("Confirm the location of the missing item before moving it")
+        box_id = key[1] if key[0]=="box" else assigned_boxes.get(key)
+        changes.setdefault(k,{}).update({side+"_space_id":dest,side+"_box_id":box_id})
+    rows.extend(change_units(c,units,changes,p.reason,evidence))
+    c.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    final_claims=claim_summary(c,places)
+    reservations=[dict(address=before["address"],before=before,after=final_claims[k]) for k,before in initial_claims.items()]
+    return dict(items=rows,spaces=reservations,review_token=digest(evidence),count=len(rows),mode=p.mode,
+                access={"spaces":sorted({v for v in locations if v and v>0}),"units":sorted(units)})
+
+
+def replace(c,old_id,p):
+    if old_id==p.replacement_id:
+        conflict("Select a different box")
+    old,_ = box_scope(c,old_id,{},lock=False)
+    new,_ = box_scope(c,p.replacement_id,{},lock=False)
+    group = Group(items=[Item(kind="box",id=old_id),Item(kind="box",id=new["id"])],mode="relocate")
+    keys,boxes,units = inventory(c,group)
+    locations = {k:old[k] for k in ("current_space_id","assigned_space_id")}
+    lock_group(c,[*locations.values(),new["site_id"],old["site_id"] if not any(locations.values()) else None],boxes,units)
+    if inventory(c,group)!=(keys,boxes,units):
+        conflict("The boxes or their contents have changed")
+    if (new["current_space_id"] or new["assigned_space_id"] or members(c,new["id"])
+            or c.execute("SELECT id FROM physical_boxes WHERE replaced_by_id=%s",(new["id"],)).fetchone()):
+        conflict("Select an empty replacement box without a location")
+    evidence = [box_review_token(c,b,locations,members(c,b["id"])) for b in (old,new)]
+    set_reason(c,p.reason)
+    c.execute("SELECT set_config('app.replacement_box',%s,true)",(str(new["id"]),))
+    c.execute("UPDATE physical_boxes SET current_space_id=NULL,assigned_space_id=NULL,replaced_by_id=%s WHERE id=%s",(new["id"],old_id))
+    write_box_locations(c,new,locations,replacement=True)
+    changes = {k:{s+"_box_id":new["id"] for s in ("current","assigned") if a[s+"_box_id"]==old_id} for k,a in units.items()}
+    rows = change_units(c,units,changes,p.reason,evidence)
+    c.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    return dict(old_code=old["code"],replacement_code=new["code"],items=rows,count=len(rows),review_token=digest(evidence),
+                access={"spaces":sorted({v for v in [*locations.values(),new["site_id"],old["site_id"] if not any(locations.values()) else None] if v}),
+                        "units":sorted(units)})
+
+
+def review(c,operation,*args):
+    # Use the same constraints and movement code as confirmation. Release every preview lock on exit.
+    try:
+        with c.transaction(force_rollback=True):
+            result = operation(c,*args)
+            result.pop("access")
+    except psycopg.errors.CheckViolation as exc:
+        conflict(exc.diag.message_primary)
+    return result
+
+
+def confirm(c,p,command_id,name,operation,*args):
+    if not p.review_token:
+        conflict("Review the group before confirmation")
+    command = SpaceCommand(c,command_id,name,{"request":p.model_dump(mode="json"),"identity":list(args[:-1])})
+    if command.previous is not None:
+        spaces=command.previous["access"]["spaces"]
+        visible=c.execute("""SELECT count(*) AS n FROM spaces WHERE id=ANY(%s)
+            AND space_site_access(site_id,'aggregation.location.change')""",(spaces,)).fetchone()
+        if visible["n"]!=len(spaces):
+            raise HTTPException(404,detail="Space not found")
+        for unit in command.previous["access"]["units"]:
+            authorize_unit(c,unit,lock=False)
+        return command.previous["receipt"]
+    try:
+        result = operation(c,*args)
+    except psycopg.errors.CheckViolation as exc:
+        conflict(exc.diag.message_primary)
+    except (psycopg.errors.SerializationFailure,psycopg.errors.DeadlockDetected):
+        conflict("The group has changed. Review it again.")
+    if result["review_token"]!=p.review_token:
+        conflict("The reviewed group or destination has changed. Review it again.")
+    receipt = {"count":result["count"],"command_id":str(command_id)}
+    command.finish({"receipt":receipt,"access":result["access"]})
+    return receipt
+
+
+@router.post("/bulk/preview")
+@operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
+def preview(p:Assignment,connection:Database):
+    return review(connection,run_assignment,p)
+
+
+@router.post("/bulk/confirm")
+@operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
+def commit_group(p:Assignment,connection:Database,command_id:CommandKey):
+    if p.mode=="relocate" and not p.physical_confirmed:
+        conflict("Confirm the physical relocation")
+    return confirm(connection,p,command_id,"bulk_assignment",run_assignment,p)
+
+
+@router.post("/boxes/{box_id}/replacement-preview")
+@operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
+def preview_replacement(box_id:int,p:Replacement,connection:Database):
+    return review(connection,replace,box_id,p)
+
+
+@router.post("/boxes/{box_id}/replace")
+@operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
+def confirm_replacement(box_id:int,p:Replacement,connection:Database,command_id:CommandKey):
+    return confirm(connection,p,command_id,"replace_box",replace,box_id,p)
+
+
+@router.post("/bulk/selection")
+@operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
+def describe_selection(p:Group,connection:Database):
+    keys,boxes,units = inventory(connection,p)
+    owner = owners(p,keys,boxes,units)
+    carriers = set(owner.values()) | {("box",k) for k in boxes}
+    items = []
+    for kind,k in sorted(carriers):
+        data = boxes[k] if kind=="box" else units[k]
+        effective = None if kind=="box" else {s:data["effective"][s+"_id"] for s in ("current","assigned")}
+        items.append(dict(kind=kind,id=k,code=data["code"] if kind=="box" else data["aggregation_number"],
+                          **location_snapshot(connection,data,effective)))
+    return {"items":items,"count":len(keys)}
+
+
+@router.get("/bulk/box-options")
+@operation_policy("relationship_scoped")
+def box_choices(connection:Database,q:str=Query("",max_length=100),unplaced:bool=False,
+                offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
+    from .physical_placement import _MOVABLE_SITES, _escape_like
+    rows = connection.execute(f"""WITH allowed AS MATERIALIZED ({_MOVABLE_SITES})
+        SELECT b.id,b.code FROM physical_boxes b
+        LEFT JOIN spaces curr ON curr.id=b.current_space_id LEFT JOIN spaces home ON home.id=b.assigned_space_id
+        WHERE b.replaced_by_id IS NULL AND b.code ILIKE %s
+          AND (NOT %s OR (curr.id IS NULL AND home.id IS NULL AND NOT EXISTS (SELECT FROM physical_boxes old WHERE old.replaced_by_id=b.id)))
+          AND (curr.id IS NULL OR curr.site_id IN (SELECT id FROM allowed))
+          AND (home.id IS NULL OR home.site_id IN (SELECT id FROM allowed))
+          AND (curr.id IS NOT NULL OR home.id IS NOT NULL OR b.site_id IN (SELECT id FROM allowed))
+        ORDER BY b.code,b.id LIMIT %s OFFSET %s""",(_escape_like(q.strip()),unplaced,limit+1,offset)).fetchall()
+    return {"items":rows[:limit],"has_more":len(rows)>limit}

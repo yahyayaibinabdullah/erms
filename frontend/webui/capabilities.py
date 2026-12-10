@@ -35,6 +35,8 @@ NAVIGATION_PRIVILEGES = {
 
 
 def can_navigate(navigation_key: str, privileges: Iterable[str]) -> bool:
+    if navigation_key == "physical-spaces":
+        return bool({"spaces.view", "spaces.administer"}.intersection(privileges))
     if navigation_key == "advanced-search":
         granted = set(privileges)
         return bool({"aggregation.view", "record.view"} & granted)

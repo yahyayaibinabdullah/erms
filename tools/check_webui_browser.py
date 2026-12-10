@@ -306,7 +306,7 @@ class Acceptance:
         self.language=self.driver.execute_script('return document.documentElement.lang') or 'en'
         self.current_identity=email
 
-    def language_change(self,language):
+    def language_change(self,language,*,on_settings=True):
         buttons=[e for e in self.visible('header button') if 'account_circle' in e.text]
         assert len(buttons)==1;buttons[0].click()
         self.click(self.t('preferences.heading.personal'))
@@ -318,7 +318,8 @@ class Acceptance:
         self.button(self.t('preferences.action.save'), scope=dialog).send_keys(Keys.ENTER)
         self.wait.until(lambda _:self.driver.execute_script('return document.documentElement.lang')==language)
         self.language=language
-        self.wait_for_settings_tabs()
+        if on_settings:
+            self.wait_for_settings_tabs()
 
     def general(self):
         window=self.t('settings.field.review_warning_window_days.label')
@@ -614,6 +615,11 @@ with psycopg.connect(url) as c:
         self.driver.set_window_size(outer['width']+1440-width,outer['height']+1000-height)
         with self.check('real sign-in and Settings drawer caller'):
             self.login();self.settings()
+        if self.args.scope in ('physical-spaces','physical-placement','physical-scanning'):
+            from tools.webui_browser_spaces import check_spaces
+            check_spaces(self)
+            self.report['complete'] = True
+            return
         if self.args.scope == 'application':
             from tools.webui_browser_application import check_application
             check_application(self)
@@ -849,7 +855,7 @@ with psycopg.connect(url) as c:
 def main():
     parser=argparse.ArgumentParser()
     for name in ('browser','url','api','api-python'):parser.add_argument('--'+name,required=True)
-    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
+    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-placement', 'physical-scanning', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
     parser.add_argument('--office-fixtures', type=Path)
     parser.add_argument('--pdf-workbook')
     parser.add_argument('--pdf-baseline', action='store_true')

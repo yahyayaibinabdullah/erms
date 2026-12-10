@@ -3,7 +3,7 @@
 from dataclasses import replace
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StrictStr
+from pydantic import BaseModel, Field, StrictInt, StrictStr
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from psycopg.types.json import Jsonb
 
@@ -68,7 +68,7 @@ def authorized_roles(c, kind, parent_aggregation_id, type_id, security_level_id)
 
 class PreviewItem(BaseModel):
     generation_intent: dict = Field(default_factory=dict)
-    primary_values: dict[str, StrictStr | None] = Field(default_factory=dict)
+    primary_values: dict[str, StrictStr | StrictInt | None] = Field(default_factory=dict)
     field_values: dict[str, StrictStr | None] = Field(default_factory=dict)
 
 
@@ -139,7 +139,10 @@ def field_previews(kind: Literal["record", "aggregation"], body: FieldPreviewReq
                 continue
             sources = {}
             for token in config.source_tokens:
-                if token.startswith("PRIMARY."):
+                if token in ("PRIMARY.CURRENT_LOCATION","PRIMARY.ASSIGNED_LOCATION"):
+                    from .code_generation_creation import placement_source
+                    sources[token]=placement_source(c,primary,token.split(".")[1])
+                elif token.startswith("PRIMARY."):
                     sources[token] = primary.get(token.split(".")[1].lower())
                 else:
                     field = row["sources"][token]

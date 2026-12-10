@@ -29,6 +29,45 @@ backend/services/api/.venv/bin/python tools/initialize_database.py
 
 The installer applies the canonical DDL, required reference data and included migration receipts in one transaction. Any error rolls the installation back. An existing ERMS schema, including one with an empty receipt table, is refused. Existing databases use the numbered upgrades. Investigate missing or mismatched receipts against the corresponding schema and data before making any repair.
 
+Migration `135_physical_space_foundation.sql` adds space hierarchies, Site settings,
+Site grants, and the Space Manager profile. It installs two permanent reference rows in
+`spaces`. Missing has ID `-2`. Outside registered spaces has ID `-3`. On a new database,
+the required reference seed installs the same rows. The migration preserves the existing
+aggregation location columns and their values. Site settings apply to one Site. They
+require no service environment setting or restart.
+
+Migration `136_physical_box_registration.sql` adds empty boxes and their Site of
+registration. It records the box code, scan identifier, and registration event.
+It does not create a placement or change an aggregation location. It has no seed
+or environment settings.
+
+For individual storage, apply migrations 137 and 138 in this order.
+
+1. Apply [migration 137](migrations/137_physical_box_placement.sql). It adds box placement and version checks.
+2. Before migration 138, run the [read-only location report](corrections/physical_location_upgrade_review.sql).
+   Save the counts, old values, candidate addresses, and generator inputs. These reports use one database snapshot.
+3. If both counts are zero, continue to step 4. Otherwise, use the
+   [review table](corrections/physical_location_reviewed_mapping.sql). Enter one reviewed decision per aggregation and field.
+   Record the exact original text, the agreed terminal space or Missing, any applicable box, the reviewer, and the reason.
+   Clear a digital-only value explicitly. Resolve repeated codes against the full address.
+   An import of old text cannot establish outside custody.
+4. Apply [migration 138](migrations/138_physical_aggregation_locations.sql) during a maintenance window.
+   It locks the aggregation table and checks the mapping in the same transaction as the change to references.
+   If any check fails, the transaction restores both text columns and their original values.
+   Correct the mapping before retrying. No manual change to a generator counter is necessary.
+
+5. Apply [migration 139](migrations/139_physical_bulk_assignment.sql) before you deploy the bulk placement routes.
+   Existing boxes keep their codes, scan identifiers, versions, locations, and members.
+   The migration adds the replacement link, the final slot check, and the functions that find a suitable group of spaces.
+
+6. Apply [migration 140](migrations/140_physical_scanning.sql) before deploying the scanner routes.
+   Install the updated API requirements and restart the API and WebUI. The migration adds scan sessions,
+   item evidence, and a register of identifiers. It keeps the existing contents and locations of each box.
+   Configure a 2D scanner for keyboard output with an Enter suffix. No driver change is necessary in Wathiq.
+
+Use the canonical installer for a new instance. Do not apply these migrations to a new instance after installation.
+The changes require the matching API and WebUI versions. They introduce no service environment variable.
+
 For a deployment that uses `psql`, send the same initializer output to a single session:
 
 ```bash

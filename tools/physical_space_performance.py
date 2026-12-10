@@ -1,0 +1,327 @@
+"""Measure authorized space tree pages on the disposable search fixture."""
+import json
+from math import ceil
+from statistics import median
+from time import perf_counter
+from unittest.mock import patch
+
+import psycopg
+from fastapi.testclient import TestClient
+from psycopg.rows import dict_row
+
+
+def seed(connection):
+    hierarchy = connection.execute("""INSERT INTO space_hierarchies(code,name,levels)
+        VALUES ('BENCH','Archive',ARRAY['site','room','shelf']) RETURNING id""").fetchone()["id"]
+    manager = connection.execute("""INSERT INTO roles(code,name,org_unit_id,profile_id,security_level_id)
+        SELECT 'SPACE-BENCH','Site manager',r.org_unit_id,p.id,r.security_level_id FROM roles r
+        CROSS JOIN profiles p WHERE r.code='PERF' AND p.code='SPACE_MANAGER' RETURNING id""").fetchone()["id"]
+    reader = connection.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()["id"]
+    connection.execute("INSERT INTO user_role_assignments(user_id,role_id) VALUES (%s,%s)",(reader,manager))
+    connection.execute("""INSERT INTO users(name,email) SELECT 'Archive contact '||n,
+        'contact'||n||'@space-performance.invalid' FROM generate_series(1,110) n""")
+    sites = connection.execute("""INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
+        SELECT %s,'site','ST'||n,'Site '||n,n,1 FROM generate_series(1,105) n RETURNING id""",
+        (hierarchy,)).fetchall()
+    ids=[s["id"] for s in sites]
+    connection.execute("""INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage)
+        SELECT id,'Archive road','1234',%s,'optional' FROM unnest(%s::bigint[]) id""",(reader,ids))
+    connection.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
+        SELECT id,%s,p.code FROM unnest(%s::bigint[]) id CROSS JOIN space_site_permissions p""",(manager,ids))
+    connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+        SELECT %s,site,'room','RM'||n,'Room '||n,n,1 FROM unnest(%s::bigint[]) site
+        CROSS JOIN generate_series(1,100) n""",(hierarchy,ids))
+    connection.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)",
+                       (str(reader),))
+    connection.execute("""INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,105)
+        UNION ALL SELECT %s""",(ids[0],ids[1]))
+    room=connection.execute("SELECT min(id) AS id FROM spaces WHERE parent_id=%s",(ids[0],)).fetchone()["id"]
+    shelves=connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+        SELECT %s,%s,'shelf','SH'||n,'Shelf '||n,n,1 FROM generate_series(1,105) n RETURNING id""",(hierarchy,room)).fetchall()
+    connection.execute("UPDATE space_sites SET publication='published',published_at=now(),published_by=%s WHERE id=%s",(reader,ids[0]))
+    boxes=connection.execute("INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,52) RETURNING id",(ids[0],)).fetchall()
+    connection.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Place benchmark boxes',true)")
+    for box,shelf in zip(boxes,shelves):
+        connection.execute("UPDATE physical_boxes SET current_space_id=%s,assigned_space_id=%s WHERE id=%s",
+                           (shelf["id"],shelf["id"],box["id"]))
+    connection.execute("UPDATE space_sites SET box_limit=60,terminal_limit=80 WHERE id=%s",(ids[0],))
+    role=connection.execute("SELECT id FROM roles WHERE code='PERF'").fetchone()["id"]
+    connection.execute("SELECT set_config('app.creator_acl_role_id',%s,true)",(str(role),))
+    box=boxes[0]["id"]
+    shelf=shelves[0]["id"]
+    root=200001
+    connection.execute("""INSERT INTO aggregations(id,aggregation_number,title,classification_id,owning_org_unit_id,medium,
+            security_level_id,current_space_id,assigned_space_id,current_box_id,assigned_box_id)
+        SELECT %s,'ARCHIVE-000','Case files',classification_id,owning_org_unit_id,'physical',
+            security_level_id,%s,%s,%s,%s FROM aggregations WHERE id=1""",(root,shelf,shelf,box,box))
+    connection.execute("""INSERT INTO aggregations(id,aggregation_number,title,parent_aggregation_id,owning_org_unit_id,medium,
+            security_level_id,current_space_id,assigned_space_id,current_box_id,assigned_box_id)
+        SELECT %s+n,'ARCHIVE-'||lpad(n::text,3,'0'),'Case file '||n,%s,a.owning_org_unit_id,'physical',
+            a.security_level_id,%s,%s,%s,%s FROM aggregations a CROSS JOIN generate_series(1,55) n WHERE a.id=%s""",
+        (root,root,shelf,shelf,box,box,root))
+    connection.execute("DELETE FROM aggregation_acl_grants WHERE aggregation_id=%s",(root,))
+    connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
+        SELECT %s,'role',%s,id FROM permissions WHERE resource_type='aggregation' AND code IN ('aggregation.view','aggregation.location.change')
+        ON CONFLICT DO NOTHING""",(root,role))
+    assert connection.execute("SELECT current_user_can_aggregation_operation(%s,'aggregation.location.change','aggregation.location.change') AS permitted",(root,)).fetchone()["permitted"]
+    connection.execute("""INSERT INTO physical_scan_sessions(id,actor_id,site_id,action,mode,subtree,step)
+        SELECT gen_random_uuid(),%s,%s,'inventory','move',false,'space' FROM generate_series(1,55)""",(reader,ids[0]))
+    connection.commit()
+
+
+def exercise(url, output, repeats):
+    from backend.services.api.main import app
+    from tools.check_search_performance import PASSWORD
+    base="/api/v1/physical-spaces"
+    samples=[]
+    expectations={}
+    plans={}
+    with psycopg.connect(url,row_factory=dict_row) as db, TestClient(app) as client:
+        sites=[r["id"] for r in db.execute("SELECT id FROM spaces WHERE space_type='site' ORDER BY storage_order,id")]
+        rooms=[r["id"] for r in db.execute("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(sites[0],))]
+        assert len(sites)==105 and len(rooms)==100
+        def ids(statement, params=None):
+            return [row["id"] for row in db.execute(statement,params)]
+        options = [
+            ("contacts",{"q":"Archive contact"},ids("SELECT id FROM users WHERE name LIKE 'Archive contact %' ORDER BY lower(name),id")),
+            ("hierarchies",{"q":"BENCH"},ids("SELECT id FROM space_hierarchies WHERE code='BENCH'")),
+            ("roles",{"q":"SPACE-BENCH","site_id":sites[0]},ids("SELECT id FROM roles WHERE code='SPACE-BENCH'")),
+            ("creating-roles",{},ids("SELECT id FROM roles WHERE code='SPACE-BENCH'")),
+            ("security",{},ids("SELECT id FROM security_levels ORDER BY lower(name),id")),
+            ("contacts",{"q":"No matching name"},[]),
+        ]
+        history_ids = ids("""SELECT id FROM event_history WHERE (entity_type IN ('space','space_site') AND entity_id=%s)
+            OR (entity_type='space_site_grant' AND after_state->>'site_id'=%s)
+            OR (entity_type='physical_box' AND coalesce(after_state,before_state)->>'site_id'=%s)
+            OR (entity_type='space_hierarchy' AND entity_id=(SELECT hierarchy_id FROM spaces WHERE id=%s))
+            ORDER BY occurred_at DESC,id DESC""",(sites[0],str(sites[0]),str(sites[0]),sites[0]))
+        box_ids = ids("SELECT id FROM physical_boxes WHERE site_id=%s AND current_space_id IS NULL ORDER BY id DESC",(sites[0],))
+        assert len(box_ids) == 105
+        shelves=ids("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(rooms[0],))
+        placed=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY id")
+        holdings=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY code,id")
+        packed=ids("SELECT id FROM aggregations WHERE current_box_id=%s ORDER BY aggregation_number,id",(placed[0],))
+        assert len(shelves)==105 and len(placed)==52 and len(packed)==56
+        sessions=[str(x) for x in ids("SELECT id FROM physical_scan_sessions ORDER BY created_at DESC,id")]
+        survey=sessions[0]
+        db.execute("""INSERT INTO physical_scan_items(session_id,kind,entity_id,expected,expected_space_id,outcome)
+            SELECT %s::uuid,'aggregation',id,true,current_space_id,'unscanned' FROM aggregations WHERE id=ANY(%s)
+            UNION ALL SELECT %s,'box',id,true,current_space_id,'unscanned' FROM physical_boxes WHERE id=ANY(%s)""",
+            (survey,packed,survey,placed))
+        db.commit()
+        for identity in ("reader","denied"):
+            client.cookies.clear()
+            login=client.post("/api/v1/auth/login",json={"email":identity+"@performance.invalid","password":PASSWORD})
+            assert login.status_code==200,login.text
+            client.headers["X-CSRF-Token"]=client.cookies["erms_csrf"]
+            for label, endpoint, params, expected, status in (
+                ("scan recovery",f"/sites/{sites[0]}/scan-sessions",{},sessions,200 if identity=="reader" else 404),
+                ("scan inventory",f"/scan-sessions/{survey}",{},sorted(packed)+sorted(placed),200 if identity=="reader" else 404),
+                ("root", "/nodes", {}, sites if identity=="reader" else [], 200),
+                ("children", "/nodes", {"parent_id":sites[0]}, rooms, 200 if identity=="reader" else 404),
+                ("last_child", "/nodes", {"parent_id":sites[0],"anchor_id":rooms[-1]}, rooms[50:], 200 if identity=="reader" else 404),
+                ("last_root", "/nodes", {"anchor_id":sites[-1]}, sites[100:], 200 if identity=="reader" else 404),
+                ("leaf", "/nodes", {"parent_id":rooms[1]}, [], 200 if identity=="reader" else 404),
+                ("place search","/placement-options",{"q":"BENCH/ST1/RM1/SH","kind":"shelf","hierarchy_code":"BENCH"},shelves if identity=="reader" else [],200),
+                ("place browse","/placement-options",{"browse":True,"parent_id":rooms[0]},shelves if identity=="reader" else [],200),
+                ("place empty","/placement-options",{"q":"no such address"},[],200),
+                ("place selected","/placement-options",{"selected_id":shelves[-1]},shelves[-1:] if identity=="reader" else [],200),
+                ("replacement choices","/bulk/box-options",{"unplaced":True},list(reversed(box_ids)) if identity=="reader" else [],200),
+                ("all box choices","/bulk/box-options",{},sorted(box_ids+placed) if identity=="reader" else [],200),
+                ("empty box search","/bulk/box-options",{"q":"no such box"},[],200),
+                ("placed boxes","/box-options",{"side":"assigned"},placed if identity=="reader" else [],200),
+                ("selected box","/box-options",{"side":"current","selected_id":placed[-1]},placed[-1:] if identity=="reader" else [],200),
+                ("present boxes",f"/nodes/{rooms[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
+                ("members",f"/boxes/{placed[0]}/members",{},packed,200 if identity=="reader" else 404),
+                ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{},packed[1:],200 if identity=="reader" else 404),
+                ("boxes",f"/sites/{sites[0]}/boxes",{},box_ids,200 if identity=="reader" else 404),
+                ("history",f"/nodes/{sites[0]}/history",{},history_ids,200 if identity=="reader" else 404),
+                *((kind+" "+params.get("q",""), "/setup-options/"+kind,params,expected,
+                   200 if identity=="reader" else 403) for kind,params,expected in options),
+                ("grants", f"/sites/{sites[0]}/grants", {}, sorted(("spaces.view","spaces.administer",
+                     "aggregation.location.change","physical_requests.manage","physical_requests.approve",
+                     "physical_requests.fulfil","physical_requests.view_all")),200 if identity=="reader" else 404),
+            ):
+                expectations[identity+"/"+label]=expected if status==200 else []
+                page_size = 25 if endpoint.startswith("/setup-options/") or endpoint.endswith("-options") else 50
+                for page in range(max(1,ceil(len(expected)/page_size)) if status==200 else 1):
+                    for repeat in range(repeats):
+                        started=perf_counter()
+                        response=client.get(base+endpoint,params={**params,"limit":page_size,"offset":page*page_size})
+                        elapsed=perf_counter()-started
+                        samples.append(dict(identity=identity,query=label,page=page,seconds=elapsed,repeat=repeat))
+                        assert response.status_code==status,(identity,label,status,response.status_code,response.text)
+                        if status==200:
+                            data=response.json()
+                            key="permission_code" if label=="grants" else "id"
+                            assert [r[key] for r in data["items"]]==expected[page*page_size:(page+1)*page_size]
+                            assert data["has_more"]==((page+1)*page_size<len(expected))
+            for repeat in range(repeats):
+                started=perf_counter()
+                response=client.get(f"{base}/nodes/{sites[0]}")
+                samples.append(dict(identity=identity,query="Site summary",page=0,seconds=perf_counter()-started,repeat=repeat))
+                assert response.status_code == (200 if identity=="reader" else 404)
+                if identity=="reader":
+                    detail=response.json()
+                    assert detail["has_children"] and detail["slot_count"]==0 and detail["terminal_count"]==len(shelves)
+            for repeat in range(repeats):
+                started = perf_counter()
+                response = client.get(f"{base}/sites/{sites[0]}/boxes/{box_ids[-1]}")
+                samples.append(dict(identity=identity,query="Box details",page=0,
+                                    seconds=perf_counter()-started,repeat=repeat))
+                assert response.status_code == (200 if identity=="reader" else 404)
+                if identity=="reader":
+                    box = response.json()
+                    assert box["id"] == box_ids[-1] and box["registration_address"] == "BENCH/ST1"
+                    assert box["current_space_id"] is None and box["assigned_space_id"] is None
+            group={"mode":"relocate","items":[{"kind":"box","id":box_ids[0]}]}
+            endpoint=f"{base}/nodes/{sites[0]}/recommendations"
+            expected=shelves[len(placed):] if identity=="reader" else []
+            expectations[identity+"/recommendations"]=expected
+            for page in range(max(1,ceil(len(expected)/10))):
+                for repeat in range(repeats):
+                    started=perf_counter()
+                    response=client.post(endpoint,json=group,params={"limit":10,"offset":page*10})
+                    samples.append(dict(identity=identity,query="contiguous recommendations",page=page,repeat=repeat,seconds=perf_counter()-started))
+                    assert response.status_code==(200 if identity=="reader" else 404),response.text
+                    if identity=="reader":
+                        data=response.json()
+                        assert [r["targets"] for r in data["items"]]==[[n] for n in expected[page*10:page*10+10]]
+                        assert data["has_more"]==((page+1)*10<len(expected))
+            packed_group={"mode":"relocate","items":[{"kind":"box","id":k} for k in placed[:40]]}
+            for repeat in range(repeats):
+                started=perf_counter()
+                response=client.post(endpoint,json=packed_group,params={"limit":10})
+                samples.append(dict(identity=identity,query="recommend 40 boxes with 56 members",page=0,repeat=repeat,seconds=perf_counter()-started))
+                assert response.status_code==(200 if identity=="reader" else 404),response.text
+                if identity=="reader":
+                    result=response.json()
+                    assert [r["targets"] for r in result["items"]]==[[space]*40 for space in expected[:10]]
+            expectations[identity+"/packed recommendations"]={"box_ids":placed[:40] if identity=="reader" else [],"starts":expected}
+            for branch,criteria,status,count in (
+                ("direct empty",{"source_id":sites[0],"subtree":False,"mode":"home"},409,0),
+                ("large subtree",{"source_id":sites[0],"subtree":True,"mode":"home"},422,0),
+                ("single shelf",{"source_id":shelves[1],"mode":"move"},200,1)):
+                expected_status=status if identity=="reader" else 404
+                expectations[identity+"/bulk selection/"+branch]={"status":expected_status,"count":count if identity=="reader" else 0}
+                for repeat in range(repeats):
+                    started=perf_counter()
+                    response=client.post(base+"/bulk/selection",json=criteria)
+                    samples.append(dict(identity=identity,query="bulk selection "+branch,page=0,repeat=repeat,seconds=perf_counter()-started))
+                    assert response.status_code==expected_status,(branch,response.text)
+                    if expected_status==200:
+                        assert [r["id"] for r in response.json()["items"]]==[placed[1]]
+            # Collect the plans outside the timed requests and use the same actor.
+            actor = db.execute("SELECT id FROM users WHERE email=%s", (identity+"@performance.invalid",)).fetchone()
+            db.execute("SELECT set_config('app.user_id',%s,true)", (str(actor["id"]),))
+            queries = []
+            execute = psycopg.Connection.execute
+
+            def capture(connection, query, params=None, **kwargs):
+                if isinstance(query,str) and any(marker in query for marker in (
+                        "FROM physical_scan_sessions","FROM space_sites site LEFT JOIN LATERAL","JOIN space_sites site","SELECT role_id,permission_code","FROM event_history WHERE (entity_type",
+                        "SELECT id,name,code FROM (","WITH RECURSIVE ancestors AS","WITH RECURSIVE tree AS","WITH RECURSIVE tree(id) AS","WITH RECURSIVE permitted AS","WITH RECURSIVE subtree","WITH allowed AS MATERIALIZED","WITH RECURSIVE candidate_ids AS MATERIALIZED","WITH RECURSIVE children(id) AS")):
+                    queries.append((query,params))
+                return execute(connection,query,params,**kwargs)
+
+            with patch.object(psycopg.Connection,"execute",capture):
+                client.post(endpoint,json=group,params={"limit":10})
+            plans[identity+"/recommendations"]=[db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+query,args).fetchone()["QUERY PLAN"] for query,args in queries]
+            for label,address,body in (
+                ("packed recommendations",endpoint,packed_group),
+                ("source selection",base+"/bulk/selection",{"source_id":sites[0],"mode":"home"})):
+                queries.clear()
+                with patch.object(psycopg.Connection,"execute",capture):
+                    client.post(address,json=body)
+                plans[identity+"/"+label]=[db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+query,args).fetchone()["QUERY PLAN"] for query,args in queries]
+            for name, endpoint, params in (
+                ("scan recovery",f"/sites/{sites[0]}/scan-sessions",{}),
+                ("scan inventory",f"/scan-sessions/{survey}",{}),
+                ("replacement choices","/bulk/box-options",{"unplaced":True}),
+                ("place search","/placement-options",{"q":"BENCH/ST1/RM1/SH","kind":"shelf"}),
+                ("place selected","/placement-options",{"selected_id":shelves[-1]}),
+                ("placed boxes","/box-options",{"side":"assigned"}),
+                ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),
+                ("members",f"/boxes/{placed[0]}/members",{}),
+                ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{}),
+                ("root","/nodes",{}), ("children","/nodes",{"parent_id":sites[0]}),
+                ("last_child","/nodes",{"parent_id":sites[0],"anchor_id":rooms[-1]}),
+                ("grants",f"/sites/{sites[0]}/grants",{}),
+                ("history",f"/nodes/{sites[0]}/history",{}),
+                ("boxes",f"/sites/{sites[0]}/boxes",{}),
+                ("box details",f"/sites/{sites[0]}/boxes/{box_ids[-1]}",{}),
+                ("summary",f"/nodes/{sites[0]}",{}),
+                *((kind+" "+params.get("q",""),"/setup-options/"+kind,params) for kind,params,_ in options),
+            ):
+                queries.clear()
+                with patch.object(psycopg.Connection, "execute", capture):
+                    client.get(base+endpoint,params={**params,"limit":25 if endpoint.startswith("/setup-options/") else 50})
+                plans[identity+"/"+name] = [db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+query,
+                                                      args).fetchone()["QUERY PLAN"] for query,args in queries]
+        completed_survey_pages(client,db,base,PASSWORD,sites[0],rooms[0],
+            [("aggregation",k) for k in sorted(packed)]+[("box",k) for k in sorted(placed)],
+            repeats,samples,plans,expectations)
+    values=sorted(s["seconds"] for s in samples)
+    failures=[s for s in samples if s["seconds"]>3]
+    (output/"space-tree.json").write_text(json.dumps(dict(
+        profile="Representative, one client, 50 rows per tree or history page, 25 per selector",sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
+        expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
+        p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
+        plans=plans),indent=2))
+    assert not failures,"Space requests exceeded three seconds. See space-tree.json."
+
+
+def completed_survey_pages(client,db,base,password,site,room,expected,repeats,samples,plans,expectations):
+    from datetime import datetime,timezone
+    from uuid import uuid4
+    def login(identity):
+        client.cookies.clear()
+        client.headers.pop("X-CSRF-Token",None)
+        r=client.post("/api/v1/auth/login",json={"email":identity+"@performance.invalid","password":password})
+        assert r.status_code==200,r.text
+        client.headers["X-CSRF-Token"]=client.cookies["erms_csrf"]
+    def ok(r):
+        assert r.status_code==200,r.text
+        return r.json()
+    login("reader")
+    sid=str(uuid4())
+    path=f"{base}/scan-sessions/{sid}"
+    state=ok(client.put(f"{base}/sites/{site}/scan-sessions/{sid}",json=dict(action="inventory",subtree=True)))
+    space=ok(client.post(f"{base}/labels/space/{room}"))["payload"]
+    def scan(code,version):
+        return ok(client.post(path+"/input",json=dict(value=code,version=version,event_id=str(uuid4()),
+            observed_at=datetime.now(timezone.utc).isoformat())))
+    started=perf_counter()
+    state=scan(space,state["version"])
+    samples.append(dict(identity="reader",query="freeze room inventory",page=0,repeat=0,seconds=perf_counter()-started))
+    state=ok(client.post(path+"/step",json=dict(action="finish",version=state["version"])))
+    badge=ok(client.post(base+"/labels/worker"))["payload"]
+    state=scan(badge,state["version"])
+    token=ok(client.post(path+"/review",json={"version":state["version"]}))["token"]
+    ok(client.post(path+"/confirm",json=dict(token=token,command_id=str(uuid4()),version=state["version"])))
+    route=f"{base}/nodes/{room}/inventories/{sid}"
+    for identity in ("reader","denied"):
+        login(identity)
+        expectations[identity+"/completed inventory"]=expected if identity=="reader" else []
+        for page in range(ceil(len(expected)/25) if identity=="reader" else 1):
+            for repeat in range(repeats):
+                started=perf_counter()
+                r=client.get(route,params=dict(limit=25,offset=25*page))
+                samples.append(dict(identity=identity,query="completed inventory",page=page,repeat=repeat,seconds=perf_counter()-started))
+                if identity=="reader":
+                    data=ok(r)
+                    assert [(i["kind"],i["id"]) for i in data["items"]]==expected[page*25:(page+1)*25]
+                    assert data["has_more"]==((page+1)*25<len(expected))
+                else:
+                    assert r.status_code==404
+        actor=db.execute("SELECT id FROM users WHERE email=%s",(identity+"@performance.invalid",)).fetchone()["id"]
+        db.execute("SELECT set_config('app.user_id',%s,true)",(str(actor),))
+        statements=[]
+        execute=psycopg.Connection.execute
+        def capture(connection,query,params=None,**opts):
+            if isinstance(query,str) and ("readable_items AS (" in query or "WHERE id=%s AND space_id=%s AND action='inventory'" in query):
+                statements.append((query,params))
+            return execute(connection,query,params,**opts)
+        with patch.object(psycopg.Connection,"execute",capture):
+            client.get(route,params=dict(limit=25,offset=50))
+        plans[identity+"/completed inventory"]=[db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in statements]

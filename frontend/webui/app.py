@@ -2523,6 +2523,7 @@ def index(q: str = "") -> None:
             "lifecycle_filter": collection_state.get("lifecycle_filter", "all"),
             "aggregation_mode": aggregation_state.get("aggregation_mode", "search"),
             "settings_category": application_settings_controller.category,
+            "space_view":state.get("space_view",{}) if state.get("resource")=="physical-spaces" else {},
             "disposition_view": dict(disposition_state.get("disposition_view") or {}),
             "global_search_query": global_search_state.get("global_search_query", ""),
             "global_search_page": global_search_state.get("global_search_page", 1),
@@ -2588,6 +2589,7 @@ def index(q: str = "") -> None:
         "messages-monitor": "messaging.monitor.title",
         "dashboard": "navigation.item.dashboard",
         "advanced-search": "navigation.item.advanced_search",
+        "physical-spaces": "spaces.ui.title",
         "full-text-search": "webui.run_global_search.text.search_results_ecc13a7a",
         "aggregations": "navigation.item.aggregations",
         "records": "navigation.item.records",
@@ -2722,6 +2724,8 @@ def index(q: str = "") -> None:
             await select_relationship_types()
         elif page.startswith("messages-"):
             await select_messages(page.removeprefix("messages-"))
+        elif page == "physical-spaces":
+            await select_physical_spaces(saved.get("space_view"))
         elif page == "advanced-search":
             await select_advanced_search()
         elif page in COLLECTION_ENTITIES:
@@ -3404,6 +3408,32 @@ def index(q: str = "") -> None:
         else:
             await open_aggregation(await api.get("aggregations", identity), from_authorized_read=True)
 
+    async def select_physical_spaces(saved=None) -> None:
+        from .physical_space_browser import SpaceBrowser
+        principal = session.principal
+        if not principal or not can_navigate("physical-spaces", principal.get("global_privileges", [])):
+            return
+        state["resource"] = "physical-spaces"
+        state["space_view"] = saved or {}
+        token = state["space_browser_token"] = object()
+        register_navigation("physical-spaces",render_message("spaces.ui.title"))
+        show_authenticated_view()
+        title.text = render_message("spaces.ui.title")
+        subtitle.text = guidance.text = ""
+        for control in (search_bar, aggregation_mode_bar, add_button, add_record_button):
+            control.set_visibility(False)
+        table_container.clear()
+        def remember(view):
+            state["space_view"] = view
+            if navigation_controller.trail and navigation_controller.trail[-1]["page"]=="physical-spaces":
+                navigation_controller.trail[-1]["state"] = current_navigation_snapshot()
+                persist_navigation_trail()
+        workspace = SpaceBrowser(api, table_container,
+            lambda: state.get("resource")=="physical-spaces" and state.get("space_browser_token") is token and session.principal is principal,
+            bind_remote_relationship_select, error_message, format_timestamp,
+            "spaces.administer" in principal.get("global_privileges", []), remember)
+        await workspace.open(saved)
+
     def enter_application_settings() -> None:
         """Adapt the Settings feature to the existing shared shell."""
         state.update(resource='application-settings'); collection_state.update(rows=[], searched=True); aggregation_state.update(aggregation_detail=None)
@@ -4033,6 +4063,8 @@ def index(q: str = "") -> None:
             button.on("click", lambda _, mailbox=key.removeprefix("messages-"): guarded_page_navigation(lambda: select_messages(mailbox)))
         elif key == "classification-schemes":
             button.on("click", lambda: guarded_page_navigation(select_classification_workspace))
+        elif key == "physical-spaces":
+            button.on("click", lambda: guarded_page_navigation(select_physical_spaces))
         elif key == "advanced-search":
             button.on("click", lambda: guarded_page_navigation(select_advanced_search))
         elif key in ("disposition-tasks", "disposition-eligibility", "disposition-jobs", "disposition-templates"):
