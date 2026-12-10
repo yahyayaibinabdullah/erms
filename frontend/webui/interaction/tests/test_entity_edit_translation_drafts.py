@@ -39,6 +39,7 @@ async def open_edit(user, resource, primary, right, *, protected=False):
     api = SimpleNamespace(get=AsyncMock(side_effect=get), entity_translation=AsyncMock(side_effect=read),
         update=AsyncMock(side_effect=update), update_entity_translation=AsyncMock(side_effect=patch),
         classification_retention_rule=AsyncMock(side_effect=ApiError(404, 'No rule')),
+        role_profile_options=AsyncMock(return_value=[{'id': 1, 'code': 'REF', 'name': 'Reference'}]),
         list=AsyncMock(return_value=[{'id': 1, 'code': 'PUBLIC', 'name': 'Public', 'level_number': 1}]))
     dependencies = {name: Mock() for name in signature(build_entity_editor).parameters}
     dependencies.update(api=api, current_resource=lambda: resource, principal=lambda: {'global_privileges': [right]},

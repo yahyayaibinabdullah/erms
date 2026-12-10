@@ -61,37 +61,40 @@ def configure_designation_field(spec, field, row, controls, dialog, api, bind_re
         )
 
 
-def configure_role_profile_field(spec, field, controls, lookup_rows_by_field):
-    if spec.key == "roles" and field.name == "profile_id":
-        profiles_by_id = {
-            item["id"]: item
-            for item in lookup_rows_by_field.get(field.name, [])
-        }
-        with ui.row().classes(
-            "w-full items-start gap-2 rounded-lg border border-amber-200 "
-            "bg-amber-50 px-3 py-2 -mt-2"
-        ) as all_privileges_warning:
-            ui.icon("warning_amber", color="amber-9", size="20px").classes(
-                "mt-0.5 shrink-0"
-            )
-            ui.label(
-                render_message("webui.open_editor.label.this_profile_grants_every_currently_define_e746104e")
-            ).classes("text-xs leading-5 text-amber-10")
+def configure_role_profile_field(control, selected_rows, api, bind_remote_relationship_select):
+    profiles = {row["id"]: row for row in selected_rows}
 
-        def update_all_privileges_warning() -> None:
-            all_privileges_warning.set_visibility(
-                bool(profiles_by_id.get(
-                    controls["profile_id"].value, {}
-                ).get("grants_all_privileges"))
-                or str(controls["profile_id"].options.get(
-                    controls["profile_id"].value, "",
-                )).startswith("ALL_PRIVS")
-            )
+    async def load(query):
+        rows = await api.role_profile_options(query)
+        selected = profiles.get(control.value)
+        profiles.clear()
+        if selected:
+            profiles[selected["id"]] = selected
+        profiles.update((row["id"], row) for row in rows)
+        return {"items": rows}
 
-        controls["profile_id"].on_value_change(
-            lambda _: update_all_privileges_warning()
-        )
-        update_all_privileges_warning()
+    async def selected_profile(identity):
+        return profiles[identity]
+
+    bind_remote_relationship_select(
+        control, "profiles", ("code", "name"), ("code", "name"),
+        page_loader=load, selected_loader=selected_profile,
+    )
+    with ui.row().classes(
+        "w-full items-start gap-2 rounded-lg border border-amber-200 "
+        "bg-amber-50 px-3 py-2 -mt-2"
+    ) as warning:
+        ui.icon("warning_amber", color="amber-9", size="20px").classes("mt-0.5 shrink-0")
+        ui.label(
+            render_message("webui.open_editor.label.this_profile_grants_every_currently_define_e746104e")
+        ).classes("text-xs leading-5 text-amber-10")
+
+    def update_warning():
+        row = profiles.get(control.value, {})
+        warning.set_visibility(row.get("code") == "ALL_PRIVS" or bool(row.get("grants_all_privileges")))
+
+    control.on_value_change(lambda _: update_warning())
+    update_warning()
 
 
 def configure_organization_browser_field(translation_only, field, controls, show_organization_structure):

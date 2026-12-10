@@ -23,7 +23,7 @@ def test_information_governance_can_correct_root_owner_and_creator_role(client: 
             "INSERT INTO org_units(code,name) VALUES ('CORRECTED','Corrected Unit') RETURNING id"
         ).fetchone()["id"]
         role_id = connection.execute(
-            "INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'corrected-role','Corrected Role') RETURNING id",
+            "INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'corrected-role','Corrected Role') RETURNING id",
             (unit_id,),
         ).fetchone()["id"]
 
@@ -81,7 +81,7 @@ def test_ownership_correction_rejects_child_aggregation(client: TestClient):
             "INSERT INTO org_units(code,name) VALUES ('OTHER-CORRECT','Other') RETURNING id"
         ).fetchone()["id"]
         role_id = connection.execute(
-            "INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'other-correct','Other') RETURNING id",
+            "INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'other-correct','Other') RETURNING id",
             (unit_id,),
         ).fetchone()["id"]
     response = client.get(

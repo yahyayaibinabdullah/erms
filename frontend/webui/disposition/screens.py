@@ -57,9 +57,9 @@ def date_filter(value, ambiguity=None):
         raise ApiError(422,{'message_key':'common.error.bad_request','parameters':{}}) from None
 
 
-def wall_filter(name, saved):
+def wall_filter(name, saved, *, label=None):
     with ui.column().classes('w-full min-w-0 gap-1'):
-        control=ui.input(text(name),value=saved.get(name,'')).props('outlined dense type=datetime-local stack-label')
+        control=ui.input(label or text(name),value=saved.get(name,'')).props('outlined dense type=datetime-local stack-label')
         fold=ui.select({key:text(key) for key in ('earlier','later')},label=text('overlap'),value=saved.get(name+'_fold')).props('outlined dense clearable').classes('w-full')
         def show_choice():
             ambiguous=False

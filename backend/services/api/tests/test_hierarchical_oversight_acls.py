@@ -46,7 +46,7 @@ def _ancestor(c, code, parent=None):
 
 
 def _role(c, unit, code):
-    return c.execute("INSERT INTO roles(org_unit_id,code,name) VALUES (%s,%s,%s) RETURNING id", (unit, code, code)).fetchone()["id"]
+    return c.execute("INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,%s,%s) RETURNING id", (unit, code, code)).fetchone()["id"]
 
 
 def _matches(c, user_id, owner, principal):
@@ -371,7 +371,7 @@ def test_upgrade_preserves_every_existing_acl_grant_and_changes_only_future_defa
             previous = historical_schema().split("-- Hierarchical oversight authorization")[0]
             c.execute(previous, prepare=False)
             unit = c.execute("INSERT INTO org_units(code,name) VALUES ('upgrade-unit','Upgrade unit') RETURNING id").fetchone()[0]
-            role = c.execute("INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'upgrade-role','Upgrade role') RETURNING id", (unit,)).fetchone()[0]
+            role = c.execute("INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'upgrade-role','Upgrade role') RETURNING id", (unit,)).fetchone()[0]
             scheme = c.execute("INSERT INTO classification_schemes(code,title,date_published) VALUES ('UPGRADE','Upgrade',NOW()) RETURNING id").fetchone()[0]
             classification = c.execute("INSERT INTO classifications(classification_scheme_id,code,title,is_terminal) VALUES (%s,'UPGRADE-01','Upgrade class',true) RETURNING id", (scheme,)).fetchone()[0]
             c.execute("INSERT INTO classification_retention_rules(classification_id,current_period_years,intermediate_period_years,final_disposition) VALUES (%s,5,0,'destruction')", (classification,))

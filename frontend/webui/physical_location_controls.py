@@ -158,3 +158,17 @@ def display_location(address):
     if address=="Outside registered spaces":
         return t("outside")
     return address or t("not_recorded")
+
+
+async def read_custody(api, aggregation_id, address):
+    if address == "Outside registered spaces" and aggregation_id:
+        return await api.request("GET",f"/api/v1/physical-requests/aggregations/{aggregation_id}/custody")
+    return {}
+
+
+def show_custody(custody):
+    for field in ("custodian","taken_to","last_address"):
+        if custody.get(field):
+            with ui.row().classes("items-baseline gap-2"):
+                ui.label(t("req_"+field)).classes("text-slate-600")
+                ui.label(custody[field]).props("dir=auto")

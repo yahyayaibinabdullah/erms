@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "e1c059e85371ad9120389becae30e2737362e8f8713244781c63244ef0f8f627",
+  "catalogue_sha256": "6cb6f04744e7fadc47b3ebab96e86219771e7ec267300ff0aa406b7ffd529149",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -32031,6 +32031,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.loan_condition_required",
+      "translated_text": "أدخل حالة العناصر المعادة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.loan_days",
       "translated_text": "مدة الإعارة الافتراضية بالأيام",
       "quality_flags": [],
@@ -32042,8 +32053,63 @@
       }
     },
     {
+      "message_key": "spaces.ui.loan_home",
+      "translated_text": "تحقق من المساحة والصندوق المعينين حاليًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.loan_move",
       "translated_text": "يوجد عنصر مُعار. يمكنك تغيير موقعه المعين.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loan_next_action",
+      "translated_text": "أدخل إجراء التسليم التالي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loan_recipient",
+      "translated_text": "تحقق من المستلم المقصود لكل عنصر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loan_scan_incomplete",
+      "translated_text": "امسح رمز كل عنصر محدد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loan_window",
+      "translated_text": "تحقق من فترة التسليم والموعد النهائي للإرجاع.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -32625,6 +32691,1172 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_accept",
+      "translated_text": "قبول المواعيد المقترحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_add",
+      "translated_text": "إضافة عنصر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_amend",
+      "translated_text": "تعديل عنصر الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approve",
+      "translated_text": "موافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approve_extension",
+      "translated_text": "الموافقة على التمديد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approved",
+      "translated_text": "تمت الموافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approved_days",
+      "translated_text": "عدد الأيام المعتمدة بعد الإرسال",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approved_deadline",
+      "translated_text": "الموعد النهائي المعتمد للإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_approver",
+      "translated_text": "متخذ القرار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_awaiting_approval",
+      "translated_text": "بانتظار الموافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_cancel",
+      "translated_text": "إلغاء عنصر الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_cancelled",
+      "translated_text": "ملغى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_competing",
+      "translated_text": "يتداخل طلب آخر مع الفترة المطلوبة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_condition",
+      "translated_text": "الحالة عند الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_condition_on_return",
+      "translated_text": "الحالة عند الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_confirm",
+      "translated_text": "تأكيد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_custodian",
+      "translated_text": "صاحب العهدة الحالي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_discard_scans",
+      "translated_text": "إلغاء عمليات المسح هذه",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_discrepancies",
+      "translated_text": "الاختلافات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_dispatch",
+      "translated_text": "إرسال العناصر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_dispatched_at",
+      "translated_text": "تاريخ الإرسال",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_due_at",
+      "translated_text": "الموعد النهائي للإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_empty",
+      "translated_text": "لا توجد عناصر طلب مطابقة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_ends_at",
+      "translated_text": "نهاية فترة التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_extend",
+      "translated_text": "طلب تمديد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_failed_delivery",
+      "translated_text": "تسجيل تعذر التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_filter",
+      "translated_text": "العنوان أو رقم الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_finish_items",
+      "translated_text": "إنهاء مسح العناصر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_handle_selected",
+      "translated_text": "معالجة العناصر المحددة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_handover",
+      "translated_text": "تأكيد التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_heading",
+      "translated_text": "الطلبات المادية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_home_address",
+      "translated_text": "موقع الإرجاع المعين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_home_box",
+      "translated_text": "الصندوق المعين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_in_transit",
+      "translated_text": "قيد النقل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_instructions",
+      "translated_text": "تعليمات التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_item",
+      "translated_text": "الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_last_address",
+      "translated_text": "آخر مساحة مؤكدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_manager",
+      "translated_text": "المسؤول المكلف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mine",
+      "translated_text": "طلباتي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_new",
+      "translated_text": "طلب عناصر مادية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_next_action",
+      "translated_text": "إجراء التسليم التالي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_no_common_action",
+      "translated_text": "حدد عناصر جاهزة للإجراء نفسه.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_on_loan",
+      "translated_text": "مُعار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_open",
+      "translated_text": "فتح العنصر المحدد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_optional_custodian",
+      "translated_text": "صاحب العهدة (أنت افتراضيًا)",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_optional_deadline",
+      "translated_text": "موعد نهائي ثابت للإرجاع (اختياري)",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_overdue",
+      "translated_text": "تأخر الإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_pick",
+      "translated_text": "تجهيز العناصر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_preparing",
+      "translated_text": "جارٍ التجهيز للإرسال",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_propose",
+      "translated_text": "اقتراح مواعيد جديدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_proposed_end",
+      "translated_text": "نهاية فترة التسليم الجديدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_proposed_return",
+      "translated_text": "موعد الإرجاع الجديد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_proposed_start",
+      "translated_text": "بداية فترة التسليم الجديدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_purpose",
+      "translated_text": "الغرض",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_queue",
+      "translated_text": "الإبقاء في قائمة الانتظار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_reason",
+      "translated_text": "السبب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_recall",
+      "translated_text": "طلب الإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_recalled_at",
+      "translated_text": "تاريخ طلب الإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_receive",
+      "translated_text": "استلام العناصر المعادة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_received",
+      "translated_text": "تم الاستلام لإعادة التخزين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_received_at",
+      "translated_text": "تاريخ الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_receiving_space",
+      "translated_text": "مساحة الاستلام (اختيارية)",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_recipient",
+      "translated_text": "المستلم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_refer",
+      "translated_text": "إحالة للموافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_reject",
+      "translated_text": "رفض",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_reject_extension",
+      "translated_text": "رفض التمديد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_rejected",
+      "translated_text": "مرفوض",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_remove",
+      "translated_text": "إزالة عنصر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_replacement",
+      "translated_text": "الملف البديل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_request_id",
+      "translated_text": "رقم الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_requested_extension",
+      "translated_text": "موعد الإرجاع المقترح",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_requester",
+      "translated_text": "مقدم الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_reshelve",
+      "translated_text": "تأكيد إعادة التخزين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_reshelved",
+      "translated_text": "أعيد إلى مكان التخزين المعين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_return_at",
+      "translated_text": "موعد الإرجاع المقترح",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_return_in_transit",
+      "translated_text": "قيد النقل للإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_return_transit",
+      "translated_text": "بدء النقل للإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_review",
+      "translated_text": "بدء المراجعة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_scan_help_handover",
+      "translated_text": "امسح رموز العناصر. تحقق من اسم المستلم أو امسح رمز بطاقته. أنهِ مسح العناصر ثم امسح رمز بطاقتك.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_scan_help_receive",
+      "translated_text": "امسح رموز العناصر المعادة. إذا استخدمت مساحة استلام مسجلة، فامسح رمزها قبل الانتهاء.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_scan_help_reshelve",
+      "translated_text": "امسح رمز المساحة المعينة ثم رمز كل عنصر ورمز صندوقه المعين إن وُجد. كرر ذلك للمساحة التالية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_search",
+      "translated_text": "بحث",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_site_days",
+      "translated_text": "مدة الإعارة في الموقع بالأيام بعد الإرسال",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_staff",
+      "translated_text": "قائمة طلبات الموظفين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_starts_at",
+      "translated_text": "بداية فترة التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_state",
+      "translated_text": "الحالة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_submit",
+      "translated_text": "تقديم الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_submitted",
+      "translated_text": "تم التقديم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_taken_to",
+      "translated_text": "الجهة المنقول إليها",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_title",
+      "translated_text": "عنوان الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_unavailable",
+      "translated_text": "هذا العنصر غير متاح للإرسال.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_under_review",
+      "translated_text": "قيد المراجعة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_use_scanner",
+      "translated_text": "بدء المسح أو استئنافه",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_verify_home",
+      "translated_text": "تحققت من موقع الإرجاع والصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_verify_recipient",
+      "translated_text": "تحققت من المستلم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_accept_first",
+      "translated_text": "يجب أن يقبل مقدم الطلب المواعيد المقترحة أولًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_access",
+      "translated_text": "ليس لديك إذن لهذا الطلب.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_changed",
+      "translated_text": "تغير هذا الطلب. افتحه مجددًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_duplicate",
+      "translated_text": "حدد كل ملف مرة واحدة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_invalid_dates",
+      "translated_text": "أدخل فترة التسليم وموعد إرجاع لاحقًا لها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_item_unavailable",
+      "translated_text": "العنصر المادي غير متاح.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_overlap",
+      "translated_text": "يحجز طلب معتمد آخر هذه الوحدة خلال تلك الفترة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_refer_first",
+      "translated_text": "أحِل هذا الطلب المعدل لاتخاذ قرار جديد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_self",
+      "translated_text": "يجب أن يوافق شخص آخر مخول على هذا الطلب.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_step",
+      "translated_text": "هذا الإجراء غير متاح في هذه المرحلة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_unavailable",
+      "translated_text": "يتعذر الوصول إلى هذا العنصر أو المستلم.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.required",
       "translated_text": "إلزامي",
       "quality_flags": [],
@@ -32792,6 +34024,17 @@
     {
       "message_key": "spaces.ui.scan_another",
       "translated_text": "مسح وجهة أخرى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.scan_badge_mismatch",
+      "translated_text": "امسح رمز بطاقة الموظف الخاصة بك.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -33529,6 +34772,446 @@
     {
       "message_key": "spaces.ui.transaction_limit",
       "translated_text": "اختر مجموعة أصغر. الحد الأقصى 100 صندوق وملف، ويشمل الملفات الموجودة في الصناديق والملفات الفرعية المتأثرة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_ambiguous",
+      "translated_text": "توجد عدة تطابقات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_blank",
+      "translated_text": "لم يُحدّد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_box_usage",
+      "translated_text": "يجب أن يسمح الموقع الذي يحتوي على خانات باستخدام الصناديق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_ceiling",
+      "translated_text": "درجة سرية المساحة الفرعية أعلى من درجة سرية المساحة الأصلية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_changed",
+      "translated_text": "تغيّر الملف أو النظام الوجهة. راجع الاستيراد مرة أخرى.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_confirm",
+      "translated_text": "إنشاء موقع كمسودة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_contact_required",
+      "translated_text": "حدّد مستخدمًا موجودًا ليكون مسؤول الاتصال.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_download",
+      "translated_text": "تنزيل ملف الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_draft",
+      "translated_text": "يبدأ الموقع المستورد كمسودة. انشره قبل الاستخدام.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_duplicate",
+      "translated_text": "لمساحتين تابعتين للمساحة الأصلية نفسها الرمز نفسه.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_export",
+      "translated_text": "تصدير الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_file",
+      "translated_text": "حدّد ملف الموقع بتنسيق JSON",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_hierarchy_code",
+      "translated_text": "الرمز الجديد للتسلسل الهرمي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_hierarchy_conflict",
+      "translated_text": "للتسلسل الهرمي الحالي إعدادات مختلفة. أدخل رمزًا جديدًا للتسلسل الهرمي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_hint",
+      "translated_text": "حدّد ملفًا ودورًا. راجع المساحات وإعداداتها قبل استيرادها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_import",
+      "translated_text": "استيراد موقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_include_contact",
+      "translated_text": "تضمين المستخدم المسؤول عن الاتصال",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_include_security",
+      "translated_text": "تضمين درجات السرية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_invalid",
+      "translated_text": "ملف الموقع أو خيارات الاستيراد غير صالحة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_invalid_references",
+      "translated_text": "يحتوي الملف على مرجع سرية أو تعيين غير صالح.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_language",
+      "translated_text": "هذه اللغة غير متاحة في النظام الوجهة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_limit",
+      "translated_text": "الحد الأقصى لكل ملف موقع هو 32 ميبيبايت و٥٠٬٠٠٠ مساحة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_matched",
+      "translated_text": "تم العثور على تطابق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_missing",
+      "translated_text": "لا يوجد تطابق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_no_email",
+      "translated_text": "ليس للمستخدم المسؤول عن الاتصال بريد إلكتروني في حسابه. اترك حقل مسؤول الاتصال فارغًا للتصدير.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_override",
+      "translated_text": "تحديد مستوى لهذه المساحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_preserve_code",
+      "translated_text": "أبقِ الرمز الأصلي. فهو متاح في النظام الوجهة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_preview",
+      "translated_text": "مراجعة الاستيراد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_privacy",
+      "translated_text": "حدّد المراجع التي تريد تضمينها في الملف. تظل المراجع الأخرى فارغة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_rank",
+      "translated_text": "تغيّر الدرجات البديلة ترتيب درجات السرية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_references",
+      "translated_text": "المراجع في النظام الوجهة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_required",
+      "translated_text": "حدّد ملف موقع ودورًا يمكنه إنشاء موقع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_review_again",
+      "translated_text": "راجع التغييرات قبل الاستيراد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_security_required",
+      "translated_text": "حدّد درجة السرية لكل مساحة ليس لها تطابق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_site_code",
+      "translated_text": "الرمز الجديد للموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_site_conflict",
+      "translated_text": "رمز الموقع هذا مستخدم. أدخل رمزًا آخر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_spaces",
+      "translated_text": "المساحات في الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_structure",
+      "translated_text": "بنية الموقع أو مرجع المساحة الأصلية غير صالح.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_use_default",
+      "translated_text": "استخدام المستوى المشترك",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_version",
+      "translated_text": "إصدار ملف الموقع هذا غير مدعوم.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",

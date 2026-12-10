@@ -62,7 +62,7 @@ def access(c,site,action):
 
 def session(c,key):
     s=c.execute("SELECT * FROM physical_scan_sessions WHERE id=%s AND actor_id=current_user_id() FOR UPDATE",(key,)).fetchone()
-    if not s:
+    if not s or s["action"] not in ("inventory","move","replace","reprint"):
         unavailable()
     actor(c)
     access(c,s["site_id"],s["action"])
@@ -117,7 +117,7 @@ def recent(site:int,connection:Database,offset:int=Query(0,ge=0),limit:int=Query
     if not connection.execute("SELECT id FROM space_sites WHERE id=%s AND physical_site_readable(id)",(site,)).fetchone():
         unavailable()
     rows=connection.execute("""SELECT id,action,step,created_at FROM physical_scan_sessions
-        WHERE actor_id=current_user_id() AND site_id=%s AND step<>'cancelled'
+        WHERE actor_id=current_user_id() AND site_id=%s AND step<>'cancelled' AND action IN ('inventory','move','replace','reprint')
         AND EXISTS(SELECT FROM space_sites st WHERE st.id=site_id AND publication='published')
         AND CASE action WHEN 'inventory' THEN space_site_access(site_id,'spaces.administer')
         WHEN 'reprint' THEN space_site_access(site_id,'spaces.view') OR space_site_access(site_id,'spaces.administer')

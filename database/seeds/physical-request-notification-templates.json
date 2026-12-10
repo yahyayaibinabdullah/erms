@@ -1,0 +1,222 @@
+{
+  "physical_requests.submitted": {
+    "en": [
+      "Physical request submitted",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم تقديم طلب مادي",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.conflict": {
+    "en": [
+      "Physical requests overlap",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تداخل في مواعيد الطلبات المادية",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.referred": {
+    "en": [
+      "Physical request requires approval",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "طلب مادي يتطلب الموافقة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.decision": {
+    "en": [
+      "Physical request decision recorded",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم تسجيل القرار بشأن طلب مادي",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.changed": {
+    "en": [
+      "Physical request updated",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم تحديث طلب مادي",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.pick": {
+    "en": [
+      "Items picked for dispatch",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم تجهيز عناصر للإرسال",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.dispatch": {
+    "en": [
+      "Items dispatched",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم إرسال العناصر",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.handover": {
+    "en": [
+      "Items delivered",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم تسليم العناصر",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.failed_delivery": {
+    "en": [
+      "Delivery needs attention",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "يتطلب التسليم المتابعة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.return_transit": {
+    "en": [
+      "Items in return transit",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "العناصر في طريق الإرجاع",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.receive": {
+    "en": [
+      "Returned items received",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم استلام العناصر المعادة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.reshelve": {
+    "en": [
+      "Items returned to storage",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "أعيدت العناصر إلى أماكن التخزين",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.recall": {
+    "en": [
+      "Return requested",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "طُلب إرجاع العناصر",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.extend": {
+    "en": [
+      "Loan extension requested",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "طُلب تمديد الإعارة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.approve_extension": {
+    "en": [
+      "New return deadline approved",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم اعتماد موعد الإرجاع الجديد",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.reject_extension": {
+    "en": [
+      "Loan extension declined",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تم رفض تمديد الإعارة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.home_changed": {
+    "en": [
+      "Assigned return location changed",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تغير موقع الإرجاع المعين",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.advance": {
+    "en": [
+      "Return deadline approaching",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "اقترب موعد الإرجاع",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.due": {
+    "en": [
+      "Loan due for return",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "حان موعد إرجاع الإعارة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.overdue": {
+    "en": [
+      "Loan return overdue",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تأخر إرجاع الإعارة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.escalation": {
+    "en": [
+      "Overdue loan requires review",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تحتاج الإعارة المتأخرة إلى مراجعة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  },
+  "physical_requests.review_required": {
+    "en": [
+      "Outstanding custody requires review",
+      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+    ],
+    "ar": [
+      "تحتاج العهدة القائمة إلى مراجعة",
+      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+    ]
+  }
+}

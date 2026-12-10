@@ -41,7 +41,7 @@ registration. It records the box code, scan identifier, and registration event.
 It does not create a placement or change an aggregation location. It has no seed
 or environment settings.
 
-For individual storage, apply migrations 137 and 138 in this order.
+For an existing instance, continue in this order.
 
 1. Apply [migration 137](migrations/137_physical_box_placement.sql). It adds box placement and version checks.
 2. Before migration 138, run the [read-only location report](corrections/physical_location_upgrade_review.sql).
@@ -64,6 +64,18 @@ For individual storage, apply migrations 137 and 138 in this order.
    Install the updated API requirements and restart the API and WebUI. The migration adds scan sessions,
    item evidence, and a register of identifiers. It keeps the existing contents and locations of each box.
    Configure a 2D scanner for keyboard output with an Enter suffix. No driver change is necessary in Wathiq.
+
+7. Apply [migration 141](migrations/141_physical_requests.sql) for online requests and
+   [migration 142](migrations/142_physical_loans.sql) for dispatch and return. Follow the
+   [notification setup procedure](../docs/physical-space-implementation.md#upgrade-and-activate-notifications).
+
+8. Apply [migration 143](migrations/143_site_definition_transfer.sql) for Site transfer.
+   See the [Spaces operator guide](../docs/physical-space-operations.md) for publication,
+   permissions, scanner setup, and recovery.
+
+9. Apply [migration 144](migrations/144_all_privs_spaces.sql) to grant the seven new Spaces privileges to the existing All privileges Profile.
+
+Apply [migration 145](migrations/145_require_explicit_role_profile.sql) to require an explicit profile for each new role. Before you upgrade, update any role creation scripts to supply `profile_id`. The migration changes no existing role assignments.
 
 Use the canonical installer for a new instance. Do not apply these migrations to a new instance after installation.
 The changes require the matching API and WebUI versions. They introduce no service environment variable.

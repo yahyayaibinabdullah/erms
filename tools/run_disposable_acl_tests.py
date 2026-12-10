@@ -30,6 +30,11 @@ def run_tests(targets, fixture_root=ROOT):
             migration_paths.append(ROOT / targets.pop(0).split("=", 1)[1])
     seed_reference_data = bool(targets and targets[0]=='--seed-required-reference-data')
     if seed_reference_data:targets.pop(0)
+    historical_ledger = bool(targets and targets[0]=='--install-historical-baseline')
+    if historical_ledger:
+        targets.pop(0)
+        if not baseline_ref or not seed_reference_data:
+            raise ValueError("Select a historical schema and its required reference data.")
     if targets and targets[0]=='--defer-migrations-to-test':
         targets.pop(0);defer_migrations=True
     schema_source = (
@@ -60,6 +65,12 @@ def run_tests(targets, fixture_root=ROOT):
                         ['git', 'show', f'{baseline_ref}:{seed_path}'], cwd=ROOT, text=True,
                     )
                     connection.execute(seed, prepare=False)
+                    if historical_ledger:
+                        # Install the receipts from the same revision in this new database.
+                        connection.execute("CREATE TEMP TABLE erms_fresh_install () ON COMMIT DROP")
+                        receipts = subprocess.check_output(
+                            ["git", "show", baseline_ref + ":database/baseline.sql"], cwd=ROOT,text=True)
+                        connection.execute(receipts,prepare=False)
             else:
                 initialize(connection)
             for migration_path in ([] if defer_migrations else migration_paths):

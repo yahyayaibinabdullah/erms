@@ -4,6 +4,54 @@ from selenium.webdriver.common.keys import Keys
 from tools.check_webui_browser import plain
 
 
+def check_new_role_selectors(page):
+    from urllib.parse import parse_qs
+
+    with page.check("new role requires a profile and offers all four security levels"):
+        page.drawer("roles")
+        page.one(".governance-card-list")
+        page.click(page.t("webui.select_entity.text.add_6623ee14"))
+        dialog = page.one(".q-dialog__inner > .q-card")
+
+        def field(key):
+            return page.field(page.t("entity_metadata.field." + key) + " *")
+
+        def options():
+            return {item.find_element("css selector", ".q-badge").text: item
+                    for item in page.visible("[role=option]")}
+
+        profile = field("profile")
+        assert not profile.get_attribute("value")
+        clearance = field("security_clearance")
+        assert clearance.get_attribute("value").startswith("G · ")
+        start = len(page.events())
+        for code in ("R", "S", "TS"):
+            page.activate(clearance)
+            page.wait.until(lambda _: set(options()) == {"G", "R", "S", "TS"})
+            page.activate(options()[code])
+            page.wait.until(lambda _: clearance.get_attribute("value").startswith(code + " · "))
+        page.activate(profile)
+        page.activate(page.wait.until(lambda _: options().get("SPACE_MANAGER")))
+        page.wait.until(lambda _: profile.get_attribute("value").startswith("SPACE_MANAGER · "))
+        page.select_field_text(profile)
+        profile.send_keys("ALL_PRIVS")
+        page.wait.until(lambda _: any(
+            event["path"] == "/api/v1/profiles/reference"
+            and parse_qs(event["query"]).get("q") == ["ALL_PRIVS"]
+            for event in page.events()[start:]
+        ))
+        page.activate(page.wait.until(lambda _: options().get("ALL_PRIVS")))
+        page.see(page.t("webui.open_editor.label.this_profile_grants_every_currently_define_e746104e"))
+        page.activate(profile)
+        page.activate(page.wait.until(lambda _: options().get("SPACE_MANAGER")))
+        assert not any(
+            event["path"] == "/api/v1/security-levels/page" and "q" in parse_qs(event["query"])
+            for event in page.events()[start:]
+        )
+        page.click(page.t("webui.open_editor.button.cancel_c07bff03"), dialog)
+        page.wait.until(lambda _: not page.visible(".q-dialog__inner > .q-card"))
+
+
 def check_organization(page):
     subprocess.run([page.args.api_python,'-c','''
 import os,psycopg
@@ -24,6 +72,7 @@ with psycopg.connect(url) as c:
         field.send_keys(value)
     for language in ('en','ar'):
         if language=='ar':page.settings();page.language_change('ar')
+        check_new_role_selectors(page)
         for resource,filter_value in (('org_units','WEBUI-TEST'),('roles','officer'),('users','viewer@test.invalid')):
             with page.check(resource+' list, detail, editor and cancellation'):
                 page.drawer(resource);page.wait.until(lambda _:bool(page.visible('.governance-list-card')))
@@ -80,8 +129,8 @@ with psycopg.connect(disposable_url()) as connection:
           FROM generate_series(100,125) n
     """)
     connection.execute("""
-        INSERT INTO roles(code,name,org_unit_id,translations)
-        SELECT 'ORG-PAGE-R-' || n, 'Organization page fixture role ' || n, unit.id,
+        INSERT INTO roles(profile_id,code,name,org_unit_id,translations)
+        SELECT (SELECT id FROM profiles WHERE code='ALL_PRIVS'), 'ORG-PAGE-R-' || n, 'Organization page fixture role ' || n, unit.id,
                jsonb_build_object('ar', jsonb_build_object('name','اختبار صفحات الهيكل دور ' || n))
           FROM generate_series(100,125) n CROSS JOIN org_units unit
          WHERE unit.code='WEBUI-TEST'
@@ -156,14 +205,14 @@ with psycopg.connect(disposable_url()) as c:
     viewer = c.execute("SELECT id FROM users WHERE email='viewer@test.invalid'").fetchone()[0]
     unit = c.execute("SELECT id FROM org_units WHERE code='WEBUI-TEST'").fetchone()[0]
     anchor = c.execute(
-        "INSERT INTO roles(code,name,org_unit_id) VALUES('MEMBERSHIP-FIXTURE','Membership paging fixture',%s) RETURNING id",
+        "INSERT INTO roles(profile_id, code,name,org_unit_id) VALUES((SELECT id FROM profiles WHERE code='ALL_PRIVS'), 'MEMBERSHIP-FIXTURE','Membership paging fixture',%s) RETURNING id",
         (unit,),
     ).fetchone()[0]
     for i in range(55):
         en = 'Earlier assignment' if i < 25 else 'Paging match'
         ar = 'تعيين سابق' if i < 25 else 'مطابقة التعيين'
         translated = Jsonb({'ar':{'name':f'{ar} {i:03}'}})
-        role = c.execute("INSERT INTO roles(code,name,org_unit_id,translations) VALUES(%s,%s,%s,%s) RETURNING id",
+        role = c.execute("INSERT INTO roles(profile_id, code,name,org_unit_id,translations) VALUES((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,%s,%s,%s) RETURNING id",
                          (f'MEMROLE-{i:03}',f'{en} {i:03}',unit,translated)).fetchone()[0]
         user = c.execute("INSERT INTO users(name,email,translations) VALUES(%s,%s,%s) RETURNING id",
                          (f'{en} {i:03}',f'memuser-{i:03}@test.invalid',translated)).fetchone()[0]

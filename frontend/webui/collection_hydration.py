@@ -15,7 +15,10 @@ def build_row_hydrators(api: Any):
         wanted = sorted({int(value) for value in identifiers if value is not None})
         if not wanted:
             return {}
-        resolved = await asyncio.gather(*(api.get(resource, value) for value in wanted))
+        if resource == "profiles":
+            resolved = await api.role_profile_options(selected_ids=wanted)
+        else:
+            resolved = await asyncio.gather(*(api.get(resource, value) for value in wanted))
         return {int(item["id"]): item for item in resolved}
 
 

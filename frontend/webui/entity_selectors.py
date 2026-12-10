@@ -48,6 +48,29 @@ def relationship_search_query(control: Any, raw_query: object) -> str | None:
     return query
 
 
+def bind_reference_filter(control: Any, load: Callable) -> None:
+    """Load the first page when the menu opens. Search when the user types."""
+    pending: asyncio.Task | None = None
+
+    def search(event: Any) -> None:
+        nonlocal pending
+        if pending is not None and not pending.done():
+            pending.cancel()
+        query = str(event.args or "")
+
+        async def refresh() -> None:
+            if query:
+                await asyncio.sleep(0.2)
+            if not control.is_deleted:
+                await load(query)
+
+        pending = background_tasks.create(refresh())
+
+    # The filter event supplies the search text. The input-value event also
+    # fires when the control displays the selected label.
+    control.on("filter", search, js_handler="query => emit(query)")
+
+
 def apply_relationship_selection(control: Any, value: int, label: str) -> None:
     """Atomically add a browsed relationship option and select it."""
     options = dict(control.options or {})
@@ -243,8 +266,11 @@ def build_relationship_selector(api: Any, *, error_message: Callable[[ApiError],
             if not request_state["loaded"] and (pending is None or pending.done()):
                 request_state["task"] = asyncio.create_task(load_options())
 
-        control.on("input-value", schedule_filter)
-        control.on("popup-show", ensure_loaded)
+        if resource in {"security-levels", "profiles"}:
+            bind_reference_filter(control, load_options)
+        else:
+            control.on("input-value", schedule_filter)
+            control.on("popup-show", ensure_loaded)
         if control.value is not None:
             background_tasks.create(resolve_selected_options())
         return load_options

@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from psycopg import Connection
+from psycopg.types.json import Jsonb
 from pydantic import Field, StringConstraints, model_validator
 
 from .authorization_policy import require_global_privilege
@@ -168,12 +169,7 @@ def remove_unplaced_box(site_id: int, box_id: int, connection: Database,
     return Response(status_code=204)
 
 
-@router.post("/sites", status_code=201, dependencies=[Depends(require_global_privilege("spaces.administer"))])
-def create_site(
-    payload: SiteCreate, connection: Database,
-    command_id: UUID | None = Header(default=None, alias="Idempotency-Key"),
-):
-    acquire_continuity_shared_lock(connection)
+def creating_profile(connection, role_id):
     eligible = connection.execute(
         """SELECT r.profile_id FROM roles r JOIN user_role_assignments a ON a.role_id=r.id
            JOIN users u ON u.id=a.user_id
@@ -182,10 +178,48 @@ def create_site(
              AND role_effectively_active(r.id) AND EXISTS (
                 SELECT FROM profile_privileges pp JOIN privileges p ON p.id=pp.privilege_id
                 WHERE pp.profile_id=r.profile_id AND p.code='spaces.administer')
-           LIMIT 1""", (payload.creating_role_id,),
+           LIMIT 1""", (role_id,),
     ).fetchone()
     if eligible is None:
         raise HTTPException(403, detail="The selected role cannot create a Site")
+    return eligible["profile_id"]
+
+
+def insert_site(connection, payload, hierarchy_id, profile_id, translations=None):
+    # A Site from an older schema has no translations column.
+    column = ",translations" if translations is not None else ""
+    parameter = ",%(translations)s" if translations is not None else ""
+    fields = {**payload, "hierarchy_id": hierarchy_id, "translations": Jsonb(translations)}
+    site_id = connection.execute(
+        f"""INSERT INTO spaces(hierarchy_id,space_type,code,name,description,storage_order,
+                              security_level_id,deactivated,deactivation_reason{column})
+           VALUES (%(hierarchy_id)s,'site',%(code)s,%(name)s,%(description)s,%(storage_order)s,
+                   %(security_level_id)s,%(deactivated)s,%(deactivation_reason)s{parameter}) RETURNING id""",
+        fields,
+    ).fetchone()["id"]
+    connection.execute(
+        """INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage,box_limit,terminal_limit,
+                                   loan_days,reminder_days_before,overdue_reminder_days,escalation_days)
+           VALUES (%(id)s,%(address)s,%(telephone)s,%(contact_user_id)s,%(box_usage)s,%(box_limit)s,%(terminal_limit)s,
+                   %(loan_days)s,%(reminder_days_before)s,%(overdue_reminder_days)s,%(escalation_days)s)""",
+        {**fields, "id": site_id},
+    )
+    connection.execute(
+        """INSERT INTO space_site_grants(site_id,role_id,permission_code)
+           SELECT %s,%s,sp.code FROM space_site_permissions sp
+           JOIN profile_privileges pp ON pp.privilege_id=sp.privilege_id WHERE pp.profile_id=%s""",
+        (site_id, payload["creating_role_id"], profile_id),
+    )
+    return site_id
+
+
+@router.post("/sites", status_code=201, dependencies=[Depends(require_global_privilege("spaces.administer"))])
+def create_site(
+    payload: SiteCreate, connection: Database,
+    command_id: UUID | None = Header(default=None, alias="Idempotency-Key"),
+):
+    acquire_continuity_shared_lock(connection)
+    profile_id = creating_profile(connection, payload.creating_role_id)
     confirmation = SpaceCommand(connection, command_id, "create_site", payload.model_dump(mode="json"))
     if confirmation.previous is not None:
         return _detail(connection, confirmation.previous["site_id"])
@@ -200,27 +234,7 @@ def create_site(
         "SELECT id FROM space_hierarchies WHERE id=%s FOR SHARE", (hierarchy_id,),
     ).fetchone():
         raise HTTPException(404, detail="Hierarchy not found")
-    site_id = connection.execute(
-        """INSERT INTO spaces(hierarchy_id,space_type,code,name,description,storage_order,
-                              security_level_id,deactivated,deactivation_reason)
-           VALUES (%s,'site',%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-        (hierarchy_id, payload.code, payload.name, payload.description, payload.storage_order,
-         payload.security_level_id, payload.deactivated, payload.deactivation_reason),
-    ).fetchone()["id"]
-    connection.execute(
-        """INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage,box_limit,terminal_limit,
-                                   loan_days,reminder_days_before,overdue_reminder_days,escalation_days)
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
-        (site_id, payload.address, payload.telephone, payload.contact_user_id,
-         payload.box_usage, payload.box_limit, payload.terminal_limit, payload.loan_days,
-         payload.reminder_days_before, payload.overdue_reminder_days, payload.escalation_days),
-    )
-    connection.execute(
-        """INSERT INTO space_site_grants(site_id,role_id,permission_code)
-           SELECT %s,%s,sp.code FROM space_site_permissions sp
-           JOIN profile_privileges pp ON pp.privilege_id=sp.privilege_id WHERE pp.profile_id=%s""",
-        (site_id, payload.creating_role_id, eligible["profile_id"]),
-    )
+    site_id = insert_site(connection,payload.model_dump(),hierarchy_id,profile_id)
     confirmation.finish({"site_id": site_id})
     return _detail(connection, site_id)
 

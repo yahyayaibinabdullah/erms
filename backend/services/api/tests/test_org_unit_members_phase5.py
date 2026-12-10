@@ -180,7 +180,7 @@ def test_org_unit_members_principal_shape_and_reserved_role_identity(
     reserved_code = client.post(
         "/api/v1/roles",
         json={
-            "org_unit_id": aggregation["owning_org_unit_id"],
+            "profile_id": 1, "org_unit_id": aggregation["owning_org_unit_id"],
             "code": "org_unit_members",
             "name": "Impersonating role",
         },

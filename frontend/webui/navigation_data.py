@@ -8,6 +8,7 @@ NAVIGATION_VISIBLE_LIMIT = 5
 PAGE_ICONS = {
     "dashboard": "dashboard",
     "advanced-search": "manage_search",
+    "physical-requests": "assignment",
     "physical-spaces": "warehouse",
     "full-text-search": "search",
     "aggregations": "folder",

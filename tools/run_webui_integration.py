@@ -68,7 +68,7 @@ def main():
     parser.add_argument('--fixed-fixture', action='store_true',
                         help='Use dated synthetic records, paged branches and published Arabic for browser baselines')
     parser.add_argument('--browser', choices=['chrome', 'edge', 'firefox', 'safari'])
-    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-placement', 'physical-scanning', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
+    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
                         help='Subset runs supplement, rather than replace, full browser acceptance')
     parser.add_argument('--maildev', action='store_true',
                         help='Verify local SMTP delivery through the repository-managed MailDev instance')
@@ -194,7 +194,7 @@ def main():
             print(f'Created disposable database {name}', flush=True)
             with psycopg.connect(test_url) as connection:
                 initialize(connection)
-                for seed in ('messaging.sql', 'hold-notification-producers.sql', 'relationship-types.sql'):
+                for seed in ('messaging.sql', 'hold-notification-producers.sql', 'physical-request-notification-producers.sql', 'relationship-types.sql'):
                     connection.execute((ROOT / 'database/seeds' / seed).read_text(), prepare=False)
             seed_command = ('import os; from tools.preview_application_settings import seed; seed(dict(os.environ))'
                             if args.preview else 'from tools.seed_webui_regression import seed; seed()')
@@ -206,7 +206,7 @@ def main():
                 environment['DATABASE_DISPLAY_NAME'] = 'WebUI regression fixture'
             if args.browser_scope in {'resource-types', 'type-role-removal'}:
                 seed_command += '; from tools.webui_browser_resource_types import seed_language; seed_language()'
-            if args.browser_scope in ('physical-spaces','physical-placement','physical-scanning'):
+            if args.browser_scope in ('physical-spaces','physical-placement','physical-scanning','physical-requests', 'physical-transfer', 'physical-release'):
                 seed_command += '; from tools.webui_browser_spaces import seed_spaces; seed_spaces()'
             if args.browser_scope in {'disposition', 'application'}:
                 seed_command += '; from tools.seed_webui_disposition import seed as seed_disposition; seed_disposition()'

@@ -72,8 +72,10 @@ async def test_seven_entity_create_forms_persist_initial_translations(assembled,
     if resource == 'roles':
         units = await api.search_request('org-units', {'limit': 1})
         unit = units['items'][0]
+        profile = (await api.role_profile_options("SPACE_MANAGER"))[0]
         with user:
             canonical['Organization unit'].set_options({unit['id']: unit['name']}, value=unit['id'])
+            canonical['Profile'].set_options({profile['id']: profile['name']}, value=profile['id'])
     expansion = next(e for e in editor.descendants() if isinstance(e, ui.expansion))
     language = next(e for e in expansion.descendants() if isinstance(e, ui.select))
     with user:

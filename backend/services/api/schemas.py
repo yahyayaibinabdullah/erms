@@ -1485,7 +1485,7 @@ class RoleCreate(ApiModel):
     name: NonBlankString
     description: str | None = None
     security_level_id: int | None = None
-    profile_id: int | None = None
+    profile_id: int
     is_information_governance: bool = False
 
 

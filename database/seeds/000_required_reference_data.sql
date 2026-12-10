@@ -554,4 +554,12 @@ INSERT INTO public.profile_privileges(profile_id,privilege_id)
         'spaces.view','spaces.administer','aggregation.view','aggregation.location.change',
         'physical_requests.create','physical_requests.manage','physical_requests.approve',
         'physical_requests.fulfil','physical_requests.view_all');
+
+INSERT INTO public.profile_privileges (profile_id, privilege_id)
+    SELECT profile.id, privilege.id
+    FROM public.profiles profile CROSS JOIN public.privileges privilege
+    WHERE profile.code = 'ALL_PRIVS' AND privilege.code IN (
+        'spaces.view', 'spaces.administer', 'physical_requests.create',
+        'physical_requests.manage', 'physical_requests.approve',
+        'physical_requests.fulfil', 'physical_requests.view_all');
 COMMIT;

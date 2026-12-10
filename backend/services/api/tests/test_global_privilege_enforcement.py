@@ -283,6 +283,21 @@ def test_permission_catalogue_conditional_global_privileges(client, privileges):
     ).status_code == 422
 
 
+def test_role_profile_lookup_is_available_to_an_organization_administrator(client):
+    token, _, _ = _account(client, privileges=("organization.administer",))
+    headers = _bearer(token)
+    client.cookies.clear()
+    path = "/api/v1/profiles/reference"
+    assert client.get(path, params={"q": "SPACE_MANAGER"}).status_code == 401
+    assert client.get("/api/v1/profiles/page", headers=headers).status_code == 403
+    found = client.get(path, params={"q": "Space Manager", "limit": 25}, headers=headers)
+    assert found.status_code == 200
+    profile, = found.json()
+    assert profile["code"] == "SPACE_MANAGER"
+    assert client.get(path, params={"selected_id": profile["id"]}, headers=headers).json() == [profile]
+    assert client.get(path, params={"q": "does-not-exist"}, headers=headers).json() == []
+
+
 def test_permission_catalogue_requires_authentication(client):
     client.cookies.clear()
     client.headers.pop("X-CSRF-Token", None)

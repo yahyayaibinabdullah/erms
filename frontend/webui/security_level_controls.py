@@ -5,11 +5,10 @@ from typing import Any, Callable
 from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message, render_message_plain
-import asyncio
 import json
 from html import escape as html_escape
 from nicegui import background_tasks
-from .entity_selectors import relationship_options, relationship_search_query
+from .entity_selectors import bind_reference_filter, relationship_options
 from .relationship_select import relationship_select
 
 
@@ -22,7 +21,6 @@ def build_security_selector(
     ) -> Callable[..., Any]:
         """Keep resource choices within freshly evaluated server-side bounds."""
         revision = 0
-        search_task: Any = None
         hint = render_message_plain("security_level.selection.constraints")
         # A normal-flow NiceGUI label reserves space for wrapped guidance;
         # the select's native hint overlaps the next field at narrow widths.
@@ -68,22 +66,8 @@ def build_security_selector(
                 with control:
                     ui.notify(error_message(error), color="negative", close_button=True)
 
-        def search(event: Any) -> None:
-            nonlocal search_task, revision
-            query = relationship_search_query(control, event.args)
-            if query is not None:
-                revision += 1
-                if search_task is not None and not search_task.done():
-                    search_task.cancel()
-                async def delayed() -> None:
-                    await asyncio.sleep(0.2)
-                    if not control.is_deleted:
-                        await load(query)
-                search_task = background_tasks.create(delayed())
-
         control.disable()
-        control.on("input-value", search)
-        control.on("popup-show", lambda: background_tasks.create(load()))
+        bind_reference_filter(control, load)
         if parent_control is not None:
             parent_control.on_value_change(lambda: background_tasks.create(load()))
         background_tasks.create(load())

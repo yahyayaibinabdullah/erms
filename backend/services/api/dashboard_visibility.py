@@ -205,7 +205,7 @@ def visibility_ctes(
     *, candidate_resource: str | None = None, component_access: bool = False,
     match_flags: bool = False, page_access: bool = False, ordinary_access: bool = False,
     acl_attribution: bool = False, shared_authority: bool = False, component_list: bool = False,
-    record_destinations: bool = False,
+    record_destinations: bool = False, request_items: bool = False, fulfil_items: bool = False,
 ) -> str:
     """Optionally authorize only the IDs in a search's candidate_ids CTE."""
     if page_access:
@@ -269,13 +269,30 @@ def visibility_ctes(
                  SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
                   WHERE code='aggregation.add_record'))
             AS can_add_record"""
+    if request_items:
+        destination_flag = """, 'physical_requests.create' IN (SELECT code FROM effective_privileges)
+            AND (resource.type_id IS NULL OR required.level_number<=authority.governance_clearance
+                 OR resource.type_id IN (SELECT type_id FROM accessible_types WHERE kind='aggregation' AND can_use))
+            AND (required.level_number<=authority.governance_clearance OR
+                 (dest.source_id,dest.is_child_default,resource.owning_org_unit_id) IN (
+                 SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
+                  WHERE code='aggregation.physical_request.create')) AS can_request"""
+    if fulfil_items:
+        destination_flag = """, 'physical_requests.fulfil' IN (SELECT code FROM effective_privileges)
+            AND (resource.type_id IS NULL OR required.level_number<=authority.governance_clearance
+                 OR resource.type_id IN (SELECT type_id FROM accessible_types WHERE kind='aggregation' AND can_use))
+            AND (required.level_number<=authority.governance_clearance OR
+                 (dest.source_id,dest.is_child_default,resource.owning_org_unit_id) IN (
+                 SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
+                 WHERE code='aggregation.physical_request.fulfil')) AS can_fulfil"""
+    separate_grants = record_destinations or request_items or fulfil_items
     return ("" if shared_authority else AUTHORITY_CTES + ", ") + destination_ctes + _RESOURCE_CTES.format(
-        aggregation_grant_code=",permission.code" if record_destinations else "",
-        aggregation_match_code=",grant_row.code" if record_destinations else "",
-        aggregation_permissions="'aggregation.view','aggregation.add_record'" if record_destinations else "'aggregation.view'",
-        view_grant_filter=" AND acl.code='aggregation.view'" if record_destinations else "",
+        aggregation_grant_code=",permission.code" if separate_grants else "",
+        aggregation_match_code=",grant_row.code" if separate_grants else "",
+        aggregation_permissions="'aggregation.view','aggregation.physical_request.fulfil'" if fulfil_items else "'aggregation.view','aggregation.physical_request.create'" if request_items else "'aggregation.view','aggregation.add_record'" if record_destinations else "'aggregation.view'",
+        view_grant_filter=" AND acl.code='aggregation.view'" if separate_grants else "",
         destination_flag=destination_flag,
-        destination_source_join="JOIN resolved_aggregation_sources dest ON dest.id=resource.id" if record_destinations else "",
+        destination_source_join="JOIN resolved_aggregation_sources dest ON dest.id=resource.id" if separate_grants else "",
         aggregation_scope=aggregation_scope, record_scope=record_scope,
         aggregation_candidates="JOIN page_aggregation_ids USING (id)" if page_access else "JOIN candidate_ids USING (id)" if candidate_resource == "aggregations" else "",
         record_candidates="JOIN page_record_ids USING (id)" if page_access else "JOIN candidate_ids USING (id)" if candidate_resource == "records" else "",

@@ -463,3 +463,195 @@ statistics for each affected group of samples. This phase did not change those s
 
 The general search timing check remains failed. The database was removed. See
 `.runtime/search-performance/phase5-search-general/results.json` and the individual workload files.
+
+## Phase 6 — Physical requests
+
+Open **Physical requests** in **Records management**. Use **My requests** for
+items you requested or expect to receive. Use **Staff queue** for the Sites at
+which you manage, approve, or inspect requests. Select one item and open its
+details. Search and paging apply only to items the signed-in user can view.
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| SPM-09, online requests | A header identifies the requester. Each item has its own recipient, purpose, delivery instructions, period, state, and version. The item selector checks view and request access. Submission checks the recipient. | Request API tests cover selection, direct IDs, multiple items, and partial decisions. |
+| SPM-09, availability | Each line identifies the aggregation a worker must retrieve. An accompanying child uses the parent's physical unit. A child with its own placement uses a separate unit. The database prevents overlapping approved periods for one unit. | Two reviewers try to approve competing lines at the same time. Tests also cover a separately stored child and an accompanying child. |
+| SPM-09 and SPM-11, decisions | A Site manager can review, queue, propose dates, refer, approve a routine line, or reject it. Only the requester can accept proposed dates. A referral goes to the Site's authorized approvers. A change to the recipient, period, or item requires another decision. A previously referred line requires another referral. | Tests cover referral, access loss, the qualified governance exception, and a change after approval. |
+| SPM-10, return terms | Approval records either a fixed deadline or the Site's loan duration in days. For the duration option, reserve through the end of the delivery window plus that duration. Phase 7 calculates the due time from actual dispatch. | The approval tests check the Site default, the fixed deadline, and the item's unchanged physical location. |
+| SPM-10, notifications | Each request event writes the intended deliveries in the same transaction. The messaging worker sends them through the in-app message service. It checks access again at delivery and retries pending deliveries. | The notification test checks recipients, stored messages, and replay. |
+| SPM-12, history and destruction | Each decision writes an aggregation event for the item and the global Audit Trail. It records the actor, reason, line version, and agreed terms. The request access rule also applies to the event. Final destruction removes the operational line and its notices. The existing finalizer reduces the event to the permitted facts. | The access tests check a signed-in person outside the Site scope. The destruction tests check physical confirmation and final destruction. |
+
+### Upgrade and activate notifications
+
+Apply migration `141_physical_requests.sql` after migration 140. A fresh
+installation uses the canonical schema and baseline. The migration requires no
+conversion of existing boxes, placements, scanner labels, or disposition data.
+
+Apply `database/seeds/physical-request-notification-producers.sql` to register
+the five producers. An authorized notification administrator can activate the
+English and Arabic templates through the existing configuration utility.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/configure_hold_notifications.py \
+    --feature physical-request --administrator-id USER_ID --operational-owner "Archive operations"
+```
+
+Replace `USER_ID` with the authorized administrator's ID. The utility preserves
+active configurations and existing drafts. Use Notification Administration to
+complete an existing draft. Until the message configuration is active, Wathiq
+keeps pending deliveries. Messages direct recipients to the access-controlled
+queue. They contain no item title, delivery instructions, or decision reason.
+
+### Request history
+
+The event prefix is `PHYSICAL_REQUEST_`. The actions are `SUBMIT`, `REVIEW`,
+`QUEUE`, `PROPOSE`, `ACCEPT`, `REFER`, `APPROVE`, `REJECT`, `CANCEL`, and
+`AMEND`. Replacing the item cancels the old line and creates a new line in the
+same request and transaction. Both events use the same correlation ID. Each
+line keeps its own protected text. The recorded self-approval flag identifies
+a decision by a requester who held a qualifying information-governance role.
+
+### Phase 6 verification on 10 December 2026
+
+The Spaces performance fixture had 51,003 aggregations, 153,009 records,
+105 Sites, and 56 request lines. One local client sent each paged query three
+times. PostgreSQL 18.4 ran on macOS ARM64 without JIT. Other local tests ran
+on the same host. All 451 Spaces samples met the three-second limit. The 84
+request-selector and queue samples had a median of 0.016 s, a p95 of 0.021 s,
+and a maximum of 0.068 s. The checks compare the complete sequence of IDs
+across all pages. The sample file also contains the expected results and
+execution plans for authorized, empty, and denied queries. See
+`.runtime/search-performance/phase6-requests-final/space-tree.json`.
+
+The separate general search run passed its result checks. Five responses
+exceeded three seconds. This table gives the timings for each affected group.
+
+| Search and sample size | Median (s) | p95 (s) | Maximum (s) | Samples above three seconds |
+| --- | ---: | ---: | ---: | --- |
+| Broad combined Global Search, 30 samples | 0.149 | 2.828 | 4.277 | First repeat, first page, 4.277 s |
+| Browse child aggregations of parent 1, 330 samples | 0.148 | 0.465 | 6.926 | First repeat, offset 620, 6.9263 s |
+| First Global Search page with 10 results, 3 samples | 3.298 | 3.550 | 3.550 | 3.2983 s, 3.0969 s, and 3.5504 s in repeat order |
+
+The general timing check remains failed. See
+`.runtime/search-performance/phase6-general/results.json`. Both performance
+runners removed their databases. The English and Arabic catalogues contain
+62 new messages. The local demo received 62 missing Arabic drafts. All 4,656
+previous translations were preserved. The new drafts await human review.
+
+The request and notification tests use the signed-in API. The upgrade test
+starts with a populated Phase 5 Site and checks the same placement and scanner
+label after migration. Chrome checks submission, review, the two queues, and
+repeat navigation in English and Arabic. The physical destruction tests cover
+both final destruction and termination after physical confirmation.
+[Request API tests](../backend/services/api/tests/test_physical_requests.py) ·
+[Populated upgrade test](../backend/services/api/tests/test_physical_request_upgrade.py) ·
+[Destruction tests](../backend/services/api/tests/test_disposition_physical.py) ·
+[Browser checks](../tools/webui_browser_spaces.py)
+
+The combined request, physical disposition, and route policy run passed 48
+tests. The populated upgrade passed separately. Chrome 158 passed all four
+browser checks. See
+`.runtime/webui-integration/490ce1413eaa46bb9dcb720b539f2b18/browser-results.json`.
+Each runner removed its disposable database.
+
+## Phase 7 — Dispatch and return
+
+Open **Records management → Physical requests**. A worker can open one item or select
+several items in the queue. **Handle selected items** shows the actions that apply to
+every selected line. Each confirmation changes the selected lines in one transaction.
+An item that remains in storage keeps its own status and has no dispatch deadline.
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| SPM-03, SPM-04, SPM-09. Dispatch and custody | Pick the item. At dispatch, Wathiq checks the delivery window, the approval, physical existence, and the access of the worker, requester, and recipient. Dispatch sets the current location to Outside registered spaces and removes current box membership. The assigned location and box stay reserved. The item, its inheriting children, and their records can show the current custodian, Taken to, and the last confirmed space. | The [loan tests](../backend/services/api/tests/test_physical_loans.py) check separate dispatch dates, a fixed deadline, failed delivery, custody, a changed home, and return to a deactivated home. |
+| SPM-05, SPM-06, SPM-08. Selection and scanning | **Start or resume scanning** opens the saved work for the signed-in worker, selected lines, and action. Scan the items and the worker's badge. For delivery, verify each recipient. For receipt, scan a registered receiving space if applicable. For reshelving, scan the terminal location, items, and assigned box if applicable. Review the selection and confirm it. Wathiq checks the labels, item versions, access, and home again. | The scanner tests check interrupted sessions, duplicates, wrong labels, an omitted box, retries, and the worker's identity. The [browser check](../tools/webui_browser_spaces.py) takes an English manual loan and an Arabic scanned loan through reshelving. |
+| SPM-09, SPM-10. Deadline and return | Dispatch stores a deadline for each line and a copy of the Site reminder settings. A fixed approved deadline takes precedence. Otherwise, the approved duration starts at dispatch. Record the next action for a failed delivery. Staff can recall an item or propose an extension. An approved extension replaces the previous deadline and its pending reminders. Receipt records condition and discrepancies and stops borrower reminders. Staff confirm the current assigned location and box to finish reshelving. | The [handling commands](../backend/services/api/physical_loans.py) and [scheduled notices](../backend/services/api/physical_request_notifications.py) have tests for partial returns, retained box reservations, access loss, notification delivery, and repeat processing. |
+| SPM-11, SPM-12. Access and evidence | Workers need the fulfil privilege, the Site grant, and the aggregation fulfil permission for both the requested item and its physical unit. A location change also requires the location privilege, grants, and permissions. Each handling action records the worker, line, and reason in event history. The scanner also records observation and confirmation evidence. Final destruction removes the operational details and retains the permitted event facts, including whether custody was outstanding. | The [physical destruction tests](../backend/services/api/tests/test_disposition_physical.py) check destruction after approval and during a loan. The loan tests check denied access and transaction rollback if the audit event fails. |
+| SPM-13. Upgrade | Apply migration 142 to a database at the Phase 6 schema version. Configure the additional in-app message producers and templates with the existing physical-request deployment procedure. | The [upgrade test](../backend/services/api/tests/test_physical_request_upgrade.py) preserves an approved request, its return terms, a scanner label, and a stored item's home. |
+
+The Site settings control the reminder days, overdue interval, and escalation interval.
+The defaults send reminders three days and one day before the deadline, at the deadline,
+and daily after it. The default escalation interval is seven days. Wathiq checks current
+access before message delivery and sends one notice per person for each occurrence.
+An authorized worker can receive an item after the borrower loses access.
+
+### Phase 7 local checks
+
+The Chrome check used a disposable database and exercised both writing directions.
+English used manual confirmation. Arabic used Enter-framed item, space, recipient,
+and worker scans. Both loans reached their assigned storage. The browser evidence is
+in `.runtime/phase7-browser-acceptance/`.
+
+The Spaces performance fixture returned the expected pages for an authorized reader and a
+signed-in person outside the Site scope. The 48 loan queue and selector samples had a
+median of 0.0095 seconds, a 95th percentile of 0.1215 seconds, and a maximum of
+0.1974 seconds. Across all 499 Spaces samples, the median was 0.0068 seconds, the
+95th percentile was 0.1108 seconds, and the maximum was 1.2789 seconds. Page IDs,
+timings, query plans, and cleanup are in `.runtime/search-performance/phase7-final/`.
+
+The general search fixture contained 51,003 aggregations and 153,009 records. It ran on
+local macOS ARM64 with PostgreSQL JIT unavailable. The authorized reader's first
+10-result Global Search page took 3.0142, 2.5587, and 2.1580 seconds across three
+sequential samples. The median was 2.5587 seconds. The 95th percentile and maximum
+were 3.0142 seconds. The first sample exceeded the three-second limit. The complete
+report and host conditions are in `.runtime/search-performance/phase7-general/`.
+
+## Phase 8 — Site export and import
+
+An administrator opens **Export Site** on the Site. The administrator selects whether
+to include security levels and whether to include the Contact User. To import, open
+**Import Site** in the hierarchy browser, select the creating role, and upload the file.
+Review the spaces, settings, and reference matches. Resolve missing values and code
+conflicts. Select **Create Draft Site** to confirm. Cancel before confirmation to leave
+the destination unchanged.
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| SPM-16. Complete definition and privacy choices | The [version 1 format](../specs/site-definition-json.md) uses file-local references. The [transfer routes](../backend/services/api/site_transfer.py) read one consistent snapshot. They export only the listed fields. Local IDs, scanner labels, pseudo-spaces, holdings, and grants are excluded. | The [API tests](../backend/services/api/tests/test_site_transfer.py) check all four privacy choices and transfer a published Site with a placed box to another disposable database. The destination receives the same definition, fresh identities, and no holdings. |
+| SPM-16. Resolve references and conflicts | The [file validator](../backend/services/api/site_transfer_format.py) checks the complete tree and settings. Each review page shows up to 25 spaces in the WebUI. Match security codes and account email addresses in the destination. Use the existing Site selectors to supply replacements. Import rechecks the file, mappings, role, and conflicting codes at confirmation. | The API tests change a destination reference after review. They check replacements, individual blank ceilings, security order, denied access, conflict resolution, invalid files, and file limits. The [browser checks](../tools/webui_browser_spaces.py) exercise review, cancellation, and confirmation in English and Arabic. |
+| SPM-16. Atomic creation and history | Import uses the normal Site creation grants. It creates a Draft Site and preserves deactivation. It records local creation events, the file digest, and the import mappings. The operation ID connects the events. Repeating a confirmed request returns its original result. | The API tests reject an invalid placement in an imported Draft and reject the wizard after children exist. They check concurrent confirmations, repeat confirmation, and rollback after a child insert fails. |
+| Upgrade | [Migration 143](../database/migrations/143_site_definition_transfer.sql) adds optional translations to spaces and hierarchy definitions. Existing Site data does not require a mapping or a rewrite. No new privilege, scheduled job, or environment setting is required. | The [populated upgrade test](../backend/services/api/tests/test_site_transfer_upgrade.py) compares the existing Site's label, version, settings, and grants before and after migration. |
+
+Use the [Spaces benchmark](../tools/physical_space_performance.py) to repeat the import
+review measurements. It checks the order and size of each page, exact external-reference
+matches, denied access, and the first and last pages of a 50,000-space file.
+
+### Phase 8 local checks
+
+The Spaces performance check ran on local macOS ARM64. One signed-in client sent
+sequential 25-row review requests. Other disposable checks ran on the same host.
+
+| Check | Samples | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Review the 206-space Site, including three access denials | 30 | 0.0216 s | 0.0351 s | 0.0405 s |
+| Review the first and last pages of a 50,000-space file (10,267,162 bytes) | 6 | 1.3318 s | 1.5652 s | 1.5652 s |
+| All Spaces checks in the same run | 535 | 0.0221 s | 0.3261 s | 1.5652 s |
+
+No Spaces sample exceeded three seconds. The report includes the expected page
+IDs, response times, query plans, host conditions, and database cleanup in
+`.runtime/search-performance/phase8-spaces/`.
+
+The [maximum space count check](../backend/services/api/tests/site_transfer_scale_case.py)
+also confirmed a Site with 50,000 spaces and a separate security selection for each
+space. The confirmation took 30.09 seconds. The test counted all 50,000 spaces and
+their 50,000 local creation events. The WebUI allows up to five minutes for an export
+or a confirmed import response. Interactive review keeps the normal page timeout.
+The file limit is 32 MiB. The space count includes the Site itself.
+
+The final transfer, authorization registry, and translation suite passed all 51 tests.
+The populated upgrade and the 50,000-space creation test also passed. The Chrome
+check downloaded a real Site file, tested cancellation, and opened the new Draft.
+English used automatic reference matches. Arabic supplied both blank references.
+The browser evidence is in `.runtime/phase8-browser-release/`. The catalogue has
+40 new English messages and 40 Arabic drafts for review. No translation was published
+to a persistent database.
+
+The separate [general search check](physical-space-phase8-search-check.md) returned
+the expected results and failed its timing check. Of 1,566 requests, 24 took more
+than three seconds. The longest took 7.5962 seconds. Other disposable checks ran
+on the same host. No general search code was changed as part of this phase.
+All test databases were removed. No migration was applied to the demo database.
+
+## Phase 9 — Release rehearsal
+
+See the [release ledger](physical-space-release.md) for results and the
+[operator guide](physical-space-operations.md) for installation and recovery.

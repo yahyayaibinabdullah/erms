@@ -19,7 +19,7 @@ from psycopg.types.json import Jsonb
 from backend.services.component_formats import native_preview_kind
 
 from .dashboard_visibility import visibility_ctes
-from . import converted_previews, physical_spaces, space_setup
+from . import converted_previews, physical_spaces, space_setup, site_transfer
 from .operation_policy import operation_policy
 from .component_pages import component_summary, previewable_component_page
 from .audit_context import (
@@ -222,12 +222,17 @@ app = FastAPI(
 app.include_router(converted_previews.router)
 from . import physical_bulk, physical_placement, physical_runs, physical_scan_labels, physical_scanning
 app.include_router(physical_placement.router)
+from . import physical_requests, physical_loans, physical_loan_scans
+app.include_router(physical_loans.router)
+app.include_router(physical_loan_scans.router)
+app.include_router(physical_requests.router)
 app.include_router(physical_scanning.router)
 app.include_router(physical_scan_labels.router)
 app.include_router(physical_bulk.router)
 app.include_router(physical_runs.router)
 app.include_router(physical_spaces.router)
 app.include_router(space_setup.router)
+app.include_router(site_transfer.router)
 app.include_router(messaging_realtime_router)
 app.include_router(notification_administration_router)
 app.include_router(number_suggestions_router)

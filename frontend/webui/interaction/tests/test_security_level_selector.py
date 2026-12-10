@@ -33,7 +33,8 @@ class Api:
         maximum = min(self.ceiling, 0 if params['filters']['parent_aggregation_id'] == 1 else 100)
         if self.gate:
             await self.gate.wait()
-        return dict(items=[r for r in self.rows if r['level_number'] <= maximum],
+        query = params['query'].casefold()
+        return dict(items=[r for r in self.rows if r['level_number'] <= maximum and query in r['name'].casefold()],
                     maximum_level=maximum, minimum_level=None)
 
     async def get(self, resource, identity):
@@ -97,6 +98,26 @@ async def test_old_response_cannot_restore_previous_parent_choices(user: User):
     assert set(scope['control'].options) == {1}
     scope['control'].delete()
     await scope['load']()  # Abandoned controls are never updated.
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_reopen_after_search_shows_all_permitted_levels(user: User, language):
+    from nicegui import events
+    api, scope = await setup(user, language)
+    control = scope["control"]
+    control.value = 2
+    handler = next(listener.handler for listener in control._event_listeners.values() if listener.type == "filter")
+
+    def filter_menu(query):
+        events.handle_event(handler, events.GenericEventArguments(sender=control, client=control.client, args=query))
+
+    filter_menu("R")
+    await asyncio.sleep(.3)
+    assert set(control.options) == {2}
+    filter_menu("")
+    await asyncio.sleep(.05)
+    assert set(control.options) == {1, 2} and control.value == 2
+    assert [call["query"] for call in api.calls[-2:]] == ["R", ""]
 
 
 async def test_old_api_response_cannot_expose_unfiltered_choices(user: User):

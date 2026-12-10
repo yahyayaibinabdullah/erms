@@ -28,7 +28,8 @@ def option(browser, kind, label, value=None, name=None, site=None):
     async def selected(key):
         result = await load(selected_id=key)
         return result["items"][0] if result["items"] else {"id":key,"name":str(key)}
-    browser.bind_selector(control,kind,("name","code"),("code","name"),
+    resource = "security-levels" if kind == "security" else kind
+    browser.bind_selector(control,resource,("name","code"),("code","name"),
                           page_loader=lambda query:load(q=query),selected_loader=selected,
                           active=lambda:browser.active() and not control.is_deleted)
     return control

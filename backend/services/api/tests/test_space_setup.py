@@ -7,10 +7,11 @@ from uuid import uuid4
 import psycopg
 import pytest
 
-from .test_physical_space_foundation import BASE, manager, site_payload
+from .test_physical_space_foundation import BASE, manager, sign_in_space_viewer, site_payload
 
 
 def test_setup_selectors_history_capacity_and_shared_template(client):
+    sign_in_space_viewer(client)
     assert client.get(BASE+"/setup-options/contacts").status_code == 403
     site, role = setup_site(client, ["site","room","shelf"])
     sid = site["id"]

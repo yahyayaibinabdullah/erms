@@ -111,6 +111,7 @@ history. Historical references alone do not prevent deletion.
 
 ### 3.2 Site JSON export and import — SPM-16
 
+Use the [Site definition file format](site-definition-json.md) for matching keys, file limits, and an example.
 Export a complete, consistent Site definition to a versioned UTF-8 JSON file. A Site can
 contain holdings during export. The export includes collapsed branches, unused spaces, and
 deactivated spaces. Screen filters and page limits do not restrict the file.
@@ -779,8 +780,11 @@ identity. A correction still requires `aggregation.location.change` and a reason
 Provide one built-in Profile, `SPACE_MANAGER`. Include the eight global privileges in section 9
 and the existing `aggregation.view`. Administrators create organization-owned roles, assign the
 Profile, set clearance, grant Site and aggregation permissions, and assign workers. Create no
-built-in Space Supervisor role or `SPACE_OPERATOR` Profile. Grants to other existing Profiles
-require an approved mapping.
+built-in Space Supervisor role or `SPACE_OPERATOR` Profile. Also grant the seven new global
+privileges to the existing **All privileges** (`ALL_PRIVS`) Profile. These are `spaces.view`,
+`spaces.administer`, and the five `physical_requests.*` privileges in section 9. Apply the
+usual Site and aggregation access checks. Grants to other existing Profiles require an
+approved mapping.
 
 Keep `roles.is_information_governance` on the **role**. A Profile defines reusable
 capabilities. The role identifies the organization's responsibility. Two roles can share a
@@ -951,12 +955,10 @@ and migration numbers for future work belong to implementation.
 
 ## 13. Requirement-to-verification plan
 
-All Spaces requirements below await implementation and verification. On 4 December 2026, all 15
-focused generator checks passed. They covered the API, database, upgrade, and English and
-Arabic editors. Phase 3 must test the placeholders again with registered space references.
-Record implementation paths, executed tests, results, and any remaining failure against each
-ID. Use the [implementation plan](physical-records-and-space-management-implementation-plan.md)
-for phase ownership.
+The table defines the acceptance checks. The [release ledger](../docs/physical-space-release.md)
+links each requirement to its implementation and test evidence. The
+[implementation plan](physical-records-and-space-management-implementation-plan.md) identifies
+the phase that owns each requirement.
 
 | Requirement | Evidence required |
 | --- | --- |

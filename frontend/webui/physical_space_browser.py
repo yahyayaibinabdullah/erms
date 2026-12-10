@@ -83,6 +83,8 @@ class SpaceBrowser:
                     with ui.row().classes("w-full items-center justify-between"):
                         ui.label(t("hierarchy")).classes("text-lg font-semibold")
                         if self.can_create:
+                            from .physical_site_transfer import import_dialog
+                            ui.button(t("transfer_import"), icon="file_upload", on_click=partial(import_dialog,self)).props("flat dense")
                             ui.button(t("create_site"), icon="add", on_click=self.create_site).props("flat dense")
                     ui.button(t("toggle_tree"), icon="account_tree", on_click=self.toggle_tree).props("flat dense").classes("md:hidden")
                     self.tree = ui.column().props("data-space-tree").classes("w-full gap-0")
@@ -257,6 +259,8 @@ class SpaceBrowser:
             if level+1 < len(levels):
                 ui.button(t("add_type",kind=t(levels[level+1])),icon="add",on_click=partial(self.editor,"add",node)).props("flat dense")
             if node["space_type"] == "site":
+                from .physical_site_transfer import export_dialog
+                ui.button(t("transfer_export"),icon="download",on_click=partial(export_dialog,self,node)).props("flat dense")
                 ui.button(t("wizard"),icon="account_tree",on_click=partial(self.wizard,node)).props("flat dense")
                 if node["publication"] == "draft":
                     ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props("flat dense")

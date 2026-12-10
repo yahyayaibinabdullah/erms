@@ -1,6 +1,7 @@
 """Record detail view and existing actions with explicit shared destinations."""
 from __future__ import annotations
 from typing import Any
+from .physical_location_controls import read_custody, show_custody
 from .physical_location_controls import display_location
 from .api_client import ApiError
 from .entities import ENTITIES
@@ -167,16 +168,18 @@ def build_record_details(
                 record.get("effective_current_location_source_aggregation_id"),
             } - {None}
 
-            security_level, owning_org_unit, locations = await asyncio.gather(
+            security_level, owning_org_unit, locations, custody = await asyncio.gather(
                 api.get("security-levels", record["security_level_id"]),
                 api.get("org-units", record["owning_org_unit_id"]),
                 asyncio.gather(*(get_location(source_id) for source_id in location_ids)),
+                read_custody(api,record.get("effective_current_location_source_aggregation_id"),record.get("effective_current_location")),
             )
             if not active():
                 return
             location_sources = dict(zip(location_ids, locations))
             facts, actions = metadata_layout()
             with facts:
+                show_custody(custody)
                 if record.get("type_id") is not None:
                     ui.label(type_label("primary")).classes("text-base font-semibold")
                 if closure:

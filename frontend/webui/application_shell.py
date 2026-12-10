@@ -233,6 +233,7 @@ def build_drawer(initial_direction: str) -> DrawerControls:
             "relationship-types": render_message("relationships.ui.catalogue"),
             "messages-monitor": render_message("messaging.monitor.title"),
             "advanced-search": render_message("navigation.item.advanced_search"),
+            "physical-requests": render_message("spaces.ui.req_heading"),
             "physical-spaces": render_message("spaces.ui.title"),
             "aggregations": render_message("navigation.item.aggregations"),
             "records": render_message("navigation.item.records"),
@@ -247,7 +248,7 @@ def build_drawer(initial_direction: str) -> DrawerControls:
                     render_message("navigation.item.dashboard"), navigation_key="dashboard", extra_classes="mt-4",
                 )
                 for heading_key, entries in (
-                    ("records_heading", ("advanced-search", "aggregations", "records", "physical-spaces", "classification-schemes", "aggregation-types", "record-types", "relationship-types")),
+                    ("records_heading", ("advanced-search", "aggregations", "records", "physical-spaces", "physical-requests", "classification-schemes", "aggregation-types", "record-types", "relationship-types")),
                     ("disposition_heading", ("disposition-tasks", "disposition-eligibility", "disposition-jobs", "disposition-templates")),
                     ("messages_heading", ("messages-inbox", "messages-outbox", "messages-drafts", "messages-monitor", "messages-notifications")),
                     ("organization_heading", ("org-units", "roles", "users")),

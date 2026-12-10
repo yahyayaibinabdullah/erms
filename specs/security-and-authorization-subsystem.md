@@ -512,6 +512,11 @@ privilege present in the seeded privilege catalogue. Its purpose is migration
 and controlled compatibility, not the recommended long-term assignment for
 ordinary roles.
 
+For each new role, the administrator must select a profile. The Profile field
+starts empty. Both the API and the database require an explicit profile ID.
+The Security clearance field starts at the lowest configured level (General in
+the standard catalogue). The administrator can select another configured level.
+
 Because `roles.profile_id` is mandatory, migration and clean installation must
 run in this order within a safe migration boundary:
 

@@ -348,8 +348,8 @@ def test_governance_has_to_supply_its_own_clearance(client, record, catalogue):
             (t["id"], record["id"]),
         )
         gov = c.execute(
-            """INSERT INTO roles(org_unit_id,code,name,is_information_governance,security_level_id)
-                 VALUES(1,'low-governor','Low governor',true,1) RETURNING id"""
+            """INSERT INTO roles(profile_id, org_unit_id,code,name,is_information_governance,security_level_id)
+                 VALUES((SELECT id FROM profiles WHERE code='ALL_PRIVS'), 1,'low-governor','Low governor',true,1) RETURNING id"""
         ).fetchone()["id"]
         c.execute(
             "INSERT INTO user_role_assignments(user_id,role_id) VALUES(%s,%s)",
@@ -839,8 +839,10 @@ def test_reassignment_requires_use_on_both_types_from_any_effective_roles(
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         second_role = connection.execute(
             """
-            INSERT INTO roles(org_unit_id,code,name,security_level_id)
-            SELECT org_unit_id,'type-grant','Type grant',security_level_id FROM roles WHERE id=%s RETURNING id
+            INSERT INTO roles(org_unit_id,code,name,security_level_id,profile_id)
+            SELECT org_unit_id,'type-grant','Type grant',security_level_id,
+                   (SELECT id FROM profiles WHERE code='ALL_PRIVS')
+              FROM roles WHERE id=%s RETURNING id
         """,
             (owner_role,),
         ).fetchone()[0]

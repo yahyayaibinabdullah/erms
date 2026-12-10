@@ -1,6 +1,7 @@
 """Existing aggregation behavior with explicit view dependencies."""
 from __future__ import annotations
 from typing import Any
+from .physical_location_controls import read_custody, show_custody
 from .physical_location_controls import display_location
 from .api_client import ApiError
 from .entities import ENTITIES
@@ -308,11 +309,12 @@ def build_aggregation_details(
                         except ApiError:
                             return None
 
-                    security_level, owning_org_unit, metadata_path, unfiltered_count = await asyncio.gather(
+                    security_level, owning_org_unit, metadata_path, unfiltered_count, custody = await asyncio.gather(
                         api.get("security-levels", current["security_level_id"]),
                         api.get("org-units", current["owning_org_unit_id"]),
                         metadata_classification_path(),
                         count_unfiltered_records(),
+                        read_custody(api,identifier,current.get("effective_current_location")),
                     )
                     if not active():
                         return
@@ -325,6 +327,7 @@ def build_aggregation_details(
                         return
                     facts, actions = metadata_layout()
                     with facts:
+                        show_custody(custody)
                         if current.get("type_id") is not None:
                             ui.label(type_label("primary")).classes("text-base font-semibold")
                         if closure:

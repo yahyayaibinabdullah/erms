@@ -36,7 +36,7 @@ def client():
                 "INSERT INTO users(name,email) VALUES ('Transfer Administrator','transfer@test.invalid') RETURNING id"
             ).fetchone()["id"]
             role = c.execute(
-                "INSERT INTO roles(org_unit_id,code,name,is_information_governance) VALUES (%s,'transfer-admin','Transfer Administrator',true) RETURNING id",
+                "INSERT INTO roles(profile_id, org_unit_id,code,name,is_information_governance) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'transfer-admin','Transfer Administrator',true) RETURNING id",
                 (org,),
             ).fetchone()["id"]
             c.execute(

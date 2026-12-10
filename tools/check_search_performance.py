@@ -348,7 +348,12 @@ def main():
                         help='Measure Audit Trail paging and redaction on the large document fixture')
     parser.add_argument('--space-tree-only', action='store_true',
                         help='Measure Site, space, and Site grant pages on the large document fixture')
+    parser.add_argument('--role-profiles-only', action='store_true',
+                        help='Measure the Profile selector on the large document fixture')
     args=parser.parse_args()
+    if args.role_profiles_only and any(value for key, value in vars(args).items()
+                                       if key.endswith('_only') and key != 'role_profiles_only'):
+        parser.error('--role-profiles-only is a separate workload')
     if args.space_tree_only and any((args.counter_pages_only,args.classification_tree_only,args.audit_only,
             args.mailbox_only,args.type_ui,args.type_text,args.typed_search_only,args.type_visibility_only,
             args.resource_types,args.classification_schemes_only,args.code_generators,args.code_generators_only)):
@@ -399,7 +404,9 @@ def main():
         'backend/services/api/recent_activity.py', 'tools/search_aggregation_activity_performance.py',
         'backend/services/api/creator_attribution.py', 'backend/services/api/application_settings_registry.py',
         'database/seeds/000_required_reference_data.sql',
-        *(['tools/physical_space_performance.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
+        *(['tools/role_profile_performance.py', 'backend/services/api/user_management.py']
+          if args.role_profiles_only else []),
+        *(['tools/physical_space_performance.py', 'tools/physical_movement_performance.py', 'tools/site_transfer_performance.py', 'backend/services/api/site_transfer.py', 'backend/services/api/site_transfer_format.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
             'backend/services/api/physical_scanning.py', 'backend/services/api/physical_inventory.py']
           if args.space_tree_only else []),
         *(['tools/code_generation_ordering_performance.py'] if args.code_generators else []),
@@ -436,7 +443,7 @@ def main():
                 c.execute((ROOT/'database/seeds/messaging.sql').read_text(), prepare=False)
             from tools.search_storage_experiment import configure, inspect
             configure(c, args.vector_storage)
-            include_chunks = not (args.audit_only or args.classification_tree_only or args.counter_pages_only or args.space_tree_only)
+            include_chunks = not (args.audit_only or args.classification_tree_only or args.counter_pages_only or args.space_tree_only or args.role_profiles_only)
             seed(c, include_chunks=include_chunks,
                  typed=args.resource_types, structured_types=args.typed_search_only)
             if args.space_tree_only:
@@ -468,11 +475,12 @@ def main():
                 'chunks':RECORDS*2 if include_chunks else 0,'repeats':args.repeats,
                 'counter_pages':args.counter_pages_only,
                 'classification_tree':args.classification_tree_only,
-                'test_profile':('representative_space_tree' if args.space_tree_only else
+                'test_profile':('role_profile_selector' if args.role_profiles_only else
+                                'representative_space_tree' if args.space_tree_only else
                                 'representative_classification_tree' if args.classification_tree_only else 'existing_workload'),
-                'threshold_seconds':3,'page_size':([25,50,100] if args.counter_pages_only else 50 if args.classification_tree_only or args.space_tree_only else args.mailbox_page_size if args.mailbox_only else
+                'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else 50 if args.classification_tree_only or args.space_tree_only else args.mailbox_page_size if args.mailbox_only else
                                                 50 if args.classification_schemes_only or args.audit_only else 100),
-                'result_cap':None if args.counter_pages_only or args.mailbox_only or args.classification_schemes_only or args.classification_tree_only or args.space_tree_only else 1000,
+                'result_cap':None if args.counter_pages_only or args.mailbox_only or args.classification_schemes_only or args.classification_tree_only or args.space_tree_only or args.role_profiles_only else 1000,
                 'classification_scheme_browse':args.classification_schemes_only,
                 'audit_trail':args.audit_only,
                 'mailbox_rows_per_folder':2400 if args.mailbox_only else None,
@@ -496,7 +504,10 @@ def main():
             time.sleep(args.settle_seconds)
         buffered = BufferedOutput(args.output)
         try:
-            if args.space_tree_only:
+            if args.role_profiles_only:
+                from tools.role_profile_performance import exercise_profiles
+                exercise_profiles(url, buffered, args.repeats)
+            elif args.space_tree_only:
                 from tools.physical_space_performance import exercise as exercise_spaces
                 exercise_spaces(url, buffered, args.repeats)
             elif args.counter_pages_only:

@@ -61,8 +61,12 @@ def seed(connection):
         (root,root,shelf,shelf,box,box,root))
     connection.execute("DELETE FROM aggregation_acl_grants WHERE aggregation_id=%s",(root,))
     connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
-        SELECT %s,'role',%s,id FROM permissions WHERE resource_type='aggregation' AND code IN ('aggregation.view','aggregation.location.change')
+        SELECT %s,'role',%s,id FROM permissions WHERE resource_type='aggregation' AND code IN ('aggregation.view','aggregation.location.change','aggregation.physical_request.create','aggregation.physical_request.fulfil')
         ON CONFLICT DO NOTHING""",(root,role))
+    connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
+        SELECT a.id,'role',%s,p.id FROM aggregations a CROSS JOIN permissions p
+        WHERE a.id BETWEEN %s AND %s AND p.code IN ('aggregation.view','aggregation.physical_request.create','aggregation.physical_request.fulfil')
+        ON CONFLICT DO NOTHING""",(role,root,root+55))
     assert connection.execute("SELECT current_user_can_aggregation_operation(%s,'aggregation.location.change','aggregation.location.change') AS permitted",(root,)).fetchone()["permitted"]
     connection.execute("""INSERT INTO physical_scan_sessions(id,actor_id,site_id,action,mode,subtree,step)
         SELECT gen_random_uuid(),%s,%s,'inventory','move',false,'space' FROM generate_series(1,55)""",(reader,ids[0]))
@@ -258,9 +262,14 @@ def exercise(url, output, repeats):
                     client.get(base+endpoint,params={**params,"limit":25 if endpoint.startswith("/setup-options/") else 50})
                 plans[identity+"/"+name] = [db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+query,
                                                       args).fetchone()["QUERY PLAN"] for query,args in queries]
+        from tools.site_transfer_performance import review_pages
+        review_pages(client,db,base,PASSWORD,sites[0],repeats,samples,plans,expectations)
+        request_pages(client,db,PASSWORD,packed,repeats,samples,plans,expectations)
         completed_survey_pages(client,db,base,PASSWORD,sites[0],rooms[0],
             [("aggregation",k) for k in sorted(packed)]+[("box",k) for k in sorted(placed)],
             repeats,samples,plans,expectations)
+        from tools.physical_movement_performance import exercise as movement_previews
+        movement_previews(client,db,PASSWORD,sites[0],shelves,placed,packed[0],repeats,samples,plans,expectations)
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
@@ -325,3 +334,65 @@ def completed_survey_pages(client,db,base,password,site,room,expected,repeats,sa
         with patch.object(psycopg.Connection,"execute",capture):
             client.get(route,params=dict(limit=25,offset=50))
         plans[identity+"/completed inventory"]=[db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in statements]
+
+
+def request_pages(client,db,password,items,repeats,samples,plans,expectations):
+    from uuid import uuid4
+    path="/api/v1/physical-requests"
+    def login(who):
+        client.cookies.clear()
+        client.headers.pop("X-CSRF-Token",None)
+        client.post("/api/v1/auth/login",json=dict(email=who+"@performance.invalid",password=password)).raise_for_status()
+        client.headers["X-CSRF-Token"]=client.cookies["erms_csrf"]
+        uid=db.execute("SELECT id FROM users WHERE email=%s",(who+"@performance.invalid",)).fetchone()["id"]
+        db.execute("SELECT set_config('app.user_id',%s,true)",(str(uid),))
+        return uid
+    reader=login("reader")
+    result=client.post(path,json=dict(command_id=str(uuid4()),aggregation_ids=items,recipient_id=reader,
+        purpose="Read the originals",starts_at="2030-01-01T09:00Z",ends_at="2030-01-01T12:00Z",return_at="2030-01-04T09:00Z"))
+    assert result.status_code==201,result.text
+    lines=sorted(result.json()["line_ids"],reverse=True)
+    people=[r["id"] for r in db.execute("SELECT id FROM users WHERE name ILIKE 'Archive contact %%' ORDER BY name,id")]
+    shelves=[row["id"] for row in db.execute("""SELECT s.id FROM spaces s JOIN space_sites st ON st.id=s.site_id
+        WHERE st.publication='published' AND s.space_type='shelf' ORDER BY space_full_address(s.id),s.id""")]
+    for who in ("reader","denied"):
+        login(who)
+        visible=who=="reader"
+        for label,endpoint,criteria,expected,status in (
+            ("custodians",f"/lines/{lines[0]}/handling-options/custodians",{"q":"Archive contact"},people if visible else [],200 if visible else 404),
+            ("receiving places",f"/lines/{lines[0]}/handling-options/spaces",{},shelves if visible else [],200 if visible else 404),
+            ("absent receiving place",f"/lines/{lines[0]}/handling-options/spaces",{"q":"never-present"},[],200 if visible else 404),
+            ("loans due back","",{"scope":"staff","state":"on_loan"},[],200 if visible else 403),
+            ("items archive","/selectors/items",{"q":"archive"},items if visible else [],200),
+            ("items broad","/selectors/items",{},items if visible else [],200),
+            ("items absent","/selectors/items",{"q":"physical-absent"},[],200),
+            ("recipients","/selectors/recipients",{"q":"Archive contact"},people,200),
+            ("mine","",{"scope":"mine"},lines if visible else [],200),
+            ("staff","",{"scope":"staff","state":"submitted"},lines if visible else [],200 if visible else 403),
+            ("staff filtered","",{"scope":"staff","q":"ARCHIVE-055"},lines[:1] if visible else [],200 if visible else 403),
+            ("closed","",{"state":"cancelled"},[],200)):
+            if not visible and endpoint.startswith("/selectors/"):
+                expected,status=[],403
+            key=who+"/physical requests/"+label
+            expectations[key]=expected
+            for page in range(max(1,ceil(len(expected)/25))):
+                params=dict(**criteria,offset=page*25,limit=25)
+                for rep in range(repeats):
+                    start=perf_counter()
+                    response=client.get(path+endpoint,params=params)
+                    samples.append(dict(identity=who,query="physical requests "+label,page=page,repeat=rep,seconds=perf_counter()-start))
+                    assert response.status_code==status,(key,response.text)
+                    if status==200:
+                        data=response.json()
+                        assert [r["id"] for r in data["items"]]==expected[page*25:(page+1)*25],key
+                        if not endpoint:
+                            assert data["total"]==len(expected)
+            queries=[]
+            execute=psycopg.Connection.execute
+            def capture(conn,query,params=None,**kwargs):
+                if isinstance(query,str) and ("candidate_ids AS" in query or "WITH permitted AS MATERIALIZED" in query or "SELECT id,name FROM users WHERE status=" in query):
+                    queries.append((query,params))
+                return execute(conn,query,params,**kwargs)
+            with patch.object(psycopg.Connection,"execute",capture):
+                client.get(path+endpoint,params=dict(**criteria,limit=25))
+            plans[key]=[db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in queries]

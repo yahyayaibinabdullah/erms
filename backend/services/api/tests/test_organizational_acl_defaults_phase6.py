@@ -32,7 +32,7 @@ def _add_role(*, same_unit: bool = False) -> tuple[int, int]:
                 "INSERT INTO org_units(code,name) VALUES ('second-unit','Second Unit') RETURNING id"
             ).fetchone()["id"]
         role_id = connection.execute(
-            "INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'second-role','Second Role') RETURNING id",
+            "INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'second-role','Second Role') RETURNING id",
             (unit_id,),
         ).fetchone()["id"]
         connection.execute(

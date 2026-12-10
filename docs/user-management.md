@@ -19,6 +19,10 @@ Profiles are named collections of global privileges. Profiles and resource ACL
 entries are assigned to roles only. A user's effective access is derived through
 current assignments to effective roles.
 
+When you create a role, open **Profile** and select the profile for its duties.
+The field starts empty. **Security clearance** starts at General in the standard
+catalogue. Open this list to select Restricted, Secret, or Top Secret.
+
 Profiles are also the seventh multilingual administrative entity under the
 internationalization specification. Their stable code remains untranslated;
 their name and description may have enabled-language values in the shared

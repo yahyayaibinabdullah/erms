@@ -99,6 +99,11 @@ INSERT INTO schema_migrations(version) VALUES
  ('137_physical_box_placement'),
  ('138_physical_aggregation_locations'),
  ('139_physical_bulk_assignment'),
- ('140_physical_scanning');
+ ('140_physical_scanning'),
+ ('141_physical_requests'),
+ ('142_physical_loans'),
+ ('143_site_definition_transfer'),
+ ('144_all_privs_spaces'),
+ ('145_require_explicit_role_profile');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

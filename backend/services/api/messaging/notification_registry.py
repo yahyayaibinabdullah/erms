@@ -140,7 +140,8 @@ def application_definitions():
     # Explicitly assembled, separately approved feature contracts.
     from ..hold_notifications import definitions
     from ..disposition.notifications import definitions as disposition_definitions
-    return (*definitions(), *disposition_definitions())
+    from ..physical_request_notifications import definitions as request_definitions
+    return (*definitions(), *disposition_definitions(), *request_definitions())
 
 
 registry = NotificationRegistry()

@@ -50,7 +50,7 @@ def test_catalogue_organizational_defaults_and_no_synthetic_role(client: TestCli
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         assert connection.execute("SELECT count(*) FROM roles WHERE lower(code)='everyone'").fetchone()[0] == 0
         with pytest.raises(psycopg.errors.CheckViolation):
-            connection.execute("INSERT INTO roles(org_unit_id,code,name) VALUES (1,'Everyone','Fake')")
+            connection.execute("INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), 1,'Everyone','Fake')")
 
 
 def test_live_mirror_chain_custom_boundary_and_dormant_override(client: TestClient, aggregation: dict):
@@ -243,7 +243,7 @@ def test_role_grant_cannot_exceed_role_clearance(client: TestClient, aggregation
     assert upgraded.status_code == 200, upgraded.text
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         org_id = connection.execute("SELECT id FROM org_units LIMIT 1").fetchone()[0]
-        role_id = connection.execute("INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'LOW','Low clearance') RETURNING id", (org_id,)).fetchone()[0]
+        role_id = connection.execute("INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'LOW','Low clearance') RETURNING id", (org_id,)).fetchone()[0]
     acl = client.get(f"/api/v1/aggregations/{aggregation['id']}/permissions").json()
     denied = client.put(f"/api/v1/aggregations/{aggregation['id']}/permissions", json={
         "version": acl["resource_acl_version"],

@@ -349,9 +349,9 @@ def test_paginated_identity_searches_sort_by_displayed_preferred_language_name(c
             ),
             "roles": (
                 connection.execute(
-                    """INSERT INTO roles(org_unit_id,code,name,translations)
-                       VALUES (%s,'alpha-role','Alpha Role',%s),
-                              (%s,'zulu-role','Zulu Role',%s)
+                    """INSERT INTO roles(profile_id, org_unit_id,code,name,translations)
+                       VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'alpha-role','Alpha Role',%s),
+                              ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'zulu-role','Zulu Role',%s)
                        RETURNING id,name""",
                     (root_id, Jsonb({"ar": {"name": "دور الياء"}}), root_id, Jsonb({"ar": {"name": "الدور الأول"}})),
                 ).fetchall()

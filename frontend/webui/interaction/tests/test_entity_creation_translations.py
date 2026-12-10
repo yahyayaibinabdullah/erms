@@ -55,7 +55,7 @@ async def open_form(user, resource, primary, rights):
     api = SimpleNamespace(
         get=AsyncMock(return_value={'id': 1, 'code': 'REF', 'title': 'Reference', 'name': 'Reference', 'level_number': 1}),
         list=AsyncMock(return_value=[{'id': 1, 'code': 'PUBLIC', 'name': 'Public', 'level_number': 1}]),
-        administration_reference_page=AsyncMock(return_value={'items': [{'id': 1, 'code': 'ALL_PRIVS', 'name': 'All'}]}),
+        role_profile_options=AsyncMock(return_value=[{'id': 7, 'code': 'SPACE_MANAGER', 'name': 'Space Manager'}]),
         create=AsyncMock(side_effect=create), update_entity_translation=AsyncMock(side_effect=patch),
         entity_translation=AsyncMock(),
     )
@@ -87,6 +87,11 @@ async def open_form(user, resource, primary, rights):
     inside = set(expansions[0].descendants()) if expansions else set()
     canonical = [e for e in dialog.descendants() if e not in inside and isinstance(e, (ui.input, ui.number))]
     with user:
+        if resource == 'roles':
+            profile = next(control for control in dialog.descendants() if isinstance(control, ui.select)
+                           and text(control).removesuffix(' *') == 'Profile')
+            assert profile.value is None
+            profile.set_options({7: 'SPACE_MANAGER · Space Manager'}, value=7)
         for control in canonical:
             if text(control).removesuffix(' *') in {'Code', 'Name', 'Title'}:
                 control.value = 'CREATE_TEST'

@@ -674,7 +674,7 @@ def test_terminal_history_fixture_requires_complete_consistent_outcomes(client,k
 def test_task_completion_rechecks_queue_eligibility_after_claim(client):
     with db() as c:
         actor(c); job=make_job(c); task=make_task(c,job); claim(c,task)
-        alternate=c.execute("INSERT INTO roles(org_unit_id,code,name,is_information_governance) VALUES(1,'alternate-governance','Alternate governance',true) RETURNING id").fetchone()['id']
+        alternate=c.execute("INSERT INTO roles(profile_id, org_unit_id,code,name,is_information_governance) VALUES((SELECT id FROM profiles WHERE code='ALL_PRIVS'), 1,'alternate-governance','Alternate governance',true) RETURNING id").fetchone()['id']
         c.execute('INSERT INTO user_role_assignments(user_id,role_id) VALUES(1,%s)',(alternate,))
         c.execute('DELETE FROM user_role_assignments WHERE user_id=1 AND role_id=1')
         with pytest.raises(psycopg.Error,match='disposition_task_ineligible'):

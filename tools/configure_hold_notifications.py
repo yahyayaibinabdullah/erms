@@ -9,16 +9,18 @@ import json
 from pathlib import Path
 
 
-def configure(c, administrator_id, operational_owner):
+def configure(c, administrator_id, operational_owner, feature='hold'):
     from backend.services.api.hold_notifications import definitions
     from backend.services.api.messaging import notification_configuration as config
     from backend.services.api.audit_context import event_source_context
 
+    if feature == 'physical-request':
+        from backend.services.api.physical_request_notifications import definitions
     config.require_admin(c, administrator_id)
     templates = json.loads(
         (
             Path(__file__).resolve().parents[1]
-            / "database/seeds/hold-notification-templates.json"
+            / f"database/seeds/{feature}-notification-templates.json"
         ).read_text()
     )
     source = event_source_context.set("seeding")
@@ -47,7 +49,7 @@ def configure(c, administrator_id, operational_owner):
                     for tag, text in templates[definition.producer_code].items()
                 ],
             )
-            reason = "Install approved built-in legal-hold notification templates"
+            reason = f"Install approved {feature} notification templates"
             version = config.save(
                 c, administrator_id, definition.producer_code, payload, reason
             )
@@ -69,6 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--administrator-id", type=int, required=True)
     parser.add_argument("--operational-owner", required=True)
+    parser.add_argument("--feature", choices=["hold","physical-request"], default="hold")
     args = parser.parse_args()
     from dotenv import load_dotenv
 
@@ -82,7 +85,7 @@ def main():
     try:
         installed = run(
             args.administrator_id,
-            lambda c: configure(c, args.administrator_id, args.operational_owner),
+            lambda c: configure(c, args.administrator_id, args.operational_owner, args.feature),
         )
         print(
             "Configured: "

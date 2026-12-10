@@ -7,6 +7,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 
+from backend.services.api.tests.test_global_privilege_enforcement import _account
 from backend.services.api.tests.test_phase7_mutation_authorization import (
     _grant_principal, _login_as_phase7, _set_aggregation_acl,
 )
@@ -28,6 +29,12 @@ def site_payload(role_id):
         "storage_order": 1, "creating_role_id": role_id, "address": "Main Street",
         "telephone": "+971 01 234 5678", "contact_user_id": 1, "box_usage": "optional",
     }
+
+
+def sign_in_space_viewer(client):
+    _, _, role = _account(client, privileges=("spaces.view",))
+    client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
+    return role
 
 
 def manager(client):
@@ -55,8 +62,10 @@ def test_fixed_spaces_and_catalogues(client):
 
 
 def test_create_site_grants_and_draft_scope(client):
+    assert client.post(BASE + "/sites", json=site_payload(1)).status_code == 201
+    viewer_role = sign_in_space_viewer(client)
+    assert client.post(BASE + "/sites", json=site_payload(viewer_role)).status_code == 403
     body = site_payload(1)
-    assert client.post(BASE + "/sites", json=body).status_code == 403
     role_id = manager(client)
     assert client.post(BASE + "/sites", json=body).status_code == 403
     body["creating_role_id"] = role_id
@@ -87,9 +96,6 @@ def test_create_site_grants_and_draft_scope(client):
         db.execute("SELECT set_config('app.user_id','1',true)")
         assert db.execute("SELECT current_user_can_view_event_resource('space',%s,NULL, jsonb_build_object('site_id',%s::bigint))", (sid,sid)).fetchone() == (False,)
     assert client.delete(grants+"/1/spaces.view").status_code == 204
-    # Keep the same global privileges while withdrawing the worker's Site scope.
-    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
-        db.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='SPACE_MANAGER') WHERE id=1")
     assert client.put(grants+"/1/spaces.administer").status_code == 204
     assert client.delete(grants+f"/{role_id}/spaces.administer").status_code == 204
     assert client.get(BASE+f"/nodes/{sid}").status_code == 404

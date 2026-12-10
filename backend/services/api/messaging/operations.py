@@ -226,6 +226,11 @@ class Worker:
                         await asyncio.to_thread(reminder_tick)
                     except Exception:
                         logger.warning("legal_hold_notification_worker_failed")
+                from ..physical_request_notifications import delivery_tick
+                try:
+                    await asyncio.to_thread(delivery_tick)
+                except Exception:
+                    logger.warning("physical_request_notification_worker_failed")
                 if monotonic() >= next_cleanup:
                     after = await asyncio.to_thread(cleanup_page, after, self.stopping)
                     next_cleanup = monotonic() + (

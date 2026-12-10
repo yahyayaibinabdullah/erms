@@ -160,7 +160,7 @@ def test_organization_browser_is_lazy_bounded_and_reports_assignment_context(cli
         "parent_org_unit_id": root["id"], "code": "OB-C", "name": "Child Unit",
     }).json()
     role = client.post("/api/v1/roles", json={
-        "org_unit_id": child["id"], "code": "OB-R", "name": "Browser Role",
+        "profile_id": 1, "org_unit_id": child["id"], "code": "OB-R", "name": "Browser Role",
     }).json()
     person = client.post("/api/v1/users", json={
         "name": "Browse Person", "email": "browse.person@example.test",
@@ -253,7 +253,7 @@ def test_organization_browser_uses_preferred_language_for_tree_and_search(client
         "parent_org_unit_id": root["id"], "code": "LOCAL-CHILD", "name": "Localized Child",
     }).json()
     role = client.post("/api/v1/roles", json={
-        "org_unit_id": child["id"], "code": "LOCAL-ROLE", "name": "Localized Role",
+        "profile_id": 1, "org_unit_id": child["id"], "code": "LOCAL-ROLE", "name": "Localized Role",
     }).json()
     profile = client.get(f"/api/v1/profiles/{role['profile_id']}").json()
     person = client.post("/api/v1/users", json={
@@ -320,7 +320,7 @@ def test_organization_browser_uses_preferred_language_for_tree_and_search(client
 def test_organization_unit_selector_mode_can_omit_roles(client: TestClient):
     unit = client.post("/api/v1/org-units", json={"code": "SEL", "name": "Selector Unit"}).json()
     client.post("/api/v1/roles", json={
-        "org_unit_id": unit["id"], "code": "SEL-R", "name": "Hidden Role",
+        "profile_id": 1, "org_unit_id": unit["id"], "code": "SEL-R", "name": "Hidden Role",
     })
     response = client.get(
         f"/api/v1/browse/organization/org-units/{unit['id']}/children",
@@ -335,7 +335,7 @@ def test_organization_sibling_codes_are_natural_and_units_precede_all_roles(clie
     for number in (10, 2, 1):
         for resource, payload in (
             ('org-units', {'parent_org_unit_id': root['id']}),
-            ('roles', {'org_unit_id': root['id']}),
+            ('roles', {'org_unit_id': root['id'], 'profile_id': 1}),
         ):
             response = client.post('/api/v1/' + resource, json={
                 **payload, 'code': f'S-{number}', 'name': f'Name {number}',
@@ -365,7 +365,7 @@ def test_organization_sibling_codes_are_natural_and_units_precede_all_roles(clie
 
 
 def test_organization_users_sort_displayed_names_before_pagination(client, monkeypatch):
-    role = client.post('/api/v1/roles', json={'code': 'SORT', 'name': 'Sort', 'org_unit_id': 1}).json()
+    role = client.post('/api/v1/roles', json={"profile_id": 1, 'code': 'SORT', 'name': 'Sort', 'org_unit_id': 1}).json()
     people = []
     for index, (name, arabic) in enumerate((('Zebra', 'أحمد'), ('alice', 'زيد'), ('Bob', 'باسم'), ('Bob', 'باسم'))):
         person = client.post('/api/v1/users', json={'name': name, 'email': f'sort{index}@example.test', 'account_type': 'person'}).json()

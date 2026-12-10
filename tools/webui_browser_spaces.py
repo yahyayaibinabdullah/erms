@@ -18,7 +18,7 @@ def seed_spaces():
                    WHERE c.is_terminal AND r.id=%s ORDER BY c.id LIMIT 1 RETURNING id""",
                    ("PACK-"+language,"Packing "+language,role)).fetchone()[0]
             connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
-                   SELECT %s,'role',%s,id FROM permissions WHERE code IN ('aggregation.view','aggregation.location.change')
+                   SELECT %s,'role',%s,id FROM permissions WHERE code IN ('aggregation.view','aggregation.location.change','aggregation.physical_request.create','aggregation.physical_request.fulfil')
                    ON CONFLICT DO NOTHING""",(item,role))
 
 
@@ -41,7 +41,7 @@ def check_spaces(page):
     def wording(key):
         return page.t("spaces.ui."+key)
     def button(key,scope=None):
-        if key=="place_box":
+        if key in ("place_box","req_approve"):
             control=page.wait.until(lambda _:next((e for e in page.visible("button",scope)
                 if plain(e.text).casefold()==wording(key).casefold()),None))
         else:
@@ -94,13 +94,23 @@ def check_spaces(page):
         code = "ST-"+language.upper()
         name = "Archive "+language
         room = "RM01 · Room 1"
-        with page.check(language+(" scanner framing, focus, recovery and confirmation" if page.args.scope=="physical-scanning" else " browse Site, edit settings, and save")):
+        operation={"physical-transfer":"download a Site and review, cancel, and confirm its import",
+                   "physical-scanning":"scanner framing, focus, recovery and confirmation",
+                   "physical-requests":"request, approve, dispatch and return physical items"}.get(
+                       page.args.scope,"browse Site, edit settings, and save")
+        with page.check(operation):
             result = page.api.post(base+"/sites",json={
                 "hierarchy":{"code":"H"+code,"name":"Archive hierarchy","levels":["site","room","shelf"]},
                 "creating_role_id":role,"code":code,"name":name,"security_level_id":level,"storage_order":1,
                 "address":"Archive Road","telephone":"+971 123","contact_user_id":contact,"box_usage":"optional","terminal_limit":4})
             result.raise_for_status()
             site = result.json()
+            if page.args.scope=="physical-transfer":
+                check_site_transfer(page,site,wording,button,option,enter,language)
+                continue
+            if page.args.scope=="physical-requests":
+                check_request_queue(page,site,level,contact,language,wording,button)
+                continue
             if page.args.scope=="physical-scanning":
                 check_scan_workbench(page,site,level,wording,button)
                 continue
@@ -469,3 +479,170 @@ def check_scan_workbench(page,site,level,wording,button):
     page.see(place)
     assert len(page.visible(".q-img",artwork))==2
     button("close",artwork)
+
+
+def check_request_queue(page,site,level,contact,language,wording,button):
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.common.keys import Keys
+
+    storage="/api/v1/physical-spaces"
+    requests="/api/v1/physical-requests"
+    sid=site["id"]
+    node=f"{storage}/nodes/{sid}"
+    def child(parent,code):
+        path=f"{storage}/nodes/{parent}"
+        r=page.api.post(path+"/children",headers={"If-Match":str(page.api.get(path).json()["version"])},
+            json=dict(code=code,name=code,storage_order=1,security_level_id=level))
+        r.raise_for_status()
+        return r.json()["id"]
+    shelf=child(child(sid,"R01"),"S01")
+    page.api.post(f"{storage}/sites/{sid}/publish",headers={"If-Match":str(page.api.get(node).json()["version"])}).raise_for_status()
+    fixture=page.api.get("/api/v1/aggregations",params={"limit":50})
+    fixture.raise_for_status()
+    item=next(row["id"] for row in fixture.json() if row["aggregation_number"]=="PACK-"+language)
+    path=f"/api/v1/aggregations/{item}"
+    page.api.post(path+"/location",headers={"If-Match":str(page.api.get(path).json()["version"])},
+                  json=dict(current_space_id=shelf,assigned_space_id=shelf,reason="Reading room")).raise_for_status()
+    page.activate(page.one("button.erms-nav-link",wording("req_heading")))
+    button("req_new")
+    form=page.one("[data-request-form]")
+    page.check_dialog_field_layout(form)
+    def field(key):
+        return page.wait.until(lambda _:next((el for el in page.visible(".q-field",form) if
+            any(l.text==wording("req_"+key) for l in el.find_elements(By.CSS_SELECTOR,".q-field__label"))),None))
+    def choose(key,query):
+        control=field(key).find_element(By.CSS_SELECTOR,"input")
+        control.click()
+        control.send_keys(query)
+        option=page.wait.until(lambda _:next((el for el in page.visible(".q-menu [role=option]") if query.casefold() in el.text.casefold()),None))
+        page.activate(option)
+    choose("item","PACK-"+language)
+    button("req_add",form)
+    person=page.api.get(requests+"/selectors/recipients",params={"selected":contact}).json()["items"][0]["name"]
+    choose("recipient",person)
+    for key,v in (("starts_at","2020-06-01T09:00"),("ends_at","2030-06-01T10:00"),("return_at","2030-06-05T14:00")):
+        inp=field(key).find_element(By.CSS_SELECTOR,"input")
+        page.driver.execute_script("""Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(arguments[0],arguments[1]);
+            arguments[0].dispatchEvent(new Event('input',{bubbles:true}));arguments[0].dispatchEvent(new Event('change',{bubbles:true}));""",inp,v)
+    field("purpose").find_element(By.CSS_SELECTOR,"textarea").send_keys("Inspect "+language)
+    button("req_submit",form)
+    detail=page.one("[data-request-detail]")
+    page.see("Inspect "+language)
+    button("req_review",detail)
+    form=page.one('[data-request-form="review"]')
+    field("reason").find_element(By.CSS_SELECTOR,"textarea").send_keys("Check dates")
+    button("req_confirm",form)
+    detail=page.one('[data-request-detail="under_review"]')
+    page.see(wording("req_under_review"))
+    button("req_approve",detail)
+    form=page.one('[data-request-form="approve"]')
+    field("reason").find_element(By.CSS_SELECTOR,"textarea").send_keys("Approve handling")
+    button("req_confirm",form)
+    for action,state in (("pick","approved"),("dispatch","preparing"),("handover","in_transit"),("receive","on_loan"),("reshelve","received")):
+        detail=page.one(f'[data-request-detail="{state}"]')
+        button("req_"+action,detail)
+        form=page.one(f'[data-loan-form="{action}"]')
+        page.check_dialog_field_layout(form)
+        field("reason").find_element(By.CSS_SELECTOR,"textarea").send_keys("Handle originals")
+        if action=="dispatch":
+            field("taken_to").find_element(By.CSS_SELECTOR,"textarea").send_keys("Reading room")
+        if action=="receive":
+            field("condition").find_element(By.CSS_SELECTOR,"textarea").send_keys("Good")
+        if language=="ar":
+            button("req_use_scanner",form)
+            frame=page.one("input[data-scan-frame],[data-scan-frame] input",scope=form)
+            def scan(kind,key=None):
+                response=page.api.post(storage+"/labels/"+kind+(f"/{key}" if key else ""))
+                response.raise_for_status()
+                frame.send_keys(response.json()["payload"],Keys.ENTER)
+            if action=="reshelve":
+                scan("space",shelf)
+                page.see(wording("scan_step_items"))
+            scan("aggregation",item)
+            page.see("1 / 1")
+            if action=="handover":
+                scan("worker")
+                page.wait.until(lambda _:page.one(".q-checkbox",scope=form).get_attribute("aria-checked")=="true")
+            button("req_finish_items",form)
+            page.see(wording("scan_step_badge"))
+            scan("worker")
+            page.see(wording("scan_step_review"))
+        elif action in ("handover","reshelve"):
+            page.activate(page.one(".q-checkbox",scope=form))
+        button("req_confirm",form)
+    detail=page.one('[data-request-detail="reshelved"]')
+    button("close",detail)
+    button("req_staff")
+    page.see("Packing "+language)
+    table=page.one(".erms-page-table")
+    assert page.driver.execute_script("return getComputedStyle(arguments[0]).direction",table)==("rtl" if language=="ar" else "ltr")
+    page.activate(page.one("button.erms-nav-link",wording("title")))
+    page.activate(page.one("button.erms-nav-link",wording("req_heading")))
+    page.see("Packing "+language)
+
+
+def check_site_transfer(page, site, wording, button, option, enter, language):
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.common.keys import Keys
+
+    base = "/api/v1/physical-spaces"
+    code, name = site["code"], site["name"]
+    page.activate(page.one("button.erms-nav-link", wording("title")))
+    page.click(code+" · "+name)
+    page.see(site["full_address"])
+    button("open_details")
+    with TemporaryDirectory() as folder:
+        file = Path(folder) / f"site-{site['id']}.json"
+        if hasattr(page.driver, "execute_cdp_cmd"):
+            page.driver.execute_cdp_cmd("Browser.setDownloadBehavior", {"behavior":"allow","downloadPath":folder})
+        button("transfer_export")
+        form = page.one("[data-site-export]")
+        for checkbox in form.find_elements(By.CSS_SELECTOR, "[role=checkbox]"):
+            assert checkbox.get_attribute("aria-checked") == "false"
+            if language=="en":
+                checkbox.send_keys(Keys.SPACE)
+        button("transfer_download", form)
+        page.wait.until(lambda _:not page.visible(".q-dialog"))
+        if hasattr(page.driver, "execute_cdp_cmd"):
+            page.wait.until(lambda _:file.exists() and file.stat().st_size)
+        else:
+            data=page.api.post(f"{base}/sites/{site['id']}/export",json={"include_contact":language=="en","include_security":language=="en"})
+            data.raise_for_status()
+            file.write_bytes(data.content)
+        data=json.loads(file.read_bytes())
+        assert bool(data["settings"]["contact_email"])==bool(data["security_levels"])==(language=="en")
+        button("back_tree")
+        for cancel in (True,False):
+            button("transfer_import")
+            form = page.one("[data-site-import]")
+            option("creating_role","ARCHIVE")
+            form.find_element(By.CSS_SELECTOR, "input[type=file]").send_keys(str(file))
+            page.wait.until(lambda _:file.name in form.text and page.button(wording("transfer_preview"),form).is_enabled())
+            button("transfer_preview",form)
+            page.see(wording("transfer_site_conflict"))
+            enter("transfer_site_code",code+"-COPY")
+            if language=="ar":
+                page.see(wording("transfer_blank"))
+                option("contact","admin@test.invalid")
+                levels=page.api.get(base+"/setup-options/security",params={"selected_id":site["security_level_id"]})
+                levels.raise_for_status()
+                option("security",levels.json()["items"][0]["code"])
+            button("transfer_preview",form)
+            confirm=page.button(wording("transfer_confirm"),form)
+            page.wait.until(lambda _: confirm.is_enabled())
+            page.see(wording("transfer_matched" if language=="en" else "transfer_blank"))
+            page.check_dialog_field_layout(form)
+            if cancel:
+                page.click(page.t("common.action.cancel"),form)
+                page.wait.until(lambda _:not page.visible(".q-dialog"))
+                rows=page.api.get(base+"/nodes").json()["items"]
+                assert not any(r["code"]==code+"-COPY" for r in rows)
+            else:
+                button("transfer_confirm",form)
+                page.wait.until(lambda _:not page.visible(".q-dialog"))
+                page.see(site["full_address"]+"-COPY")
+                rows=page.api.get(base+"/nodes").json()["items"]
+                assert next(r for r in rows if r["code"]==code+"-COPY")["publication"]=="draft"

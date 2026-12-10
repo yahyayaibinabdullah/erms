@@ -374,7 +374,10 @@ def build_record_capture(
                             else security_levels if field.lookup_resource == "security-levels"
                             else []
                         )
-                        options = relationship_options(lookup_rows, field.lookup_label_fields) if field.lookup_resource else None
+                        options = relationship_options(
+                            lookup_rows, field.lookup_label_fields,
+                            include_level_number=field.lookup_resource == "security-levels",
+                        ) if field.lookup_resource else None
                         initial_value = None
                         if field.name == "security_level_id" and security_levels:
                             initial_value = min(

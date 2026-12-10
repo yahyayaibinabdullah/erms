@@ -354,6 +354,23 @@ def _history(connection: Connection, entity_type: str, entity_id: int, *, limit:
     )
 
 
+PROFILE_REFERENCE_SQL = """
+SELECT profile.*,
+         ((SELECT count(*) FROM profile_privileges membership
+            WHERE membership.profile_id=profile.id)
+          = (SELECT count(*) FROM privileges)
+          AND (SELECT count(*) FROM privileges)>0) AS grants_all_privileges
+    FROM profiles profile
+   WHERE (%(ids)s::bigint[] IS NULL OR profile.id = ANY(%(ids)s))
+     AND (%(q)s::text IS NULL OR profile.code ILIKE %(q)s OR profile.name ILIKE %(q)s
+          OR profile.description ILIKE %(q)s OR profile.translations::text ILIKE %(q)s)
+   ORDER BY lower(COALESCE(NULLIF(
+       COALESCE(NULLIF(profile.translations->%(lang)s, '{}'::jsonb),
+                profile.translations->split_part(%(lang)s,'-',1))->>'name', ''), profile.name)),
+       lower(profile.code), profile.id LIMIT %(limit)s OFFSET %(offset)s
+"""
+
+
 @router.get("/profiles/reference", response_model=list[ProfileReferenceRead], tags=["profiles"])
 @operation_policy("authenticated_only")
 def list_profile_references(
@@ -361,22 +378,16 @@ def list_profile_references(
     response: Response,
     limit: int = Query(default=500, ge=1, le=500),
     offset: int = Query(default=0, ge=0),
+    q: str | None = None,
+    selected_id: list[int] | None = Query(default=None, max_length=500),
     connection: Connection = Depends(get_connection, scope="function"),
 ):
     """Profile identity and unrestricted-profile warning state for role selectors."""
-    rows = list(connection.execute(
-        """SELECT profile.*,
-                  ((SELECT count(*) FROM profile_privileges membership
-                     WHERE membership.profile_id=profile.id)
-                   = (SELECT count(*) FROM privileges)
-                   AND (SELECT count(*) FROM privileges)>0) AS grants_all_privileges
-             FROM profiles profile
-            ORDER BY profile.name,profile.id LIMIT %s OFFSET %s""",
-        (limit, offset),
-    ).fetchall())
-    localized = sort_localized_rows(
-        localize_rows(rows, preferred_language(connection, request), "name"), "name"
-    )
+    language = preferred_language(connection, request)
+    params = {"q": f"%{q}%" if q else None, "ids": selected_id, "lang": language,
+              "limit": limit, "offset": offset}
+    rows = list(connection.execute(PROFILE_REFERENCE_SQL, params).fetchall())
+    localized = localize_rows(rows, language, "name")
     return apply_collection_etag(request, response, localized) or localized
 
 

@@ -2590,6 +2590,7 @@ def index(q: str = "") -> None:
         "dashboard": "navigation.item.dashboard",
         "advanced-search": "navigation.item.advanced_search",
         "physical-spaces": "spaces.ui.title",
+        "physical-requests": "spaces.ui.req_heading",
         "full-text-search": "webui.run_global_search.text.search_results_ecc13a7a",
         "aggregations": "navigation.item.aggregations",
         "records": "navigation.item.records",
@@ -2724,6 +2725,8 @@ def index(q: str = "") -> None:
             await select_relationship_types()
         elif page.startswith("messages-"):
             await select_messages(page.removeprefix("messages-"))
+        elif page == "physical-requests":
+            await select_physical_requests()
         elif page == "physical-spaces":
             await select_physical_spaces(saved.get("space_view"))
         elif page == "advanced-search":
@@ -3408,6 +3411,25 @@ def index(q: str = "") -> None:
         else:
             await open_aggregation(await api.get("aggregations", identity), from_authorized_read=True)
 
+    async def select_physical_requests():
+        from .physical_request_screen import Requests
+        principal=session.principal
+        if not principal or not can_navigate("physical-requests",principal.get("global_privileges",[])):
+            return
+        state["resource"]="physical-requests"
+        token=state["request_screen_token"]=object()
+        title.text=render_message("spaces.ui.req_heading")
+        register_navigation("physical-requests",title.text)
+        show_authenticated_view()
+        subtitle.text=guidance.text=""
+        for control in (search_bar,aggregation_mode_bar,add_button,add_record_button):
+            control.set_visibility(False)
+        table_container.clear()
+        screen=Requests(api,table_container,
+            lambda:state.get("resource")=="physical-requests" and state.get("request_screen_token") is token and session.principal is principal,
+            bind_remote_relationship_select,error_message,format_timestamp,principal.get("global_privileges",[]))
+        await screen.open()
+
     async def select_physical_spaces(saved=None) -> None:
         from .physical_space_browser import SpaceBrowser
         principal = session.principal
@@ -4063,6 +4085,8 @@ def index(q: str = "") -> None:
             button.on("click", lambda _, mailbox=key.removeprefix("messages-"): guarded_page_navigation(lambda: select_messages(mailbox)))
         elif key == "classification-schemes":
             button.on("click", lambda: guarded_page_navigation(select_classification_workspace))
+        elif key == "physical-requests":
+            button.on("click",lambda:guarded_page_navigation(select_physical_requests))
         elif key == "physical-spaces":
             button.on("click", lambda: guarded_page_navigation(select_physical_spaces))
         elif key == "advanced-search":

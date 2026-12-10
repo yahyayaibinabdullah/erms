@@ -243,7 +243,7 @@ def test_configured_suggestions_use_type_and_live_state_without_allocating(clien
 def test_custom_suggestion_accepts_codes_beyond_legacy_limit_and_uses_existing_create_for(client,c,aggregation):
     from .test_code_generator_database import actor
     actor(c)
-    second=c.execute("INSERT INTO roles(org_unit_id,code,name) VALUES(%s,'second-creator','Second creator') RETURNING id",
+    second=c.execute("INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'second-creator','Second creator') RETURNING id",
                      (aggregation["owning_org_unit_id"],)).fetchone()["id"]
     c.execute("INSERT INTO user_role_assignments(user_id,role_id) VALUES(1,%s)",(second,))
     generator(c,pattern="{ROLE_CODE}/"+"L"*210+"/{SERIAL}",max_code_length=300)

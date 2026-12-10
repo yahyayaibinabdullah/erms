@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Phases 1 to 5 are implemented. See the test results and the general search timing exception in the [implementation record](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -78,6 +78,7 @@ SPM-03, SPM-04, SPM-11, and SPM-12.
    fresh installations and upgrades. Protect the two system rows from edits and deletion.
    Keep them outside Site hierarchies and bounded physical-space queries.
 3. Add the approved global privileges, ACL keys, Site keys, and `SPACE_MANAGER` Profile.
+   Include the seven new global privileges in the existing `ALL_PRIVS` Profile on installation and upgrade.
    Implement grants for the creating role and Site grant administration. Prevent loss of the
    last effective Site administrator. Keep `roles.is_information_governance` on the role. Use
    the existing clearance, ACL, and resource-type **See** and **Use** checks.
@@ -320,7 +321,8 @@ notification or audit failure. Check requester and staff views in English and Ar
 ### Phase 8 — Site JSON export and import
 
 **Depends on Phases 1 to 3 and 7.** Reuse Phase 4 transaction handling where applicable. The
-primary requirement is SPM-16.
+primary requirement is SPM-16. See the [file format](site-definition-json.md) and the
+[implementation and checks](../docs/physical-space-implementation.md#phase-8--site-export-and-import).
 
 1. Define the versioned UTF-8 file format, file-local identities, external matching keys, and
    size limits. Export the complete Site definition and settings. Exclude both system
@@ -368,6 +370,9 @@ when children exist.
 **Completion check.** Each required capability has an implementation link and executed
 evidence. Fresh setup, upgrade, and the integrated journey meet the specification. Record
 database cleanup. Keep a phase open if a required check still fails.
+
+Record the Phase 9 results in the [release ledger](../docs/physical-space-release.md).
+Use the [operator guide](../docs/physical-space-operations.md) for deployment preparation.
 
 ## 5. Requirement ownership
 

@@ -411,6 +411,16 @@ class ErmsApiClient:
             params["aggregation_id"] = aggregation_id
         return await self.request("GET", "/api/v1/auth/me/recent-activity", params=params)
 
+    async def role_profile_options(self, query: str = "", *, selected_ids: list[int] | None = None) -> list[dict[str, Any]]:
+        params: dict[str, Any] = {"limit": len(selected_ids) if selected_ids else 25}
+        if query:
+            params["q"] = query
+        if selected_ids is not None:
+            if not selected_ids:
+                return []
+            params["selected_id"] = selected_ids
+        return await self.request("GET", "/api/v1/profiles/reference", params=params)
+
     async def profile_references(self) -> list[dict[str, Any]]:
         cache_key = "profiles/reference?limit=500"
         return await self._reference_get(

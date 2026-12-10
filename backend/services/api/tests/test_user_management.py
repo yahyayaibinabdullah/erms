@@ -31,13 +31,33 @@ def role(client: TestClient, org_unit: dict) -> dict:
     response = client.post(
         "/api/v1/roles",
         json={
-            "org_unit_id": org_unit["id"],
+            "profile_id": 1, "org_unit_id": org_unit["id"],
             "code": "LEGAL-MANAGER",
             "name": "Legal Affairs Manager",
         },
     )
     assert response.status_code == 201
     return response.json()
+
+
+def test_new_role_requires_profile_and_accepts_configured_clearances(client, org_unit):
+    payload = {"org_unit_id": org_unit["id"], "code": "EXPLICIT", "name": "Explicit profile"}
+    for body in (payload, {**payload, "profile_id": None}):
+        response = client.post("/api/v1/roles", json=body)
+        assert response.status_code == 422
+        assert any("profile_id" in error["loc"] for error in response.json()["detail"])
+    profile = client.get("/api/v1/profiles/reference", params={"q": "SPACE_MANAGER"}).json()[0]
+    assert profile["code"] == "SPACE_MANAGER"
+    levels = client.get("/api/v1/security-levels/page").json()["items"]
+    for level in levels:
+        data = {**payload, "profile_id": profile["id"], "code": level["code"],
+                "name": f"Clearance {level['code']}"}
+        if level["code"] != "G":
+            data["security_level_id"] = level["id"]
+        response = client.post("/api/v1/roles", json=data)
+        assert response.status_code == 201, response.text
+        assert response.json()["security_level_id"] == level["id"]
+        assert response.json()["profile_id"] == profile["id"]
 
 
 def test_org_unit_crud_hierarchy_and_global_uniqueness(
@@ -138,7 +158,7 @@ def test_role_cross_unit_supervision_and_cycle_prevention(
     subordinate_response = client.post(
         "/api/v1/roles",
         json={
-            "org_unit_id": other_unit["id"],
+            "profile_id": 1, "org_unit_id": other_unit["id"],
             "supervisor_role_id": role["id"],
             "code": "FIN-MANAGER",
             "name": "Finance Manager",
@@ -158,7 +178,7 @@ def test_role_cross_unit_supervision_and_cycle_prevention(
     duplicate_name = client.post(
         "/api/v1/roles",
         json={
-            "org_unit_id": other_unit["id"],
+            "profile_id": 1, "org_unit_id": other_unit["id"],
             "code": "ANOTHER-CODE",
             "name": "legal affairs manager",
         },
@@ -267,7 +287,7 @@ def test_org_unit_and_role_lifecycle_controls_effective_assignments(
         "parent_org_unit_id": org_unit["id"], "code": "LEGAL-CHILD", "name": "Legal Child",
     }).json()
     child_role = client.post("/api/v1/roles", json={
-        "org_unit_id": child["id"], "code": "LEGAL-CHILD-ROLE", "name": "Legal Child Role",
+        "profile_id": 1, "org_unit_id": child["id"], "code": "LEGAL-CHILD-ROLE", "name": "Legal Child Role",
     }).json()
 
     inactive_unit = client.post(

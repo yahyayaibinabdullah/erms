@@ -132,6 +132,8 @@ def _check_language(page, language):
                 selector = page.field(page.t('entity_metadata.field.organization_unit') + ' *')
                 page.activate(selector); selector.send_keys(unit_title)
                 page.activate(page.wait.until(lambda _: next((option for option in page.visible('[role=option]') if unit_title in plain(option.text)), None)))
+                page.activate(page.field(page.t('entity_metadata.field.profile') + ' *'))
+                page.activate(page.wait.until(lambda _: next((option for option in page.visible('[role=option]') if 'SPACE_MANAGER' in plain(option.text)), None)))
             expand()
             empty = {primary: '', 'description': ''}
             choose('ar', empty); enter(initial_ar)

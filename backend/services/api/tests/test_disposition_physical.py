@@ -342,10 +342,38 @@ def test_confirmation_releases_only_the_destroyed_box_members(client,terminate):
         issued=active_id(c,"aggregation",root)
         c.execute("SELECT set_config('app.physical_scan_session',%s,true)",(str(scan),))
         survey.save_evidence(c,session)
+        from datetime import datetime,timezone,timedelta
+        from .test_physical_requests import BASE as requests, act as request_action, ok
+        from .test_physical_loans import send as handle_loan
+        c.execute("""INSERT INTO profile_privileges(profile_id,privilege_id)
+            SELECT r.profile_id,p.id FROM roles r CROSS JOIN privileges p WHERE r.id=1 AND p.code IN
+              ('physical_requests.create','physical_requests.manage','physical_requests.fulfil') ON CONFLICT DO NOTHING""")
+        c.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
+            SELECT %s,1,unnest(ARRAY['physical_requests.manage','physical_requests.fulfil']) ON CONFLICT DO NOTHING""",(sid,))
+        c.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
+            SELECT %s,'role',1,id FROM permissions WHERE code IN ('aggregation.view','aggregation.physical_request.create','aggregation.physical_request.fulfil')
+            ON CONFLICT DO NOTHING""",(root,))
+        c.commit();actor(c)
+        now=datetime.now(timezone.utc)
+        submitted=client.post(requests,json=dict(command_id=str(uuid4()),aggregation_ids=[root],recipient_id=1,
+            purpose="Inspect originals",instructions="Use the reading room",starts_at=(now-timedelta(hours=1)).isoformat(),
+            ends_at=(now+timedelta(hours=1)).isoformat(),return_at=(now+timedelta(days=4)).isoformat()))
+        assert submitted.status_code==201,submitted.text
+        line=submitted.json()["line_ids"][0]
+        ok(request_action(client,line,"review"))
+        ok(request_action(client,line,"approve"))
+        if not terminate:
+            ok(handle_loan(client,line,"dispatch",taken_to="Protected delivery address"))
         c.commit();actor(c)
         report(c,job,mgr);claim(c,job);c.commit();actor(c)
         key=uuid4()
         confirmation(c,job,mgr,key);c.commit();actor(c)
+        assert not client.get(requests+"/selectors/items",params={"selected":root}).json()["items"]
+        if terminate:
+            assert handle_loan(client,line,"dispatch").status_code==409
+        else:
+            assert c.execute("SELECT state FROM physical_request_lines WHERE id=%s",(line,)).fetchone()["state"]=="in_transit"
+            assert handle_loan(client,line,"receive",condition="Good").status_code==409
         state=c.execute("SELECT current_space_id,assigned_space_id,current_box_id,assigned_box_id FROM aggregations WHERE id=%s",(root,)).fetchone()
         assert all(v is None for v in state.values())
         assert c.execute("SELECT current_box_id,assigned_box_id FROM aggregations WHERE id=%s",(other,)).fetchone()==dict(current_box_id=box["id"],assigned_box_id=box["id"])
@@ -363,6 +391,14 @@ def test_confirmation_releases_only_the_destroyed_box_members(client,terminate):
         actor(c)
         assert c.execute("SELECT disposition_status FROM aggregations WHERE id=%s",(root,)).fetchone()["disposition_status"]==10
         assert c.execute("SELECT retired_at IS NOT NULL AS retired FROM physical_scan_labels WHERE identifier=%s",(issued,)).fetchone()["retired"]
+        assert not c.execute("SELECT FROM physical_request_lines WHERE id=%s",(line,)).fetchall()
+        assert not c.execute("SELECT FROM physical_request_notices WHERE line_id=%s",(line,)).fetchall()
+        assert c.execute("SELECT FROM event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='PHYSICAL_LOAN_OUTSTANDING_AT_DESTRUCTION'",(root,)).fetchone() is not None
+        dispatch_event=c.execute("SELECT after_state,metadata FROM authorized_event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='PHYSICAL_REQUEST_DISPATCH'",(root,)).fetchone()
+        assert dispatch_event and "Protected delivery address" not in str(dispatch_event)
+        request_event=c.execute("""SELECT after_state,reason,metadata FROM event_history WHERE entity_type='aggregation'
+            AND entity_id=%s AND operation='PHYSICAL_REQUEST_SUBMIT'""",(root,)).fetchone()
+        assert request_event and 'Use the reading room' not in str(request_event) and 'Inspect originals' not in str(request_event)
         remaining=c.execute("SELECT entity_id FROM physical_scan_items WHERE session_id=%s AND kind='aggregation'",(scan,)).fetchall()
         assert [r["entity_id"] for r in remaining]==[other]
         restored=c.execute("SELECT metadata FROM event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='INVENTORY_OBSERVATION'",(root,)).fetchone()

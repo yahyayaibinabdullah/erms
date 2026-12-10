@@ -31,7 +31,7 @@ def test_seeded_catalogue_profiles_and_existing_role_backfill(client: TestClient
     assert type_privileges <= set(privileges)
     assert all(privileges[code]["category"] == "administration" for code in type_privileges)
     assert {"aggregations.administer", "records.administer"}.isdisjoint(privileges)
-    assert len(set(privileges) - separately_seeded) == 66
+    assert len(set(privileges) - separately_seeded) == 73
     assert {"relationships.link", "relationships.administer", "app.settings.manage", "disposition.jobs.manage"} <= set(privileges)
     assert privileges["localization.administer"]["is_reserved"] is True
     assert {
@@ -116,7 +116,7 @@ def test_composite_profile_dependencies_preview_assignment_and_audit(client: Tes
     assert stale_membership.status_code == 412
 
     role = client.post("/api/v1/roles", json={
-        "org_unit_id": 1, "code": "EDITOR", "name": "Records Editor",
+        "profile_id": 1, "org_unit_id": 1, "code": "EDITOR", "name": "Records Editor",
     }).json()
     impact = client.get(
         f"/api/v1/roles/{role['id']}/profile/impact",
@@ -201,6 +201,12 @@ def test_profile_assignment_is_role_only_and_exactly_one(client: TestClient):
 
     with psycopg.connect(os.environ["DATABASE_URL"]) as connection:
         role_id = connection.execute("SELECT id FROM roles LIMIT 1").fetchone()[0]
+        try:
+            connection.execute("INSERT INTO roles(org_unit_id,code,name) VALUES (1,'NO-PROFILE','No profile')")
+        except psycopg.errors.NotNullViolation:
+            connection.rollback()
+        else:
+            raise AssertionError("The database created a role without an explicit profile")
         try:
             connection.execute("UPDATE roles SET profile_id=NULL WHERE id=%s", (role_id,))
         except psycopg.errors.NotNullViolation:

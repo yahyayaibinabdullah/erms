@@ -52,9 +52,9 @@ def test_self_and_reserved_entities_are_blocked(client: TestClient):
 
 def test_role_dependencies_are_reported_and_then_role_can_be_deleted(client: TestClient):
     unit = client.post("/api/v1/org-units", json={"code": "TMP", "name": "Temporary Unit"}).json()
-    role = client.post("/api/v1/roles", json={"org_unit_id": unit["id"], "code": "TMP-R", "name": "Temporary Role"}).json()
+    role = client.post("/api/v1/roles", json={"profile_id": 1, "org_unit_id": unit["id"], "code": "TMP-R", "name": "Temporary Role"}).json()
     subordinate = client.post("/api/v1/roles", json={
-        "org_unit_id": unit["id"], "supervisor_role_id": role["id"], "code": "TMP-S", "name": "Temporary Subordinate",
+        "profile_id": 1, "org_unit_id": unit["id"], "supervisor_role_id": role["id"], "code": "TMP-S", "name": "Temporary Subordinate",
     }).json()
     report = client.get(f"/api/v1/roles/{role['id']}/deletion-preflight").json()
     assert report["allowed"] is False

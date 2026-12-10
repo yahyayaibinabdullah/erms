@@ -13,13 +13,13 @@ INSERT INTO org_units (parent_org_unit_id, code, name)
 VALUES (:root_unit_id, 'FIN', 'Finance')
 RETURNING id AS finance_unit_id \gset
 
-INSERT INTO roles (org_unit_id, code, name)
-VALUES (:legal_unit_id, 'LEGAL-DIRECTOR', 'Legal Affairs Director')
+INSERT INTO roles (profile_id, org_unit_id, code, name)
+VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), :legal_unit_id, 'LEGAL-DIRECTOR', 'Legal Affairs Director')
 RETURNING id AS director_role_id \gset
 
 -- Cross-unit supervision is intentionally allowed.
-INSERT INTO roles (org_unit_id, supervisor_role_id, code, name)
-VALUES (:finance_unit_id, :director_role_id, 'FIN-MANAGER', 'Finance Manager')
+INSERT INTO roles (profile_id, org_unit_id, supervisor_role_id, code, name)
+VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), :finance_unit_id, :director_role_id, 'FIN-MANAGER', 'Finance Manager')
 RETURNING id AS manager_role_id \gset
 
 INSERT INTO users (name, email, external_id)
@@ -40,8 +40,9 @@ BEGIN
     END IF;
 
     BEGIN
-        INSERT INTO roles (org_unit_id, code, name)
+        INSERT INTO roles (profile_id, org_unit_id, code, name)
         VALUES (
+            (SELECT id FROM profiles WHERE code='ALL_PRIVS'),
             (SELECT id FROM org_units WHERE code = 'LEGAL'),
             'legal-director-copy',
             'legal affairs director'

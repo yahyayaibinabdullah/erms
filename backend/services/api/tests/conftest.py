@@ -141,7 +141,7 @@ def clean_database(client: TestClient):
         connection.execute("ALTER TABLE event_history ENABLE TRIGGER USER")
         org_id = connection.execute("INSERT INTO org_units (code,name) VALUES ('test-root','Test Root') RETURNING id").fetchone()[0]
         user_id = connection.execute("INSERT INTO users (name,email) VALUES ('Test Administrator','admin@test.invalid') RETURNING id").fetchone()[0]
-        role_id = connection.execute("INSERT INTO roles (org_unit_id,code,name,is_information_governance) VALUES (%s,'system-administrator','System Administrator',true) RETURNING id", (org_id,)).fetchone()[0]
+        role_id = connection.execute("INSERT INTO roles (profile_id, org_unit_id,code,name,is_information_governance) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'system-administrator','System Administrator',true) RETURNING id", (org_id,)).fetchone()[0]
         connection.execute(
             """INSERT INTO roles(
                    org_unit_id,supervisor_role_id,code,name,description,security_level_id,

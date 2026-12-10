@@ -26,7 +26,7 @@ Before changing profile membership, the UI shows the number of affected roles an
 
 Every role references exactly one profile through a non-null, restrictive foreign key. Profiles cannot be assigned to users or organizational units, and a role cannot hold multiple profiles. During migration, **All privileges** is created and populated first, every existing role is assigned it, the backfill is verified, and only then is the role foreign key made mandatory.
 
-New roles default to **All privileges** during this compatibility phase unless another profile is selected explicitly. The Roles listing identifies that compatibility assignment, and the role detail page explains that it should be replaced with a purpose-specific profile after review.
+When you create a role, select a profile. The Profile field starts empty. The Security clearance field starts at the lowest configured level (General in the standard catalogue). Open the list to select another level. If you select **All privileges**, the form shows a warning.
 
 Roles also have an `is_information_governance` flag and the Phase 1 security clearance. The UI explains that the governance flag will bypass only resource ACLs: it does not bypass global privileges, the governance role's own clearance, effective assignments, closure rules, or other integrity controls.
 

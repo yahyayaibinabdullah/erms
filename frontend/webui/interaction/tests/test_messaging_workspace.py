@@ -362,7 +362,7 @@ async def test_compose_security_search_respects_current_clearance(user: User):
     listener = next(
         listener
         for listener in level._event_listeners.values()
-        if listener.type == "inputValue"
+        if listener.type == "filter"
     )
     from nicegui import events
 

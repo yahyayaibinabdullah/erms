@@ -134,7 +134,9 @@ def build_entity_editor(
                     if creating else row.get(field.name) if row else None
                 )
                 lookup_rows: list[dict[str, Any]] = []
-                if selected_id is not None:
+                if selected_id is not None and field.lookup_resource == "profiles":
+                    lookup_rows = await api.role_profile_options(selected_ids=[int(selected_id)])
+                elif selected_id is not None:
                     lookup_rows.append(
                         await api.get(field.lookup_resource, int(selected_id))
                     )
@@ -143,16 +145,6 @@ def build_entity_editor(
                     known_ids = {item["id"] for item in lookup_rows}
                     lookup_rows.extend(
                         item for item in first_levels if item["id"] not in known_ids
-                    )
-                elif field.lookup_resource == "profiles" and creating:
-                    compatibility_page = await api.administration_reference_page(
-                        "profiles", query="ALL_PRIVS", limit=25,
-                    )
-                    known_ids = {item["id"] for item in lookup_rows}
-                    lookup_rows.extend(
-                        item for item in compatibility_page.get("items", [])
-                        if item.get("code") == "ALL_PRIVS"
-                        if item["id"] not in known_ids
                     )
                 lookup_rows_by_field[field.name] = lookup_rows
                 if field.kind == "classification":
@@ -164,7 +156,8 @@ def build_entity_editor(
                     }
                 else:
                     lookup_options[field.name] = relationship_options(
-                        lookup_rows, field.lookup_label_fields
+                        lookup_rows, field.lookup_label_fields,
+                        include_level_number=field.lookup_resource == "security-levels",
                     )
         except ApiError as error:
             ui.notify(error_message(error), color="negative", close_button=True)
@@ -235,13 +228,6 @@ def build_entity_editor(
                             )["id"]
                     if creating and spec.key == "aggregations" and field.name == "medium":
                         initial_value = aggregation_initial_medium(controls, lookup_rows_by_field, creation_configuration)
-                    if creating and field.name == "profile_id" and initial_value is None:
-                        available_profiles = lookup_rows_by_field.get(field.name, [])
-                        compatibility = next(
-                            (item for item in available_profiles if item.get("code") == "ALL_PRIVS"),
-                            None,
-                        )
-                        initial_value = compatibility["id"] if compatibility else None
                     if field.kind in ("space","box"):
                         from .physical_location_controls import location_control
                         from .entity_editor_controls import entity_metadata_label
@@ -272,6 +258,11 @@ def build_entity_editor(
                             with ui.column().classes("w-full min-w-0 gap-1") as field_group:
                                 controls[field.name].move(field_group)
                                 ui.label(render_message("security_level.selection.constraints")).classes("w-full text-xs text-slate-500 leading-relaxed")
+                    elif spec.key == "roles" and field.name == "profile_id":
+                        configure_role_profile_field(
+                            controls[field.name], lookup_rows_by_field[field.name],
+                            api, bind_remote_relationship_select,
+                        )
                     elif field.lookup_resource and not (spec.key == "org-units" and field.name in {"managing_role_id", "file_administrator_role_id"}):
                         bind_remote_relationship_select(
                             controls[field.name], field.lookup_resource,
@@ -286,7 +277,6 @@ def build_entity_editor(
                             ),
                         )
                     configure_designation_field(spec, field, row, controls, dialog, api, bind_remote_relationship_select)
-                    configure_role_profile_field(spec, field, controls, lookup_rows_by_field)
                     configure_organization_browser_field(translation_only, field, controls, show_organization_structure)
                     if field.name in effective_locked_fields:
                         controls[field.name].disable()

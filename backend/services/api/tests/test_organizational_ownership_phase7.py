@@ -22,7 +22,7 @@ def test_production_shaped_subtree_move_is_atomic_audited_and_indexed(client: Te
             "INSERT INTO org_units(code,name) VALUES ('P7-DEST','Phase 7 destination') RETURNING id"
         ).fetchone()["id"]
         destination_role_id = connection.execute(
-            "INSERT INTO roles(org_unit_id,code,name) VALUES (%s,'p7-destination','Phase 7 destination') RETURNING id",
+            "INSERT INTO roles(profile_id, org_unit_id,code,name) VALUES ((SELECT id FROM profiles WHERE code='ALL_PRIVS'), %s,'p7-destination','Phase 7 destination') RETURNING id",
             (destination_unit_id,),
         ).fetchone()["id"]
         connection.execute(
