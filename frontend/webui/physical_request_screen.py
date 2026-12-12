@@ -162,8 +162,8 @@ class Requests:
         return wall_filter(key, {key: local}, label=tr(key))
 
     async def open(self):
-        with self.container:
-            with ui.row().classes("w-full items-center gap-3"):
+        with self.container, ui.column().classes("physical-request-queue w-full min-w-0 p-4 sm:p-5 gap-3"):
+            with ui.row().classes("w-full items-center gap-3 empty:hidden"):
                 options = {"mine": tr("mine")}
                 if self.privileges & {
                     "physical_requests.fulfil",
@@ -184,7 +184,7 @@ class Requests:
                 query = (
                     ui.input(tr("filter"))
                     .props("outlined dense clearable")
-                    .classes("grow")
+                    .classes("w-full min-w-0 sm:w-auto sm:flex-1")
                 )
                 state = (
                     ui.select({v: tr(v) for v in STATES}, label=tr("state"))
@@ -237,43 +237,45 @@ class Requests:
                 empty_text=lambda: tr("empty"),
                 selection="multiple",
             )
+            # The queue supplies the inset for the table and its controls.
+            self.table.table.style("width: 100% !important; margin: 0")
+            self.table.status.classes("empty:hidden")
+            self.table.no_data.classes("empty:hidden")
 
             async def show():
                 if self.table.table.selected:
                     await self.show(self.table.table.selected[0]["id"])
 
-            ui.button(tr("open"), icon="description", on_click=show).props(
-                "outline no-caps"
-            ).bind_enabled_from(
-                self.table.table, "selected", backward=lambda rows: len(rows) == 1
-            )
-            if self.privileges & {
-                "physical_requests.fulfil",
-                "physical_requests.manage",
-                "physical_requests.approve",
-            }:
+            async def handle_selected():
+                try:
+                    rows = await self.api.request(
+                        "POST",
+                        BASE + "/handling-selection",
+                        json={"line_ids": [r["id"] for r in self.table.table.selected]},
+                    )
+                    if self.active():
+                        from .physical_loan_dialogs import choose
 
-                async def handle_selected():
-                    try:
-                        rows = await self.api.request(
-                            "POST",
-                            BASE + "/handling-selection",
-                            json={
-                                "line_ids": [r["id"] for r in self.table.table.selected]
-                            },
-                        )
-                        if self.active():
-                            from .physical_loan_dialogs import choose
+                        choose(self, rows)
+                except ApiError as error:
+                    ui.notify(error_text(error, self.on_error), type="negative")
 
-                            choose(self, rows)
-                    except ApiError as error:
-                        ui.notify(error_text(error, self.on_error), type="negative")
-
-                ui.button(
-                    tr("handle_selected"), icon="inventory_2", on_click=handle_selected
-                ).props("outline no-caps").bind_enabled_from(
-                    self.table.table, "selected", backward=bool
+            with ui.row().classes("w-full items-center gap-2"):
+                ui.button(tr("open"), icon="description", on_click=show).props(
+                    "outline no-caps"
+                ).bind_enabled_from(
+                    self.table.table, "selected", backward=lambda rows: len(rows) == 1
                 )
+                if self.privileges & {
+                    "physical_requests.fulfil",
+                    "physical_requests.manage",
+                    "physical_requests.approve",
+                }:
+                    ui.button(
+                        tr("handle_selected"), icon="inventory_2", on_click=handle_selected
+                    ).props("outline no-caps").bind_enabled_from(
+                        self.table.table, "selected", backward=bool
+                    )
         await self.table.load()
 
     async def switch(self, event):

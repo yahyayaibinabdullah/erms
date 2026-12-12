@@ -537,6 +537,27 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     from selenium.webdriver.common.by import By
     from selenium.webdriver.common.keys import Keys
 
+    def check_queue_spacing():
+        table = page.one(".erms-page-table")
+        bounds = page.driver.execute_script("""
+            const table = arguments[0], card = table.closest('.erms-card').getBoundingClientRect();
+            const rows = [...table.parentElement.children].map(e => e.getBoundingClientRect())
+                .filter(r => r.width && r.height);
+            const grid = table.getBoundingClientRect();
+            return {
+                insets: [rows[0].top - card.top, card.bottom - rows.at(-1).bottom,
+                         grid.left - card.left, card.right - grid.right],
+                gaps: rows.slice(1).map((r, i) => r.top - rows[i].bottom),
+                aligned: [rows[0], rows[1], rows.at(-1)].every(r =>
+                    Math.abs(r.left - grid.left) < 2 && Math.abs(r.right - grid.right) < 2),
+                fits: card.width <= document.documentElement.clientWidth
+            };
+        """, table)
+        assert all(14 <= inset <= 22 for inset in bounds["insets"]), bounds
+        assert all(gap >= 8 for gap in bounds["gaps"]), bounds
+        assert bounds["aligned"] and bounds["fits"], bounds
+        page.check_dialog_field_layout(page.one(".physical-request-queue"))
+
     storage="/api/v1/physical-spaces"
     requests="/api/v1/physical-requests"
     sid=site["id"]
@@ -556,6 +577,18 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.api.post(path+"/location",headers={"If-Match":str(page.api.get(path).json()["version"])},
                   json=dict(current_space_id=shelf,assigned_space_id=shelf,reason="Reading room")).raise_for_status()
     page.activate(page.one("button.erms-nav-link",wording("req_heading")))
+    check_queue_spacing()
+    page.capture("physical-requests-"+language)
+    if page.args.browser in {"chrome", "edge"}:
+        page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+            "width":390, "height":844, "deviceScaleFactor":1, "mobile":False})
+        try:
+            page.wait.until(lambda _:page.driver.execute_script(
+                "return innerWidth === 390 && document.querySelector('.physical-request-queue').clientWidth > 280"))
+            check_queue_spacing()
+            page.capture("physical-requests-narrow-"+language)
+        finally:
+            page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
     button("req_new")
     form=page.one("[data-request-form]")
     page.check_dialog_field_layout(form)
@@ -626,6 +659,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     button("close",detail)
     button("req_staff")
     page.see("Packing "+language)
+    check_queue_spacing()
     table=page.one(".erms-page-table")
     assert page.driver.execute_script("return getComputedStyle(arguments[0]).direction",table)==("rtl" if language=="ar" else "ltr")
     page.activate(page.one("button.erms-nav-link",wording("title")))

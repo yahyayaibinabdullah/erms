@@ -568,14 +568,14 @@ def index(q: str = "") -> None:
         /* These native components already inherit RTL. The legacy global row
            reversal flips them twice; Quasar floating labels remain left-anchored.
            Native direction/card/row props do not reset those internal styles. */
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field) .row {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field, .physical-request-queue) .row {
             flex-direction: row;
         }
         html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page,
-            .resource-number-field, .resource-date-field, .q-dialog) .q-field__label {
+            .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog) .q-field__label {
             left: auto; right: 0; transform-origin: right top; text-align: right;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .q-dialog) .q-field__append {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog) .q-field__append {
             padding-left: 0; padding-right: 12px;
         }
         html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog) .q-field__prepend {
@@ -755,7 +755,7 @@ def index(q: str = "") -> None:
            Preserve its 6px separation at the logical end/start after mirroring. */
         html[dir="rtl"] :is(.record-command-controls, .identity-command-actions,
             .aggregation-actions-panel, .aggregation-hold-controls,
-            .hold-command-actions, .detail-action-row, .resource-metadata-actions, .resource-number-field, .q-dialog .q-field) .q-btn__content > .q-icon.on-left,
+            .hold-command-actions, .detail-action-row, .resource-metadata-actions, .resource-number-field, .physical-request-queue, .q-dialog .q-field) .q-btn__content > .q-icon.on-left,
         html[dir="rtl"] .q-dialog .nicegui-row:has(> .q-field) > .q-btn .q-icon.on-left {
             margin-right: 0; margin-left: 6px;
         }
