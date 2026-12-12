@@ -8,6 +8,7 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .physical_space_messages import space_text as t
+from .physical_space_levels import level_button, level_heading
 
 
 BASE = "/api/v1/physical-spaces"
@@ -120,13 +121,15 @@ class SpaceBrowser:
             ui.label(t("no_sites" if parent is None else "no_children")).classes("text-sm text-slate-500")
         for row in result["items"]:
             key = row["id"]
-            with ui.row().classes("w-full items-center flex-nowrap gap-1").style(f"padding-inline-start:{depth*0.65}rem"):
+            with ui.grid(columns="auto auto").classes("w-full items-center justify-start gap-1").style(f"padding-inline-start:{depth*0.65}rem"):
                 if row["levels"][-1] != row["space_type"]:
                     opened = key in self.expanded
                     ui.button(icon="expand_less" if opened else "expand_more", on_click=partial(self.expand, key)).props(
                         f'flat dense round aria-expanded="{str(opened).lower()}"'
                     ).tooltip(t("collapse" if opened else "expand", name=row["name"]))
-                button = ui.button(f'{row["code"]} · {row["name"]}', on_click=partial(self.select, key)).props("flat dense no-caps align=left")
+                label = f'{row["code"]} · {row["name"]}'
+                button = level_button(row["space_type"], label, partial(self.select, key)).props("dense")
+                button.props["aria-label"] = f'{t(row["space_type"])} · {label}'
                 if self.selected and key == self.selected["id"]:
                     button.classes("bg-blue-50 text-primary")
                     self.selected_button = button
@@ -193,7 +196,8 @@ class SpaceBrowser:
                 self.holding_rows(node,children,revision)
             else:
                 for child in children["items"]:
-                    ui.button(f'{child["code"]} · {child["name"]}',on_click=partial(self.from_contents,child["id"])).props("flat no-caps")
+                    level_button(child["space_type"], f'{child["code"]} · {child["name"]}',
+                                 partial(self.from_contents,child["id"]))
                 if not children["items"]:
                     ui.label(t("no_children"))
             self.pager(page,children["has_more"],partial(self.select,key))
@@ -220,7 +224,7 @@ class SpaceBrowser:
                         ui.badge(t(label))
 
     def heading(self, node):
-        ui.label(node["name"]).classes("text-2xl font-semibold")
+        level_heading(node["space_type"], node["name"])
         ui.label(node["full_address"]).props("dir=ltr").classes("font-mono text-primary")
         with ui.row().classes("items-center gap-2"):
             ui.badge(t(node["publication"]), color="amber-9" if node["publication"]=="draft" else "green-8")

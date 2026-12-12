@@ -863,6 +863,14 @@ destruction contract. Use the existing finalization procedure and event access m
 | Select **Add** on a parent | Name the next configured child type, for example **Add room** below a building when Floor is omitted. Show the parent address. A terminal space has no child creation action. |
 | Select **Edit** on a space | Open the editor for that type. Support Site, Building, Floor, Room, Bay, Row, Shelf, and Slot. Use the same editors for manually created and wizard-generated spaces. |
 
+Use the icon for each space level from the approved mockup. Show it beside the name in the
+tree, the selected space heading, the Add and Edit dialog titles, and the list of child spaces.
+In the location selector, show it beside each space address. In each space level selector,
+show the icon beside the translated level name in the menu and in the selected value.
+Put the icon first in the reading direction.
+Keep the tree control for expanding a branch separate from the space icon. Give each tree
+selection button an accessible name that includes the space level, code, and name.
+
 In each editor, show name, code, maximum security level, physical storage order, optional
 description, and local deactivation. Require the reason when deactivating. For a Site, include
 address, telephone, contact selector, Box usage, box limit, optional terminal limit, and return

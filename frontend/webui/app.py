@@ -113,6 +113,7 @@ from .rtl import normalize_direction
 app.include_router(pdf_transport_router)
 app.add_static_files("/static/pdfjs", Path(__file__).with_name("static") / "pdfjs")
 app.add_static_files("/static/brand", Path(__file__).with_name("static") / "brand")
+app.add_static_files("/static/physical-spaces", Path(__file__).with_name("static") / "physical-spaces")
 app.add_static_files("/static/login", Path(__file__).with_name("static") / "login")
 app.add_static_files("/static/fonts", Path(__file__).with_name("static") / "fonts")
 app.add_static_files("/static/inspector", Path(__file__).with_name("static"))

@@ -7,11 +7,11 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .physical_space_browser import BASE, PAGE_SIZE
+from .physical_space_levels import LEVELS, level_heading, show_level_icons
 from .physical_space_messages import space_text as t
 from .relationship_select_styles import style_relationship_chip_select
 
 
-LEVELS = ("site","building","floor","room","bay","row","shelf","slot")
 PERMISSIONS = ("spaces.view","spaces.administer","aggregation.location.change","physical_requests.manage",
                "physical_requests.approve","physical_requests.fulfil","physical_requests.view_all")
 
@@ -49,6 +49,7 @@ def number_field(key,value=None, *, label=None, minimum=1):
 def level_selector(selected):
     control = ui.select({level:t(level) for level in LEVELS[1:]}, multiple=True, value=list(selected),
                         label=t("descendant_levels")).props("outlined dense use-chips").classes("w-full")
+    show_level_icons(control)
     def order_levels():
         ordered = [level for level in LEVELS[1:] if level in control.value]
         if ordered != control.value:
@@ -74,7 +75,7 @@ def space_editor(browser,mode,node):
     fields = {}
     key = str(uuid4())
     with ui.dialog() as dialog, ui.card().props("data-space-editor").classes("w-full max-w-2xl max-h-[90vh] overflow-auto"):
-        ui.label(t("edit_type" if edit else "add_type",kind=t(kind))).classes("text-xl font-semibold")
+        level_heading(kind, t("edit_type" if edit else "add_type",kind=t(kind)), "text-xl")
         if create:
             ui.badge(t("draft"), color="amber-9")
         if node:

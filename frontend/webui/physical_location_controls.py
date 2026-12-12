@@ -5,6 +5,7 @@ from nicegui import ui
 
 from .api_client import ApiError
 from .i18n_catalogue import render_message
+from .physical_space_levels import LEVELS, level_button, show_level_icons
 from .physical_space_messages import space_text as t
 
 BASE="/api/v1/physical-spaces"
@@ -66,30 +67,33 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
             results.clear()
             with results:
                 for row in response["items"]:
-                    text=(row["code"]+" · "+row["address"]) if box else row["address"]
-                    if not box and not row["is_terminal"]:
-                        ui.button(text,icon="folder_open",on_click=partial(descend,row["id"])).props("flat no-caps dir=ltr")
+                    if box:
+                        text = row["code"]+" · "+row["address"]
+                        ui.button(text,on_click=partial(select,row["id"],text)).props("flat no-caps dir=ltr")
+                        continue
+                    text = row["address"]
+                    action = partial(select,row["id"],text) if row["is_terminal"] else partial(descend,row["id"])
+                    choice = level_button(row["space_type"], text, action, address=True)
+                    if not row["is_terminal"]:
                         if branches:
                             ui.button(t("select_space"),on_click=partial(select,row["id"],text)).props("flat")
-                    else:
-                        choice=ui.button(text,on_click=partial(select,row["id"],text)).props("flat no-caps dir=ltr")
-                        if not box:
-                            kept=row["id"]==value or (side=="current" and row["id"]==retained_home)
-                            restriction=None
-                            if not kept and not bulk:
-                                if not row["active"]:
-                                    restriction="inactive"
-                                elif unit and (row["space_type"]=="slot" or row["box_usage"]=="required"):
-                                    restriction="choose_container"
-                                elif not unit and row["box_usage"]=="not_used":
-                                    restriction="boxes_prohibited"
-                                elif row["available"]==0 and (unit or row["space_type"]=="slot"):
-                                    restriction="no_capacity"
-                            choice.set_enabled(restriction is None)
-                            if restriction:
-                                ui.label(t(restriction)).classes("text-xs")
-                            ui.label(t("available")+" · "+(t("unknown") if row["available"] is None else str(row["available"]))).classes("text-xs")
-                            ui.label(row["ceiling"]+" · "+t("active" if row["active"] else "inactive")).classes("text-xs")
+                        continue
+                    kept=row["id"]==value or (side=="current" and row["id"]==retained_home)
+                    restriction=None
+                    if not kept and not bulk:
+                        if not row["active"]:
+                            restriction="inactive"
+                        elif unit and (row["space_type"]=="slot" or row["box_usage"]=="required"):
+                            restriction="choose_container"
+                        elif not unit and row["box_usage"]=="not_used":
+                            restriction="boxes_prohibited"
+                        elif row["available"]==0 and (unit or row["space_type"]=="slot"):
+                            restriction="no_capacity"
+                    choice.set_enabled(restriction is None)
+                    if restriction:
+                        ui.label(t(restriction)).classes("text-xs")
+                    ui.label(t("available")+" · "+(t("unknown") if row["available"] is None else str(row["available"]))).classes("text-xs")
+                    ui.label(row["ceiling"]+" · "+t("active" if row["active"] else "inactive")).classes("text-xs")
                 if not response["items"]:
                     ui.label(t("no_locations"))
                 with ui.row():
@@ -115,9 +119,10 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
             query.on("keydown.enter",search)
             if not box:
                 with ui.row().classes("w-full"):
-                    site_filter=ui.input(t("site_code")).props('outlined clearable input-style="direction:ltr"')
-                    kind=ui.select({k:t(k) for k in ("site","building","floor","room","bay","row","shelf","slot")},
-                                   label=t("types")).props("outlined clearable")
+                    site_filter=ui.input(t("site_code")).props('outlined clearable input-style="direction:ltr"').classes("flex-1 min-w-36")
+                    kind=ui.select({k:t(k) for k in LEVELS},
+                                   label=t("types")).props("outlined clearable").classes("flex-1 min-w-36")
+                    show_level_icons(kind)
 
             with ui.row():
                 ui.button(t("find_location"),icon="search",on_click=search)

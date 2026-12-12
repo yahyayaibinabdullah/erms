@@ -25,6 +25,7 @@ def seed_spaces():
 
 def check_spaces(page):
     from tools.check_webui_browser import plain
+    from selenium.webdriver.common.action_chains import ActionChains
     from selenium.webdriver.common.by import By
     from selenium.webdriver.common.keys import Keys
     from selenium.webdriver.support.expected_conditions import staleness_of
@@ -40,6 +41,35 @@ def check_spaces(page):
     contact = choose("contacts","admin@test.invalid")
     def wording(key):
         return page.t("spaces.ui."+key)
+    def check_icon(element, kind, label_selector):
+        # Check the loaded shape and its position beside the visible text.
+        script = """
+            const [element, kind, selector, rtl] = arguments;
+            const use = element.querySelector('svg use');
+            const label = element.querySelector(selector);
+            if (!use || !label || use.href.baseVal !== '/static/physical-spaces/levels.svg#' + kind)
+                return false;
+            const shape = use.getBBox();
+            const icon = use.closest('.q-icon').getBoundingClientRect();
+            const text = label.getBoundingClientRect();
+            return shape.width > 0 && shape.height > 0 && icon.width > 0 && text.width > 0 &&
+                (rtl ? icon.left >= text.right - 1 : icon.right <= text.left + 1);
+        """
+        page.wait.until(lambda _:page.driver.execute_script(script,element,kind,label_selector,page.language=="ar"),
+                        f"Expected the {kind} icon before its label in {page.language}")
+    def check_level_menu(levels):
+        for kind in levels:
+            item = page.one(".q-menu [role=option]",wording(kind))
+            check_icon(item,kind,".q-item__label")
+    def close_level_menu():
+        ActionChains(page.driver).send_keys(Keys.ESCAPE).perform()
+        page.wait.until(lambda _:not page.visible(".q-menu [role=option]"))
+    def check_tree_selection(kind, code, name):
+        tree = page.one("[data-space-tree]")
+        selected = page.button(code+" · "+name,tree)
+        assert plain(selected.accessible_name) == wording(kind)+" · "+code+" · "+name
+        check_icon(selected,kind,".nicegui-grid > div")
+        check_icon(page.one("[data-space-heading]"),kind,":scope > div")
     def button(key,scope=None):
         if key in ("place_box","req_approve","holdings"):
             control=page.wait.until(lambda _:next((e for e in page.visible("button",scope)
@@ -117,7 +147,9 @@ def check_spaces(page):
             page.activate(page.one("button.erms-nav-link",wording("title")))
             page.click(code+" · "+name)
             page.see(site["full_address"])
+            check_tree_selection("site",code,name)
             button("open_details")
+            check_icon(page.one("[data-space-heading]"),"site",":scope > div")
             button("edit")
             form = dialog()
             page.check_dialog_field_layout(form)
@@ -210,10 +242,20 @@ def check_spaces(page):
                     "e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))",opener))
                 opener.send_keys(Keys.ENTER)
                 selector=page.one("[data-location-search]")
+                kind_filter=page.one(".q-select",scope=selector)
+                page.one(".q-field__label",wording("types"),kind_filter)
+                kind_filter.click()
+                check_level_menu(("site","building","floor","room","bay","row","shelf","slot"))
+                if side == "current":
+                    page.capture("space-type-menu-"+language)
+                page.one(".q-menu [role=option]",wording("shelf")).click()
+                check_icon(kind_filter,"shelf",".q-field__native .inline-flex > span")
                 control=selector.find_element(By.CSS_SELECTOR,"input")
                 control.send_keys(address)
                 page.click(wording("find_location"),selector)
-                page.click(address,selector)
+                result = page.button(address,selector)
+                check_icon(result,"shelf","[dir=ltr]")
+                page.activate(result)
                 page.wait.until(lambda _:not page.visible("[data-location-search]"))
             editor.find_element(By.CSS_SELECTOR,"textarea").send_keys("Place the empty box")
             button("review_move",editor)
@@ -321,8 +363,16 @@ def check_spaces(page):
             field("box_usage").click()
             page.one("[role=option]",wording("optional")).click()
             field("descendant_levels").click()
+            check_level_menu(("building","floor","room","bay","row","shelf","slot"))
             page.one("[role=option]",wording("shelf")).click()
-            page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+            close_level_menu()
+            chip = page.one(".q-chip__content",wording("shelf"),field("descendant_levels")).find_element(By.XPATH,"..")
+            check_icon(chip,"shelf",".q-chip__content")
+            chip.find_element(By.CSS_SELECTOR,".q-chip__icon--remove").click()
+            page.wait.until(lambda _:not page.visible(".q-chip",field("descendant_levels")))
+            field("descendant_levels").click()
+            page.one("[role=option]",wording("shelf")).click()
+            close_level_menu()
             page.click(page.t("common.action.save"),dialog())
             page.wait.until(lambda _:not page.visible(".q-dialog"))
             wait_for_selection("MAN-"+language)
@@ -367,7 +417,10 @@ def check_spaces(page):
             for kind in types:
                 if kind != "shelf":
                     page.one("[role=option]",wording(kind)).click()
-            page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+            close_level_menu()
+            for kind in types:
+                chip = page.one(".q-chip__content",wording(kind),field("descendant_levels")).find_element(By.XPATH,"..")
+                check_icon(chip,kind,".q-chip__content")
             button("review",dialog())
             page.wait.until(lambda _:page.button(page.t("common.action.save"),dialog()).is_enabled())
             page.click(page.t("common.action.save"),dialog())
@@ -388,11 +441,13 @@ def check_spaces(page):
             for kind,code in zip(types,("BL01","F01","RM01","BY01","RW01","SH01","SL01")):
                 label = wording("add_type").format(kind=wording(kind))
                 page.click(label,page.one("[data-space-summary]"))
+                check_icon(page.one("[data-space-heading]",scope=dialog()),kind,":scope > div")
                 enter("name",kind)
                 enter("code",code)
                 page.click(page.t("common.action.save"),dialog())
                 address = parent_address+"/"+code
                 wait_for_selection(address)
+                check_tree_selection(kind,code,kind)
                 if kind == "building":
                     page.click("MAN-"+language+" · Manual Site "+language,page.one("[data-space-tree]"))
                     wait_for_selection(parent_address)
