@@ -21,7 +21,7 @@ def setup_storage(client, slots=True, count=2, role=None):
     else:
         from .test_physical_space_foundation import site_payload
         body=site_payload(role)
-        body["hierarchy"]["levels"]=["site",kind]
+        body["levels"]=["site",kind]
         response=client.post(BASE+"/sites",json=body)
         assert response.status_code==201,response.text
         site=response.json()
@@ -362,3 +362,14 @@ def test_unpack_on_shelf_changes_membership_without_changing_home(client,aggrega
             AND entity_id=%s AND operation='RESOURCE_LOCATION_CHANGED' ORDER BY id DESC LIMIT 1""",(aggregation["id"],)).fetchone()
         assert before["current_box_code"]==box["code"] and after["current_box_code"] is None
         assert before["current_address"]==after["current_address"]
+
+
+def test_filter_by_site_with_identical_shelf_codes(client):
+    first, role, (a,) = setup_storage(client, slots=False, count=1)
+    second, _, (b,) = setup_storage(client, slots=False, count=1, role=role)
+    options = BASE+"/placement-options"
+    for site, shelf in ((first, a), (second, b)):
+        result = client.get(options, params={"site_code":site["code"].lower(),"kind":"shelf"})
+        assert result.status_code == 200, result.text
+        assert [(r["id"],r["address"]) for r in result.json()["items"]] == [(shelf,site["code"]+"/SH1")]
+    assert client.get(options, params={"site_code":"NO-SUCH-SITE"}).json()["items"] == []

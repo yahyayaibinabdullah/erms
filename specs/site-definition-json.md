@@ -1,4 +1,4 @@
-# Site definition file, version 1
+# Site definition file, version 2
 
 This file transfers one complete Site between Wathiq installations. See
 [SPM-16](physical-records-and-space-management.md#32-site-json-export-and-import--spm-16).
@@ -19,12 +19,8 @@ levels and leave the Contact User blank.
 ```json
 {
   "format": "wathiq.site",
-  "version": 1,
-  "hierarchy": {
-    "ref": "h", "code": "ARCH", "name": "Archives",
-    "levels": ["site", "shelf"], "translations": null,
-    "deactivated": false, "deactivation_reason": null
-  },
+  "version": 2,
+  "levels": ["site", "shelf"],
   "site": "n1",
   "settings": {
     "address": "10 Archive Road", "telephone": "+971 6 000 0000",
@@ -55,9 +51,8 @@ All keys in the example are required. A reference starts with an ASCII letter. I
 contain up to 64 letters, digits, underscores, or hyphens. Each reference is unique
 within the file. The `site` value identifies the only root in `spaces`. A child refers
 to its parent by `ref`. The array can list a child before its parent. Each child must
-use the next type in `hierarchy.levels`. The levels must follow the standard space order.
-Sibling codes must be unique without regard to letter case. A deactivated space or
-hierarchy must have a reason.
+use the next type in `levels`. The levels must follow the standard space order.
+Sibling codes must be unique without regard to letter case. A deactivated space must have a reason.
 
 The `translations` object contains a `name`, a `description`, or both for each supplied
 language tag. Each language must be enabled in the destination. Use `null` if no
@@ -87,10 +82,9 @@ locally from requests and assignments. The file contains no list of recipients.
 
 ## Review and confirmation
 
-Import can reuse a hierarchy with the same code and definition. If the definitions
-differ, enter a new hierarchy code or cancel. If a Site already uses that code in the
-selected hierarchy, enter a new Site code or cancel. Import never changes the existing
-Site or hierarchy. Review the totals, settings, reference matches, and pages of spaces.
+Import creates a new Site with its own levels. If the destination already has the Site
+code, enter an unused Site code or cancel. Review the totals, settings, reference matches,
+and pages of spaces. Each address starts with the destination Site code.
 Review again after a change to the file, choices, or destination references.
 
 Confirmation creates the complete Site in one transaction. The new Site is Draft.
@@ -98,3 +92,12 @@ Each space receives a local database ID and a new scan identifier. Import keeps 
 deactivation flags and reasons. It creates the normal Site grants for the selected
 creating role. The local import event records the file references and the new IDs.
 The file contains no source grants, occupancy, reservations, labels, or history.
+
+
+## Import an older file
+
+Wathiq also reads version 1 files. It copies the levels from the former hierarchy
+into the new Site. It discards the former hierarchy name, code, and translations.
+It retains the names and translations of the Site and its spaces. If the former hierarchy
+was deactivated, the Site stays deactivated. The Site keeps its own reason if it already
+had one. Otherwise it takes the reason from the former hierarchy.

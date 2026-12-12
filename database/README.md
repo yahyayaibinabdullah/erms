@@ -77,6 +77,19 @@ For an existing instance, continue in this order.
 
 Apply [migration 145](migrations/145_require_explicit_role_profile.sql) to require an explicit profile for each new role. Before you upgrade, update any role creation scripts to supply `profile_id`. The migration changes no existing role assignments.
 
+### Site levels and addresses
+
+Apply [migration 146](migrations/146_site_owned_levels.sql) before starting the updated
+application. Schedule this upgrade when users are offline. It locks the space and hierarchy
+tables. The upgrade copies shared levels for each Site and transfers a former hierarchy’s
+deactivation to any Site that was active. The Site and its spaces keep their IDs, scanner
+identifiers, grants, and location references. Historical events keep their recorded addresses.
+
+The Site code becomes the first part of the current address. Site codes must be unique,
+without regard to case. If the upgrade reports duplicate codes, the transaction rolls back.
+Use the previous application to give those Sites distinct codes and run the upgrade again.
+
+
 Use the canonical installer for a new instance. Do not apply these migrations to a new instance after installation.
 The changes require the matching API and WebUI versions. They introduce no service environment variable.
 

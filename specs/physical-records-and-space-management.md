@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.3, 11 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,7 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.3 gives each Site its own levels and uses the Site code as the first part of each address.
 Revision 1.2 defines how Wathiq stores and inherits aggregation locations. Section 5 specifies
 the two location columns and the fixed IDs for Missing and Outside registered spaces.
 Section 12 records the approved decisions. Section 13 lists the required checks.
@@ -26,7 +27,7 @@ to spaces. [Security](security-and-authorization-subsystem.md) ·
 
 | Term | Meaning |
 | --- | --- |
-| Space hierarchy | A named set of space types in a fixed order. Each Site in the hierarchy uses this order. |
+| Space hierarchy | The ordered space types for one Site. Each branch at the Site uses these types. |
 | Space | One physical storage location, such as a Site, room, or shelf. |
 | Pseudo-space | A permanent system row in `spaces` for Missing or Outside registered spaces. It has no physical address or Site. |
 | Terminal space | A space of the lowest configured type. An unfinished branch can end at an intermediate space. |
@@ -54,25 +55,25 @@ control.
 | 7 | Shelf | `SH` | `SH07` |
 | 8 | Slot | `SL` | `SL08` |
 
-An administrator can define multiple hierarchies. Each hierarchy has a permanent ID, unique
-code, name, ordered types, active status, and version. Site is mandatory. An administrator can
-omit any descendant type, including all descendant types. For example, Site → Building → Room
-and Site → Room → Shelf are valid. A hierarchy can have several Sites. Each branch must use the
-same template. Use a separate hierarchy for a different template.
+Each Site owns one hierarchy. In **Create Site**, enter the Site name and code. Select the
+**Levels below Site** in the standard order. Site is mandatory. The administrator can omit
+any or all descendant types. For example, one Site can use Building → Room and another can
+use Room → Shelf. Two Sites can have the same levels. Changes to one Site affect only that
+Site. The hierarchy has no separate name or code.
 
 Each child has one parent of the preceding configured type in the same hierarchy. Reject
 repeated types, changes in type order, cycles, and links across hierarchies. Before changing a
-live template, show the effect on assignments. Require an explicit mapping for affected
+Site’s levels, show the effect on assignments. Require an explicit mapping for affected
 assignments. Reject removal of a populated level and any change that invalidates placement,
 security, capacity, or history.
 
 Use uppercase ASCII for recommended codes. Use at least two digits for generated space numbers.
 Continue with three digits after 99. Permit meaningful codes such as `FG` for ground floor,
 `FB01` for basement, or `RMARCH` for archive room. Compare codes without regard to case.
-Siblings must have different codes. Site codes must be unique within their hierarchy.
+Siblings must have different codes. Site codes must be unique across the Wathiq instance.
 
-Display the hierarchy code and every space code in an address, for example
-`HQ/ST01/BL01/F02/RM12/BY03/RW04/SH07/SL08`. Store assignments and labels against permanent
+Start the address with the Site code. Include each descendant code in order, for example
+`ST01/BL01/F02/RM12/BY03/RW04/SH07/SL08`. Store assignments and labels against permanent
 IDs. A code change updates the displayed address. It does not break a reference or change a
 historical address. Keep physical storage order separate from the code. Never reuse a retired
 scan identifier.
@@ -84,8 +85,8 @@ globally and at that Site. Any child blocks the wizard, including an empty, deac
 imported, or manually created child. Show the reason and let the administrator browse the Site.
 Check this rule on the server at start and at creation.
 
-1. Select at least one descendant level to generate. A Site-only hierarchy needs no wizard.
-   Keep the permitted order and use the existing template when the hierarchy has one. For each
+1. Use the levels selected for this Site. A Site-only hierarchy needs no wizard.
+   Keep the configured order. For each
    included level, enter a positive whole number of children per parent. Name the actual parent
    in each field. For example, if the administrator omits Row, show **Shelves per bay**. If Row
    is present, show **Rows per bay** and **Shelves per row**.
@@ -96,7 +97,7 @@ Check this rule on the server at start and at creation.
    terminal capacity, example full addresses, and attribute values. For example, 2 floors × 3
    rooms × 2 bays × 5 shelves × 4 slots gives 2 floors, 6 rooms, 12 bays, 60 shelves, and 240
    slots.
-4. On confirmation, check the Site and template again. Prevent a simultaneous manual creation
+4. On confirmation, check the Site and its levels again. Prevent a simultaneous manual creation
    or wizard run from adding spaces between the check and the write. Generate sibling codes,
    names, and parent links. Link each creation event to the wizard operation. If a reply is
    lost, return the result of the same confirmed operation on retry.
@@ -121,7 +122,7 @@ deactivated spaces. Screen filters and page limits do not restrict the file.
 | Site details, selected types, parent links, codes, names, descriptions, translations, physical order, security ceilings, activation flags, and deactivation reasons | Boxes, aggregations, records, contents, placements, reservations, custody, requests, inventories, movement history, notification deliveries, and both system pseudo-spaces |
 | Site settings for box usage, box capacity, terminal capacity, loan duration, reminders, and escalation | Accounts, credentials, grants, role assignments, source audit history, calculated counts, Full, and calculated eligibility |
 
-Use file-local references for the hierarchy, Site, and parents. Ask two independent questions
+Use file-local references for the Site and its spaces. Ask two independent questions
 at export. Include the **security level settings** or leave them blank. Include the
 **Contact User** or leave it blank. For a blank choice, write explicit null values. Omit the
 original ID, code, name, and other matching information for that reference. Export choices
@@ -220,7 +221,7 @@ Draft.
 
 #### 4.2.2 Deactivation and existing homes
 
-A flag on the hierarchy, Site, or any ancestor deactivates the space. Reactivating a child
+A flag on the Site, space, or any ancestor deactivates the space. Reactivating a child
 cannot override an inactive ancestor. Show the reason to authorized users.
 
 | Operation in a deactivated branch | Rule |
@@ -282,10 +283,10 @@ aggregation's locations separately in `current_space_id` and `assigned_space_id`
 
 | Arrangement | Current location | Current box | Assigned location | Assigned box |
 | --- | --- | --- | --- | --- |
-| Box in its home slot | `HQ/ST01/RM01/SH07/SL03` | `BX000012` | `HQ/ST01/RM01/SH07/SL03` | `BX000012` |
-| Box on a terminal shelf | `ARCH/ST02/RM01/SH07` | `BX000012` | `ARCH/ST02/RM01/SH07` | `BX000012` |
-| Loose item on a terminal shelf | `ARCH/ST02/RM01/SH07` | Blank | `ARCH/ST02/RM01/SH07` | Blank |
-| Item on loan from its box | Outside registered spaces | Blank | `HQ/ST01/RM01/SH07/SL03` | `BX000012` |
+| Box in its home slot | `ST01/RM01/SH07/SL03` | `BX000012` | `ST01/RM01/SH07/SL03` | `BX000012` |
+| Box on a terminal shelf | `ST02/RM01/SH07` | `BX000012` | `ST02/RM01/SH07` | `BX000012` |
+| Loose item on a terminal shelf | `ST02/RM01/SH07` | Blank | `ST02/RM01/SH07` | Blank |
+| Item on loan from its box | Outside registered spaces | Blank | `ST01/RM01/SH07/SL03` | `BX000012` |
 
 Show the full address for each registered space. In one transaction, keep current members in
 their current box's space. Keep assigned members' homes consistent with their assigned box.
@@ -372,7 +373,7 @@ which separately tracked units physically accompany a parent. Apply section 5.3 
 destruction has removed a physical unit.
 
 Provide separate selectors for current and assigned locations. Support bounded remote search by
-code, name, and address. Filter by hierarchy and type. Page each branch independently. Keep the
+code, name, and address. Filter by Site code and space type. Page each branch independently. Keep the
 selection across searches and fetch a selected ID directly when needed. Show the full path,
 effective ceiling, availability, inheritance, and permitted reason for a disabled option. Use
 intermediate spaces for navigation. Offer a terminal space, **Missing**, and
@@ -405,7 +406,7 @@ requests, and direct database writes. [Custom code generators](custom-code-gener
 
 When a user selects a registered space as an explicit input during aggregation creation,
 resolve its ID on the server. Supply its full readable address as literal text to the matching
-placeholder. For example, selecting slot `SL03` can supply `HQ/ST01/RM01/SH07/SL03`. Use the
+placeholder. For example, selecting slot `SL03` can supply `ST01/RM01/SH07/SL03`. Use the
 same resolution for preview and save. A generated value already issued keeps its original text
 after a rename or move.
 
@@ -858,7 +859,7 @@ destruction contract. Use the existing finalization procedure and event access m
 | Select a node | Keep the tree visible in the split view. The right pane shows the name, code, full address, Site publication status, placement eligibility, and capacity. Show immediate children, or for a slot, the present box, assigned box, and contents the user may see. |
 | Select **Open detail page** | Open a separate full space record. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
 | Select **Back to hierarchy** | Return to the same selected space and its tree path. |
-| Select **Create Site** | Open the Site creation dialog. Select the hierarchy. Collect the required Site contact details and settings. Show Draft. |
+| Select **Create Site** | Open the Site creation dialog. Enter the Site name and code. Select the levels below the Site. Collect the required Site contact details and settings. Show Draft. |
 | Select **Add** on a parent | Name the next configured child type, for example **Add room** below a building when Floor is omitted. Show the parent address. A terminal space has no child creation action. |
 | Select **Edit** on a space | Open the editor for that type. Support Site, Building, Floor, Room, Bay, Row, Shelf, and Slot. Use the same editors for manually created and wizard-generated spaces. |
 
@@ -943,7 +944,7 @@ December compatibility review. Revision 1.2 records the approved location values
 | D5 | Default to four days from dispatch. Track deadlines, reminders, extensions, escalation, receipt, and retained history. |
 | D6 | Require the signed-in worker's own active badge. |
 | D7 | Use Site grants and aggregation permissions. Provide one `SPACE_MANAGER` Profile. Keep governance designation on the role. |
-| D8 | Use one order of selected types per hierarchy. Require a reviewed mapping for live structural changes. |
+| D8 | Use one order of selected types per Site. Require a reviewed mapping for live structural changes. |
 | D9 | Inherit each location on `NULL`. A positive terminal ID, Missing (`-2`), or Outside (`-3`, current only) stops inheritance. Preserve explicit overrides and count actual physical units. |
 | D10 | Preview and validate the exact mapping again on confirmation. Commit the whole group or none. Make retries safe. |
 
@@ -963,7 +964,7 @@ the phase that owns each requirement.
 | Requirement | Evidence required |
 | --- | --- |
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
-| SPM-02 Hierarchies | Create multiple hierarchies and Sites. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
+| SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
 | SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |

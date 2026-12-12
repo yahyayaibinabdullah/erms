@@ -171,7 +171,7 @@ def test_recheck_denials_validation_and_rollback(client):
     assert transfer(client, {}, {"creating_role_id": viewer_role}).status_code == 403
     sid, role = build(client)
     data = ok(export(client, sid))
-    opts = dict(creating_role_id=role, hierarchy_code="NEW-H")
+    opts = dict(creating_role_id=role, site_code="NEW-SITE")
     assert transfer(client, data, {**opts, "creating_role_id": 1}).status_code == 403
     assert (
         transfer(
@@ -182,7 +182,7 @@ def test_recheck_denials_validation_and_rollback(client):
     for raw in [b"{", b'{"version":1,"version":1}', b"\xff", b" " * (MAX_BYTES + 1)]:
         assert transfer(client, raw, opts).status_code in (413, 422)
     for mutate in [
-        lambda d: d.update(version=2),
+        lambda d: d.update(version=3),
         lambda d: d.update(boxes=[]),
         lambda d: d["spaces"][1].update(parent=d["spaces"][2]["ref"]),
         lambda d: d["spaces"][1].update(type="missing"),
@@ -228,7 +228,7 @@ def test_recheck_denials_validation_and_rollback(client):
             c.execute("DROP TRIGGER test_fail_import ON spaces")
             c.execute("DROP FUNCTION test_fail_import()")
             assert not c.execute(
-                "SELECT id FROM space_hierarchies WHERE code='NEW-H'"
+                "SELECT id FROM spaces WHERE code='NEW-SITE'"
             ).fetchone()
             assert not c.execute(
                 "SELECT id FROM event_history WHERE correlation_id=%s", (key,)
@@ -366,11 +366,6 @@ def test_codes_security_order_and_concurrent_confirmation(client):
     opts = {"creating_role_id": role, "site_code": "ST-NEW", "security": {"HIGHER": 1}}
     assert "rank" in {i["code"] for i in ok(transfer(client, data, opts))["issues"]}
     opts["security"]["HIGHER"] = higher["id"]
-    data["hierarchy"]["name"] += " new"
-    assert "hierarchy_conflict" in {
-        i["code"] for i in ok(transfer(client, data, opts))["issues"]
-    }
-    opts["hierarchy_code"] = "H-NEW"
     view = ok(transfer(client, data, opts))
     assert view["ready"] and view["contact"]["status"] == "matched"
     gate = Barrier(2)
@@ -387,7 +382,7 @@ def test_codes_security_order_and_concurrent_confirmation(client):
     with db() as c:
         assert (
             c.execute(
-                "SELECT count(*) AS n FROM space_hierarchies WHERE code='H-NEW'"
+                "SELECT count(*) AS n FROM spaces WHERE space_type='site' AND code='ST-NEW'"
             ).fetchone()["n"]
             == 1
         )
@@ -442,3 +437,21 @@ def test_blank_levels_per_space_and_file_contract(client):
     assert transfer(client, bad, opts).status_code == 422
     bad = encode(data).replace(b"Central Archives", b"Bad\\ud800name")
     assert transfer(client, bad, opts).status_code == 422
+
+
+def test_import_version_one_as_independent_site(client):
+    sid, role = build(client)
+    data = ok(export(client, sid))
+    assert data["version"] == 2 and "hierarchy" not in data
+    data.update(version=1, hierarchy=dict(ref="old", code="OLD", name="Shared archive",
+        levels=data.pop("levels"), translations=None, deactivated=True, deactivation_reason="Closed store"))
+    options = dict(creating_role_id=role, site_code="NEW")
+    view = ok(transfer(client, data, options))
+    assert view["ready"] and view["spaces"][0]["address"] == "NEW" and view["spaces"][0]["deactivated"]
+    result = ok(transfer(client, data, options, token=view["token"]))
+    imported = ok(client.get(f"{BASE}/nodes/{result['site_id']}"))
+    source = ok(client.get(f"{BASE}/nodes/{sid}"))
+    assert imported["levels"] == source["levels"]
+    assert imported["hierarchy_id"] != source["hierarchy_id"]
+    assert imported["publication"] == "draft" and imported["deactivation_reason"] == "Closed store"
+    assert not source["deactivated"]

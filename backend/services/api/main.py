@@ -589,9 +589,9 @@ async def database_error_handler(_, exception: psycopg.Error):
             "code": "unique_existing", "message_key": "resource_types.ui.unique_existing"}})
     if constraint_name == "resource_field_code_unique":
         return JSONResponse(status_code=409, content={"detail": {"code": "resource_field_code_taken"}})
-    if constraint_name in {"space_root_code","space_sibling_code","space_hierarchy_code"}:
+    if constraint_name in {"space_root_code","space_sibling_code"}:
         return JSONResponse(status_code=409, content={"detail":{
-            "message_key":"spaces.ui.duplicate_code","field":"hierarchy_code" if constraint_name=="space_hierarchy_code" else "code"}})
+            "message_key":"spaces.ui.duplicate_code","field":"code"}})
     if primary in {"The parent security ceiling is lower","A child exceeds the new security ceiling"}:
         return JSONResponse(status_code=422, content={"detail":{
             "message_key":"spaces.ui.ceiling_conflict","field":"security_level_id"}})

@@ -43,7 +43,7 @@ def review_pages(
         raw = encode(data)
         expected = [
             n["ref"]
-            for kind in data["hierarchy"]["levels"]
+            for kind in data["levels"]
             for n in sorted(
                 (s for s in data["spaces"] if s["type"] == kind),
                 key=lambda s: (s["parent"] or "", s["storage_order"], s["ref"]),

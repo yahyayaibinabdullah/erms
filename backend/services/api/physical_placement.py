@@ -336,24 +336,25 @@ def _escape_like(value):
 @router.get("/placement-options")
 @operation_policy("relationship_scoped")
 def placement_options(connection:Database,q:str=Query("",max_length=200),kind:str|None=None,
-                      hierarchy_id:int|None=None,hierarchy_code:str=Query("",max_length=100),parent_id:int|None=None,browse:bool=False,selected_id:int|None=None,
+                      site_id:int|None=None,site_code:str=Query("",max_length=100),parent_id:int|None=None,browse:bool=False,selected_id:int|None=None,
                       offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
-    params={"q":_escape_like(q.strip()),"empty":not q.strip(),"hierarchy":hierarchy_id,"hierarchy_code":hierarchy_code.strip(),"parent":parent_id,
+    params={"q":_escape_like(q.strip()),"empty":not q.strip(),"site":site_id,"site_code":site_code.strip(),"parent":parent_id,
             "id":selected_id,"kind":kind,"browse":browse,"limit":limit+1,"offset":offset}
     # Select one page before computing availability and the access to its contents.
     rows=connection.execute("""WITH RECURSIVE permitted AS MATERIALIZED (
         """+_MOVABLE_SITES+"""
     ), page AS MATERIALIZED (
-        SELECT s.id,s.parent_id,s.code,s.name,s.storage_order,s.space_type,h.id AS hierarchy_id,
-            h.levels[cardinality(h.levels)] AS terminal,h.deactivated AS template_inactive,s.security_level_id,cfg.box_usage
+        SELECT s.id,s.parent_id,s.code,s.name,s.storage_order,s.space_type,s.site_id,
+            h.levels[cardinality(h.levels)] AS terminal,s.security_level_id,cfg.box_usage
         FROM spaces s JOIN permitted p ON p.id=s.site_id JOIN space_sites cfg ON cfg.id=p.id JOIN space_hierarchies h ON h.id=s.hierarchy_id
-        WHERE (%(hierarchy)s::bigint IS NULL OR h.id=%(hierarchy)s)
-          AND (%(hierarchy_code)s='' OR lower(h.code)=lower(%(hierarchy_code)s))
+        JOIN spaces root ON root.id=s.site_id
+        WHERE (%(site)s::bigint IS NULL OR s.site_id=%(site)s)
+          AND (%(site_code)s='' OR lower(root.code)=lower(%(site_code)s))
           AND (%(id)s::bigint IS NULL OR s.id=%(id)s)
           AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE s.space_type=h.levels[cardinality(h.levels)] END)
           AND (%(kind)s::text IS NULL OR s.space_type=%(kind)s)
           AND (%(empty)s OR s.code ILIKE %(q)s OR s.name ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s)
-        ORDER BY h.id,s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s
+        ORDER BY s.site_id,s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s
     ), ancestor(id,node_id,parent_id,deactivated) AS (
         SELECT p.id,s.id,s.parent_id,s.deactivated FROM page p JOIN spaces s USING(id)
         UNION ALL SELECT a.id,s.id,s.parent_id,s.deactivated FROM ancestor a JOIN spaces s ON s.id=a.parent_id
@@ -363,11 +364,11 @@ def placement_options(connection:Database,q:str=Query("",max_length=200),kind:st
     ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
         candidate_resource="aggregations",ordinary_access=True)+"""
     SELECT p.*,sl.name AS ceiling,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
-        NOT (p.template_inactive OR EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
+        NOT (EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
         CASE WHEN p.space_type=p.terminal AND NOT EXISTS(SELECT FROM claims c WHERE c.space_id=p.id
             AND NOT EXISTS(SELECT FROM authorized_aggregations access WHERE access.id=c.id))
              THEN (SELECT available FROM physical_space_measures(p.id)) END AS available
-    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id ORDER BY p.hierarchy_id,p.storage_order,p.id""",params).fetchall()
+    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id ORDER BY p.site_id,p.storage_order,p.id""",params).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 

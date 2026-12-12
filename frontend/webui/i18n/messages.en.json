@@ -37975,17 +37975,17 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.edit_hierarchy",
+    "message_key": "spaces.ui.edit_site_levels",
     "context_group": "spaces.ui",
-    "default_text": "Edit hierarchy",
-    "semantic_meaning": "Physical storage administration. Edit hierarchy",
+    "default_text": "Edit Site levels",
+    "semantic_meaning": "Physical storage administration. Edit Site levels",
     "common_locations": [
       "Physical spaces"
     ],
     "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Edit hierarchy",
+    "rendered_example": "Edit Site levels",
     "is_html": false
   },
   {
@@ -38259,34 +38259,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.hierarchy_code",
-    "context_group": "spaces.ui",
-    "default_text": "Hierarchy code",
-    "semantic_meaning": "Physical storage administration. Hierarchy code",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Hierarchy code",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.hierarchy_name",
-    "context_group": "spaces.ui",
-    "default_text": "Hierarchy name",
-    "semantic_meaning": "Physical storage administration. Hierarchy name",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Hierarchy name",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.history",
     "context_group": "spaces.ui",
     "default_text": "Event history",
@@ -38466,6 +38438,22 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Last completed inventory",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.levels_effect",
+    "context_group": "spaces.ui",
+    "default_text": "This Site has {spaces} sub-spaces.",
+    "semantic_meaning": "Physical storage administration. This Site has {spaces} sub-spaces.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "spaces": "integer"
+    },
+    "rendered_example": "This Site has 40 sub-spaces.",
     "is_html": false
   },
   {
@@ -38690,20 +38678,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Name",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.new_hierarchy",
-    "context_group": "spaces.ui",
-    "default_text": "Define a new hierarchy",
-    "semantic_meaning": "Physical storage administration. Define a new hierarchy",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Define a new hierarchy",
     "is_html": false
   },
   {
@@ -41740,6 +41714,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.site_code",
+    "context_group": "spaces.ui",
+    "default_text": "Site code",
+    "semantic_meaning": "Physical storage administration. Site code",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site code",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.site_has_boxes",
     "context_group": "spaces.ui",
     "default_text": "This Site has registered boxes. You cannot delete it.",
@@ -41879,23 +41867,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "The new hierarchy conflicts with existing spaces or Site settings.",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.template_effect",
-    "context_group": "spaces.ui",
-    "default_text": "This change applies to {sites} Sites and {spaces} sub-spaces.",
-    "semantic_meaning": "Physical storage administration. This change applies to {sites} Sites and {spaces} sub-spaces.",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {
-      "sites": "integer",
-      "spaces": "integer"
-    },
-    "rendered_example": "This change applies to 2 Sites and 40 sub-spaces.",
     "is_html": false
   },
   {
@@ -42150,34 +42121,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select a Site JSON file",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.transfer_hierarchy_code",
-    "context_group": "spaces.ui",
-    "default_text": "New hierarchy code",
-    "semantic_meaning": "Physical storage. New hierarchy code",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "New hierarchy code",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.transfer_hierarchy_conflict",
-    "context_group": "spaces.ui",
-    "default_text": "The existing hierarchy has different settings. Enter a new hierarchy code.",
-    "semantic_meaning": "Physical storage. The existing hierarchy has different settings. Enter a new hierarchy code.",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "The existing hierarchy has different settings. Enter a new hierarchy code.",
     "is_html": false
   },
   {

@@ -11,8 +11,16 @@ from psycopg.rows import dict_row
 
 
 def seed(connection):
-    hierarchy = connection.execute("""INSERT INTO space_hierarchies(code,name,levels)
-        VALUES ('BENCH','Archive',ARRAY['site','room','shelf']) RETURNING id""").fetchone()["id"]
+    # The shared fixture gives both users ALL_PRIVS. The denied user in these tests
+    # needs a role without the global Spaces privileges.
+    restricted = connection.execute("""INSERT INTO profiles(code,name)
+        VALUES ('SPACE-TEST-NONE','No Spaces privileges') RETURNING id""").fetchone()["id"]
+    connection.execute("""INSERT INTO profile_privileges(profile_id,privilege_id)
+        SELECT %s,pp.privilege_id FROM roles r JOIN profile_privileges pp ON pp.profile_id=r.profile_id
+        JOIN privileges p ON p.id=pp.privilege_id WHERE r.code='DENIED'
+        AND p.code NOT IN ('spaces.view','spaces.administer','physical_requests.create','physical_requests.manage',
+            'physical_requests.approve','physical_requests.fulfil','physical_requests.view_all')""",(restricted,))
+    connection.execute("UPDATE roles SET profile_id=%s WHERE code='DENIED'",(restricted,))
     manager = connection.execute("""INSERT INTO roles(code,name,org_unit_id,profile_id,security_level_id)
         SELECT 'SPACE-BENCH','Site manager',r.org_unit_id,p.id,r.security_level_id FROM roles r
         CROSS JOIN profiles p WHERE r.code='PERF' AND p.code='SPACE_MANAGER' RETURNING id""").fetchone()["id"]
@@ -20,24 +28,26 @@ def seed(connection):
     connection.execute("INSERT INTO user_role_assignments(user_id,role_id) VALUES (%s,%s)",(reader,manager))
     connection.execute("""INSERT INTO users(name,email) SELECT 'Archive contact '||n,
         'contact'||n||'@space-performance.invalid' FROM generate_series(1,110) n""")
-    sites = connection.execute("""INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
-        SELECT %s,'site','ST'||n,'Site '||n,n,1 FROM generate_series(1,105) n RETURNING id""",
-        (hierarchy,)).fetchall()
+    sites = connection.execute("""WITH definitions AS (
+        INSERT INTO space_hierarchies(levels) SELECT ARRAY['site','room','shelf'] FROM generate_series(1,105) RETURNING id
+    ), numbered AS (SELECT id,row_number() OVER (ORDER BY id) AS n FROM definitions)
+        INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
+        SELECT id,'site','ST'||n,'Site '||n,n,1 FROM numbered ORDER BY n RETURNING id,hierarchy_id""").fetchall()
     ids=[s["id"] for s in sites]
     connection.execute("""INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage)
         SELECT id,'Archive road','1234',%s,'optional' FROM unnest(%s::bigint[]) id""",(reader,ids))
     connection.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
         SELECT id,%s,p.code FROM unnest(%s::bigint[]) id CROSS JOIN space_site_permissions p""",(manager,ids))
     connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
-        SELECT %s,site,'room','RM'||n,'Room '||n,n,1 FROM unnest(%s::bigint[]) site
-        CROSS JOIN generate_series(1,100) n""",(hierarchy,ids))
+        SELECT site.hierarchy_id,site.id,'room','RM'||n,'Room '||n,n,1 FROM spaces site
+        CROSS JOIN generate_series(1,100) n WHERE site.id=ANY(%s)""",(ids,))
     connection.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)",
                        (str(reader),))
     connection.execute("""INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,105)
         UNION ALL SELECT %s""",(ids[0],ids[1]))
     room=connection.execute("SELECT min(id) AS id FROM spaces WHERE parent_id=%s",(ids[0],)).fetchone()["id"]
     shelves=connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
-        SELECT %s,%s,'shelf','SH'||n,'Shelf '||n,n,1 FROM generate_series(1,105) n RETURNING id""",(hierarchy,room)).fetchall()
+        SELECT %s,%s,'shelf','SH'||n,'Shelf '||n,n,1 FROM generate_series(1,105) n RETURNING id""",(sites[0]["hierarchy_id"],room)).fetchall()
     connection.execute("UPDATE space_sites SET publication='published',published_at=now(),published_by=%s WHERE id=%s",(reader,ids[0]))
     boxes=connection.execute("INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,52) RETURNING id",(ids[0],)).fetchall()
     connection.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Place benchmark boxes',true)")
@@ -88,9 +98,8 @@ def exercise(url, output, repeats):
             return [row["id"] for row in db.execute(statement,params)]
         options = [
             ("contacts",{"q":"Archive contact"},ids("SELECT id FROM users WHERE name LIKE 'Archive contact %' ORDER BY lower(name),id")),
-            ("hierarchies",{"q":"BENCH"},ids("SELECT id FROM space_hierarchies WHERE code='BENCH'")),
             ("roles",{"q":"SPACE-BENCH","site_id":sites[0]},ids("SELECT id FROM roles WHERE code='SPACE-BENCH'")),
-            ("creating-roles",{},ids("SELECT id FROM roles WHERE code='SPACE-BENCH'")),
+            ("creating-roles",{},ids("SELECT id FROM roles WHERE code IN ('PERF','SPACE-BENCH') ORDER BY lower(name),id")),
             ("security",{},ids("SELECT id FROM security_levels ORDER BY lower(name),id")),
             ("contacts",{"q":"No matching name"},[]),
         ]
@@ -126,7 +135,7 @@ def exercise(url, output, repeats):
                 ("last_child", "/nodes", {"parent_id":sites[0],"anchor_id":rooms[-1]}, rooms[50:], 200 if identity=="reader" else 404),
                 ("last_root", "/nodes", {"anchor_id":sites[-1]}, sites[100:], 200 if identity=="reader" else 404),
                 ("leaf", "/nodes", {"parent_id":rooms[1]}, [], 200 if identity=="reader" else 404),
-                ("place search","/placement-options",{"q":"BENCH/ST1/RM1/SH","kind":"shelf","hierarchy_code":"BENCH"},shelves if identity=="reader" else [],200),
+                ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf","site_code":"ST1"},shelves if identity=="reader" else [],200),
                 ("place browse","/placement-options",{"browse":True,"parent_id":rooms[0]},shelves if identity=="reader" else [],200),
                 ("place empty","/placement-options",{"q":"no such address"},[],200),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]},shelves[-1:] if identity=="reader" else [],200),
@@ -158,7 +167,9 @@ def exercise(url, output, repeats):
                         if status==200:
                             data=response.json()
                             key="permission_code" if label=="grants" else "id"
-                            assert [r[key] for r in data["items"]]==expected[page*page_size:(page+1)*page_size]
+                            actual = [r[key] for r in data["items"]]
+                            wanted = expected[page*page_size:(page+1)*page_size]
+                            assert actual == wanted, (identity, label, page, actual, wanted)
                             assert data["has_more"]==((page+1)*page_size<len(expected))
             for repeat in range(repeats):
                 started=perf_counter()
@@ -176,7 +187,7 @@ def exercise(url, output, repeats):
                 assert response.status_code == (200 if identity=="reader" else 404)
                 if identity=="reader":
                     box = response.json()
-                    assert box["id"] == box_ids[-1] and box["registration_address"] == "BENCH/ST1"
+                    assert box["id"] == box_ids[-1] and box["registration_address"] == "ST1"
                     assert box["current_space_id"] is None and box["assigned_space_id"] is None
             group={"mode":"relocate","items":[{"kind":"box","id":box_ids[0]}]}
             endpoint=f"{base}/nodes/{sites[0]}/recommendations"
@@ -242,7 +253,7 @@ def exercise(url, output, repeats):
                 ("scan recovery",f"/sites/{sites[0]}/scan-sessions",{}),
                 ("scan inventory",f"/scan-sessions/{survey}",{}),
                 ("replacement choices","/bulk/box-options",{"unplaced":True}),
-                ("place search","/placement-options",{"q":"BENCH/ST1/RM1/SH","kind":"shelf"}),
+                ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf"}),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]}),
                 ("placed boxes","/box-options",{"side":"assigned"}),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),

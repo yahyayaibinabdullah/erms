@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "6cb6f04744e7fadc47b3ebab96e86219771e7ec267300ff0aa406b7ffd529149",
+  "catalogue_sha256": "b623221a182b15234a34d5e35c036dff4580695108725c17d5aabb23738faa0d",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -31646,8 +31646,8 @@
       }
     },
     {
-      "message_key": "spaces.ui.edit_hierarchy",
-      "translated_text": "تعديل التسلسل الهرمي",
+      "message_key": "spaces.ui.edit_site_levels",
+      "translated_text": "تعديل مستويات الموقع",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -31866,28 +31866,6 @@
       }
     },
     {
-      "message_key": "spaces.ui.hierarchy_code",
-      "translated_text": "رمز التسلسل الهرمي",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.hierarchy_name",
-      "translated_text": "اسم التسلسل الهرمي",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
       "message_key": "spaces.ui.history",
       "translated_text": "تاريخ الأحداث",
       "quality_flags": [],
@@ -32028,6 +32006,17 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.levels_effect",
+      "translated_text": "يحتوي هذا الموقع على {spaces} من المساحات الفرعية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "generator": "Codex",
+        "source_origin": "generated",
+        "source_status": "draft"
       }
     },
     {
@@ -32198,17 +32187,6 @@
     {
       "message_key": "spaces.ui.name",
       "translated_text": "الاسم",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.new_hierarchy",
-      "translated_text": "تعريف تسلسل هرمي جديد",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -34594,6 +34572,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.site_code",
+      "translated_text": "رمز الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "generator": "Codex",
+        "source_origin": "generated",
+        "source_status": "draft"
+      }
+    },
+    {
       "message_key": "spaces.ui.site_has_boxes",
       "translated_text": "توجد صناديق مسجلة في هذا الموقع. لا يمكنك حذفه.",
       "quality_flags": [],
@@ -34695,17 +34684,6 @@
     {
       "message_key": "spaces.ui.template_conflict",
       "translated_text": "يتعارض التسلسل الهرمي الجديد مع المساحات أو إعدادات المواقع الحالية.",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "generator": "Codex",
-        "source_origin": "generated",
-        "source_status": "draft"
-      }
-    },
-    {
-      "message_key": "spaces.ui.template_effect",
-      "translated_text": "يسري هذا التغيير على {sites} من المواقع و{spaces} من المساحات الفرعية.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -34904,28 +34882,6 @@
     {
       "message_key": "spaces.ui.transfer_file",
       "translated_text": "حدّد ملف الموقع بتنسيق JSON",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.transfer_hierarchy_code",
-      "translated_text": "الرمز الجديد للتسلسل الهرمي",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.transfer_hierarchy_conflict",
-      "translated_text": "للتسلسل الهرمي الحالي إعدادات مختلفة. أدخل رمزًا جديدًا للتسلسل الهرمي.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",

@@ -35,7 +35,7 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
     if value is not None and value>0 and not display:
         ui.timer(.01,resolve_selected,once=True)
     async def pick():
-        state={"q":"","page":0,"path":[],"browse":False,"kind":None,"hierarchy":"","version":0,"open":True}
+        state={"q":"","page":0,"path":[],"browse":False,"kind":None,"site_filter":"","version":0,"open":True}
         def select(key,text):
             if key is not None:
                 choices[key]=text
@@ -48,7 +48,7 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
             if box:
                 params["side"]=side
             else:
-                params.update(browse=state["browse"],hierarchy_code=state["hierarchy"])
+                params.update(browse=state["browse"],site_code=state["site_filter"])
                 if state["kind"] and not state["browse"]:
                     params["kind"]=state["kind"]
                 if state["path"]:
@@ -103,11 +103,11 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
                 state["path"].pop()
             else:
                 state.update(browse=True,path=[])
-            state.update(q="",hierarchy=(hierarchy.value or "").strip())
+            state.update(q="",site_filter=(site_filter.value or "").strip())
             await load()
         async def search():
             state.update(q=(query.value or "").strip(),browse=False,path=[],kind=None if box else kind.value,
-                         hierarchy="" if box else (hierarchy.value or "").strip())
+                         site_filter="" if box else (site_filter.value or "").strip())
             await load()
         with ui.dialog() as dialog, ui.card().props("data-location-search").classes("w-[620px] max-w-full"):
             ui.label(label).classes("text-lg font-semibold")
@@ -115,7 +115,7 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
             query.on("keydown.enter",search)
             if not box:
                 with ui.row().classes("w-full"):
-                    hierarchy=ui.input(t("hierarchy_code")).props("outlined clearable")
+                    site_filter=ui.input(t("site_code")).props('outlined clearable input-style="direction:ltr"')
                     kind=ui.select({k:t(k) for k in ("site","building","floor","room","bay","row","shelf","slot")},
                                    label=t("types")).props("outlined clearable")
 

@@ -85,9 +85,7 @@ def publish(client, site_id):
 
 def wizard_site(client, role):
     body = site_payload(role)
-    body["hierarchy"] = dict(
-        code="ARCHIVE", name="Archives", levels=["site", "room", "slot"]
-    )
+    body["levels"] = ["site", "room", "slot"]
     site = ok(client.post(BASE + "/sites", json=body))
     path = f"{BASE}/sites/{site['id']}/wizard"
     wizard = ok(client.get(path))
@@ -348,7 +346,7 @@ def test_destination(client, tmp_path_factory):
     migrations = [
         Path(p) for p in os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"].split(os.pathsep)
     ]
-    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 145)]
+    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 147)]
     with db() as conn:
         assert (
             conn.execute("SELECT max(version) AS v FROM schema_migrations")

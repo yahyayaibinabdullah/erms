@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from .test_site_transfer import BASE, db, export, ok, setup_site
+from .test_site_transfer import BASE, db, export, ok
 
 
 def test_existing_site(client):
@@ -20,7 +20,10 @@ def test_existing_site(client):
                 "SELECT 1 FROM schema_migrations WHERE version=%s", (step,)
             ).fetchone():
                 c.execute((folder / (step + ".sql")).read_text(), prepare=False)
-    site, _ = setup_site(client, ["site", "room"])
+    from .physical_storage_fixture import legacy_site
+    from .test_physical_space_foundation import manager
+    role = manager(client)
+    site = legacy_site(["site", "room"], role)
     sid = site["id"]
     with db() as c:
 
@@ -43,5 +46,5 @@ def test_existing_site(client):
         assert snapshot() == before
     data = ok(export(client, sid))
     assert data["spaces"][0]["translations"] is None
-    assert data["hierarchy"]["translations"] is None
+    assert data["levels"] == ["site", "room"]
     assert ok(client.get(f"{BASE}/nodes/{sid}"))["publication"] == "draft"

@@ -6,9 +6,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import Field
 
 from .concurrency import expected_version
-from .continuity_lock import acquire_continuity_shared_lock
 from .operation_policy import operation_policy
-from .physical_spaces import Database, HierarchyCreate, Name, SpaceType, _detail, _lock_node, _require_admin
+from .physical_spaces import Database, SiteLevels, SpaceType, _detail, _lock_node, _require_admin
 from .schemas import ApiModel
 from .space_commands import SpaceCommand
 
@@ -150,70 +149,47 @@ def publish_site(site_id: int, connection: Database, version: int = Depends(expe
     return _detail(connection,site_id)
 
 
-class HierarchyEdit(HierarchyCreate):
-    deactivated: bool
-    deactivation_reason: Name | None = None
-
-
-def _template_review(connection,site_id,payload,version, *, writing=False):
+def _levels_review(connection,site_id,payload,version, *, writing=False):
     if writing:
-        acquire_continuity_shared_lock(connection)
-    if not connection.execute("SELECT space_site_access(%s,'spaces.administer') AS ok",(site_id,)).fetchone()["ok"]:
-        raise HTTPException(404,detail="Site not found")
+        _require_admin(connection, site_id)
     hierarchy = connection.execute(
-        """SELECT h.* FROM space_hierarchies h JOIN spaces s ON s.hierarchy_id=h.id
-           WHERE s.id=%s AND s.space_type='site'""", (site_id,),
+        """SELECT h.id,h.levels,h.version FROM space_hierarchies h JOIN spaces s ON s.hierarchy_id=h.id
+           WHERE s.id=%s AND s.space_type='site' AND space_site_access(s.id,'spaces.administer')"""
+        + (" FOR UPDATE OF h" if writing else ""), (site_id,),
     ).fetchone()
     if hierarchy is None:
         raise HTTPException(404,detail="Site not found")
-    if writing:
-        connection.execute("""SELECT id FROM spaces WHERE hierarchy_id=%s AND space_type='site'
-                              ORDER BY id FOR UPDATE""",(hierarchy["id"],)).fetchall()
-        hierarchy = connection.execute("SELECT * FROM space_hierarchies WHERE id=%s FOR UPDATE",(hierarchy["id"],)).fetchone()
-        if hierarchy is None or not connection.execute(
-            "SELECT space_site_access(%s,'spaces.administer') AS ok", (site_id,),
-        ).fetchone()["ok"]:
-            raise HTTPException(404,detail="Site not found")
     if hierarchy["version"]!=version:
-        raise HTTPException(412,detail="The hierarchy has changed")
-    if connection.execute(
-        """SELECT s.id FROM spaces s WHERE s.hierarchy_id=%s AND s.space_type='site' AND NOT EXISTS(
-              SELECT FROM space_site_grants g JOIN user_role_assignments a ON a.role_id=g.role_id
-              WHERE a.user_id=current_user_id() AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
-                AND role_effectively_active(a.role_id) AND g.site_id=s.id AND g.permission_code='spaces.administer')
-           LIMIT 1""", (hierarchy["id"],),
-    ).fetchone():
-        raise HTTPException(403,detail="Site administration is required at each Site in this hierarchy")
+        raise HTTPException(412,detail="The Site levels have changed")
     effects = connection.execute(
         """SELECT space_template_valid(%(levels)s) AS valid,
-           count(*) FILTER (WHERE s.space_type='site') AS sites,
            count(*) FILTER (WHERE s.parent_id IS NOT NULL) AS descendants,
            count(*) FILTER (WHERE array_position(%(levels)s,s.space_type) IS NULL OR
              (s.parent_id IS NOT NULL AND parent.space_type IS DISTINCT FROM (%(levels)s::text[])[array_position(%(levels)s,s.space_type)-1])) AS incompatible,
            count(*) FILTER (WHERE cfg.box_usage='not_used' AND 'slot'=ANY(%(levels)s)) AS incompatible_sites,
-           EXISTS(SELECT FROM space_hierarchies WHERE lower(code)=lower(%(code)s) AND id<>%(id)s) AS duplicate
+           count(*) FILTER (WHERE s.space_type<>(%(levels)s::text[])[cardinality(%(levels)s::text[])] AND (
+               EXISTS(SELECT FROM physical_boxes b WHERE b.current_space_id=s.id OR b.assigned_space_id=s.id)
+               OR EXISTS(SELECT FROM aggregations a WHERE a.current_space_id=s.id OR a.assigned_space_id=s.id))) AS affected_storage
            FROM spaces s LEFT JOIN spaces parent ON parent.id=s.parent_id LEFT JOIN space_sites cfg ON cfg.id=s.id
-           WHERE s.hierarchy_id=%(id)s""", {"levels":payload.levels,"code":payload.code,"id":hierarchy["id"]},
+           WHERE s.site_id=%(id)s""", {"levels":payload.levels,"id":site_id},
     ).fetchone()
-    effects["can_save"] = bool(effects["valid"] and not effects["duplicate"] and not effects["incompatible"]
-                         and not effects["incompatible_sites"] and (not payload.deactivated or payload.deactivation_reason))
+    effects["can_save"] = bool(effects["valid"] and not effects["incompatible"]
+                         and not effects["incompatible_sites"] and not effects["affected_storage"])
     return hierarchy,effects
 
 
 @router.post("/{site_id}/hierarchy/preview")
-@operation_policy("resource_scoped","spaces.administer",conditional_resource_authorization={"hierarchy":"Administer each Site in the hierarchy"})
-def preview_hierarchy(site_id:int,payload:HierarchyEdit,connection:Database,version:int=Depends(expected_version)):
-    return _template_review(connection,site_id,payload,version)[1]
+@operation_policy("resource_scoped","spaces.administer")
+def preview_hierarchy(site_id:int,payload:SiteLevels,connection:Database,version:int=Depends(expected_version)):
+    return _levels_review(connection,site_id,payload,version)[1]
 
 
 @router.put("/{site_id}/hierarchy")
-@operation_policy("resource_scoped","spaces.administer",conditional_resource_authorization={"hierarchy":"Administer each Site in the hierarchy"})
-def edit_hierarchy(site_id:int,payload:HierarchyEdit,connection:Database,version:int=Depends(expected_version)):
-    hierarchy,effects = _template_review(connection,site_id,payload,version,writing=True)
+@operation_policy("resource_scoped","spaces.administer")
+def edit_hierarchy(site_id:int,payload:SiteLevels,connection:Database,version:int=Depends(expected_version)):
+    hierarchy,effects = _levels_review(connection,site_id,payload,version,writing=True)
     if not effects["can_save"]:
         raise HTTPException(409,detail="The hierarchy change conflicts with existing spaces or Site settings")
-    if any(hierarchy[field]!=value for field,value in payload.model_dump().items()):
-        connection.execute("""UPDATE space_hierarchies SET code=%(code)s,name=%(name)s,levels=%(levels)s,
-            deactivated=%(deactivated)s,deactivation_reason=%(deactivation_reason)s WHERE id=%(id)s""",
-            {**payload.model_dump(),"id":hierarchy["id"]})
+    if hierarchy["levels"] != payload.levels:
+        connection.execute("UPDATE space_hierarchies SET levels=%s WHERE id=%s",(payload.levels,hierarchy["id"]))
     return _detail(connection,site_id)

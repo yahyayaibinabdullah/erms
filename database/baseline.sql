@@ -104,6 +104,7 @@ INSERT INTO schema_migrations(version) VALUES
  ('142_physical_loans'),
  ('143_site_definition_transfer'),
  ('144_all_privs_spaces'),
- ('145_require_explicit_role_profile');
+ ('145_require_explicit_role_profile'),
+ ('146_site_owned_levels');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

@@ -7213,9 +7213,6 @@
       "target_policy_class": "resource_scoped",
       "global_privilege": "spaces.administer",
       "resource_permission": null,
-      "conditional_resource_authorization": {
-        "hierarchy": "Administer each Site in the hierarchy"
-      },
       "phase_0_enforced": false,
       "phase_4_enforced": false,
       "phase_5_enforced": false,
@@ -7233,9 +7230,6 @@
       "target_policy_class": "resource_scoped",
       "global_privilege": "spaces.administer",
       "resource_permission": null,
-      "conditional_resource_authorization": {
-        "hierarchy": "Administer each Site in the hierarchy"
-      },
       "phase_0_enforced": false,
       "phase_4_enforced": false,
       "phase_5_enforced": false,

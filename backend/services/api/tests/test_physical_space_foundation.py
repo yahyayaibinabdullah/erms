@@ -23,9 +23,8 @@ PERMISSIONS = {
 
 def site_payload(role_id):
     return {
-        "hierarchy": {"code": f"H{uuid4().hex[:10]}", "name": "Archives",
-                      "levels": ["site", "room", "shelf"]},
-        "code": "ST01", "name": "Central Archives", "security_level_id": 1,
+        "levels": ["site", "room", "shelf"],
+        "code": f"ST{uuid4().hex[:10]}", "name": "Central Archives", "security_level_id": 1,
         "storage_order": 1, "creating_role_id": role_id, "address": "Main Street",
         "telephone": "+971 01 234 5678", "contact_user_id": 1, "box_usage": "optional",
     }
@@ -75,7 +74,7 @@ def test_create_site_grants_and_draft_scope(client):
     site = reply.json()
     assert client.post(BASE+"/sites", json=body, headers=headers).json()["id"] == site["id"]
     assert client.post(BASE+"/sites", json={**body,"name":"Another Site"}, headers=headers).status_code == 409
-    assert site["full_address"] == body["hierarchy"]["code"] + "/ST01"
+    assert site["full_address"] == body["code"]
     assert site["publication"] == "draft"
     assert {k: site["site_settings"][k] for k in ("loan_days", "reminder_days_before",
             "overdue_reminder_days", "escalation_days")} == {
@@ -107,13 +106,13 @@ def test_create_site_grants_and_draft_scope(client):
 def test_site_structure_and_creation_rollback(client):
     role_id = manager(client)
     body = site_payload(role_id)
-    body["hierarchy"]["levels"] = ["site", "shelf", "room"]
+    body["levels"] = ["site", "shelf", "room"]
     assert client.post(BASE+"/sites", json=body).status_code == 422
-    body["hierarchy"]["levels"] = ["site", "room", "slot"]
+    body["levels"] = ["site", "room", "slot"]
     body["box_usage"] = "not_used"
     assert client.post(BASE+"/sites", json=body).status_code == 422
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
-        assert db.execute("SELECT id FROM space_hierarchies WHERE code=%s", (body["hierarchy"]["code"],)).fetchone() is None
+        assert db.execute("SELECT id FROM spaces WHERE code=%s", (body["code"],)).fetchone() is None
     body["box_usage"] = "required"
     site = client.post(BASE+"/sites", json=body).json()
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
@@ -123,14 +122,14 @@ def test_site_structure_and_creation_rollback(client):
             db.execute(add,(site["hierarchy_id"],site["id"],"slot","SL01"))
         room = db.execute(add,(site["hierarchy_id"],site["id"],"room","RM01")).fetchone()[0]
         slot = db.execute(add,(site["hierarchy_id"],room,"slot","SL01")).fetchone()[0]
-        assert db.execute("SELECT space_full_address(%s)",(slot,)).fetchone()[0].endswith("/ST01/RM01/SL01")
+        assert db.execute("SELECT space_full_address(%s)",(slot,)).fetchone()[0] == body["code"] + "/RM01/SL01"
         with pytest.raises(psycopg.errors.UniqueViolation), db.transaction():
             db.execute(add, (site["hierarchy_id"],site["id"],"room","rm01"))
         with pytest.raises(psycopg.errors.CheckViolation), db.transaction():
             db.execute("UPDATE space_hierarchies SET levels=ARRAY['site','slot'] WHERE id=%s", (site["hierarchy_id"],))
         db.execute("DELETE FROM spaces WHERE id=%s", (slot,))
         before = db.execute("SELECT before_state->>'full_address' FROM event_history WHERE entity_type='space' AND entity_id=%s AND operation='DELETE'", (slot,)).fetchone()[0]
-        assert before.endswith("/ST01/RM01/SL01")
+        assert before == body["code"] + "/RM01/SL01"
 
 
 def test_location_routes_deny_view_only_access(client, aggregation):
@@ -178,8 +177,7 @@ def test_failed_audit_rolls_back_creation(client):
         result = client.post(BASE + "/sites", json=body, headers={"Idempotency-Key":key})
         assert result.status_code == 422, result.text
         with psycopg.connect(os.environ["DATABASE_URL"]) as db:
-            assert db.execute("SELECT id FROM space_hierarchies WHERE code=%s",
-                              (body["hierarchy"]["code"],)).fetchone() is None
+            assert db.execute("SELECT id FROM spaces WHERE code=%s", (body["code"],)).fetchone() is None
             assert db.execute("SELECT id FROM event_history WHERE correlation_id=%s", (key,)).fetchone() is None
             assert db.execute("SELECT command_id FROM space_command_receipts WHERE command_id=%s", (key,)).fetchone() is None
     finally:

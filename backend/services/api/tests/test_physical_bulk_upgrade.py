@@ -7,7 +7,6 @@ import pytest
 
 from .test_physical_bulk import BASE, key, ok
 from .test_physical_placement import register, _set_aggregation_acl
-from .test_space_setup import setup_site
 
 MIGRATION=Path(__file__).resolve().parents[4]/"database/migrations/139_physical_bulk_assignment.sql"
 
@@ -17,7 +16,10 @@ def test_upgrade_an_occupied_slot(client,aggregation):
         if c.execute("SELECT 1 FROM schema_migrations WHERE version='139_physical_bulk_assignment'").fetchone() or c.execute(
             "SELECT 1 FROM information_schema.columns WHERE table_name='physical_boxes' AND column_name='replaced_by_id'").fetchone():
             pytest.skip("Run on the disposable Phase 3 database.")
-    site,role=setup_site(client,["site","slot"])
+    from .physical_storage_fixture import legacy_site
+    from .test_physical_space_foundation import manager
+    role = manager(client)
+    site = legacy_site(["site","slot"], role)
     child=client.post(f"{BASE}/nodes/{site['id']}/children",headers={"If-Match":str(site["version"])},
         json=dict(code="SL01",name="Slot",storage_order=1,security_level_id=1))
     assert child.status_code==201,child.text

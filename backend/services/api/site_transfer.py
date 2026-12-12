@@ -31,7 +31,6 @@ from .space_commands import SpaceCommand
 router = APIRouter(prefix="/api/v1/physical-spaces", tags=["physical spaces"])
 Session = Annotated[Connection, Depends(get_consistent_connection, scope="function")]
 Admin = Depends(require_global_privilege("spaces.administer"))
-H_FIELDS = "code,name,levels,translations,deactivated,deactivation_reason"
 
 
 class ExportChoices(FileModel):
@@ -47,7 +46,7 @@ def evidence(c, site, operation, operation_id, data):
             coalesce(nullif(current_setting('app.event_source',true),''),'api'),nullif(current_setting('app.request_id',true),'')::uuid,
             %s,jsonb_build_object('site_id',s.site_id,'security_level_id',s.security_level_id,
             'full_address',space_full_address(s.id)),%s FROM spaces s WHERE s.id=%s""",
-        (operation, operation_id, Jsonb({"file_version": 1, **data}), site),
+        (operation, operation_id, Jsonb({"file_version": 2, **data}), site),
     )
 
 
@@ -57,7 +56,7 @@ def export_site(site_id: int, options: ExportChoices, connection: Session):
     c = connection
     _require_admin(c, site_id)
     h = c.execute(
-        f"SELECT {H_FIELDS} FROM space_hierarchies WHERE id=(SELECT hierarchy_id FROM spaces WHERE id=%s)",
+        "SELECT levels FROM space_hierarchies WHERE id=(SELECT hierarchy_id FROM spaces WHERE id=%s)",
         (site_id,),
     ).fetchone()
     settings = c.execute(
@@ -111,8 +110,8 @@ def export_site(site_id: int, options: ExportChoices, connection: Session):
     data = encode(
         dict(
             format="wathiq.site",
-            version=1,
-            hierarchy=dict(ref="h", **h),
+            version=2,
+            levels=h["levels"],
             site="n1",
             settings=settings,
             security_levels=levels,
@@ -184,58 +183,19 @@ def resolve(source, automatic, selected, manual):
 
 def preview(c, tree, choices, offset, limit):
     p = tree.package
-    h = p.hierarchy
-    hierarchy = h.model_dump(exclude={"ref"})
-    hierarchy["code"] = choices.hierarchy_code or h.code
     site_code = choices.site_code or tree.root.code
-    if not hierarchy["code"].strip() or not site_code.strip():
+    if not site_code.strip():
         fail("invalid")
-    existing = c.execute(
-        f"SELECT id,version,{H_FIELDS} FROM space_hierarchies WHERE lower(code)=lower(%s)",
-        (hierarchy["code"],),
-    ).fetchone()
+    codes = c.execute(
+        """SELECT lower(code)=lower(%s) AS destination,lower(code)=lower(%s) AS source
+           FROM spaces WHERE space_type='site' AND lower(code) IN (lower(%s),lower(%s))""",
+        (site_code,tree.root.code,site_code,tree.root.code),
+    ).fetchall()
     issues = []
-    if existing and any(existing[k] != v for k, v in hierarchy.items()):
-        issues.append(dict(code="hierarchy_conflict", ref=hierarchy["code"]))
-    if (
-        existing
-        and c.execute(
-            "SELECT 1 FROM spaces WHERE hierarchy_id=%s AND space_type='site' AND lower(code)=lower(%s)",
-            (existing["id"], site_code),
-        ).fetchone()
-    ):
+    if any(r["destination"] for r in codes):
         issues.append(dict(code="site_conflict", ref=site_code))
-    if hierarchy["code"] != h.code or site_code != tree.root.code:
-        # Preserve the file codes unless the destination has a conflict.
-        original = c.execute(
-            f"SELECT id,{H_FIELDS} FROM space_hierarchies WHERE lower(code)=lower(%s)",
-            (h.code,),
-        ).fetchone()
-        original_site = (
-            original
-            and c.execute(
-                "SELECT 1 FROM spaces WHERE hierarchy_id=%s AND space_type='site' AND lower(code)=lower(%s)",
-                (original["id"], tree.root.code),
-            ).fetchone()
-        )
-        if hierarchy["code"] != h.code and not (
-            original_site
-            or original
-            and any(original[k] != v for k, v in h.model_dump(exclude={"ref"}).items())
-        ):
-            issues.append(dict(code="preserve_code", ref=h.code))
-        if (
-            site_code != tree.root.code
-            and not original_site
-            and not (
-                existing
-                and c.execute(
-                    "SELECT 1 FROM spaces WHERE hierarchy_id=%s AND space_type='site' AND lower(code)=lower(%s)",
-                    (existing["id"], tree.root.code),
-                ).fetchone()
-            )
-        ):
-            issues.append(dict(code="preserve_code", ref=tree.root.code))
+    if site_code != tree.root.code and not any(r["source"] for r in codes):
+        issues.append(dict(code="preserve_code", ref=tree.root.code))
     locales = (
         {
             r["language_tag"]
@@ -305,7 +265,6 @@ def preview(c, tree, choices, offset, limit):
     signature = dict(
         file=tree.file_hash,
         choices=choices.model_dump(),
-        hierarchy=existing,
         contact=contact,
         mappings=list(mappings.values()),
         manual=sorted(manual.values(), key=lambda r: r["id"]),
@@ -319,7 +278,7 @@ def preview(c, tree, choices, offset, limit):
         while ancestor.parent:
             parts.append(ancestor.code)
             ancestor = tree.nodes[ancestor.parent]
-        address = "/".join([hierarchy["code"], site_code, *reversed(parts)])
+        address = "/".join([site_code, *reversed(parts)])
         page.append(
             dict(
                 ref=n.ref,
@@ -339,8 +298,7 @@ def preview(c, tree, choices, offset, limit):
         issues=issues,
         site_name=tree.root.name,
         site_code=site_code,
-        hierarchy=hierarchy,
-        hierarchy_exists=bool(existing),
+        levels=p.levels,
         total=len(tree.nodes),
         counts=tree.counts,
         settings=p.settings.model_dump(),
@@ -349,7 +307,7 @@ def preview(c, tree, choices, offset, limit):
         security_count=len(mapping_rows),
         spaces=page,
     )
-    return view, existing, resolved
+    return view, resolved
 
 
 @router.post("/imports/preview", dependencies=[Admin])
@@ -399,25 +357,11 @@ def confirm_import(
     if cmd.previous:
         _require_admin(c, cmd.previous["site_id"])
         return cmd.previous
-    view, existing, resolved = preview(c, tree, choices, 0, 1)
+    view, resolved = preview(c, tree, choices, 0, 1)
     if not view["ready"] or token != view["token"]:
         fail("changed", 409)
-    hierarchy = view["hierarchy"]
-    if existing:
-        hierarchy_id = existing["id"]
-    else:
-        hierarchy_id = c.execute(
-            """INSERT INTO space_hierarchies(code,name,levels,deactivated,deactivation_reason,translations)
-            VALUES(%(code)s,%(name)s,%(levels)s,%(deactivated)s,%(deactivation_reason)s,%(translations)s) RETURNING id""",
-            {
-                **hierarchy,
-                "translations": (
-                    Jsonb(hierarchy["translations"])
-                    if hierarchy["translations"] is not None
-                    else None
-                ),
-            },
-        ).fetchone()["id"]
+    hierarchy_id = c.execute("INSERT INTO space_hierarchies(levels) VALUES (%s) RETURNING id",
+                             (p.levels,)).fetchone()["id"]
     root = tree.root
     root_fields = root.model_dump(
         exclude={"ref", "parent", "type", "security_code", "translations", "code"}
@@ -434,7 +378,7 @@ def confirm_import(
     )
     site_id = insert_site(c, payload, hierarchy_id, profile, root.translations)
     ids = {root.ref: site_id}
-    for kind in hierarchy["levels"][1:]:
+    for kind in p.levels[1:]:
         inputs = []
         local = {}
         for n in tree.by_type[kind]:
@@ -465,7 +409,7 @@ def confirm_import(
         "SITE_DEFINITION_IMPORTED",
         command_id,
         dict(
-            hierarchy={p.hierarchy.ref: hierarchy_id},
+            file_version=p._source_version,
             spaces=ids,
             file_sha256=tree.file_hash,
             contact={
@@ -483,7 +427,7 @@ def confirm_import(
         ),
     )
     result = dict(
-        site_id=site_id, hierarchy_id=hierarchy_id, total=len(ids), publication="draft"
+        site_id=site_id, total=len(ids), publication="draft"
     )
     cmd.finish(result)
     return result

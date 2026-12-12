@@ -46,7 +46,7 @@ def check_release(page):
         result = page.api.post(
             api + "/sites",
             json=dict(
-                hierarchy=dict(code="H" + code, name=code, levels=["site", "shelf"]),
+                levels=["site", "shelf"],
                 code=code,
                 name="Archive " + code,
                 creating_role_id=option("creating-roles", "ARCHIVE"),

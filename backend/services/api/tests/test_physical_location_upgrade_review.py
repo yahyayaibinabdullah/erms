@@ -7,8 +7,7 @@ import pytest
 from psycopg.rows import dict_row
 
 from .test_code_generator_database import actor, generator
-from .test_physical_space_foundation import BASE, site_payload
-from .test_space_setup import setup_site
+from .test_physical_space_foundation import BASE
 
 
 REVIEW = Path(__file__).resolve().parents[4] / "database/corrections/physical_location_upgrade_review.sql"
@@ -34,11 +33,11 @@ def test_location_review_keeps_original_values_and_finds_generator_inputs(client
         aggregation=db.execute("""INSERT INTO aggregations(aggregation_number,title,classification_id,owning_org_unit_id,medium)
                             VALUES('AGG-001','Earlier physical unit',1,1,'physical') RETURNING id""").fetchone()
     assert read_reports() == [[{"current_values":0,"assigned_values":0}],[],[]]
-    site, role = setup_site(client, ["site", "shelf"])
-    other = site_payload(role)
-    other.pop("hierarchy")
-    other.update(hierarchy_id=site["hierarchy_id"],code="ST02")
-    second = client.post(BASE+"/sites", json=other).json()
+    from .physical_storage_fixture import legacy_site
+    from .test_physical_space_foundation import manager
+    role = manager(client)
+    site = legacy_site(["site", "shelf"], role)
+    second = legacy_site(["site", "shelf"], role, code="ST02", hierarchy_id=site["hierarchy_id"])
     shelves = []
     for parent in (site,second):
         response = client.post(f"{BASE}/nodes/{parent['id']}/children",headers={"If-Match":"1"},

@@ -10,27 +10,27 @@ import pytest
 from .test_physical_space_foundation import BASE, manager, sign_in_space_viewer, site_payload
 
 
-def test_setup_selectors_history_capacity_and_shared_template(client):
+def test_setup_selectors_history_capacity_and_site_levels(client):
     sign_in_space_viewer(client)
     assert client.get(BASE+"/setup-options/contacts").status_code == 403
     site, role = setup_site(client, ["site","room","shelf"])
     sid = site["id"]
     path = f"{BASE}/sites/{sid}"
-    for kind in ("hierarchies","security","contacts","creating-roles","roles"):
+    for kind in ("security","contacts","creating-roles","roles"):
         options = client.get(BASE+"/setup-options/"+kind,params={"site_id":sid,"limit":1})
         assert options.status_code == 200, options.text
         row = options.json()["items"][0]
         lookup = client.get(BASE+"/setup-options/"+kind,params={"site_id":sid,"selected_id":row["id"]})
         assert lookup.json()["items"] == [row]
     assert client.get(BASE+"/setup-options/roles").status_code == 422
-    assert client.get(BASE+"/setup-options/hierarchies",params={"q":"no such hierarchy"}).json()["items"]==[]
+    assert client.get(BASE+"/setup-options/hierarchies",params={"q":"no such hierarchy"}).status_code==422
     node_path = f"{BASE}/nodes/{sid}"
     detail = client.get(node_path).json()
     assert detail["can_administer"] and detail["slot_count"]==0 and not detail["has_children"]
     history = client.get(node_path+"/history",params={"limit":1}).json()
     assert history["has_more"] and len(history["items"])==1
     assert client.get(node_path+"/history",params={"limit":1,"offset":1}).json()["items"][0]["id"]!=history["items"][0]["id"]
-    edit = {"code":"H-NEW","name":"New hierarchy","levels":["site","slot"],"deactivated":False}
+    edit = {"levels":["site","slot"]}
     headers = {"If-Match":str(detail["hierarchy_version"])}
     reviewed = client.post(path+"/hierarchy/preview",headers=headers,json=edit)
     assert reviewed.status_code==200,reviewed.text
@@ -47,11 +47,17 @@ def test_setup_selectors_history_capacity_and_shared_template(client):
     edit["levels"]=["site","shelf"]
     assert not client.post(path+"/hierarchy/preview",headers=headers,json=edit).json()["can_save"]
     assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==409
-    # A second Site uses the same template and transfers its administration to a different role.
     body = site_payload(role)
-    body.pop("hierarchy")
-    body.update(hierarchy_id=site["hierarchy_id"],code="OTHER")
-    other = client.post(BASE+"/sites",json=body).json()["id"]
+    body.update(levels=["site","slot"],code="OTHER")
+    assert client.post(BASE+"/sites",json={**body,"hierarchy_id":site["hierarchy_id"]}).status_code==422
+    assert client.post(BASE+"/sites",json={**body,"code":site["code"].lower()}).status_code==409
+    other_site = client.post(BASE+"/sites",json=body).json()
+    other = other_site["id"]
+    assert other_site["hierarchy_id"] != site["hierarchy_id"]
+    change = {"levels":["site","room"]}
+    assert client.put(f"{BASE}/sites/{other}/hierarchy",headers={"If-Match":"1"},json=change).status_code==200
+    assert client.get(path+"/wizard").status_code==409
+    assert client.get(node_path).json()["levels"]==["site","slot"]
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
         db.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='SPACE_MANAGER') WHERE id=1")
     grants = f"{BASE}/sites/{other}/grants"
@@ -59,8 +65,9 @@ def test_setup_selectors_history_capacity_and_shared_template(client):
     assert client.delete(grants+f"/{role}/spaces.administer").status_code==204
     assert client.get(f"{BASE}/nodes/{other}/history").status_code==404
     assert client.get(BASE+"/setup-options/roles",params={"site_id":other}).status_code==404
-    assert client.post(path+"/hierarchy/preview",headers=headers,json=edit).status_code==403
-    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==403
+    for verb,suffix in ((client.post,"/preview"),(client.put,"")):
+        assert verb(f"{BASE}/sites/{other}/hierarchy"+suffix,headers=headers,json=change).status_code==404
+        assert verb(path+"/hierarchy"+suffix,headers=headers,json={"levels":["site","slot"]}).status_code==200
 
 
 def test_create_edit_and_reload_every_type_with_address_history(client):
@@ -91,7 +98,7 @@ def test_create_edit_and_reload_every_type_with_address_history(client):
 def setup_site(client, levels):
     role = manager(client)
     body = site_payload(role)
-    body["hierarchy"]["levels"] = levels
+    body["levels"] = levels
     response = client.post(BASE+"/sites", json=body)
     assert response.status_code == 201, response.text
     return response.json(), role
@@ -228,3 +235,11 @@ def test_wizard_rechecks_manual_creation(client):
         assert db.execute("SELECT code FROM spaces WHERE parent_id=%s",(sid,)).fetchall() == [("CUSTOM",)]
     finally:
         db.close()
+
+def test_site_only_has_no_wizard_and_removes_its_levels_on_deletion(client):
+    site, _ = setup_site(client, ["site"])
+    path = f"{BASE}/sites/{site['id']}"
+    assert client.get(path+"/wizard").json()["levels"] == []
+    assert client.delete(f"{BASE}/nodes/{site['id']}",headers={"If-Match":"1"}).status_code == 204
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        assert db.execute("SELECT id FROM space_hierarchies WHERE id=%s",(site["hierarchy_id"],)).fetchone() is None

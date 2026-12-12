@@ -1,4 +1,4 @@
-"""Read the version 1 Wathiq Site file."""
+"""Read Wathiq Site files."""
 
 import hashlib
 import json
@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from fastapi import HTTPException
 from pydantic import (
     ConfigDict,
+    PrivateAttr,
     Field,
     StringConstraints,
     ValidationError,
@@ -97,19 +98,27 @@ class Settings(FileModel):
     escalation_days: Positive
 
 
-class Package(FileModel):
+class PackageFields(FileModel):
     format: Literal["wathiq.site"]
-    version: Annotated[int, Field(ge=1, le=1)]
-    hierarchy: Hierarchy
     site: Ref
     settings: Settings
     security_levels: dict[Text, Annotated[int, Field(ge=0, le=2147483647)]]
     spaces: list[Node] = Field(min_length=1, max_length=MAX_SPACES)
 
 
+class LegacyPackage(PackageFields):
+    version: Annotated[int, Field(ge=1, le=1)]
+    hierarchy: Hierarchy
+
+
+class Package(PackageFields):
+    _source_version: int = PrivateAttr(default=2)
+    version: Annotated[int, Field(ge=2, le=2)]
+    levels: list[SpaceType] = Field(min_length=1, max_length=8)
+
+
 class Choices(FileModel):
     creating_role_id: DatabaseId
-    hierarchy_code: Code | None = None
     site_code: Code | None = None
     contact_id: DatabaseId | None = None
     security: dict[Text, DatabaseId] = Field(default_factory=dict)
@@ -128,7 +137,7 @@ def decode(raw, model):
 
     try:
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=distinct)
-        if model is Package and isinstance(data, dict) and data.get("version") != 1:
+        if model is Package and isinstance(data, dict) and data.get("version") not in (1, 2):
             fail("version")
         if (
             model is Package
@@ -150,6 +159,19 @@ def decode(raw, model):
 
         if re.search(rb"\\u(?:0000|[dD][89a-fA-F])", raw):
             check_text(data)
+        if model is Package and isinstance(data, dict) and data.get("version") == 1:
+            old = LegacyPackage.model_validate(data)
+            if any(n.ref == old.hierarchy.ref for n in old.spaces):
+                fail("structure")
+            data = old.model_dump(exclude={"hierarchy"})
+            data.update(version=2, levels=old.hierarchy.levels)
+            if old.hierarchy.deactivated:
+                for n in data["spaces"]:
+                    if n["ref"] == old.site and not n["deactivated"]:
+                        n.update(deactivated=True, deactivation_reason=old.hierarchy.deactivation_reason)
+            package = Package.model_validate(data)
+            package._source_version = 1
+            return package
         return model.model_validate(data)
     except (ValueError, TypeError, RecursionError, ValidationError):
         fail("invalid")
@@ -159,7 +181,7 @@ class Tree:
     def __init__(self, package, file_hash):
         self.file_hash = file_hash
         self.package = package
-        levels = package.hierarchy.levels
+        levels = package.levels
         if levels != [kind for kind in TYPES if kind in levels] or levels[0] != "site":
             fail("structure")
         if levels[-1] == "slot" and package.settings.box_usage == "not_used":
@@ -171,13 +193,12 @@ class Tree:
             or self.root.type != "site"
             or self.root.parent is not None
             or len(self.nodes) != len(package.spaces)
-            or package.hierarchy.ref in self.nodes
         ):
             fail("structure")
         self.by_type = defaultdict(list)
         self.counts = Counter()
         self.by_security = Counter()
-        self.languages = set(package.hierarchy.translations or {})
+        self.languages = set()
         siblings = set()
         for node in package.spaces:
             parent = self.nodes.get(node.parent)

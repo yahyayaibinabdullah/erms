@@ -81,13 +81,6 @@ def space_editor(browser,mode,node):
             ui.label(node["full_address"]).props("dir=ltr").classes("text-primary font-mono")
         if create:
             role = option(browser,"creating-roles","creating_role")
-            new = ui.switch(t("new_hierarchy"),value=True)
-            with ui.column().classes("w-full gap-2").bind_visibility_from(new,"value"):
-                hierarchy_code = text_field("hierarchy_code",technical=True)
-                hierarchy_name = text_field("hierarchy_name")
-                levels = level_selector([])
-            existing = option(browser,"hierarchies","hierarchy")
-            existing.bind_visibility_from(new,"value",backward=lambda v:not v)
         with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
             fields["name"] = text_field("name",original.get("name"))
             fields["code"] = text_field("code",original.get("code"),technical=True)
@@ -99,6 +92,8 @@ def space_editor(browser,mode,node):
             fields["deactivated"] = ui.switch(t("inactive"),value=original.get("deactivated",False))
             fields["deactivation_reason"] = text_field("deactivation_reason",original.get("deactivation_reason"))
             fields["deactivation_reason"].bind_visibility_from(fields["deactivated"],"value")
+        if create:
+            levels = level_selector([])
         if site_form:
             ui.separator()
             ui.label(t("site_settings")).classes("font-semibold")
@@ -118,13 +113,9 @@ def space_editor(browser,mode,node):
 
         async def save():
             values = {field:control.value for field,control in fields.items()}
-            if create:
-                required_inputs = [role, hierarchy_code, hierarchy_name] if new.value else [role,existing]
-                for control in required_inputs:
-                    if control.value is None or not str(control.value).strip():
-                        field_error(control, t("value_required"))
-                        return
-                    control.props.pop("error",None)
+            if create and not role.value:
+                field_error(role, t("value_required"))
+                return
             required = ["name","code","security_level_id","storage_order"]
             if values["deactivated"]:
                 required.append("deactivation_reason")
@@ -136,13 +127,9 @@ def space_editor(browser,mode,node):
                     field_error(fields[field], t("value_required"))
                     return
                 fields[field].props.pop("error",None)
-            code_fields = [fields["code"]]
-            if create and new.value:
-                code_fields.append(hierarchy_code)
-            for control in code_fields:
-                if "/" in control.value:
-                    field_error(control, t("invalid_code"))
-                    return
+            if "/" in values["code"]:
+                field_error(fields["code"], t("invalid_code"))
+                return
             for control in fields.values():
                 if isinstance(control, ui.number) and control.value is not None and (
                     control.value < 1 or not float(control.value).is_integer()
@@ -164,11 +151,7 @@ def space_editor(browser,mode,node):
             headers = {"Idempotency-Key":key}
             if create:
                 values["creating_role_id"] = role.value
-                if new.value:
-                    values["hierarchy"] = {"code":hierarchy_code.value,"name":hierarchy_name.value,
-                                           "levels":["site",*[v for v in LEVELS[1:] if v in levels.value]]}
-                else:
-                    values["hierarchy_id"] = existing.value
+                values["levels"] = ["site", *[v for v in LEVELS[1:] if v in levels.value]]
                 path = BASE+"/sites"
             else:
                 headers["If-Match"] = str(node["version"])
@@ -199,7 +182,7 @@ def space_editor(browser,mode,node):
             except ApiError as error:
                 message = browser.error_text(error)
                 field = error.detail.get("field") if isinstance(error.detail,dict) else None
-                control = hierarchy_code if create and field=="hierarchy_code" else fields.get(field)
+                control = fields.get(field)
                 if control is not None:
                     field_error(control, message)
                 feedback.set_text(message)
@@ -381,39 +364,22 @@ def hierarchy_editor(browser,node):
     path = f"{BASE}/sites/{node['id']}/hierarchy"
     headers = {"If-Match":str(node["hierarchy_version"])}
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-xl"):
-        ui.label(t("edit_hierarchy")).classes("font-semibold text-xl")
-        code = text_field("hierarchy_code",node["hierarchy_code"],True)
-        name = text_field("hierarchy_name",node["hierarchy_name"])
+        ui.label(t("edit_site_levels")).classes("font-semibold text-xl")
         levels = level_selector(node["levels"][1:])
-        inactive = ui.switch(t("inactive"),value=node["hierarchy_deactivated"])
-        reason = text_field("deactivation_reason",node["hierarchy_reason"])
-        reason.bind_visibility_from(inactive,"value")
         feedback = ui.label()
         def values():
-            return {"code":code.value,"name":name.value,"deactivated":inactive.value,
-                    "deactivation_reason":reason.value or None,"levels":["site",*[l for l in LEVELS[1:] if l in levels.value]]}
+            return {"levels":["site",*[level for level in LEVELS[1:] if level in levels.value]]}
         reviewed = None
         async def preview():
             nonlocal reviewed
             proposed = values()
-            for control in (code, name):
-                if not control.value or not control.value.strip():
-                    field_error(control, t("value_required"))
-                    return
-                control.props.pop("error", None)
-            if "/" in code.value:
-                field_error(code, t("invalid_code"))
-                return
-            if inactive.value and not (reason.value or "").strip():
-                field_error(reason, t("value_required"))
-                return
             try:
                 effects = await browser.api.request("POST",path+"/preview",json=proposed,headers=headers,_cancellable_read=True)
             except ApiError as error:
                 feedback.set_text(browser.error_text(error))
                 return
             reviewed = proposed if effects["can_save"] else None
-            feedback.set_text(t("template_effect",sites=effects["sites"],spaces=effects["descendants"]) if reviewed else t("template_conflict"))
+            feedback.set_text(t("levels_effect",spaces=effects["descendants"]) if reviewed else t("template_conflict"))
             save_button.set_enabled(reviewed is not None and reviewed == values())
         async def save():
             if reviewed is None or reviewed!=values():
@@ -431,6 +397,5 @@ def hierarchy_editor(browser,node):
             ui.button(t("review"),on_click=preview)
             save_button = ui.button(render_message("common.action.save"),on_click=save)
             save_button.disable()
-        for field in (code,name,levels,inactive,reason):
-            field.on_value_change(lambda:save_button.disable())
+        levels.on_value_change(lambda:save_button.disable())
     dialog.open()

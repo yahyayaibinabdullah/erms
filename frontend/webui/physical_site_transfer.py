@@ -128,34 +128,21 @@ def import_dialog(browser):
             ui.label(view["site_name"]).classes("text-lg font-semibold")
             ui.badge(t("draft"), color="amber-9")
             ui.label(t("transfer_draft"))
-            ui.label(view["hierarchy"]["name"]).props("dir=auto")
-            ui.label(view["hierarchy"]["code"] + "/" + view["site_code"]).props(
-                "dir=ltr"
-            ).classes("font-mono")
+            ui.label(view["site_code"]).props("dir=ltr").classes("font-mono")
             ui.label(
                 " · ".join(
                     f'{t(kind)} ({view["counts"].get(kind, 0)})'
-                    for kind in view["hierarchy"]["levels"]
+                    for kind in view["levels"]
                 )
             )
-            if view["hierarchy"]["deactivated"]:
-                ui.label(
-                    t("inactive") + " · " + view["hierarchy"]["deactivation_reason"]
-                )
             codes = {i["code"] for i in view["issues"]}
             for issue in view["issues"]:
                 suffix = issue.get("ref") or issue.get("count")
                 ui.label(
                     t("transfer_" + issue["code"]) + (f" · {suffix}" if suffix else "")
                 ).classes("text-negative")
-            for field, conflict, initial in (
-                ("hierarchy_code", "hierarchy_conflict", view["hierarchy"]["code"]),
-                ("site_code", "site_conflict", view["site_code"]),
-            ):
-                if conflict in codes or choices.get(field):
-                    watch(
-                        text_field("transfer_" + field, initial, technical=True), field
-                    )
+            if "site_conflict" in codes or choices.get("site_code"):
+                watch(text_field("transfer_site_code", view["site_code"], technical=True), "site_code")
             with ui.expansion(t("site_settings"), icon="settings").classes("w-full"):
                 for key, value in view["settings"].items():
                     if key == "contact_email":

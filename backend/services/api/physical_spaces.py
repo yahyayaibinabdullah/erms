@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
 from psycopg import Connection
 from psycopg.types.json import Jsonb
-from pydantic import Field, StringConstraints, model_validator
+from pydantic import Field, StringConstraints
 
 from .authorization_policy import require_global_privilege
 from .concurrency import expected_version
@@ -28,9 +28,7 @@ SitePermission = Literal[
 ]
 
 
-class HierarchyCreate(ApiModel):
-    code: Code
-    name: Name
+class SiteLevels(ApiModel):
     levels: list[SpaceType] = Field(min_length=1, max_length=8)
 
 
@@ -57,16 +55,8 @@ class SiteSettings(ApiModel):
     escalation_days: int = Field(default=7, gt=0)
 
 
-class SiteCreate(SpaceFields, SiteSettings):
-    hierarchy: HierarchyCreate | None = None
-    hierarchy_id: int | None = Field(default=None, gt=0)
+class SiteCreate(SpaceFields, SiteSettings, SiteLevels):
     creating_role_id: int = Field(gt=0)
-
-    @model_validator(mode="after")
-    def select_hierarchy(self):
-        if (self.hierarchy is None) == (self.hierarchy_id is None):
-            raise ValueError("Select an existing hierarchy or supply a new hierarchy.")
-        return self
 
 
 _SPACE_FIELDS = """
@@ -223,17 +213,9 @@ def create_site(
     confirmation = SpaceCommand(connection, command_id, "create_site", payload.model_dump(mode="json"))
     if confirmation.previous is not None:
         return _detail(connection, confirmation.previous["site_id"])
-    hierarchy_id = payload.hierarchy_id
-    if payload.hierarchy is not None:
-        h = payload.hierarchy
-        hierarchy_id = connection.execute(
-            "INSERT INTO space_hierarchies(code,name,levels) VALUES (%s,%s,%s) RETURNING id",
-            (h.code, h.name, h.levels),
-        ).fetchone()["id"]
-    elif not connection.execute(
-        "SELECT id FROM space_hierarchies WHERE id=%s FOR SHARE", (hierarchy_id,),
-    ).fetchone():
-        raise HTTPException(404, detail="Hierarchy not found")
+    hierarchy_id = connection.execute(
+        "INSERT INTO space_hierarchies(levels) VALUES (%s) RETURNING id", (payload.levels,),
+    ).fetchone()["id"]
     site_id = insert_site(connection,payload.model_dump(),hierarchy_id,profile_id)
     confirmation.finish({"site_id": site_id})
     return _detail(connection, site_id)
@@ -354,9 +336,7 @@ def space_detail(space_id: int, connection: Database):
                SELECT id,space_type FROM spaces WHERE id=%(id)s
                UNION ALL SELECT c.id,c.space_type FROM spaces c JOIN descendants d ON c.parent_id=d.id
            )
-           SELECT h.name AS hierarchy_name,h.code AS hierarchy_code,h.version AS hierarchy_version,
-                  h.deactivated AS hierarchy_deactivated,h.deactivation_reason AS hierarchy_reason,
-                  sec.name AS security_name,contact.name AS contact_name,
+           SELECT h.version AS hierarchy_version, sec.name AS security_name,contact.name AS contact_name,
                   (SELECT deactivation_reason FROM ancestors WHERE deactivated ORDER BY distance LIMIT 1) AS inactive_reason,
                   (SELECT count(*) FROM descendants WHERE space_type='slot') AS slot_count,
                   (SELECT count(*) FROM descendants WHERE space_type=h.levels[cardinality(h.levels)]) AS terminal_count,
@@ -413,7 +393,7 @@ def space_history(space_id: int, connection: Database, limit: int = Query(50, ge
 @router.get("/setup-options/{kind}", dependencies=[Depends(require_global_privilege("spaces.administer"))])
 @operation_policy("resource_scoped", "spaces.administer", conditional_resource_authorization={
     "site_id":"Require Site administration for an existing Site or a role grant selector"})
-def setup_options(kind: Literal["hierarchies","contacts","security","creating-roles","roles"],
+def setup_options(kind: Literal["contacts","security","creating-roles","roles"],
                   connection: Database, q: str = "", selected_id: int | None = Query(None, gt=0),
                   site_id: int | None = Query(None, gt=0), limit: int = Query(25, ge=1, le=100),
                   offset: int = Query(0, ge=0)):
@@ -423,7 +403,6 @@ def setup_options(kind: Literal["hierarchies","contacts","security","creating-ro
         if not connection.execute("SELECT space_site_access(%s,'spaces.administer') AS ok",(site_id,)).fetchone()["ok"]:
             raise HTTPException(404, detail="Site not found")
     sources = {
-        "hierarchies":"SELECT id,name,code FROM space_hierarchies",
         "contacts":"SELECT id,name,email AS code FROM users",
         "security":"SELECT id,name,code FROM security_levels",
         "roles":"SELECT id,name,code FROM roles",

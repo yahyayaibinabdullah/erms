@@ -36,7 +36,8 @@ Open **Physical spaces** in the Records Management menu. Expand each branch to b
 its immediate children. Select a space to see its address, capacity, and eligibility.
 **Open detail page** shows Properties, Holdings, and Event history. **Back to hierarchy**
 restores the selected space and open branches. Use **Create Site**, **Add**, or **Edit**
-to change the storage structure. To build an empty Site, open **Hierarchy wizard**,
+to change the storage structure. Enter the Site name and code once. Select **Levels below Site**.
+Use **Edit Site levels** to review changes to that Site. To build an empty Site, open **Hierarchy wizard**,
 enter the counts, review the result, and select **Create spaces**. Then select
 **Publish Site** when the Site is ready for use.
 
@@ -79,7 +80,7 @@ All runs removed their disposable databases.
 The 10 December performance run measured 105 requests with one client on macOS and
 PostgreSQL 18.4. The database contained 105 Sites, 100 rooms per Site, 51,003
 aggregations, and 153,009 records. The tool checked tree pages, Site details and
-history, Site grants, and the contact, role, security, and hierarchy selectors.
+history, Site grants, and the contact, role, and security selectors.
 It verified the rows and order for each page and checked requests from a user
 without access. The median was 3.7 ms, the 95th percentile was 9.8 ms, and the
 maximum was 13.8 ms. All requests met the three-second limit. The results,
@@ -202,7 +203,7 @@ database was removed.
 
 Open **Holdings** at a Site. Select the box and choose **Place box**. Select a current
 space, an assigned home, or both. Search by code, name, or full address, or browse one
-branch at a time. The hierarchy code and space type can narrow the search.
+branch at a time. The Site code and space type can narrow the search.
 Enter a reason, review the affected members, and save. A changed box or changed membership
 requires a new review. An empty box in a slot counts as physically present.
 
@@ -606,7 +607,7 @@ the destination unchanged.
 
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
-| SPM-16. Complete definition and privacy choices | The [version 1 format](../specs/site-definition-json.md) uses file-local references. The [transfer routes](../backend/services/api/site_transfer.py) read one consistent snapshot. They export only the listed fields. Local IDs, scanner labels, pseudo-spaces, holdings, and grants are excluded. | The [API tests](../backend/services/api/tests/test_site_transfer.py) check all four privacy choices and transfer a published Site with a placed box to another disposable database. The destination receives the same definition, fresh identities, and no holdings. |
+| SPM-16. Complete definition and privacy choices | The [version 2 format](../specs/site-definition-json.md) uses file-local references. The [transfer routes](../backend/services/api/site_transfer.py) read one consistent snapshot. They export only the listed fields. Local IDs, scanner labels, pseudo-spaces, holdings, and grants are excluded. | The [API tests](../backend/services/api/tests/test_site_transfer.py) check all four privacy choices and transfer a published Site with a placed box to another disposable database. The destination receives the same definition, fresh identities, and no holdings. |
 | SPM-16. Resolve references and conflicts | The [file validator](../backend/services/api/site_transfer_format.py) checks the complete tree and settings. Each review page shows up to 25 spaces in the WebUI. Match security codes and account email addresses in the destination. Use the existing Site selectors to supply replacements. Import rechecks the file, mappings, role, and conflicting codes at confirmation. | The API tests change a destination reference after review. They check replacements, individual blank ceilings, security order, denied access, conflict resolution, invalid files, and file limits. The [browser checks](../tools/webui_browser_spaces.py) exercise review, cancellation, and confirmation in English and Arabic. |
 | SPM-16. Atomic creation and history | Import uses the normal Site creation grants. It creates a Draft Site and preserves deactivation. It records local creation events, the file digest, and the import mappings. The operation ID connects the events. Repeating a confirmed request returns its original result. | The API tests reject an invalid placement in an imported Draft and reject the wizard after children exist. They check concurrent confirmations, repeat confirmation, and rollback after a child insert fails. |
 | Upgrade | [Migration 143](../database/migrations/143_site_definition_transfer.sql) adds optional translations to spaces and hierarchy definitions. Existing Site data does not require a mapping or a rewrite. No new privilege, scheduled job, or environment setting is required. | The [populated upgrade test](../backend/services/api/tests/test_site_transfer_upgrade.py) compares the existing Site's label, version, settings, and grants before and after migration. |
@@ -655,3 +656,35 @@ All test databases were removed. No migration was applied to the demo database.
 
 See the [release ledger](physical-space-release.md) for results and the
 [operator guide](physical-space-operations.md) for installation and recovery.
+
+
+## Site levels and addresses
+
+[Migration 146](../database/migrations/146_site_owned_levels.sql) gives each Site its own
+levels. The Site code starts the address. Each remaining code identifies a child of the
+preceding space. The wizard uses this Site’s levels. The creating role and Site grants stay
+the same. See the [upgrade instructions](../database/README.md#site-levels-and-addresses)
+and the [Site file format](../specs/site-definition-json.md).
+
+The [Site tests](../backend/services/api/tests/test_space_setup.py) check independent edits,
+access, the empty Site wizard, and deletion. The [populated upgrade test](../backend/services/api/tests/test_site_owned_levels_upgrade.py)
+checks shared levels, duplicate codes, inherited deactivation, scanner IDs, and recorded
+addresses. The [transfer tests](../backend/services/api/tests/test_site_transfer.py) check
+version 1 input and version 2 export. The [placement tests](../backend/services/api/tests/test_physical_placement.py)
+check selection when two Sites use the same shelf code.
+
+The English and Arabic catalogues add `edit_site_levels`, `levels_effect`, and `site_code`
+under `spaces.ui`. They retire `edit_hierarchy`, `hierarchy_code`, `hierarchy_name`,
+`new_hierarchy`, `template_effect`, `transfer_hierarchy_code`, and `transfer_hierarchy_conflict`.
+The three new Arabic values are drafts for review. No administrator export was promoted.
+
+On 11 December 2026, the browser passed 20 Spaces checks and four file transfer checks
+across English and Arabic. The release rehearsal transferred a Site between disposable
+databases. The fresh and upgraded schemas matched.
+
+The Spaces performance test used one client on macOS with PostgreSQL 18.4, 105 Sites,
+100 rooms per Site, 51,003 aggregations, and 153,009 records. All 538 samples met the
+three-second target. The median was 0.005 seconds, the 95th percentile was 0.068 seconds,
+and the maximum was 0.726 seconds when rounded up to the next millisecond.
+The local evidence is in `.runtime/site-levels-performance-final-146/`. All disposable
+databases were removed.

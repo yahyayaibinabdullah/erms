@@ -225,14 +225,14 @@ class SpaceBrowser:
         with ui.row().classes("items-center gap-2"):
             ui.badge(t(node["publication"]), color="amber-9" if node["publication"]=="draft" else "green-8")
             ui.label(t(node["space_type"]))
-            if node["hierarchy_deactivated"] or node["inactive_reason"]:
+            if node["inactive_reason"]:
                 ui.badge(t("inactive"), color="grey-8")
-                ui.label(node["inactive_reason"] or node["hierarchy_reason"])
+                ui.label(node["inactive_reason"])
 
     def measures(self,node):
         terminal = node["levels"][-1]
         eligible = (node["space_type"] == terminal and node["publication"] == "published"
-                    and not node["hierarchy_deactivated"] and not node["inactive_reason"])
+                    and not node["inactive_reason"])
         ui.label(t("eligible" if eligible else "ineligible"))
         capacity = node["slot_count"] if terminal=="slot" else (
             node["terminal_count"] * node["terminal_limit"] if node["terminal_limit"] is not None else None
@@ -265,7 +265,7 @@ class SpaceBrowser:
                 if node["publication"] == "draft":
                     ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props("flat dense")
                 ui.button(t("permissions"),icon="key",on_click=partial(self.grants,node)).props("flat dense")
-                ui.button(t("edit_hierarchy"),icon="schema",on_click=partial(self.template,node)).props("flat dense")
+                ui.button(t("edit_site_levels"),icon="schema",on_click=partial(self.template,node)).props("flat dense")
             if not node["has_children"]:
                 ui.button(t("delete"),icon="delete_outline",on_click=partial(self.confirm,"delete",node)).props("flat dense")
 
@@ -586,11 +586,12 @@ class SpaceBrowser:
         return str(value)
 
     def properties(self,node):
-        values = {"code":node["code"],"hierarchy":node["hierarchy_name"],"security":node["security_name"],
+        values = {"code":node["code"],"security":node["security_name"],
                   "storage_order":node["storage_order"],"description":node["description"]}
         values["last_inventory"] = self.format_time(node["last_inventory"]) if node.get("last_inventory") else None
         settings = node.get("site_settings")
         if settings:
+            values["descendant_levels"] = " · ".join(t(level) for level in node["levels"][1:]) or "—"
             values.update({k:settings[k] for k in ("address","telephone","box_limit","terminal_limit","loan_days",
                                                    "overdue_reminder_days","escalation_days")})
             values.update(contact=node["contact_name"],box_usage=t(settings["box_usage"]),

@@ -41,7 +41,7 @@ def check_spaces(page):
     def wording(key):
         return page.t("spaces.ui."+key)
     def button(key,scope=None):
-        if key in ("place_box","req_approve"):
+        if key in ("place_box","req_approve","holdings"):
             control=page.wait.until(lambda _:next((e for e in page.visible("button",scope)
                 if plain(e.text).casefold()==wording(key).casefold()),None))
         else:
@@ -100,7 +100,7 @@ def check_spaces(page):
                        page.args.scope,"browse Site, edit settings, and save")
         with page.check(operation):
             result = page.api.post(base+"/sites",json={
-                "hierarchy":{"code":"H"+code,"name":"Archive hierarchy","levels":["site","room","shelf"]},
+                "levels":["site","room","shelf"],
                 "creating_role_id":role,"code":code,"name":name,"security_level_id":level,"storage_order":1,
                 "address":"Archive Road","telephone":"+971 123","contact_user_id":contact,"box_usage":"optional","terminal_limit":4})
             result.raise_for_status()
@@ -311,10 +311,8 @@ def check_spaces(page):
             continue
         with page.check(language+" create a Site and cancel a child editor"):
             button("create_site")
-            enter("hierarchy_code","MAN-"+language)
-            enter("hierarchy_name","Manual archive")
             enter("name","Manual Site "+language)
-            enter("code","MAN")
+            enter("code","MAN-"+language)
             enter("address","Archive Street")
             enter("telephone","+971 02")
             option("creating_role","ARCHIVE")
@@ -327,7 +325,7 @@ def check_spaces(page):
             page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
             page.click(page.t("common.action.save"),dialog())
             page.wait.until(lambda _:not page.visible(".q-dialog"))
-            wait_for_selection("MAN-"+language+"/MAN")
+            wait_for_selection("MAN-"+language)
             summary = page.one("[data-space-summary]")
             add = wording("add_type").format(kind=wording("shelf"))
             page.click(add,summary)
@@ -338,15 +336,15 @@ def check_spaces(page):
             enter("name","First shelf")
             enter("code","SH01")
             page.click(page.t("common.action.save"),dialog())
-            wait_for_selection("MAN-"+language+"/MAN/SH01")
+            wait_for_selection("MAN-"+language+"/SH01")
             page.driver.refresh()
-            wait_for_selection("MAN-"+language+"/MAN/SH01")
+            wait_for_selection("MAN-"+language+"/SH01")
             within_pane("edit")
             enter("name","Shelf West")
             page.one(".q-toggle",wording("inactive"),dialog()).click()
             enter("deactivation_reason","Roof repair")
             page.click(page.t("common.action.save"),dialog())
-            wait_for_selection("MAN-"+language+"/MAN/SH01")
+            wait_for_selection("MAN-"+language+"/SH01")
             page.see("Roof repair")
             page.driver.set_window_size(560,850)
             button("toggle_tree")
@@ -356,15 +354,14 @@ def check_spaces(page):
             page.driver.set_window_size(1440,1100)
             within_pane("delete")
             button("delete",dialog())
-            wait_for_selection("MAN-"+language+"/MAN")
+            wait_for_selection("MAN-"+language)
             page.see(wording("no_children"))
             within_pane("publish")
             button("publish",dialog())
             page.see(wording("publication_requires_terminal"))
             page.click(page.t("common.action.cancel"),dialog())
-        with page.check(language+" preview a template change and edit Site grants"):
-            within_pane("edit_hierarchy")
-            enter("hierarchy_name","Manual hierarchy "+language)
+        with page.check(language+" preview a change to the Site levels and edit Site grants"):
+            within_pane("edit_site_levels")
             types = ("building", "floor", "room", "bay", "row", "shelf", "slot")
             field("descendant_levels").click()
             for kind in types:
@@ -374,7 +371,7 @@ def check_spaces(page):
             button("review",dialog())
             page.wait.until(lambda _:page.button(page.t("common.action.save"),dialog()).is_enabled())
             page.click(page.t("common.action.save"),dialog())
-            wait_for_selection("MAN-"+language+"/MAN")
+            wait_for_selection("MAN-"+language)
             within_pane("permissions")
             page.see("Archive manager")
             option("role","officer")
@@ -387,7 +384,7 @@ def check_spaces(page):
             page.wait.until(staleness_of(granted))
             button("close",dialog())
         with page.check(language+" create and edit all descendant types"):
-            parent_address = "MAN-"+language+"/MAN"
+            parent_address = "MAN-"+language
             for kind,code in zip(types,("BL01","F01","RM01","BY01","RW01","SH01","SL01")):
                 label = wording("add_type").format(kind=wording(kind))
                 page.click(label,page.one("[data-space-summary]"))
@@ -397,7 +394,7 @@ def check_spaces(page):
                 address = parent_address+"/"+code
                 wait_for_selection(address)
                 if kind == "building":
-                    page.click("MAN · Manual Site "+language,page.one("[data-space-tree]"))
+                    page.click("MAN-"+language+" · Manual Site "+language,page.one("[data-space-tree]"))
                     wait_for_selection(parent_address)
                     page.click(label,page.one("[data-space-summary]"))
                     enter("name","Second building")

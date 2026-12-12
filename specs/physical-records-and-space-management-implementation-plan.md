@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.2, 4 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.3, 11 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,7 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.3 gives each Site its own levels in Phases 1, 2, and 8.
 Revision 1.2 assigns the two fixed pseudo-space rows to Phase 1. Phase 3 replaces the two
 aggregation location text columns with nullable foreign keys and implements inheritance.
 
@@ -73,7 +74,7 @@ SPM-03, SPM-04, SPM-11, and SPM-12.
    lock order, versions, and retry identifiers. Record which fields belong in Site definition
    files.
 2. Implement Sites, spaces, settings, and role-to-Site grants. Give physical spaces positive
-   `bigint` IDs. Enforce their parent and type rules. Start Sites as Draft. Install **Missing**
+   `bigint` IDs. Store one ordered set of levels per Site. Require unique Site codes. Start each address with the Site code. Enforce parent and type rules. Start Sites as Draft. Install **Missing**
    (`-2`) and **Outside registered spaces** (`-3`) as required reference data in `spaces` on
    fresh installations and upgrades. Protect the two system rows from edits and deletion.
    Keep them outside Site hierarchies and bounded physical-space queries.
@@ -121,14 +122,14 @@ Use the approved wizard and browser interactions.
    **Open detail page** opens a separate record with **Properties**, **Holdings**, and
    **Event history**. **Back to hierarchy** restores the selected node and path.
 2. Implement **Create Site**, **Add** for the next configured child type, and **Edit** for each
-   of the eight space types. Show the parent or hierarchy. Apply code, physical order,
+   of the eight space types. In Create Site, enter the Site name and code and select its descendant levels. For a child, show its parent. Apply code, physical order,
    security, deactivation, and Site contact and settings rules. Support generated and manual
    spaces. Save updates the selected node and its history. Cancel discards the dialog changes.
 3. Implement the two-step wizard. Check that the Site has no sub-spaces when it starts and when
-   it commits. Show counts for each included parent type, live totals, security defaults, and a
+   it commits. Use only this Site’s selected levels. Show counts for each included parent type, live totals, security defaults, and a
    bounded review. Serialize manual and wizard creation. After confirmation, show the generated
    tree and creation count. Keep the Site's publication state.
-4. Let the administrator edit physical storage order and preview template changes. Implement
+4. Let the administrator edit physical storage order and preview changes to this Site’s levels. Implement
    manual maintenance, leaf deletion, deactivation, Site permission editing, and publication.
    Reject a deletion if a current placement, assigned home, reservation, child, or other live
    dependency exists. Recheck at commit. Phase 3 connects these checks to live holdings.
@@ -325,7 +326,7 @@ primary requirement is SPM-16. See the [file format](site-definition-json.md) an
 [implementation and checks](../docs/physical-space-implementation.md#phase-8--site-export-and-import).
 
 1. Define the versioned UTF-8 file format, file-local identities, external matching keys, and
-   size limits. Export the complete Site definition and settings. Exclude both system
+   size limits. Export the complete Site definition and settings in version 2. Import the levels from a version 1 file into the new Site. Never link two Sites on import. Exclude both system
    pseudo-spaces, holdings, accounts, grants, and source history. Site import cannot create
    or replace the destination's fixed system rows.
 2. Provide independent include or blank choices for security levels and Contact User. Match
