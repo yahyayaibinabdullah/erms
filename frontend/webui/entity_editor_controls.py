@@ -9,6 +9,18 @@ from .i18n_catalogue import render_message
 from .locale_services import current_locale_context, utc_instant_to_working, working_datetime_to_utc, working_zone
 from .resource_number_controls import generation_intent
 
+AGGREGATION_STORAGE_FIELDS = {
+    "assigned_space_id", "current_space_id", "assigned_box_id", "current_box_id", "location_reason",
+}
+
+
+def creation_input_controls(controls):
+    medium = controls.get("medium")
+    if medium is not None and medium.value == "digital":
+        return {key: control for key, control in controls.items() if key not in AGGREGATION_STORAGE_FIELDS}
+    return controls
+
+
 ENTITY_METADATA_LABEL_KEYS = {
     "Managing role": "entity_metadata.field.managing_role",
     "File Administrator role": "entity_metadata.field.file_administrator_role",
@@ -138,6 +150,8 @@ def field_input(field: FieldSpec, value: Any = None, options: dict[int, str] | N
 
 def form_payload(spec: EntitySpec, controls: dict[str, Any], *, creating: bool) -> dict[str, Any]:
     payload: dict[str, Any] = {}
+    if creating and spec.key == "aggregations":
+        controls = creation_input_controls(controls)
     automatic = generation_intent(controls) if creating and spec.key in {"records", "aggregations"} else {}
     for field in spec.fields:
         if field.name not in controls:

@@ -194,6 +194,28 @@ def check_date_field_layout(page, dialog, lang):
             assert (icon[1] <= segments[0] if lang == "ar" else segments[1] <= icon[0]), (lang, bounds)
 
 
+def check_aggregation_storage_visibility(page, dialog):
+    medium_label = page.t("webui.field_input.text.label_29445dc3").format(label=page.t("entity_metadata.field.medium"))
+    def choose(field_label, option):
+        label = page.one(".q-field__label", field_label, scope=dialog)
+        page.activate(page.driver.execute_script("return arguments[0].closest('.q-field__control')", label))
+        page.activate(page.one(".q-menu .q-item", option))
+
+    choose(medium_label, page.t("webui.field_input.select.physical_c583106a"))
+    fields = [page.one(".q-field__label", page.t(key), scope=dialog) for key in (
+        "entity_metadata.field.current_location", "entity_metadata.field.assigned_location",
+        "spaces.ui.current_box", "spaces.ui.assigned_box", "spaces.ui.move_reason",
+    )]
+    pickers = page.visible("[data-location-picker]", scope=dialog)
+    assert len(pickers) == 4
+    choose(page.t("entity_metadata.field.current_location"), page.t("spaces.ui.missing"))
+    choose(medium_label, page.t("webui.field_input.select.digital_a8c0d87b"))
+    page.wait.until(lambda _: all(not element.is_displayed() for element in fields + pickers))
+    choose(medium_label, page.t("webui.field_input.select.mixed_3c647345"))
+    page.wait.until(lambda _: all(element.is_displayed() for element in fields + pickers))
+    assert page.t("spaces.ui.missing") in fields[0].find_element("xpath", "ancestor::label").text
+
+
 def check_split_button(page, kind, lang, owner_label):
     from selenium.webdriver.common.action_chains import ActionChains
 
@@ -216,6 +238,8 @@ def check_split_button(page, kind, lang, owner_label):
         role_label = page.t("webui.open_record_draft_editor.select.create_for_857b2d59")
         empty_role = page.one(".q-field--disabled .q-field__label", role_label, scope=default_form)
         assert empty_role.is_displayed()
+    else:
+        check_aggregation_storage_visibility(page, default_form)
     page.check_dialog_field_layout(default_form)
     suggest = page.button(page.t("webui.number_conflict.suggest"), scope=default_form)
     geometry = page.driver.execute_script("""

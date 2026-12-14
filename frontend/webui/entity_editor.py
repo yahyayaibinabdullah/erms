@@ -6,6 +6,7 @@ from typing import Callable
 from .entities import ENTITIES
 from .aggregation_editor import aggregation_initial_medium
 from .aggregation_editor import aggregation_initial_security_level
+from .aggregation_editor import aggregation_storage_field
 from .capabilities import can_edit_entity_translation
 from .aggregation_editor import configure_aggregation_classification
 from .aggregation_editor import configure_aggregation_parent_rules
@@ -20,7 +21,7 @@ from .entity_translation_editor import entity_translation_editor
 from .entity_creation import EntityCreation
 from .entity_translation_drafts import EntityTranslationDrafts, TranslationUpdate
 from .type_controls import MetadataForm, t as type_label
-from .entity_editor_controls import field_input
+from .entity_editor_controls import AGGREGATION_STORAGE_FIELDS, field_input
 from .entity_editor_controls import form_payload
 from .creation_bindings import CreationBindings, suggestion_context
 from .resource_number_controls import numbers_busy
@@ -207,7 +208,7 @@ def build_entity_editor(
                     if creating and spec.key == "org-units" and field.name in {"managing_role_id", "file_administrator_role_id"}:
                         continue
                     if not creating and spec.key in {"aggregations", "records"} and field.name in {
-                        "date_of_next_review", "is_vital", "assigned_space_id", "current_space_id", "assigned_box_id", "current_box_id", "location_reason",
+                        "date_of_next_review", "is_vital", *AGGREGATION_STORAGE_FIELDS,
                         "security_level_id",
                     }:
                         continue
@@ -228,11 +229,10 @@ def build_entity_editor(
                             )["id"]
                     if creating and spec.key == "aggregations" and field.name == "medium":
                         initial_value = aggregation_initial_medium(controls, lookup_rows_by_field, creation_configuration)
-                    if field.kind in ("space","box"):
-                        from .physical_location_controls import location_control
-                        from .entity_editor_controls import entity_metadata_label
-                        controls[field.name]=location_control(api,entity_metadata_label(field.label),
-                            side=field.name.split("_")[0],box=field.kind=="box",value=initial_value,error_text=error_message)
+                    if creating and spec.key == "aggregations" and field.name in AGGREGATION_STORAGE_FIELDS:
+                        controls[field.name] = aggregation_storage_field(
+                            api, field, initial_value, controls["medium"], error_message,
+                        )
                     else:
                         controls[field.name] = field_input(
                             field,

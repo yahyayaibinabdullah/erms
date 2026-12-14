@@ -5,6 +5,7 @@ from nicegui import background_tasks
 
 from .api_client import ApiError
 from .creation_field_guidance import CreationFieldGuidance
+from .entity_editor_controls import creation_input_controls
 from .resource_number_controls import generation_intent
 
 
@@ -84,6 +85,8 @@ class CreationBindings:
 
 
 def suggestion_context(controls, typed):
+    if typed.kind == "aggregation":
+        controls = creation_input_controls(controls)
     result = {"type_id": typed.selected}
     for name in ("creator_acl_role_id", "security_level_id"):
         if name in controls:

@@ -45,7 +45,8 @@ class CreationFieldGuidance:
         self.revision = 0
         self.task = None
         for key, control in controls.items():
-            if key in PRIMARY or key in {"current_space_id","assigned_space_id","current_box_id","assigned_box_id"}:
+            if (key in PRIMARY or key in {"current_space_id","assigned_space_id","current_box_id","assigned_box_id"}
+                    or kind == "aggregation" and key == "medium"):
                 control.on_value_change(self.changed)
         if typed is not None:
             typed.guidance = self

@@ -6,7 +6,8 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .aggregation_presentation import CHILD_AGGREGATION_CLASSIFICATION_HELP
-from .entity_editor_controls import field_input
+from .entity_editor_controls import entity_metadata_label, field_input
+from .physical_location_controls import location_control
 from .config import default_root_aggregation_medium
 from .entity_editor_controls import medium_options
 
@@ -94,6 +95,18 @@ def aggregation_initial_medium(controls, lookup_rows_by_field, creation_configur
     parent = next((item for item in lookup_rows_by_field.get("parent_aggregation_id", []) if item["id"] == parent_id), None)
     initial_value = parent.get("medium", "mixed") if parent else default_root_aggregation_medium(creation_configuration)
     return initial_value
+
+
+def aggregation_storage_field(api, field, value, medium, error_message):
+    with ui.column().classes("w-full gap-3").bind_visibility_from(
+        medium, "value", backward=lambda selected: selected != "digital",
+    ):
+        if field.kind in {"space", "box"}:
+            return location_control(
+                api, entity_metadata_label(field.label), side=field.name.split("_")[0],
+                box=field.kind == "box", value=value, error_text=error_message,
+            )
+        return field_input(field, value)
 
 
 def render_aggregation_close_help():

@@ -19,6 +19,39 @@ async def open_seed_aggregation(user):
                      any('resource-detail-header' in e.classes for e in user.client.elements.values()) and
                      user.pending_requests==0)
 
+
+async def test_digital_aggregation_saves_without_draft_physical_locations(assembled):
+    user = assembled
+    await login(user)
+    api = user.api_clients[0]
+    classification_id = (await api.get('aggregations', 1))['classification_id']
+    click_one(user, [button for button in drawer_buttons(user) if plain(button) == 'Aggregations'])
+    await eventually(lambda: current_page(user) == 'aggregations' and user.pending_requests == 0)
+    click_one(user, [button for button in user.find(ui.button).elements if plain(button) == 'Add'])
+    await eventually(lambda: any(dialog.value for dialog in user.find(ui.dialog).elements) and user.pending_requests == 0)
+    dialog = next(dialog for dialog in user.find(ui.dialog).elements if dialog.value)
+    fields = {plain(field).removesuffix(' *'): field for field in dialog.descendants()
+              if isinstance(field, (ui.input, ui.select, ui.textarea))}
+    with user:
+        fields['Classification'].set_options({classification_id: 'Test terminal'}, value=classification_id)
+        fields['Aggregation number'].value = 'DIGITAL-PLACEMENT'
+        fields['Title'].value = 'Digital aggregation without storage'
+        fields['Medium'].value = 'physical'
+        fields['Current location'].value = -2
+        fields['Assigned location'].value = -2
+        fields[t('spaces.ui.move_reason')].value = 'Physical item reported missing'
+        fields['Medium'].value = 'digital'
+    click_one(user, [button for button in dialog.descendants() if isinstance(button, ui.button) and plain(button) == 'Save'])
+    await eventually(lambda: not dialog.value and user.pending_requests == 0)
+    result = await api.search_request('aggregations', {
+        'where': {'field': 'aggregation_number', 'operator': 'eq', 'value': 'DIGITAL-PLACEMENT'},
+        'limit': 1, 'offset': 0,
+    })
+    saved = await api.get('aggregations', result['items'][0]['id'])
+    assert saved['medium'] == 'digital'
+    assert all(saved[key] is None for key in ('current_space_id', 'assigned_space_id', 'current_box_id', 'assigned_box_id'))
+
+
 async def test_aggregation_child_metadata_location_vital_review_close_and_reopen(assembled):
     user=assembled;await login(user);api=user.api_clients[0];await open_seed_aggregation(user)
     edit_key='webui.open_aggregation.button.edit_metadata_3ee4d255'

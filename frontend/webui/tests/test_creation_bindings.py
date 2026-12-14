@@ -92,3 +92,24 @@ def test_creation_preview_keeps_registered_ids_as_numbers():
     binding=CreationBindings(api,'aggregation',fields,typed,active=lambda:True,show_error=lambda err:None)
     inputs=binding.preview_inputs()["items"][0]["primary_values"]
     assert (inputs["current_space_id"],inputs["assigned_space_id"],inputs["current_box_id"])==(42,83,12)
+
+
+def test_digital_creation_omits_storage_from_preview_and_save():
+    storage = {"current_space_id": -2, "assigned_space_id": 83, "current_box_id": 12,
+               "assigned_box_id": 14, "location_reason": "Reported missing"}
+    values = {"medium": "physical", "title": "Maps", **storage}
+    fields = {name: SimpleNamespace(value=value, on_value_change=lambda _: None)
+              for name, value in values.items()}
+    binding = CreationBindings(None, "aggregation", fields, MetadataForm(None, "aggregation"),
+                               active=lambda: True, show_error=lambda err: None)
+    for medium in ("physical", "digital", "mixed"):
+        fields["medium"].value = medium
+        preview = binding.preview_inputs()["items"][0]["primary_values"]
+        saved = form_payload(ENTITIES["aggregations"], fields, creating=True)
+        assert saved["medium"] == medium
+        assert preview["title"] == saved["title"] == "Maps"
+        if medium == "digital":
+            assert storage.keys().isdisjoint(preview) and storage.keys().isdisjoint(saved)
+        else:
+            assert all(saved[k] == value for k, value in storage.items())
+            assert all(preview[k] == value for k, value in storage.items() if k != "location_reason")

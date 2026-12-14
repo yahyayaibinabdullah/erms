@@ -365,6 +365,10 @@ Its assigned location stays as it was. Keep ordinary metadata edits from changin
 | Root with no location | Show the absence of a location. Do not charge capacity to any space. |
 | Digital-only | Reconcile existing location metadata at migration. Exclude it from physical capacity and loans. |
 
+In the New aggregation dialog, show the current and assigned location and box fields
+and the location reason only when the medium is Physical or Mixed. When the medium is
+Digital, omit these values from generator previews and from the creation request.
+
 Wathiq derives separate tracking from medium and explicit locations. It needs no additional
 tracking flag. Preview the impact on inheriting aggregations and records before a change.
 Clearing one override restores inheritance for that field. Clearing both restores inherited
