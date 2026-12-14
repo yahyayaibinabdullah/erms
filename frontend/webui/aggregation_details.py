@@ -524,7 +524,8 @@ def build_aggregation_details(
                                     dialog = ui.dialog()
                                     with dialog, ui.card().classes("w-[520px] max-w-full"):
                                         ui.label(render_message("webui.change_location.label.change_location_ee3c1037")).classes("text-xl font-semibold")
-                                        ui.label(render_message("webui.change_location.label.leave_a_location_blank_to_clear_its_local_448d79ab")).classes("text-sm text-slate-500")
+                                        if current.get("parent_aggregation_id") is not None:
+                                            ui.label(render_message("webui.change_location.label.leave_a_location_blank_to_clear_its_local_448d79ab")).classes("text-sm text-slate-500")
                                         from .physical_location_controls import movement_fields,changed_locations
                                         from .physical_space_messages import space_text
                                         controls=movement_fields(api,current,unit=True,error_text=error_message)

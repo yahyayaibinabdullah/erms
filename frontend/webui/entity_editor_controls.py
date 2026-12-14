@@ -9,9 +9,9 @@ from .i18n_catalogue import render_message
 from .locale_services import current_locale_context, utc_instant_to_working, working_datetime_to_utc, working_zone
 from .resource_number_controls import generation_intent
 
-AGGREGATION_STORAGE_FIELDS = {
-    "assigned_space_id", "current_space_id", "assigned_box_id", "current_box_id", "location_reason",
-}
+AGGREGATION_STORAGE_FIELDS = (
+    "assigned_space_id", "assigned_box_id", "current_space_id", "current_box_id", "location_reason",
+)
 
 
 def creation_input_controls(controls):

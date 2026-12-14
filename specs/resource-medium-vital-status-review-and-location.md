@@ -3,7 +3,7 @@
 **Status:** Existing phase authorizations retained; compatible medium-change amendment approved 29 October 2026
 **Prepared:** 21 September 2026
 **Project:** ERMS / Wathiq
-**Revision:** 0.10
+**Revision:** 0.11, 14 December 2026
 **Medium-change amendment approved:** 29 October 2026
 
 ## 1. Purpose
@@ -149,9 +149,10 @@ effective_assigned_location    text, nullable, read-only
 - No automatic relationship between the two values is imposed initially.
 - Both values are governed metadata. Changing either value uses the governed
   location-change action defined in Section 11.1, including after closure.
-- Digital aggregations may leave both fields blank. The initial release should
-  not force them to null because a digital resource may still have a relevant
-  operational location, such as offline media storage.
+- The original text fields could describe offline media storage for a digital
+  aggregation. For registered spaces and boxes, use the current
+  [storage rules](physical-records-and-space-management.md) and the medium-change
+  checks in section 8.1.
 - PostgreSQL stores both values as `text`. PostgreSQL does not need `varchar`
   for storage efficiency; API validation and database checks enforce the
   200-character business limit.
@@ -322,6 +323,19 @@ Mixed allows all three record media. Existing component restrictions continue
 to apply. Do not change descendant media, delete components, or discard drafts
 as a side effect of changing the aggregation.
 
+Before a change from Physical or Mixed to Digital, check the aggregation's own current
+location, assigned location, current box, and assigned box. Block the change if any
+field has a value. Count Missing and Outside registered spaces as explicit locations.
+An inherited location alone does not block the change.
+
+Also block the change during an active physical loan. This applies to the requested
+aggregation and the storage unit that staff dispatch for it. The loan remains active
+from dispatch through receipt until staff confirm reshelving. Approval alone does
+not start a loan. Staff must complete the return and clear any explicit storage
+assignments through the location action before changing the medium to Digital.
+Keep assignments, reservations, and custody intact when the change fails. A change
+between Physical and Mixed keeps all storage assignments.
+
 Examples:
 
 - Physical → Mixed with physical records and no child aggregations is allowed.
@@ -330,8 +344,9 @@ Examples:
 - Digital → Physical is blocked while it contains digital records.
 - Mixed → Digital requires every contained record to be digital.
 - Mixed → Physical requires every contained record to be physical.
-- An empty root aggregation may change between any two media. All transitions
-  still check the parent, descendant aggregations and drafts for compatibility.
+- An empty root aggregation with no storage assignment or active loan may change
+  between any two media. Check the parent, descendant aggregations, and drafts
+  for compatibility on every transition.
 - Changing a parent while an unchanged child aggregation would have a different
   medium is blocked, including a conflicting aggregation deeper in the tree.
 - A child aggregation cannot independently adopt a medium different from its

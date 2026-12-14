@@ -214,7 +214,10 @@ open its location editor, clear the applicable box, and select an eligible loose
 space if the Site requires one. Check the Holdings tab or the box details to see the result.
 A Site can prohibit loose storage or boxes. A slot accepts one box.
 
-In the aggregation editor, select **Inherit from parent** to remove one local override.
+For a child, clear the assigned location and box to use the containing aggregation’s
+assigned location. Clear the current location and box to use its current location.
+Each location selector names the location the child will use. For a root aggregation,
+select **Clear this location** to remove an explicit location.
 **Missing** requires a reason. **Outside registered spaces** requires active custody.
 Review the affected items before saving. A separately stored child stays in place unless
 the user selects it to accompany the parent. A record displays its containing aggregation's
@@ -688,3 +691,22 @@ three-second target. The median was 0.005 seconds, the 95th percentile was 0.068
 and the maximum was 0.726 seconds when rounded up to the next millisecond.
 The local evidence is in `.runtime/site-levels-performance-final-146/`. All disposable
 databases were removed.
+
+## Change an existing aggregation to Digital
+
+[Migration 147](../database/migrations/147_digital_medium_storage.sql) checks the
+aggregation's own locations, boxes, and active loans. It checks custody for the
+dispatched unit and the loan line for both the requested aggregation and the unit.
+Receipt ends borrower reminders. Reshelving completes the return. The [operator
+guide](physical-space-operations.md#change-an-existing-aggregation-to-digital) explains
+how to complete the return and clear assignments.
+
+The [medium-change tests](../backend/services/api/tests/test_digital_medium_storage.py)
+cover current and assigned boxes, Missing, dispatch, receipt, reshelving, and concurrent
+changes to custody and medium. The WebUI has separate English and Arabic messages for an
+active loan and an explicit storage assignment. The two new Arabic entries are drafts
+for review. No administrator export was promoted.
+
+On 14 December 2026, the [release rehearsal](../tools/check_physical_space_release.py)
+checked the block on an existing holding after upgrade. The fresh and upgraded schemas
+matched. The runner removed both disposable databases.

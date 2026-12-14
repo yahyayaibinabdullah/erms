@@ -11,16 +11,14 @@ from .physical_space_messages import space_text as t
 BASE="/api/v1/physical-spaces"
 
 
-def location_control(api,label,*,side,value=None,display=None,box=False,unit=True,retained_home=None,inherited_address=None,error_text=None,bulk=False,branches=False):
+def location_control(api,label,*,side,value=None,display=None,box=False,unit=True,retained_home=None,error_text=None,bulk=False,branches=False,creation_parent=None,has_parent=False):
     choices={value:display or str(value)} if value is not None else {}
     if unit and not box:
         choices[-2]=t("missing")
         if value==-3:
             choices[-3]=t("outside")
-    control=ui.select(choices,value=value,label=label).props("outlined clearable").classes("w-full")
-    if unit and not box:
-        ui.label(t("inherit_location")+(" · "+display_location(inherited_address) if inherited_address else "")).classes("text-xs").bind_visibility_from(
-            control,"value",backward=lambda selected:selected is None)
+    control=ui.select(choices,value=value,label=label).props("outlined clearable").classes(
+        "flex-1 min-w-0" if creation_parent is not None else "w-full")
     async def resolve_selected():
         if value is None or value<0 or display or control.value!=value:
             return
@@ -129,7 +127,10 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
                 if not box:
                     ui.button(t("browse_locations"),icon="account_tree",on_click=browse)
                 if unit and not box:
-                    ui.button(t("inherit_location"),on_click=lambda:select(None,""))
+                    if has_parent or (creation_parent is not None and creation_parent.value is not None):
+                        ui.button(parent_location_label(side),on_click=lambda:select(None,""))
+                    elif creation_parent is None:
+                        ui.button(t("clear_location"),on_click=lambda:select(None,""))
                     ui.button(t("missing"),on_click=lambda:select(-2,t("missing")))
             feedback=ui.label().classes("text-negative")
             results=ui.column().classes("w-full gap-1")
@@ -137,19 +138,52 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
         dialog.on("hide",lambda:state.update(open=False))
         dialog.open()
         await load()
-    ui.button(t("choose_box" if box else "choose_location"),icon="search",on_click=pick).props(f"flat dense data-location-picker={side}-{'box' if box else 'space'}")
+    action = t("choose_box" if box else "choose_location")
+    picker = ui.button(None if creation_parent is not None else action, icon="search", on_click=pick).props(
+        f"flat data-location-picker={side}-{'box' if box else 'space'}")
+    if creation_parent is not None:
+        picker.props("round").bind_enabled_from(control, "enabled")
+        picker.props["aria-label"] = action + " · " + label
+        picker.tooltip(action)
+    else:
+        picker.props("dense")
     return control
 
 
-def movement_fields(api,item,*,unit,error_text):
-    controls={}
-    for side,label in (("current","entity_metadata.field.current_location"),("assigned","entity_metadata.field.assigned_location")):
-        controls[side+"_space_id"]=location_control(api,render_message(label),side=side,unit=unit,retained_home=item.get("assigned_space_id"),
-            inherited_address=item.get("effective_"+side+"_location") if item.get(side+"_space_id") is None else None,
-            value=item.get(side+"_space_id"),display=item.get(side+"_address") or item.get(side+"_location"),error_text=error_text)
-        if unit:
-            controls[side+"_box_id"]=location_control(api,t(side+"_box"),side=side,box=True,
-                value=item.get(side+"_box_id"),display=item.get(side+"_box_code"),error_text=error_text)
+def parent_location_label(side):
+    return t("same_current_location" if side == "current" else "same_assigned_location")
+
+
+def movement_fields(api, item, *, unit, error_text):
+    controls = {}
+    has_parent = item.get("parent_aggregation_id") is not None
+    for side, label in (("current", "entity_metadata.field.current_location"),
+                        ("assigned", "entity_metadata.field.assigned_location")):
+        space_key = f"{side}_space_id"
+        box_key = f"{side}_box_id"
+        controls[space_key] = location_control(
+            api, render_message(label), side=side, unit=unit,
+            retained_home=item.get("assigned_space_id"), has_parent=has_parent,
+            value=item.get(space_key), display=item.get(f"{side}_address") or item.get(f"{side}_location"),
+            error_text=error_text,
+        )
+        if not unit:
+            continue
+        controls[box_key] = location_control(
+            api, t(f"{side}_box"), side=side, box=True, value=item.get(box_key),
+            display=item.get(f"{side}_box_code"), error_text=error_text,
+        )
+        if has_parent:
+            text = parent_location_label(side)
+            inherited = item.get(f"effective_{side}_location")
+            if inherited and item.get(space_key) is None and item.get(box_key) is None:
+                text += " · " + display_location(inherited)
+            with ui.column().classes("gap-0").bind_visibility_from(
+                controls[space_key], "value", backward=lambda value: value is None,
+            ):
+                ui.label(text).classes("text-xs").bind_visibility_from(
+                    controls[box_key], "value", backward=lambda value: value is None,
+                )
     return controls
 
 

@@ -340,6 +340,8 @@ def error_message(error: ApiError) -> str:
                 error.detail["message_key"], **(error.detail.get("parameters") or {}),
             )
         messages = {
+            "aggregation_medium_active_loan": "resource_medium.error.active_loan",
+            "aggregation_medium_storage_assigned": "resource_medium.error.storage_assigned",
             "aggregation_medium_contents_conflict": "resource_medium.error.contents_conflict",
             "aggregation_medium_mismatch": "resource_medium.error.parent_conflict",
             "record_medium_not_allowed_by_parent": "resource_medium.error.record_parent_conflict",
@@ -376,6 +378,7 @@ def clear_medium_error(control) -> None:
 def highlight_medium_error(error: ApiError, control) -> None:
     if control is not None and isinstance(error.detail, dict) and error.detail.get("code") in {
         "aggregation_medium_contents_conflict", "aggregation_medium_mismatch",
+        "aggregation_medium_active_loan", "aggregation_medium_storage_assigned",
         "record_medium_not_allowed_by_parent", "physical_record_has_digital_components",
     }:
         control.props['error'] = True

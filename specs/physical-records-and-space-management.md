@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.3, 11 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.4, 14 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,7 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.4 defines the storage and loan checks for a change to Digital.
 Revision 1.3 gives each Site its own levels and uses the Site code as the first part of each address.
 Revision 1.2 defines how Wathiq stores and inherits aggregation locations. Section 5 specifies
 the two location columns and the fixed IDs for Missing and Outside registered spaces.
@@ -334,7 +335,7 @@ assigned locations can belong to different hierarchies.
 
 | Stored value | Current location | Assigned location | Meaning |
 | --- | --- | --- | --- |
-| `NULL` | Allowed | Allowed | **Inherit from parent**. Look up this field on the nearest ancestor aggregation with a non-null value. |
+| `NULL` | Allowed | Allowed | Use the same field from the nearest ancestor aggregation that has a value for it. |
 | Positive ID | Allowed | Allowed | Reference to an eligible physical space of the configured terminal type. Display the full address. |
 | `-2` | Allowed | Allowed | **Missing**. Require a nonblank reason when setting the field (section 5.1). |
 | `-3` | Allowed with active custody | Prohibited | **Outside registered spaces**. The custody workflow records the destination and custodian (section 8.1). |
@@ -353,8 +354,8 @@ value. Keep explicit child values when the parent moves. Records show their cont
 aggregation's effective locations as read-only values.
 
 After creation, use the governed location command to change either field or both together.
-Require a nonblank reason. Choosing **Inherit from parent** writes `NULL` to the selected
-field. An omitted field keeps its stored value. For example, clearing a child's current
+Require a nonblank reason. Clearing an explicit location writes `NULL` to that field.
+An omitted field keeps its stored value. For example, clearing a child's current
 location of Missing restores its inherited current location and records the change in history.
 Its assigned location stays as it was. Keep ordinary metadata edits from changing these fields.
 
@@ -368,6 +369,18 @@ Its assigned location stays as it was. Keep ordinary metadata edits from changin
 In the New aggregation dialog, show the current and assigned location and box fields
 and the location reason only when the medium is Physical or Mixed. When the medium is
 Digital, omit these values from generator previews and from the creation request.
+Group these fields in a **Physical storage** section below **Date of next review**.
+Keep the section collapsed when it opens without any storage values. For a child
+aggregation, explain inheritance once in the section. Keep each location next to
+its box. Closing the section preserves the user's entries.
+
+For an existing Physical or Mixed aggregation, block a change to Digital if it has an
+explicit current or assigned location, a current or assigned box, or an active loan.
+This includes Missing and Outside registered spaces. Check the aggregation's own fields.
+An inherited location alone does not block the change. Complete the loan return through
+reshelving and clear explicit assignments through the location action before changing
+the medium. A change between Physical and Mixed keeps the assignments.
+See [aggregation medium changes](resource-medium-vital-status-review-and-location.md#81-aggregation-medium-changes--approved-29-october-2026).
 
 Wathiq derives separate tracking from medium and explicit locations. It needs no additional
 tracking flag. Preview the impact on inheriting aggregations and records before a change.
@@ -380,8 +393,10 @@ Provide separate selectors for current and assigned locations. Support bounded r
 code, name, and address. Filter by Site code and space type. Page each branch independently. Keep the
 selection across searches and fetch a selected ID directly when needed. Show the full path,
 effective ceiling, availability, inheritance, and permitted reason for a disabled option. Use
-intermediate spaces for navigation. Offer a terminal space, **Missing**, and
-**Inherit from parent**. The custody workflow sets **Outside registered spaces**.
+intermediate spaces for navigation. Offer a terminal space and **Missing**. For a child,
+also offer **Same as the containing aggregation’s current location** or **Same as the
+containing aggregation’s assigned location** in the corresponding selector. When editing a
+root aggregation, offer **Clear this location**. The custody workflow sets **Outside registered spaces**.
 
 Exclude Draft Sites from operational selection. Keep historical values and deactivated homes
 readable within the user's access. Permit the existing-home return in section 4.2.2. Recheck

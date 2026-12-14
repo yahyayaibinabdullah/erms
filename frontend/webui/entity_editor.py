@@ -6,7 +6,7 @@ from typing import Callable
 from .entities import ENTITIES
 from .aggregation_editor import aggregation_initial_medium
 from .aggregation_editor import aggregation_initial_security_level
-from .aggregation_editor import aggregation_storage_field
+from .aggregation_editor import render_aggregation_storage
 from .capabilities import can_edit_entity_translation
 from .aggregation_editor import configure_aggregation_classification
 from .aggregation_editor import configure_aggregation_parent_rules
@@ -212,7 +212,7 @@ def build_entity_editor(
                         "security_level_id",
                     }:
                         continue
-                    if creating and spec.key == "aggregations" and field.name == "parent_aggregation_id":
+                    if creating and spec.key == "aggregations" and field.name in ("parent_aggregation_id", *AGGREGATION_STORAGE_FIELDS):
                         continue
                     source = retention_editor_source(field, row, retention_rule)
                     initial_value = (
@@ -229,16 +229,7 @@ def build_entity_editor(
                             )["id"]
                     if creating and spec.key == "aggregations" and field.name == "medium":
                         initial_value = aggregation_initial_medium(controls, lookup_rows_by_field, creation_configuration)
-                    if creating and spec.key == "aggregations" and field.name in AGGREGATION_STORAGE_FIELDS:
-                        controls[field.name] = aggregation_storage_field(
-                            api, field, initial_value, controls["medium"], error_message,
-                        )
-                    else:
-                        controls[field.name] = field_input(
-                            field,
-                            initial_value,
-                            lookup_options.get(field.name),
-                        )
+                    controls[field.name] = field_input(field, initial_value, lookup_options.get(field.name))
                     if field.name == "medium":
                         controls[field.name].on_value_change(
                             lambda _, control=controls[field.name]: clear_medium_error(control)
@@ -292,6 +283,8 @@ def build_entity_editor(
                     if spec.key == "aggregations" and field.name == "classification_id":
                         configure_aggregation_classification(field, controls, creating, initial_values, row, browse_classification_tree)
 
+                if creating and spec.key == "aggregations":
+                    render_aggregation_storage(api, spec, controls, initial_values or {}, effective_locked_fields, error_message)
                 if typed:
                     await typed.render()
 

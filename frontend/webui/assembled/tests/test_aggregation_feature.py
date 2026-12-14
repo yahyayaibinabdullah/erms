@@ -66,6 +66,15 @@ async def test_aggregation_child_metadata_location_vital_review_close_and_reopen
         await eventually(lambda:bool(dialogs()) and user.pending_requests==0)
         return max(dialogs(),key=lambda d:d.id)
     click(t('webui.open_aggregation.text.add_child_aggregation_13879ca9'));d=await opened_editor();f=fields(d)
+    storage = next(e for e in d.descendants() if isinstance(e, ui.expansion) and 'data-aggregation-storage' in e.props)
+    assert not storage.value
+    with user:
+        storage.open()
+    notes = [e for e in storage.descendants() if isinstance(e, ui.label) and plain(e) == t('spaces.ui.creation_inherit_locations')]
+    assert len(notes) == 1 and notes[0].visible
+    assert not any(isinstance(e, ui.label) and plain(e) in {
+        t('spaces.ui.same_assigned_location'), t('spaces.ui.same_current_location')
+    } for e in storage.descendants())
     assert f['Parent aggregation'].value==1 and not f['Parent aggregation'].enabled
     assert f['Medium'].value=='physical' and not f['Medium'].enabled
     assert f['Classification'].value is None and not f['Classification'].enabled

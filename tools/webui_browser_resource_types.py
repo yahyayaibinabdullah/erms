@@ -202,18 +202,35 @@ def check_aggregation_storage_visibility(page, dialog):
         page.activate(page.one(".q-menu .q-item", option))
 
     choose(medium_label, page.t("webui.field_input.select.physical_c583106a"))
+    section = page.one("[data-aggregation-storage]", scope=dialog)
+    header = page.one("[aria-expanded=false]", scope=section)
+    assert page.t("spaces.ui.physical_storage") in header.text
+    assert not page.visible("[data-location-picker]", scope=dialog)
+    page.capture("physical-storage-collapsed-" + page.language, target=section)
+    page.activate(header)
     fields = [page.one(".q-field__label", page.t(key), scope=dialog) for key in (
         "entity_metadata.field.current_location", "entity_metadata.field.assigned_location",
         "spaces.ui.current_box", "spaces.ui.assigned_box", "spaces.ui.move_reason",
     )]
     pickers = page.visible("[data-location-picker]", scope=dialog)
     assert len(pickers) == 4
-    choose(page.t("entity_metadata.field.current_location"), page.t("spaces.ui.missing"))
+    assert page.t("spaces.ui.creation_inherit_locations") not in section.text
+    assert page.t("spaces.ui.same_current_location") not in section.text
+    page.activate(page.one('[data-location-picker="current-space"]', scope=section))
+    picker = page.one("[data-location-search]")
+    assert page.t("spaces.ui.same_current_location") not in picker.text
+    page.click(page.t("spaces.ui.missing"), scope=picker)
+    page.wait.until(lambda _: not page.visible("[data-location-search]"))
+    page.activate(header)
+    page.wait.until(lambda _: not fields[0].is_displayed())
+    page.activate(header)
+    page.wait.until(lambda _: fields[0].is_displayed())
     choose(medium_label, page.t("webui.field_input.select.digital_a8c0d87b"))
-    page.wait.until(lambda _: all(not element.is_displayed() for element in fields + pickers))
+    page.wait.until(lambda _: not section.is_displayed())
     choose(medium_label, page.t("webui.field_input.select.mixed_3c647345"))
     page.wait.until(lambda _: all(element.is_displayed() for element in fields + pickers))
     assert page.t("spaces.ui.missing") in fields[0].find_element("xpath", "ancestor::label").text
+    page.capture("physical-storage-expanded-" + page.language, target=section)
 
 
 def check_split_button(page, kind, lang, owner_label):

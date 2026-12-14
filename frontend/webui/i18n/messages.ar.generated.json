@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "72f08a1ca60c8e0e1bff84609b5b3d9295e7d2c5e5c1049044dcb417386487b6",
-  "catalogue_sha256": "b623221a182b15234a34d5e35c036dff4580695108725c17d5aabb23738faa0d",
+  "catalogue_sha256": "dcea50910b10c71409391a42344bf5af4cb6f90df8ae9d4eed81930ac705f95e",
   "terminology_sha256": "e78b99a3c2dfbb75833a1fc9349f6484781a7e741904bd4240a2ca27478279b6",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -444,6 +444,9 @@
     ],
     "spaces.ui.security_conflict": [
       "يتجاوز مستوى أمان المواد الحد المسموح به في الوجهة."
+    ],
+    "spaces.ui.creation_inherit_locations": [
+      "اترك الموقع وصندوقه فارغين لاستخدام موقع الملف الحاوي."
     ]
   },
   "items": [
@@ -27562,6 +27565,17 @@
       }
     },
     {
+      "message_key": "resource_medium.error.active_loan",
+      "translated_text": "أكمل إجراءات إرجاع الإعارة قبل تغيير الوسيط إلى رقمي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "resource_medium.error.components_present",
       "translated_text": "أزل المكونات الرقمية قبل تغيير وسيط هذه الوثيقة إلى مادي.",
       "quality_flags": [],
@@ -27619,6 +27633,17 @@
         "source_status": "published",
         "date_reviewed": "2026-11-02T09:29:17.970494+00:00",
         "date_published": "2026-11-02T09:29:17.970494+00:00"
+      }
+    },
+    {
+      "message_key": "resource_medium.error.storage_assigned",
+      "translated_text": "أزل تعيينات مواقع التخزين والصناديق قبل تغيير الوسيط إلى رقمي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {
@@ -31437,6 +31462,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.clear_location",
+      "translated_text": "مسح هذا الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.close",
       "translated_text": "إغلاق",
       "quality_flags": [],
@@ -31538,6 +31574,17 @@
     {
       "message_key": "spaces.ui.creating_role",
       "translated_text": "الدور المنشئ لهذا الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.creation_inherit_locations",
+      "translated_text": "اترك الموقع المسند والصندوق المخصص فارغين لاستخدام الموقع المسند للملف الحاوي. واترك الموقع الحالي والصندوق الحالي فارغين لاستخدام الموقع الحالي للملف الحاوي.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -31945,17 +31992,6 @@
     {
       "message_key": "spaces.ui.ineligible",
       "translated_text": "غير متاح للإيداع",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.inherit_location",
-      "translated_text": "الوراثة من الملف الأصل",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -32451,6 +32487,17 @@
     {
       "message_key": "spaces.ui.physical_confirmation",
       "translated_text": "أؤكد نقل العناصر المادية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.physical_storage",
+      "translated_text": "التخزين المادي",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -33936,6 +33983,28 @@
     {
       "message_key": "spaces.ui.run_changed",
       "translated_text": "تغيرت المساحات المحددة. اطلب الاقتراحات مجددًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.same_assigned_location",
+      "translated_text": "نفس الموقع المسند للملف الحاوي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.same_current_location",
+      "translated_text": "نفس الموقع الحالي للملف الحاوي",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",

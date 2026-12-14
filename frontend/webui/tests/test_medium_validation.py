@@ -8,6 +8,8 @@ from frontend.webui.tests.test_disposition_tasks import host
 
 
 @pytest.mark.parametrize('code,key,field_error', [
+    ('aggregation_medium_active_loan', 'active_loan', True),
+    ('aggregation_medium_storage_assigned', 'storage_assigned', True),
     ('aggregation_medium_contents_conflict', 'contents_conflict', True),
     ('aggregation_medium_mismatch', 'parent_conflict', True),
     ('record_medium_not_allowed_by_parent', 'record_parent_conflict', True),

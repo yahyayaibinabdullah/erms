@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.3, 11 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.4, 14 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,7 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.4 adds the medium-change checks to Phases 3 and 7.
 Revision 1.3 gives each Site its own levels in Phases 1, 2, and 8.
 Revision 1.2 assigns the two fixed pseudo-space rows to Phase 1. Phase 3 replaces the two
 aggregation location text columns with nullable foreign keys and implements inheritance.
@@ -158,15 +159,18 @@ SPM-11 to SPM-13.
    refer to an eligible terminal space. Allow Missing (`-2`) in either field with a reason.
    Restrict Outside (`-3`) to current location under active custody. Enforce these rules in
    the database. Add governed commands for packing, unpacking, movement, and reassignment.
-   Derive separate tracking from medium and explicit locations.
+   Derive separate tracking from medium and explicit locations. Block a change from Physical
+   or Mixed to Digital while either location or box has an explicit value. Include Missing
+   and Outside registered spaces. Use the loan check in Phase 7.
 2. Implement one model for slot occupancy, box membership, loose storage, and home
    reservations. Check both Sites for a cross-Site move. Protect the retained-home return to a
    deactivated space. Use the same checks for concurrent admissions and direct writes.
 3. Connect individual commands to aggregation forms, bounded selectors, box details, and the
    **Holdings** tab. Show actual present and assigned items, readable full addresses, box
    codes, and occupied, reserved, and available capacity. Enforce Site scope, type access,
-   clearance, and the existing rules for closed or held resources. Add **Inherit from parent**
-   to each location control. On confirmation, write `NULL` to the selected field and record
+   clearance, and the existing rules for closed or held resources. In each child location
+   selector, name the location the child will use from its containing aggregation. When
+   the user confirms this choice, write `NULL` to the selected field and record
    the change. Resolve each field through its own ancestor chain. A pseudo-space stops the
    lookup. Display **Location not recorded** if no ancestor or local value supplies a location.
 4. Count non-null values in the old `current_location` and `assigned_location` text columns.
@@ -302,6 +306,8 @@ custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
    approval. Store `-3` in `current_space_id` during outside custody. Record the custodian
    and Taken to. Preserve the assigned home.
 2. Support explicit item subsets, failed delivery, extensions, recall, and partial return.
+   From dispatch until confirmed reshelving, block a change to Digital for the requested
+   aggregation and the dispatched unit. Check concurrent dispatch and medium changes.
    Preserve home and assigned box on loan. Confirm placement before restoring current box
    membership. Permit a verified return to the retained home in a deactivated branch.
 3. Establish each line's due timestamp from its actual dispatch. Apply the Site default of four

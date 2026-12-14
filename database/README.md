@@ -89,6 +89,10 @@ The Site code becomes the first part of the current address. Site codes must be 
 without regard to case. If the upgrade reports duplicate codes, the transaction rolls back.
 Use the previous application to give those Sites distinct codes and run the upgrade again.
 
+Apply [migration 147](migrations/147_digital_medium_storage.sql) after migration 146.
+It blocks a change to Digital while the aggregation has a physical storage assignment or
+an active loan. It preserves existing data. Use the matching API and WebUI to display the
+reason for a rejected change.
 
 Use the canonical installer for a new instance. Do not apply these migrations to a new instance after installation.
 The changes require the matching API and WebUI versions. They introduce no service environment variable.

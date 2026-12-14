@@ -31,6 +31,8 @@ authorized deployment.
    physical-request message producers with the [current seed](../database/seeds/physical-request-notification-producers.sql).
    Activate their English and Arabic templates. Check pending deliveries,
    a due reminder, and the recipient's access. See the [notification setup procedure](physical-space-implementation.md#upgrade-and-activate-notifications).
+6. After migrations 145 and 146, apply [migration 147](../database/migrations/147_digital_medium_storage.sql)
+   to enforce the storage and loan checks when a user changes an aggregation to Digital.
 
 The approved rehearsal uses synthetic old values. It writes the original report, each decision,
 the exported Site, the import result, both schema definitions, and database cleanup to the
@@ -78,6 +80,12 @@ Keep clearance, type access, and aggregation permissions in force. See the [acce
 
 ## Place holdings and record movements
 
+When you create a Physical or Mixed aggregation, open **Physical storage** below
+**Date of next review** to enter a location or select a box. You can also leave
+the section closed. For a child aggregation, leaving a location and its box blank
+uses the corresponding location from its parent. For a root aggregation, the
+location then shows **Location not recorded**.
+
 Register an empty box at its Site. When placing it, select the terminal space. When packing
 an aggregation, select the box. For loose storage, use a terminal space at a Site that
 permits it. The full address identifies the space and the BX code identifies the container.
@@ -90,6 +98,16 @@ worker used a destination, refresh the recommendation and review the whole group
 Read occupied, reserved, and available separately. A loan keeps the return claim. A
 deactivated space accepts a return to its retained home and permits moves out. It blocks
 new assignments in its branch.
+
+### Change an existing aggregation to Digital
+
+If the aggregation is on loan, complete the return and confirm reshelving. Then use the
+location action to clear its current and assigned boxes and locations. For a child, select
+the option to use the containing aggregation’s location in each location selector. For a root
+aggregation, select **Clear this location**. Either option can clear **Missing**. A child
+can still display its containing aggregation’s location. Open **Edit metadata**, select **Digital**, enter the
+reason, and save. Wathiq also checks that the parent, contents, and drafts permit Digital.
+If you change between Physical and Mixed, the current and assigned locations and boxes stay in place.
 
 ## Use a scanner
 

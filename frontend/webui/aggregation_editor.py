@@ -6,7 +6,7 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .aggregation_presentation import CHILD_AGGREGATION_CLASSIFICATION_HELP
-from .entity_editor_controls import entity_metadata_label, field_input
+from .entity_editor_controls import AGGREGATION_STORAGE_FIELDS, entity_metadata_label, field_input
 from .physical_location_controls import location_control
 from .config import default_root_aggregation_medium
 from .entity_editor_controls import medium_options
@@ -97,16 +97,32 @@ def aggregation_initial_medium(controls, lookup_rows_by_field, creation_configur
     return initial_value
 
 
-def aggregation_storage_field(api, field, value, medium, error_message):
-    with ui.column().classes("w-full gap-3").bind_visibility_from(
-        medium, "value", backward=lambda selected: selected != "digital",
-    ):
-        if field.kind in {"space", "box"}:
-            return location_control(
-                api, entity_metadata_label(field.label), side=field.name.split("_")[0],
-                box=field.kind == "box", value=value, error_text=error_message,
-            )
-        return field_input(field, value)
+def render_aggregation_storage(api, spec, controls, initial_values, locked_fields, error_message):
+    fields = {field.name: field for field in spec.fields}
+    parent = controls["parent_aggregation_id"]
+    has_placement = any(initial_values.get(key) not in (None, "") for key in AGGREGATION_STORAGE_FIELDS)
+    with ui.expansion(render_message("spaces.ui.physical_storage"), icon="inventory_2", value=has_placement).classes(
+        "w-full mt-2 rounded-lg border border-slate-200"
+    ).props('header-class="text-weight-medium" data-aggregation-storage').bind_visibility_from(
+        controls["medium"], "value", backward=lambda medium: medium != "digital",
+    ), ui.column().classes("w-full px-4 pb-4 gap-3"):
+        ui.label(render_message("spaces.ui.creation_inherit_locations")).classes(
+            "text-sm text-slate-600"
+        ).bind_visibility_from(parent, "value", backward=lambda key: key is not None)
+        for key in AGGREGATION_STORAGE_FIELDS:
+            field = fields[key]
+            if field.kind in {"space", "box"}:
+                with ui.row().classes("w-full flex-nowrap items-center gap-1"):
+                    control = location_control(
+                        api, entity_metadata_label(field.label), side=key.split("_")[0],
+                        box=field.kind == "box", value=initial_values.get(key),
+                        error_text=error_message, creation_parent=parent,
+                    )
+            else:
+                control = field_input(field, initial_values.get(key))
+            controls[key] = control
+            if key in locked_fields:
+                control.disable()
 
 
 def render_aggregation_close_help():

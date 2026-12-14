@@ -346,7 +346,7 @@ def test_destination(client, tmp_path_factory):
     migrations = [
         Path(p) for p in os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"].split(os.pathsep)
     ]
-    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 147)]
+    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 148)]
     with db() as conn:
         assert (
             conn.execute("SELECT max(version) AS v FROM schema_migrations")
@@ -406,6 +406,9 @@ def test_destination(client, tmp_path_factory):
         with db() as conn:
             conn.execute(migration.read_text(), prepare=False)
     with db() as conn:
+        with pytest.raises(psycopg.errors.CheckViolation) as rejected, conn.transaction():
+            conn.execute("UPDATE aggregations SET medium='digital' WHERE id=%s", (item,))
+        assert rejected.value.diag.constraint_name == "aggregation_medium_storage_assigned"
         assert conn.execute(
             "SELECT current_space_id,assigned_space_id FROM aggregations WHERE id=%s",
             (item,),

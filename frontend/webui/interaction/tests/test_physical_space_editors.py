@@ -1,11 +1,14 @@
-"""Check the space editor for each level and clear branches after a grant change."""
+"""Check the space editors, location choices, and access to branches."""
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, Mock
 
 import pytest
 from nicegui import ui
 
 from frontend.webui.api_client import ApiError
-from frontend.webui.i18n_catalogue import render_message
+from frontend.webui.i18n_catalogue import render_message, set_active_messages
+from frontend.webui.physical_location_controls import movement_fields
 from frontend.webui.physical_space_browser import SpaceBrowser
 from frontend.webui.physical_space_dialogs import LEVELS
 from frontend.webui.physical_space_messages import space_text
@@ -13,6 +16,44 @@ from frontend.webui.physical_space_messages import space_text
 
 pytest_plugins = ["nicegui.testing.user_plugin"]
 pytestmark = pytest.mark.asyncio
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("has_parent", [True, False])
+async def test_location_choice_explains_what_clearing_changes(user, language, has_parent):
+    api = AsyncMock()
+    api.request.return_value = {"items": [], "has_more": False}
+    controls = {}
+
+    @ui.page("/edit-locations")
+    def page():
+        if language == "ar":
+            catalogue = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+            set_active_messages({row["message_key"]: row["translated_text"]
+                                 for row in json.loads(catalogue.read_text())["items"]})
+        item = {"parent_aggregation_id": 10 if has_parent else None, "current_space_id": -2,
+                "effective_assigned_location": "Main / Shelf 7" if has_parent else None}
+        with ui.column() as form:
+            controls.update(movement_fields(api, item, unit=True, error_text=str))
+        for button in form.descendants():
+            if button.props.get("data-location-picker") == "current-space":
+                button.mark("pick-current-space")
+
+    await user.open("/edit-locations")
+    with user:
+        current = space_text("same_current_location")
+        assigned = space_text("same_assigned_location")
+        clear = space_text("clear_location")
+    if has_parent:
+        await user.should_see(kind=ui.label, content=assigned + " · Main / Shelf 7")
+    else:
+        await user.should_not_see(kind=ui.label, content=assigned)
+    user.find(marker="pick-current-space").click()
+    await user.should_see(kind=ui.button, content=current if has_parent else clear)
+    await user.should_not_see(kind=ui.button, content=assigned)
+    await user.should_not_see(kind=ui.button, content=clear if has_parent else current)
+    user.find(kind=ui.button, content=current if has_parent else clear).click()
+    assert controls["current_space_id"].value is None
 
 
 @pytest.mark.parametrize("index", range(len(LEVELS)))

@@ -491,6 +491,14 @@ async def audit_request_context(request: Request, call_next):
 async def database_error_handler(_, exception: psycopg.Error):
     sqlstate = exception.sqlstate
     constraint_messages = {
+        "aggregation_medium_active_loan": (
+            "aggregation_medium_active_loan",
+            "Complete the loan return before changing the medium to Digital.",
+        ),
+        "aggregation_medium_storage_assigned": (
+            "aggregation_medium_storage_assigned",
+            "Clear the physical location and box assignments before changing the medium to Digital.",
+        ),
         "aggregation_medium_contents_conflict": (
             "aggregation_medium_contents_conflict",
             "The selected medium conflicts with contained aggregations, records or drafts.",
@@ -533,6 +541,8 @@ async def database_error_handler(_, exception: psycopg.Error):
         ),
     }
     constraint_name = exception.diag.constraint_name
+    if constraint_name == "physical_loan_digital_aggregation":
+        return JSONResponse(status_code=409, content={"detail": {"code": "request_item_unavailable"}})
     primary = exception.diag.message_primary or "database constraint violated"
     if primary in {"code_generator_field_protected", "code_generator_field_code_protected"}:
         message = ({"message_key": "code_generation.error.field_code_protected"}

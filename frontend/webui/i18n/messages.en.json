@@ -33104,6 +33104,20 @@
     "is_html": false
   },
   {
+    "message_key": "resource_medium.error.active_loan",
+    "context_group": "resource_medium.error",
+    "default_text": "Complete the loan return before changing the medium to Digital.",
+    "semantic_meaning": "The aggregation has an active physical loan. The return includes reshelving.",
+    "common_locations": [
+      "Aggregation metadata editor, Medium field"
+    ],
+    "translator_guidance": "Use the same terms as the Medium field and the physical storage controls.",
+    "grammatical_role": "complete sentence",
+    "parameter_schema": {},
+    "rendered_example": "Complete the loan return before changing the medium to Digital.",
+    "is_html": false
+  },
+  {
     "message_key": "resource_medium.error.components_present",
     "context_group": "resource_medium.error",
     "default_text": "Remove the digital components before changing this record to Physical.",
@@ -33171,6 +33185,20 @@
     "grammatical_role": "complete sentence",
     "parameter_schema": {},
     "rendered_example": "The record’s medium is incompatible with its parent aggregation. Choose a compatible medium.",
+    "is_html": false
+  },
+  {
+    "message_key": "resource_medium.error.storage_assigned",
+    "context_group": "resource_medium.error",
+    "default_text": "Clear the physical location and box assignments before changing the medium to Digital.",
+    "semantic_meaning": "The aggregation has an explicit current or assigned location or box.",
+    "common_locations": [
+      "Aggregation metadata editor, Medium field"
+    ],
+    "translator_guidance": "Use the same terms as the Medium field and the physical storage controls.",
+    "grammatical_role": "complete sentence",
+    "parameter_schema": {},
+    "rendered_example": "Clear the physical location and box assignments before changing the medium to Digital.",
     "is_html": false
   },
   {
@@ -37707,6 +37735,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.clear_location",
+    "context_group": "spaces.ui",
+    "default_text": "Clear this location",
+    "semantic_meaning": "Clear the selected location for a root aggregation.",
+    "common_locations": [
+      "Aggregation storage location selector"
+    ],
+    "translator_guidance": "Use the same terms as the location fields. The containing aggregation is the parent.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Clear this location",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.close",
     "context_group": "spaces.ui",
     "default_text": "Close",
@@ -37846,6 +37888,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Role creating this Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.creation_inherit_locations",
+    "context_group": "spaces.ui",
+    "default_text": "Leave the assigned location and box blank to use the assigned location of the aggregation that contains this one. Leave the current location and box blank to use its current location.",
+    "semantic_meaning": "Each location uses the corresponding location from the parent when both that location and its box are blank.",
+    "common_locations": [
+      "New aggregation dialog, physical storage section"
+    ],
+    "translator_guidance": "Use the same terms as the storage fields in the aggregation editor.",
+    "grammatical_role": "complete sentence",
+    "parameter_schema": {},
+    "rendered_example": "Leave the assigned location and box blank to use the assigned location of the aggregation that contains this one. Leave the current location and box blank to use its current location.",
     "is_html": false
   },
   {
@@ -38368,20 +38424,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Unavailable for placement",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.inherit_location",
-    "context_group": "spaces.ui",
-    "default_text": "Inherit from parent",
-    "semantic_meaning": "Physical storage. Inherit from parent",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Inherit from parent",
     "is_html": false
   },
   {
@@ -39019,6 +39061,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "I confirm that the physical items have moved.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.physical_storage",
+    "context_group": "spaces.ui",
+    "default_text": "Physical storage",
+    "semantic_meaning": "Section for the current and assigned locations and boxes of a new aggregation.",
+    "common_locations": [
+      "New aggregation dialog, physical storage section"
+    ],
+    "translator_guidance": "Use the same terms as the storage fields in the aggregation editor.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical storage",
     "is_html": false
   },
   {
@@ -40909,6 +40965,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "The selected spaces have changed. Request recommendations again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.same_assigned_location",
+    "context_group": "spaces.ui",
+    "default_text": "Same as the containing aggregation’s assigned location",
+    "semantic_meaning": "Use the effective assigned location of the aggregation that contains this item.",
+    "common_locations": [
+      "Aggregation storage location selector"
+    ],
+    "translator_guidance": "Use the same terms as the location fields. The containing aggregation is the parent.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Same as the containing aggregation’s assigned location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.same_current_location",
+    "context_group": "spaces.ui",
+    "default_text": "Same as the containing aggregation’s current location",
+    "semantic_meaning": "Use the effective current location of the aggregation that contains this item.",
+    "common_locations": [
+      "Aggregation storage location selector"
+    ],
+    "translator_guidance": "Use the same terms as the location fields. The containing aggregation is the parent.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Same as the containing aggregation’s current location",
     "is_html": false
   },
   {
