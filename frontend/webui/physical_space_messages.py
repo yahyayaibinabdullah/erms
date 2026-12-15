@@ -425,7 +425,15 @@ SPACE_MESSAGE_KEYS = {
     "registering_role": "spaces.ui.registering_role",
     "box_role_hint": "spaces.ui.box_role_hint",
     "registration_site": "spaces.ui.registration_site",
+    "reminder_at_deadline": "spaces.ui.reminder_at_deadline",
     "reminder_days_before": "spaces.ui.reminder_days_before",
+    "reminder_days_few": "spaces.ui.reminder_days_few",
+    "reminder_days_many": "spaces.ui.reminder_days_many",
+    "reminder_days_other": "spaces.ui.reminder_days_other",
+    "reminder_none": "spaces.ui.reminder_none",
+    "reminder_one_day": "spaces.ui.reminder_one_day",
+    "reminder_schedule": "spaces.ui.reminder_schedule",
+    "reminder_two_days": "spaces.ui.reminder_two_days",
     "required": "spaces.ui.required",
     "reserved": "spaces.ui.reserved",
     "review": "spaces.ui.review",
@@ -470,3 +478,25 @@ SPACE_MESSAGE_KEYS = {
 
 def space_text(key, **values):
     return render_message(SPACE_MESSAGE_KEYS[key], **values)
+
+
+def reminder_schedule(days_before: list[int]) -> str:
+    """Show each reminder relative to the return deadline."""
+    if not days_before:
+        return space_text("reminder_none")
+
+    def timing(days):
+        if days == 0:
+            return space_text("reminder_at_deadline")
+        if days == 1:
+            return space_text("reminder_one_day")
+        if days == 2:
+            return space_text("reminder_two_days")
+        # Arabic uses the last two digits to select the form of the noun.
+        if 3 <= days % 100 <= 10:
+            return space_text("reminder_days_few", days=days)
+        if days % 100 >= 11:
+            return space_text("reminder_days_many", days=days)
+        return space_text("reminder_days_other", days=days)
+
+    return " · ".join(timing(days) for days in days_before)

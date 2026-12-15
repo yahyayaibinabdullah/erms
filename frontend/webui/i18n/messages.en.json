@@ -40126,6 +40126,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.reminder_at_deadline",
+    "context_group": "spaces.ui",
+    "default_text": "At the deadline",
+    "semantic_meaning": "The reminder is due at the exact time set for the return.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Use a phrase for the time when the loan is due.",
+    "grammatical_role": "value",
+    "parameter_schema": {},
+    "rendered_example": "At the deadline",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.reminder_days_before",
     "context_group": "spaces.ui",
     "default_text": "Reminder days before return, separated by commas",
@@ -40137,6 +40152,117 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Reminder days before return, separated by commas",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_days_few",
+    "context_group": "spaces.ui",
+    "default_text": "{days} days before",
+    "semantic_meaning": "The reminder is due several days before the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Keep {days}. The last two digits are 03 through 10. Use the plural noun in Arabic.",
+    "grammatical_role": "value",
+    "parameter_schema": {
+      "days": "integer"
+    },
+    "rendered_example": "3 days before",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_days_many",
+    "context_group": "spaces.ui",
+    "default_text": "{days} days before",
+    "semantic_meaning": "The reminder is due several days before the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Keep {days}. The last two digits are 11 through 99. Use the singular accusative noun in Arabic.",
+    "grammatical_role": "value",
+    "parameter_schema": {
+      "days": "integer"
+    },
+    "rendered_example": "14 days before",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_days_other",
+    "context_group": "spaces.ui",
+    "default_text": "{days} days before",
+    "semantic_meaning": "The reminder is due at least 100 days before the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Keep {days}. The last two digits are 00, 01 or 02. Use the singular noun in Arabic.",
+    "grammatical_role": "value",
+    "parameter_schema": {
+      "days": "integer"
+    },
+    "rendered_example": "100 days before",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_none",
+    "context_group": "spaces.ui",
+    "default_text": "None scheduled",
+    "semantic_meaning": "The Site has no reminders before or at the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "This setting is separate from overdue reminders.",
+    "grammatical_role": "value",
+    "parameter_schema": {},
+    "rendered_example": "None scheduled",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_one_day",
+    "context_group": "spaces.ui",
+    "default_text": "1 day before",
+    "semantic_meaning": "The reminder is due one day before the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Use the singular form of day.",
+    "grammatical_role": "value",
+    "parameter_schema": {},
+    "rendered_example": "1 day before",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_schedule",
+    "context_group": "spaces.ui",
+    "default_text": "Return deadline reminders",
+    "semantic_meaning": "This label identifies the reminders that the Site schedules before or at the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Use a short label for a read-only schedule.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Return deadline reminders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.reminder_two_days",
+    "context_group": "spaces.ui",
+    "default_text": "2 days before",
+    "semantic_meaning": "The reminder is due two days before the return deadline.",
+    "common_locations": [
+      "Site properties",
+      "Site event history"
+    ],
+    "translator_guidance": "Use the dual form of day in Arabic.",
+    "grammatical_role": "value",
+    "parameter_schema": {},
+    "rendered_example": "2 days before",
     "is_html": false
   },
   {

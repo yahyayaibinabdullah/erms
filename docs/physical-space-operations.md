@@ -67,6 +67,9 @@ immediate contents. Use the arrow beside a space to expand or collapse its branc
    higher level keeps the limit. If you select Slot, the field disappears. Each slot holds
    one box. For an existing Site, save the new levels, then use **Edit** to enter the new limit.
    The default loan duration is four days from each item's actual dispatch.
+   In **Edit**, enter the reminder days as numbers separated by commas. Use
+   `0` for a reminder at the return deadline. For example, **Properties** and
+   **Event history** show `3, 1, 0` as **3 days before · 1 day before · At the deadline**.
    To add a name or description in another language, open **Translations** in the
    creation or edit form for the Site or any space below it. Select the language,
    enter the text, and save. The tree and selectors show the space name in the user's

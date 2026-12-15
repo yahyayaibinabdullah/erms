@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "920288f833b843f3c52eb416d1f1d419a305fcadde721cffe4e95e092df28436",
-  "catalogue_sha256": "d80eb9541dd2ed7ed1f6c5d45ec31afe5a864539af57446c1ae879d6ca74324c",
+  "catalogue_sha256": "5610d95fa0c27ce9fa36c26b269a6e3d73aa282419afd73bff7819284a9e374d",
   "terminology_sha256": "a550998d2234786f43a388d19750520ab010e40f0c8fd189afa853bb64b3a268",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -33350,6 +33350,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.reminder_at_deadline",
+      "translated_text": "في موعد الإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.reminder_days_before",
       "translated_text": "أيام التذكير قبل الإرجاع، مفصولة بفواصل",
       "quality_flags": [],
@@ -33358,6 +33374,118 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_days_few",
+      "translated_text": "قبل الموعد بـ {days} أيام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_days_many",
+      "translated_text": "قبل الموعد بـ {days} يومًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_days_other",
+      "translated_text": "قبل الموعد بـ {days} يوم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_none",
+      "translated_text": "لا توجد تذكيرات مجدولة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_one_day",
+      "translated_text": "قبل الموعد بيوم واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_schedule",
+      "translated_text": "تذكيرات بموعد الإرجاع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.reminder_two_days",
+      "translated_text": "قبل الموعد بيومين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6.3 Astra",
+        "model_version": "6.3",
+        "prompt_version": "wathiq-return-reminders-v1",
+        "batch_id": "return-reminders-20261215104135",
+        "generated_at": "2026-12-15T10:41:35+00:00"
       }
     },
     {

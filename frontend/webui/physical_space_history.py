@@ -23,7 +23,7 @@ FIELD_KEYS = {
     "loan_days": "loan_days",
     "overdue_reminder_days": "overdue_reminder_days",
     "escalation_days": "escalation_days",
-    "reminder_days_before": "reminder_days_before",
+    "reminder_days_before": "reminder_schedule",
     "publication": "publication_status",
     "contact_user_id": "contact",
     "previous_box_code": "replaces_box",

@@ -268,9 +268,15 @@ def check_spaces(page):
             button("open_details")
             check_icon(page.one("[data-space-heading]"),"site",":scope > div")
             page.see(wording("terminal_limit_shelf"))
+            page.see(wording("reminder_schedule"))
+            schedule = " · ".join((wording("reminder_days_few").format(days=3),
+                                   wording("reminder_one_day"), wording("reminder_at_deadline")))
+            assert schedule in plain(page.text())
+            assert wording("reminder_days_before") not in plain(page.text())
             button("edit")
             form = dialog()
             assert field("terminal_limit_shelf").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == "4"
+            assert field("reminder_days_before").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == "3, 1, 0"
             translated_name = translated_fields(form,language)["name"]
             name = "أرشيف الشارقة" if language == "ar" else "Central records store"
             translated_name.send_keys(name, Keys.TAB)

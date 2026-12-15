@@ -7,7 +7,7 @@ from nicegui import ui
 
 from .api_client import ApiError
 from .i18n_catalogue import render_message, strip_diagnostic_metadata
-from .physical_space_messages import space_text as t
+from .physical_space_messages import reminder_schedule, space_text as t
 from .physical_space_context import dialog_footer, dialog_title, space_identity
 from .physical_space_levels import level_button, level_heading, level_icon, terminal_limit_key
 from .physical_space_finder import SpaceFinder
@@ -794,6 +794,8 @@ class SpaceBrowser:
             return t(value)
         if field=="deactivated":
             return t("inactive") if value else t("active")
+        if field == "reminder_days_before":
+            return reminder_schedule(value)
         if isinstance(value,list):
             return ", ".join(t(v) if field=="levels" else str(v) for v in value)
         return str(value)
@@ -812,7 +814,7 @@ class SpaceBrowser:
             values.update({k:settings[k] for k in ("loan_days",
                                                    "overdue_reminder_days","escalation_days")})
             values.update(contact=node["contact_name"],box_usage=t(settings["box_usage"]),
-                          reminder_days_before=", ".join(map(str,settings["reminder_days_before"])))
+                          reminder_schedule=reminder_schedule(settings["reminder_days_before"]))
         with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4"):
             for name, value in values.items():
                 with ui.column().classes("gap-0"):

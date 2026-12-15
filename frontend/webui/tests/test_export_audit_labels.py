@@ -1,6 +1,7 @@
 """An export keeps the readable identity of the generated scheme snapshot."""
 from frontend.webui.audit_workspace import event_entity_identity
 from frontend.webui.i18n_catalogue import strip_diagnostic_metadata
+from frontend.webui.physical_space_browser import SpaceBrowser
 from frontend.webui.physical_space_history import present
 
 
@@ -20,3 +21,17 @@ def test_space_history_keeps_the_recorded_action_in_the_heading():
     ):
         event = present({"entity_type": "space", "operation": action}, node, str)
         assert strip_diagnostic_metadata(event["_space"]["title"]) == expected
+
+
+def test_site_history_explains_each_return_reminder_and_an_empty_schedule():
+    event = {
+        "entity_type": "space_site", "operation": "UPDATE",
+        "changed_fields": ["reminder_days_before"],
+        "before_state": {"reminder_days_before": [14, 2, 1, 0]},
+        "after_state": {"reminder_days_before": []},
+    }
+    node = {"space_type": "site", "full_address": "AW"}
+    row, = present(event, node, SpaceBrowser.display_change)["_space"]["rows"]
+    assert row["field"] == "Return deadline reminders"
+    assert row["before"] == "\u206814\u2069 days before · 2 days before · 1 day before · At the deadline"
+    assert row["after"] == "None scheduled"
