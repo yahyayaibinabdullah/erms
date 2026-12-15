@@ -313,7 +313,7 @@ def check_affected_limit(c,boxes,units,changes):
     extra = c.execute("""WITH RECURSIVE moving(id,side) AS (
         SELECT id,side FROM jsonb_to_recordset(%s) AS data(id bigint,side text)
         UNION SELECT a.id,p.side FROM moving p JOIN aggregations a ON a.parent_aggregation_id=p.id
-        WHERE CASE p.side WHEN 'current' THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+        WHERE CASE p.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
           AND disposition_private.physical_item_remaining('aggregations',a.id))
         SELECT DISTINCT id FROM moving WHERE NOT (id=ANY(%s)) LIMIT %s""",
         (Jsonb(seeds),list(units),LIMIT+1)).fetchall()
@@ -505,9 +505,10 @@ def box_choices(connection:Database,q:str=Query("",max_length=100),unplaced:bool
         SELECT b.id,b.code FROM physical_boxes b
         LEFT JOIN spaces curr ON curr.id=b.current_space_id LEFT JOIN spaces home ON home.id=b.assigned_space_id
         WHERE b.replaced_by_id IS NULL AND b.code ILIKE %s
-          AND (NOT %s OR (curr.id IS NULL AND home.id IS NULL AND NOT EXISTS (SELECT FROM physical_boxes old WHERE old.replaced_by_id=b.id)))
+          AND (NOT %s OR (curr.id IS NULL AND home.id IS NULL AND NOT EXISTS (SELECT FROM aggregations a WHERE a.current_box_id=b.id OR a.assigned_box_id=b.id) AND NOT EXISTS (SELECT FROM physical_boxes old WHERE old.replaced_by_id=b.id)))
           AND (curr.id IS NULL OR curr.site_id IN (SELECT id FROM allowed))
           AND (home.id IS NULL OR home.site_id IN (SELECT id FROM allowed))
-          AND (curr.id IS NOT NULL OR home.id IS NOT NULL OR b.site_id IN (SELECT id FROM allowed))
+          AND (curr.id IS NOT NULL OR home.id IS NOT NULL OR b.site_id IN (SELECT id FROM allowed)
+               OR (b.site_id IS NULL AND b.registering_role_id IN (SELECT physical_box_roles('aggregation.location.change'))))
         ORDER BY b.code,b.id LIMIT %s OFFSET %s""",(_escape_like(q.strip()),unplaced,limit+1,offset)).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}

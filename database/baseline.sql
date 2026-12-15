@@ -106,6 +106,9 @@ INSERT INTO schema_migrations(version) VALUES
  ('144_all_privs_spaces'),
  ('145_require_explicit_role_profile'),
  ('146_site_owned_levels'),
- ('147_digital_medium_storage');
+ ('147_digital_medium_storage'),
+ ('148_transport_box_packing'),
+ ('149_box_registration_before_site'),
+ ('150_box_external_reference');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

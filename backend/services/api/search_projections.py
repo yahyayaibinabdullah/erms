@@ -76,17 +76,20 @@ def projection_ctes(resource, request):
                         sql.SQL("coalesce(hold.hold_ids,'{}'::bigint[]) AS effective_hold_ids")])
         joins.append(sql.SQL('LEFT JOIN search_hold_values hold ON hold.id=base.id'))
     if fields & LOCATION_FIELDS:
-        ctes.append(sql.SQL('''search_locations(id,assigned,current) AS (
-            SELECT id,assigned_space_id,current_space_id FROM aggregations WHERE parent_aggregation_id IS NULL
+        ctes.append(sql.SQL('''search_locations(id,assigned,current,box) AS (
+            SELECT id,assigned_space_id,current_space_id,current_box_id FROM aggregations WHERE parent_aggregation_id IS NULL
             UNION ALL
-            SELECT child.id,coalesce(child.assigned_space_id,parent.assigned),coalesce(child.current_space_id,parent.current)
+            SELECT child.id,coalesce(child.assigned_space_id,parent.assigned),CASE WHEN child.current_box_id IS NULL THEN coalesce(child.current_space_id,parent.current) ELSE child.current_space_id END,
+                   CASE WHEN child.current_space_id IS NULL THEN coalesce(child.current_box_id,parent.box) END
             FROM aggregations child JOIN search_locations parent ON child.parent_aggregation_id=parent.id
         ), unique_search_locations AS MATERIALIZED (SELECT DISTINCT ON(id) * FROM search_locations)'''))
         for name, column in [('assigned', 'assigned'), ('current', 'current')]:
             value = sql.SQL('physical_visible_address(location.{})').format(sql.Identifier(column))
+            if name == 'current':
+                value = sql.SQL('physical_current_address(location.current,location.box)')
             if resource == 'aggregations':
-                columns.append(sql.SQL('physical_visible_address(base.{}) AS {}').format(
-                    sql.Identifier(name+'_space_id'),sql.Identifier(name+'_location')))
+                explicit = sql.SQL('physical_current_address(base.current_space_id,base.current_box_id)') if name == 'current' else sql.SQL('physical_visible_address(base.assigned_space_id)')
+                columns.append(sql.SQL('{} AS {}').format(explicit,sql.Identifier(name+'_location')))
                 value = sql.SQL('CASE WHEN base.disposition_status<>10 THEN {} END').format(value)
             columns.append(sql.SQL('{} AS {}').format(value, sql.Identifier(f'effective_{name}_location')))
         joins.append(sql.SQL('LEFT JOIN unique_search_locations location ON location.id=base.{}').format(

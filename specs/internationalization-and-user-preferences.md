@@ -1849,6 +1849,12 @@ terminology as reference and translator guidance:
 | Legal Hold | تعليق القنوني |
 | Mixed (record medium) | هجين |
 | Physical (record medium) | مادي |
+| Room (physical storage) | قاعة |
+| Rooms (physical storage) | قاعات |
+| Bay (physical storage) | وحدة رفوف |
+| Bays (physical storage) | وحدات رفوف |
+| Slot (physical storage) | موضع |
+| Slots (physical storage) | مواضع |
 | Records Unit (organizational unit) | وحدة الوثائق |
 | Retention Rule | قاعدة الحفظ |
 | Security Level | درجة السرية |

@@ -6,8 +6,8 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .aggregation_presentation import CHILD_AGGREGATION_CLASSIFICATION_HELP
-from .entity_editor_controls import AGGREGATION_STORAGE_FIELDS, entity_metadata_label, field_input
-from .physical_location_controls import location_control
+from .entity_editor_controls import AGGREGATION_STORAGE_FIELDS, field_input
+from .aggregation_location_picker import placement_control
 from .config import default_root_aggregation_medium
 from .entity_editor_controls import medium_options
 
@@ -109,20 +109,16 @@ def render_aggregation_storage(api, spec, controls, initial_values, locked_field
         ui.label(render_message("spaces.ui.creation_inherit_locations")).classes(
             "text-sm text-slate-600"
         ).bind_visibility_from(parent, "value", backward=lambda key: key is not None)
-        for key in AGGREGATION_STORAGE_FIELDS:
-            field = fields[key]
-            if field.kind in {"space", "box"}:
-                with ui.row().classes("w-full flex-nowrap items-center gap-1"):
-                    control = location_control(
-                        api, entity_metadata_label(field.label), side=key.split("_")[0],
-                        box=field.kind == "box", value=initial_values.get(key),
-                        error_text=error_message, creation_parent=parent,
-                    )
-            else:
-                control = field_input(field, initial_values.get(key))
-            controls[key] = control
-            if key in locked_fields:
-                control.disable()
+        for side in ("current", "assigned"):
+            pair = placement_control(api, initial_values, side, parent=parent, security=controls.get("security_level_id"), error_text=error_message)
+            controls.update(pair)
+            if locked_fields.intersection(pair):
+                for control in pair.values():
+                    control.disable()
+        key = "location_reason"
+        controls[key] = field_input(fields[key], initial_values.get(key))
+        if key in locked_fields:
+            controls[key].disable()
 
 
 def render_aggregation_close_help():

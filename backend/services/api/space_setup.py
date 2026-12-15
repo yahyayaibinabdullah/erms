@@ -192,4 +192,8 @@ def edit_hierarchy(site_id:int,payload:SiteLevels,connection:Database,version:in
         raise HTTPException(409,detail="The hierarchy change conflicts with existing spaces or Site settings")
     if hierarchy["levels"] != payload.levels:
         connection.execute("UPDATE space_hierarchies SET levels=%s WHERE id=%s",(payload.levels,hierarchy["id"]))
+        if hierarchy["levels"][-1] != payload.levels[-1]:
+            connection.execute("UPDATE space_sites SET terminal_limit=NULL WHERE id=%s AND terminal_limit IS NOT NULL", (site_id,))
+            # An open Site form can still contain a limit for the previous level.
+            connection.execute("UPDATE spaces SET version=version+1 WHERE id=%s", (site_id,))
     return _detail(connection,site_id)

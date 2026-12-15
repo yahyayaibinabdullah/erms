@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.4, 14 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.5, 14 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,7 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.5 permits staff to register, label, and pack a box before its receiving Site is known.
 Revision 1.4 defines the storage and loan checks for a change to Digital.
 Revision 1.3 gives each Site its own levels and uses the Site code as the first part of each address.
 Revision 1.2 defines how Wathiq stores and inherits aggregation locations. Section 5 specifies
@@ -180,8 +181,16 @@ These fields apply to physical spaces in a hierarchy. Section 5 defines the two 
 | Scan identifier | Use a unique, permanent identifier with an entity type. |
 | Version and timestamps | Record the version, creation time, and last change time. |
 
-**Site details — SPM-15.** Require a name, address, telephone number, and contact person. Store
-the telephone number as text to preserve its prefix and format. Select the contact from
+**Site details — SPM-15.** Require a name, address, telephone number, and contact person.
+A Site administrator can add or edit translations of the name and description in the
+creation and edit forms for every space level, from Site to Slot. Each space has its
+own translations. Use the user's preferred language for the tree, details, labels,
+selectors, and import preview. Use the same language fallback as Users and Roles. A
+selector must accept the displayed name, the original name, and the space code. Keep each
+original name and all translations in the Site file. The code in a storage address stays
+the same in all languages.
+
+Store the telephone number as text to preserve its prefix and format. Select the contact from
 existing users with a bounded search. Keep the selected user when the search changes. A contact
 assignment grants no authority or custody responsibility.
 
@@ -251,16 +260,66 @@ the same box within its capacity does not reuse the slot for a different box.
 
 #### Box codes and replacement
 
-An administrator can register an empty box at a Site before selecting a storage
+Staff can pack records at a sending office before anyone knows which archive will
+receive them. They need to label the box and record its contents before it leaves.
+Requiring a Site at packing time would force staff to enter a false location or
+leave the shipment untracked until receipt.
+
+Provide **Physical spaces → Boxes → Register box** and the same option in **By box**.
+Permit registration when the instance has no Sites. The worker selects an active
+role assigned to them that has `spaces.administer`. That role controls access until
+the first current or assigned space is confirmed. Require the usual permission to
+change locations and access to the aggregation to pack it. Keep both space references
+empty. Give the box its permanent code and printable label immediately. Until
+staff select a Site, no Site-specific box limit applies. At first placement, check
+the receiving Site's box policy. Check that the selected space can hold the box
+and that its security ceiling and the Site's box limit permit all packed contents.
+Complete these checks and the placement in one transaction.
+The receiving Site then controls access. Keep the registering role in the history.
+
+In the **Boxes** tab, search and page the boxes that the user can view. Show the
+code and current full address on each row. Show **Awaiting box placement** when
+the box has no current address. Let the user open the box from anywhere on the
+row or with the keyboard. Show the registration date and time, the Site or
+registering role, and the current and assigned locations. For each aggregation
+the user can view, show its number and title. Mark physical presence as
+**Occupied** and an assigned home as **Reserved**. Show both when both apply.
+Keep **Print label** beside the box code. Group the permitted box actions below
+the holdings.
+
+An administrator can also register an empty box at a Site before selecting a storage
 space. Require `spaces.administer` globally and at that Site. The Site controls
 access to the box until placement. Registration assigns a tracking code and a scan
 identifier. It leaves both locations empty and consumes no storage capacity.
 Record the registration in event history. Apply the placement checks when a worker
 assigns a home or confirms a physical location.
 
+An authorized worker can pack a physical or mixed aggregation into a registered box
+before the box has a current space. If the box has a Site, check its box policy, its
+security ceiling, and its box limit. Count the aggregation in the box. Show its box
+code and **Awaiting box placement**. Keep its current space ID empty. The current box
+stops current location inheritance. Children that inherit from this aggregation also
+show **Awaiting box placement**. Packing leaves the assigned home and its reservation
+in place. Only a box with an assigned space can serve as an assigned home.
+
+When a worker places the box at its destination, update the current space of each
+present member in the same transaction. Check the destination and all affected
+contents again. Record packing and receipt in movement history. An unplaced box
+with contents cannot be deleted or used as an empty replacement.
+
 Give each physical box a permanent ID, scan identifier, and instance-wide tracking code. Use
 `BX` followed by a sequence of at least six digits, for example `BX000001`. Continue from
 `BX999999` to `BX1000000`. Allocate codes safely when users create boxes at the same time.
+
+At registration, let staff record an optional **External box reference**, such as a
+number supplied by the sending office. Show it in box details. The administrator
+responsible for the box can add, correct, or clear it there. Keep it with that box
+when the box moves. Different boxes can have the same external reference.
+
+For example, `BX000042` is the human-readable tracking code. Its QR code and
+barcode both encode a value such as `W1-B-550E8400E29B41D4A716446655440000`.
+The last part is a UUID. Staff can find the box by its tracking code or by scanning it.
+
 Allow gaps. Never reuse a code. Moving the box to another Site preserves its code and scan
 identifier.
 
@@ -287,6 +346,7 @@ aggregation's locations separately in `current_space_id` and `assigned_space_id`
 | Box in its home slot | `ST01/RM01/SH07/SL03` | `BX000012` | `ST01/RM01/SH07/SL03` | `BX000012` |
 | Box on a terminal shelf | `ST02/RM01/SH07` | `BX000012` | `ST02/RM01/SH07` | `BX000012` |
 | Loose item on a terminal shelf | `ST02/RM01/SH07` | Blank | `ST02/RM01/SH07` | Blank |
+| Item packed before receipt | Awaiting box placement | `BX000013` | `ST02/RM01/SH07` | Blank |
 | Item on loan from its box | Outside registered spaces | Blank | `ST01/RM01/SH07/SL03` | `BX000012` |
 
 Show the full address for each registered space. In one transaction, keep current members in
@@ -335,7 +395,7 @@ assigned locations can belong to different hierarchies.
 
 | Stored value | Current location | Assigned location | Meaning |
 | --- | --- | --- | --- |
-| `NULL` | Allowed | Allowed | Use the same field from the nearest ancestor aggregation that has a value for it. |
+| `NULL` | Allowed | Allowed | If the corresponding box is also empty, use the nearest ancestor’s value. For current location with an unplaced box, show **Awaiting box placement**. |
 | Positive ID | Allowed | Allowed | Reference to an eligible physical space of the configured terminal type. Display the full address. |
 | `-2` | Allowed | Allowed | **Missing**. Require a nonblank reason when setting the field (section 5.1). |
 | `-3` | Allowed with active custody | Prohibited | **Outside registered spaces**. The custody workflow records the destination and custodian (section 8.1). |
@@ -348,20 +408,20 @@ Reject zero, `-1`, any other unlisted negative ID, and a positive ID with no mat
 Reject `-3` in `assigned_space_id` even though its row exists.
 
 Resolve each field independently. Stop at the first non-null value, including either
-pseudo-space. If the entire path has no value, display **Location not recorded**. This display
+pseudo-space. For current location, also stop at an explicit current box. If that box has no current space, show **Awaiting box placement**. If the entire path has no value, display **Location not recorded**. This display
 needs no stored Unknown value. A child can have an explicit value equal to its parent's
 value. Keep explicit child values when the parent moves. Records show their containing
 aggregation's effective locations as read-only values.
 
 After creation, use the governed location command to change either field or both together.
-Require a nonblank reason. Clearing an explicit location writes `NULL` to that field.
+Require a nonblank reason. Choosing to clear or inherit writes `NULL` to that side’s space and box fields.
 An omitted field keeps its stored value. For example, clearing a child's current
 location of Missing restores its inherited current location and records the change in history.
 Its assigned location stays as it was. Keep ordinary metadata edits from changing these fields.
 
 | Aggregation | Physical tracking and capacity |
 | --- | --- |
-| Physical or mixed, with at least one explicit location | Track the physical unit separately. Count it at its effective physical space when applicable. Missing and Outside registered spaces are explicit values. |
+| Physical or mixed, with at least one explicit location or box | Track the physical unit separately. Count it at its effective physical space when applicable. Missing and Outside registered spaces are explicit values. |
 | Child with both fields inherited | Show its effective locations. The containing physical unit accounts for the space. |
 | Root with no location | Show the absence of a location. Do not charge capacity to any space. |
 | Digital-only | Reconcile existing location metadata at migration. Exclude it from physical capacity and loans. |
@@ -371,8 +431,7 @@ and the location reason only when the medium is Physical or Mixed. When the medi
 Digital, omit these values from generator previews and from the creation request.
 Group these fields in a **Physical storage** section below **Date of next review**.
 Keep the section collapsed when it opens without any storage values. For a child
-aggregation, explain inheritance once in the section. Keep each location next to
-its box. Closing the section preserves the user's entries.
+aggregation, explain inheritance once in the section. Show one combined space and box selection for each side. Closing the section preserves the user's entries.
 
 For an existing Physical or Mixed aggregation, block a change to Digital if it has an
 explicit current or assigned location, a current or assigned box, or an active loan.
@@ -389,7 +448,14 @@ treatment. Check custody, box membership, reservations, and capacity before savi
 which separately tracked units physically accompany a parent. Apply section 5.3 when
 destruction has removed a physical unit.
 
-Provide separate selectors for current and assigned locations. Support bounded remote search by
+Provide one picker for current location and one for assigned location. Each selection
+sets the space and box together. **By space** starts at the published Sites that the
+worker can use. Open each level in physical storage order. At the last level, offer
+direct storage if the Site permits it and list the eligible boxes for that side.
+**By box** lists boxes in code order. Search by box code or address, or scan its label.
+Selecting a box supplies its space automatically. For current location, include
+registered boxes awaiting placement. For assigned location, an exact lookup can show
+a disabled box with the explanation **This box has no assigned home yet**. Support bounded remote search by
 code, name, and address. Filter by Site code and space type. Page each branch independently. Keep the
 selection across searches and fetch a selected ID directly when needed. Show the full path,
 effective ceiling, availability, inheritance, and permitted reason for a disabled option. Use
@@ -397,6 +463,22 @@ intermediate spaces for navigation. Offer a terminal space and **Missing**. For 
 also offer **Same as the containing aggregation’s current location** or **Same as the
 containing aggregation’s assigned location** in the corresponding selector. When editing a
 root aggregation, offer **Clear this location**. The custody workflow sets **Outside registered spaces**.
+
+Separate **Other location choices** from the search results. Give each choice an icon
+and a short explanation. For inheritance, show the containing aggregation's address
+when the worker can read it. For **Mark as missing**, tell the worker to enter a reason.
+
+Ask for one reason per Save. Use it for all related changes in that operation.
+Keep movement reasons subject to the existing history access rules.
+
+In **By box**, offer registration under a role when the destination is unknown.
+When registering at a known Site, offer a published, active
+Site that allows boxes and accepts the aggregation's security level. Require the
+existing Site administration and location-change permissions. Show the Site before
+the worker confirms registration. Give the box its usual tracking code. For current
+location, select the eligible box immediately. For assigned location, let the worker
+select and save the box's assigned home first. Saving the aggregation confirms its
+box membership. Cancelling the aggregation form preserves the registered box.
 
 Exclude Draft Sites from operational selection. Keep historical values and deactivated homes
 readable within the user's access. Permit the existing-home return in section 4.2.2. Recheck
@@ -525,10 +607,20 @@ change a confirmed destination silently.
 ## 7. Labels, scanning, and worker attribution — SPM-06
 
 Provide QR and Code 128 labels for spaces, aggregations, and registered boxes. Print a readable
-code and the full space address where applicable. Encode a version, entity type, and stable
+code. Space labels include the full space address. A box can move between Sites, so its
+label shows only the permanent box code, the two scan symbols, and their readable identifier.
+Show the current and assigned addresses in box details. Encode a version, entity type, and stable
 identifier. Keep titles, security data, credentials, and changeable paths out of the encoded
 value. Resolve the identifier on the server after sign-in and authorization. Block retired
 identifiers and retain their history.
+
+Print four identical labels on one A4 portrait page. Leave space between the labels
+so staff can cut them apart. Each copy includes the QR code, Code 128 barcode,
+readable identifier, and the same authorized label text.
+
+For a space or aggregation, keep the button label **Retire identifier**. Before retirement, explain that both
+symbols on every printed copy will stop working, a new identifier will be issued,
+and a replacement label must be printed. Allow cancellation before confirmation.
 
 The performing worker signs in and scans their own badge. Require the badge and session to
 identify the same active user. Record the authenticated actor and verified worker separately.
@@ -785,6 +877,31 @@ without an effective administrator. Record each change. These operations affect 
 permissions. They require no separate `authorization.administer` privilege and cannot change
 Profiles, clearance, global privileges, or aggregation ACLs.
 
+List distinct roles on pages in **Site permissions**. Show the selected role's grants in
+two groups, physical spaces and physical requests. Support a bounded role selector for
+**Add role**. Stage the edits until the administrator saves or cancels. Save all edits
+in one transaction. Reject stale edits and changes that would remove the last effective
+Site administrator.
+
+Use the shared event timeline and event detail dialog for a selected space. Keep the
+hierarchy available so the user can select another space and read its history. Group the
+authorized events by local date. Show the event subject, action, actor, and time. Show
+the page number, page count, and a choice of 5, 10, 25, or 50 events per page. In the
+detail dialog, show the event ID, source, and the recorded before and after values.
+For a Site export or import, name the action in the list and the detail dialog.
+For exports, show whether the file included the security levels and the contact user
+when the event contains those choices.
+Within each date, group visible events by their recorded correlation ID. Creating a
+Site records the hierarchy, Site, settings, and initial role grants in one database
+transaction. These events share a correlation ID and a transaction ID. Show the full
+request, correlation, and transaction IDs in **Technical details** to audit viewers.
+Keep the Site and space action toolbar on the **Properties** tab of the detail page.
+Use **Holdings** for stored items and **Event history** to review events.
+
+Identify the selected space in Site action dialogs and on printed labels by its localized
+name and full storage address. Show the address once. Isolate the address and scan
+identifier so that they keep their left-to-right order in Arabic.
+
 ### 9.2 Labels, inventory, and the built-in Profile
 
 Printing an existing label requires permission to view the entity and the printed information.
@@ -874,7 +991,9 @@ destruction contract. Use the existing finalization procedure and event access m
 
 | User action | Required result |
 | --- | --- |
-| Browse the hierarchy | Show the tree on the left. Expand and page each branch independently. On a narrow screen, let the user show or hide the tree. |
+| Browse the hierarchy | Show the tree beside the selected space. On first entry, select the first Site the user can view. Restore a saved selection when available. Expand and page each branch independently. On a narrow screen, let the user show or hide the tree. |
+| Find a space or box | Show one finder above the Sites and Boxes lists. Search across all physical levels and active boxes the user can view. Match part of a code, a canonical or translated space name, a full address, or an external box reference. Show the localized name, containing space, and full address where applicable. Page the matches in a stable order. |
+| Open a match | A scan of an active Wathiq space or box label opens the existing space properties or box details directly. The same rule applies to an exact box code or a complete space address with a path separator. A repeated local space code shows the matching addresses. Include authorized boxes awaiting placement. Give the same unavailable message for an unknown, retired, inaccessible, or unsupported label. Restore the submitted search and page when the user returns. |
 | Select a node | Keep the tree visible in the split view. The right pane shows the name, code, full address, Site publication status, placement eligibility, and capacity. Show immediate children, or for a slot, the present box, assigned box, and contents the user may see. |
 | Select **Open detail page** | Open a separate full space record. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
 | Select **Back to hierarchy** | Return to the same selected space and its tree path. |
@@ -886,14 +1005,24 @@ Use the icon for each space level from the approved mockup. Show it beside the n
 tree, the selected space heading, the Add and Edit dialog titles, and the list of child spaces.
 In the location selector, show it beside each space address. In each space level selector,
 show the icon beside the translated level name in the menu and in the selected value.
+In the Site level selector, the remove button on each badge removes that level. It works
+with the menu open or closed.
 Put the icon first in the reading direction.
 Keep the tree control for expanding a branch separate from the space icon. Give each tree
 selection button an accessible name that includes the space level, code, and name.
 
 In each editor, show name, code, maximum security level, physical storage order, optional
-description, and local deactivation. Require the reason when deactivating. For a Site, include
+description, and local deactivation. The **Add Site** dialog creates a Draft and omits the
+deactivation controls. An administrator can deactivate the Site after creation. Require the
+reason when deactivating. Mark each required field with an asterisk and explain the marker
+at the top of the form. For a Site, include
 address, telephone, contact selector, Box usage, box limit, optional terminal limit, and return
-duration. Section 8.2 specifies the Site notification settings.
+duration. Label the optional limit with the lowest selected level, for example **Maximum
+aggregations per shelf**. When the lowest level changes, update the label and clear the
+limit. Keep the limit when only higher levels change. Hide this field when the lowest
+level is Slot. Use the same label and visibility in Site properties. For an existing Site,
+clear the stored limit when the user saves a change to the lowest level.
+Section 8.2 specifies the Site notification settings.
 
 On save, validate the parent, code uniqueness, ceiling, settings, version, and access. Explain
 an error at the field and preserve the entered values. On success, select the saved space and
@@ -972,7 +1101,7 @@ December compatibility review. Revision 1.2 records the approved location values
 | D6 | Require the signed-in worker's own active badge. |
 | D7 | Use Site grants and aggregation permissions. Provide one `SPACE_MANAGER` Profile. Keep governance designation on the role. |
 | D8 | Use one order of selected types per Site. Require a reviewed mapping for live structural changes. |
-| D9 | Inherit each location on `NULL`. A positive terminal ID, Missing (`-2`), or Outside (`-3`, current only) stops inheritance. Preserve explicit overrides and count actual physical units. |
+| D9 | Inherit a location when its space and box are both empty. A current box awaiting placement stops current inheritance. A positive terminal ID, Missing (`-2`), or Outside (`-3`, current only) stops inheritance. Preserve explicit overrides and count actual physical units. |
 | D10 | Preview and validate the exact mapping again on confirmation. Commit the whole group or none. Make retries safe. |
 
 Approved additions include Missing with a reason, the empty-Site wizard, Site contact details,

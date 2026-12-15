@@ -225,9 +225,9 @@ def options(
         )
         query = (
             """WITH RECURSIVE located(id) AS (
-            SELECT id FROM aggregations WHERE current_space_id IS NOT NULL OR assigned_space_id IS NOT NULL
+            SELECT id FROM aggregations WHERE current_space_id IS NOT NULL OR assigned_space_id IS NOT NULL OR current_box_id IS NOT NULL
             UNION ALL SELECT a.id FROM located p JOIN aggregations a ON a.parent_aggregation_id=p.id
-                WHERE a.current_space_id IS NULL AND a.assigned_space_id IS NULL
+                WHERE a.current_space_id IS NULL AND a.assigned_space_id IS NULL AND a.current_box_id IS NULL
         ), candidate_ids AS (SELECT a.id FROM located JOIN aggregations a USING(id) WHERE medium IN ('physical','mixed')
             AND (%(selected)s::bigint IS NULL OR id=%(selected)s) AND
             (aggregation_number ILIKE %(q)s OR title ILIKE %(q)s)), """

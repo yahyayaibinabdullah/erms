@@ -409,12 +409,13 @@ def build_entity_editor(
                         if spec.key == "profiles":
                             prepare_profile_update(payload)
                         change_reason = None
+                        if resource_change_reason is not None:
+                            change_reason = (resource_change_reason.value or "").strip() or None
                         if (
                             resource_change_reason is not None
                             and spec.key in {"aggregations", "records"}
                             and payload.get("medium") != row.get("medium")
                         ):
-                            change_reason = (resource_change_reason.value or "").strip()
                             if not change_reason:
                                 raise ValueError("A reason is required when changing the record medium")
                         change_reason = organization_change_reason(spec, row, payload, lookup_rows_by_field, security_change_reason, change_reason)

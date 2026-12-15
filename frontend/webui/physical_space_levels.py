@@ -6,6 +6,12 @@ from nicegui import ui
 LEVELS = ("site", "building", "floor", "room", "bay", "row", "shelf", "slot")
 
 
+def terminal_limit_key(levels) -> str | None:
+    """Return the capacity label for the lowest selected level. A Site always exists."""
+    lowest = next((level for level in reversed(LEVELS) if level in levels), "site")
+    return None if lowest == "slot" else f"terminal_limit_{lowest}"
+
+
 def level_icon(level: str) -> str:
     return f"svguse:/static/physical-spaces/levels.svg#{level}"
 
@@ -37,8 +43,10 @@ def show_level_icons(control: ui.select) -> None:
         </q-item>
     """)
     if control.multiple:
+        # Keep focus in place until the chip handles the remove click.
         control.add_slot("selected-item", f"""
-            <q-chip dense removable class="gap-2" :icon={icon_name} :label="props.opt.label"
+            <q-chip dense removable class="gap-2" :key="props.opt.value" :icon={icon_name} :label="props.opt.label"
+                @mousedown.prevent
                 :tabindex="props.tabindex" @remove="props.removeAtIndex(props.index)" />
         """)
     else:

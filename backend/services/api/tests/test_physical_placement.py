@@ -42,6 +42,34 @@ def register(client,site):
     return client.post(f"{BASE}/sites/{site['id']}/boxes",headers=request_id()).json()
 
 
+def test_external_box_reference_at_registration_and_after_placement(client):
+    site, role, (slot, _) = setup_storage(client)
+    url = f"{BASE}/sites/{site['id']}/boxes"
+    key = request_id()
+    ref = {"external_reference": "  EXT-12/ب  "}
+    first = client.post(url, headers=key, json=ref)
+    assert first.status_code == 201, first.text
+    box = first.json()
+    assert box["external_reference"] == "EXT-12/ب"
+    assert client.post(url, headers=key, json=ref).json()["id"] == box["id"]
+    assert client.post(url, headers=key, json={"external_reference":"OTHER"}).status_code == 409
+    assert register(client,site)["external_reference"] is None
+    pre = client.post(BASE+"/boxes", headers=request_id(), json={"registering_role_id":role, **ref})
+    assert pre.status_code == 201 and pre.json()["external_reference"] == box["external_reference"]
+    assert move_box(client,box,current_space_id=slot).status_code == 200
+    detail = f"{BASE}/boxes/{box['id']}"
+    placed = client.get(detail).json()
+    assert placed["can_edit_reference"] and placed["external_reference"] == box["external_reference"]
+    edit = detail + "/external-reference"
+    assert client.put(edit, headers={"If-Match":str(box["version"])}, json=ref).status_code == 412
+    assert client.put(edit, headers={"If-Match":str(placed["version"])}, json={"external_reference":" "}).status_code == 204
+    updated = client.get(detail).json()
+    assert updated["external_reference"] is None and updated["current_space_id"] == slot and updated["code"] == box["code"]
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        assert db.execute("SELECT before_state->>'external_reference',after_state->>'external_reference' FROM event_history WHERE entity_type='physical_box' AND entity_id=%s ORDER BY id DESC LIMIT 1",
+                          (box["id"],)).fetchone() == ("EXT-12/ب", None)
+
+
 def move_box(client,box,**changes):
     payload={"reason":"Move in archive",**changes}
     review=client.post(f"{BASE}/boxes/{box['id']}/placement-preview",json=payload)
@@ -373,3 +401,253 @@ def test_filter_by_site_with_identical_shelf_codes(client):
         assert result.status_code == 200, result.text
         assert [(r["id"],r["address"]) for r in result.json()["items"]] == [(shelf,site["code"]+"/SH1")]
     assert client.get(options, params={"site_code":"NO-SUCH-SITE"}).json()["items"] == []
+
+
+def test_pack_before_placement_then_receive_box(client, aggregation):
+    child = client.post("/api/v1/aggregations", json={"parent_aggregation_id": aggregation["id"],
+                        "aggregation_number": "SHIP", "title": "Transport documents"}).json()
+    nested = client.post("/api/v1/aggregations",json={"parent_aggregation_id":child["id"],
+                         "aggregation_number":"NESTED","title":"Box contents"}).json()
+    enclosed = client.post("/api/v1/records",json={"aggregation_id":nested["id"],"record_number":"R-SHIP",
+                           "medium":"physical","title":"Enclosed record"}).json()
+    site, role, (home, arrival) = setup_storage(client, slots=False)
+    from .test_phase7_mutation_authorization import _set_record_acl
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("""INSERT INTO profile_privileges(profile_id,privilege_id) SELECT r.profile_id,p.id
+            FROM roles r CROSS JOIN privileges p WHERE r.id=%s AND p.code='record.view'""",(role,))
+    _set_record_acl(enclosed["id"],role,{"record.view"})
+    for unit in (aggregation, child, nested):
+        _set_aggregation_acl(unit["id"], role, {"aggregation.view", "aggregation.location.change"})
+    path = f"/api/v1/aggregations/{child['id']}"
+    parent = f"/api/v1/aggregations/{aggregation['id']}"
+    def change(url, **values):
+        return client.post(url+"/location", json={"reason":"Pack for transport", **values},
+                           headers={"If-Match":str(client.get(url).json()["version"])})
+    assert change(parent,current_space_id=home,assigned_space_id=home).status_code == 200
+    box = register(client, site)
+    def search(side, **params):
+        result = client.get(BASE+"/box-options", params=dict(side=side, aggregation_id=child["id"], **params))
+        assert result.status_code == 200, result.text
+        return result.json()["items"]
+    box_label = client.post(f"{BASE}/labels/box/{box['id']}").json()["payload"]
+    item_label = client.post(f"{BASE}/labels/aggregation/{child['id']}").json()["payload"]
+    scan_path = f"{BASE}/boxes/{box['id']}/packing-item"
+    assert client.get(scan_path,params={"label":item_label}).json()["id"] == child["id"]
+    assert client.get(scan_path,params={"label":box_label}).status_code == 404
+    assert search("current",q=box_label)[0]["id"] == box["id"]
+    option, = search("current", q=box["code"])
+    assert option["id"] == box["id"] and option["space_id"] is None and option["restriction"] is None
+    option, = search("assigned", q=box["code"])
+    assert option["restriction"] == "no_box_home"
+    assert not search("assigned")
+    assert change(path,assigned_box_id=box["id"]).status_code in (404,422)
+    assert change(path,current_box_id=box["id"],current_space_id=home).status_code == 422
+    preview = client.post(path+"/location-preview", json={"current_box_id":box["id"]})
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["current_address"] == "Awaiting box placement"
+    assert {r["number"] for r in preview.json()["affected_descendants"]} == {"NESTED","R-SHIP"}
+    saved = change(path,current_box_id=box["id"],review_token=preview.json()["review_token"])
+    assert saved.status_code == 200, saved.text
+    row = client.get(path).json()
+    assert row["current_space_id"] is None and row["current_box_code"] == box["code"]
+    assert row["effective_current_location"] == "Awaiting box placement"
+    record_path = f"/api/v1/records/{enclosed['id']}"
+    assert client.get(record_path).json()["effective_current_location"] == "Awaiting box placement"
+    lookup = client.post("/api/v1/aggregations/search",json={"where":{"field":"effective_current_location",
+                         "operator":"eq","value":"Awaiting box placement"},"offset":0,"limit":25})
+    assert lookup.status_code == 200,lookup.text
+    assert {r["id"] for r in lookup.json()["items"]} == {child["id"],nested["id"]}
+    assert row["effective_assigned_location"].endswith("/SH1")
+    assert client.get(f"{BASE}/boxes/{box['id']}").json()["can_delete"] is False
+    assert client.get(f"{BASE}/boxes/{box['id']}/members").json()["items"][0]["id"] == child["id"]
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=1 WHERE id=%s",(site["id"],))
+    assert change(parent,current_box_id=box["id"]).status_code in (409,422)
+    received = move_box(client,box,current_space_id=arrival)
+    assert received.status_code == 200, received.text
+    row = client.get(path).json()
+    assert row["current_box_id"] == box["id"] and row["current_space_id"] == arrival
+    assert row["effective_assigned_location"].endswith("/SH1")
+    assert row["effective_current_location"].endswith("/SH2")
+    assert client.get(record_path).json()["effective_current_location"].endswith("/SH2")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        events = db.execute("""SELECT metadata->'new'->>'current_address' FROM event_history
+            WHERE entity_type='aggregation' AND entity_id=%s AND operation='RESOURCE_LOCATION_CHANGED' ORDER BY id""",
+            (child["id"],)).fetchall()
+        assert ("Awaiting box placement",) in events
+    assert change(path,current_space_id=None).json()["effective_current_location"].endswith("/SH1")
+    _set_aggregation_acl(child["id"],role,set())
+    assert client.get(scan_path,params={"label":item_label}).status_code in (403,404)
+    _set_aggregation_acl(child["id"],role,{"aggregation.view","aggregation.location.change"})
+    assert client.delete(f"{BASE}/sites/{site['id']}/grants/{role}/aggregation.location.change").status_code == 204
+    assert client.get(scan_path,params={"label":item_label}).status_code == 404
+
+
+def test_create_in_transport_box_and_revoke_site_access(client):
+    site, role, _ = setup_storage(client,slots=False,count=1)
+    box = register(client,site)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("""INSERT INTO profile_privileges(profile_id,privilege_id)
+            SELECT r.profile_id,p.id FROM roles r CROSS JOIN privileges p
+            WHERE r.id=%s AND p.code='aggregation.create_root'""",(role,))
+    payload = {"creator_acl_role_id":role,"classification_id":1,"aggregation_number":"TRANSPORT","title":"Transport",
+               "location_reason":"Packed on creation","medium":"physical","current_box_id":box["id"]}
+    response = client.post("/api/v1/aggregations",json=payload)
+    assert response.status_code == 201,response.text
+    assert response.json()["current_box_id"] == box["id"] and response.json()["current_space_id"] is None
+    assert client.delete(f"{BASE}/sites/{site['id']}/grants/{role}/aggregation.location.change").status_code == 204
+    assert not client.get(BASE+"/box-options",params={"side":"current","q":box["code"]}).json()["items"]
+    payload["aggregation_number"] += "-2"
+    assert client.post("/api/v1/aggregations",json=payload).status_code == 404
+
+def test_registration_sites_for_picker(client, aggregation):
+    from .test_physical_space_foundation import site_payload, sign_in_space_viewer
+
+    site, role, _ = setup_storage(client, slots=False, count=1)
+    other, _, _ = setup_storage(client, slots=False, count=1, role=role)
+    draft = client.post(BASE+"/sites", json=site_payload(role)).json()
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    path = BASE+"/box-registration-options"
+
+    def options(**params):
+        response = client.get(path, params=params)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    query = {"side":"current", "aggregation_id":aggregation["id"], "limit":1}
+    first = options(**query)
+    assert first["has_more"]
+    second = options(**query, offset=1)
+    assert not second["has_more"]
+    assert {first["items"][0]["id"], second["items"][0]["id"]} == {site["id"], other["id"]}
+    assert not options(q=draft["code"])["items"]
+    assert options(q=site["code"].lower(), side="assigned")["items"][0]["id"] == site["id"]
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        high = db.execute("SELECT id FROM security_levels ORDER BY level_number DESC LIMIT 1").fetchone()[0]
+        db.execute("UPDATE space_sites SET box_usage='not_used' WHERE id=%s", (other["id"],))
+    assert not options(security_level_id=high)["items"]
+    assert not options(q=other["code"])["items"]
+    assert client.delete(f"{BASE}/sites/{site['id']}/grants/{role}/aggregation.location.change").status_code == 204
+    assert not options(q=site["code"])["items"]
+    sign_in_space_viewer(client)
+    assert not options()["items"]
+    assert client.post(f"{BASE}/sites/{site['id']}/boxes", headers=request_id()).status_code == 404
+    assert client.get(path, params={"aggregation_id":aggregation["id"]}).status_code in (403,404)
+
+
+def test_concurrent_packing_before_placement_respects_site_limit(client,aggregation):
+    second = client.post("/api/v1/aggregations",json={"classification_id":1,"aggregation_number":"LAST-PLACE","title":"Other unit"}).json()
+    site, role, _ = setup_storage(client,slots=False,count=1)
+    box = register(client,site)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=1 WHERE id=%s",(site["id"],))
+    barrier = Barrier(2)
+    for unit in (aggregation,second):
+        _set_aggregation_acl(unit["id"],role,{"aggregation.view","aggregation.location.change"})
+    def pack(unit):
+        url = f"/api/v1/aggregations/{unit['id']}"
+        version = client.get(url).json()["version"]
+        barrier.wait(timeout=10)
+        return client.post(url+"/location",headers={"If-Match":str(version)},
+                           json={"current_box_id":box["id"],"reason":"Pack the last place"})
+    with ThreadPoolExecutor(2) as pool:
+        responses = list(pool.map(pack,(aggregation,second)))
+    assert sorted(r.status_code for r in responses) in ([200,409],[200,422]),[r.text for r in responses]
+    members = client.get(f"{BASE}/boxes/{box['id']}/members").json()["items"]
+    assert len(members) == 1 and members[0]["present"]
+
+
+def test_register_pack_and_receive_before_site_exists(client, aggregation):
+    roles = client.get(BASE+"/setup-options/packing-roles").json()["items"]
+    role = roles[0]["id"]
+    assert client.get(BASE+"/nodes").json()["items"] == []
+    assert client.get(BASE+"/box-registration-options").json()["before_site"]
+    registration = {"registering_role_id":role}
+    headers = request_id()
+    response = client.post(BASE+"/boxes", json=registration, headers=headers)
+    assert response.status_code == 201, response.text
+    box = response.json()
+    assert box["site_id"] is None and box["current_space_id"] is None and box["assigned_space_id"] is None
+    assert client.post(BASE+"/boxes", json=registration, headers=headers).json()["id"] == box["id"]
+    path = BASE+"/boxes/"+str(box["id"])
+    label_path = BASE+"/labels/box/"+str(box["id"])
+    label = client.post(label_path).json()
+    assert label["payload"].startswith("W1-B-") and label["code"] == box["code"]
+    assert client.get(BASE+"/boxes", params={"q":box["code"].lower()}).json()["items"][0]["id"] == box["id"]
+    options = client.get(BASE+"/box-options",params={"side":"current","q":label["payload"]}).json()["items"]
+    assert options[0]["restriction"] is None and options[0]["space_id"] is None
+    assert client.get(BASE+"/box-options",params={"side":"assigned","q":box["code"]}).json()["items"][0]["restriction"] == "no_box_home"
+    _set_aggregation_acl(aggregation["id"],role,{"aggregation.view","aggregation.location.change"})
+    unit = "/api/v1/aggregations/"+str(aggregation["id"])
+    packed = client.post(unit+"/location", json={"current_box_id":box["id"],"reason":"Packed at the sending office"},
+                         headers={"If-Match":str(client.get(unit).json()["version"])})
+    assert packed.status_code == 200, packed.text
+    assert packed.json()["effective_current_location"] == "Awaiting box placement"
+    assert client.get(path+"/members").json()["items"][0]["id"] == aggregation["id"]
+    assert client.delete(path,headers=request_id()).status_code != 204
+    site,_,(shelf,) = setup_storage(client, slots=False, count=1,role=role)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_usage='not_used' WHERE id=%s",(site["id"],))
+    assert move_box(client,box,current_space_id=shelf).status_code >= 400
+    assert client.get(path).json()["site_id"] is None and client.get(unit).json()["current_space_id"] is None
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_usage='optional' WHERE id=%s",(site["id"],))
+    placed = move_box(client,box,current_space_id=shelf)
+    assert placed.status_code == 200, placed.text
+    assert client.get(path).json()["site_id"] == site["id"]
+    assert client.get(unit).json()["current_space_id"] == shelf
+    assert client.post(label_path).json()["payload"] == label["payload"]
+
+
+def test_first_home_checks_packed_contents_and_transfers_control(client, aggregation):
+    from .test_phase7_mutation_authorization import _grant_principal, _login_as_phase7
+
+    role = client.get(BASE+"/setup-options/packing-roles").json()["items"][0]["id"]
+    box = client.post(BASE+"/boxes",json={"registering_role_id":role},headers=request_id()).json()
+    path = BASE+"/boxes/"+str(box["id"])
+    second = client.post("/api/v1/aggregations", json={"classification_id":1,"aggregation_number":"PACK-SECOND","title":"Second unit"}).json()
+    for unit in (aggregation, second):
+        _set_aggregation_acl(unit["id"],role,{"aggregation.view","aggregation.location.change"})
+        url = "/api/v1/aggregations/"+str(unit["id"])
+        result = client.post(url+"/location",json={"current_box_id":box["id"],"reason":"Pack for dispatch"},
+                             headers={"If-Match":str(client.get(url).json()["version"])})
+        assert result.status_code == 200, result.text
+    site,_,(shelf,) = setup_storage(client, slots=False,count=1,role=role)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=1 WHERE id=%s",(site["id"],))
+    assert move_box(client,box,assigned_space_id=shelf).status_code >= 400
+    assert client.get(path).json()["site_id"] is None
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=2 WHERE id=%s",(site["id"],))
+    assert move_box(client,box,assigned_space_id=shelf).status_code == 200
+    received = client.get(path).json()
+    assert received["site_id"] == site["id"] and received["current_space_id"] is None
+    _, receiver_role = _grant_principal({"spaces.view","aggregation.location.change"})
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
+            VALUES(%s,%s,'spaces.view'),(%s,%s,'aggregation.location.change')""",
+            (site["id"],receiver_role,site["id"],receiver_role))
+    _login_as_phase7(client)
+    assert client.get(path).status_code == 200
+    assert client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"][0]["id"] == box["id"]
+
+
+
+def test_other_role_cannot_open_or_register_box(client):
+    from .test_physical_space_foundation import manager
+
+    role = client.get(BASE+"/setup-options/creating-roles").json()["items"][0]["id"]
+    box = client.post(BASE+"/boxes",json={"registering_role_id":role},headers=request_id()).json()
+    other = manager(client)
+    assert other != role
+    assert client.get(BASE+"/boxes").json()["items"] == []
+    assert not client.get(BASE+"/box-options",params={"side":"current","selected_id":box["id"]}).json()["items"]
+    path = BASE+"/boxes/"+str(box["id"])
+    assert client.get(path).status_code == 404
+    assert client.put(path+"/external-reference",json={"external_reference":"X"},headers={"If-Match":str(box["version"])}).status_code == 404
+    assert client.get(path+"/members").status_code == 404
+    assert client.post(BASE+"/labels/box/"+str(box["id"])).status_code == 404
+    assert client.post(BASE+"/boxes",json={"registering_role_id":role},headers=request_id()).status_code == 403
+    assert client.delete(path,headers=request_id()).status_code == 404
+    own = client.post(BASE+"/boxes",json={"registering_role_id":other},headers=request_id()).json()
+    assert client.delete(BASE+"/boxes/"+str(own["id"]),headers=request_id()).status_code == 204

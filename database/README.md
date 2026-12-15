@@ -94,6 +94,17 @@ It blocks a change to Digital while the aggregation has a physical storage assig
 an active loan. It preserves existing data. Use the matching API and WebUI to display the
 reason for a rejected change.
 
+Apply [migration 148](migrations/148_transport_box_packing.sql) after migration 147.
+It permits a registered box to hold aggregations before the box has a current space.
+Use the matching API and WebUI to pack and receive these boxes.
+
+Apply [migration 149](migrations/149_box_registration_before_site.sql) after migration 148.
+It permits an active role to register a box before its receiving Site is known.
+Existing boxes keep their Site, code, scan identifier, and contents.
+
+Apply [migration 150](migrations/150_box_external_reference.sql) after migration 149.
+It adds the optional external box reference. Existing boxes start with a blank reference.
+
 Use the canonical installer for a new instance. Do not apply these migrations to a new instance after installation.
 The changes require the matching API and WebUI versions. They introduce no service environment variable.
 

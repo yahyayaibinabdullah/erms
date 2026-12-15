@@ -27,7 +27,7 @@ def main():
 
     definitions = assert_canonical((ROOT / "database/schema.sql").read_text())
     migrations = [
-        next((ROOT / "database/migrations").glob(f"{n}_*.sql")) for n in range(135, 148)
+        next((ROOT / "database/migrations").glob(f"{n}_*.sql")) for n in range(135, 150)
     ]
     upgrade = [
         f"--baseline-ref={BASELINE}",

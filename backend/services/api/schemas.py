@@ -989,6 +989,8 @@ class AggregationLocationImpactItem(ApiModel):
 
 
 class AggregationLocationPreviewRead(ApiModel):
+    current_box_code: str | None = None
+    assigned_box_code: str | None = None
     current_address: str | None
     assigned_address: str | None
     review_token: str

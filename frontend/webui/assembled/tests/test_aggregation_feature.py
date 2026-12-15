@@ -20,6 +20,16 @@ async def open_seed_aggregation(user):
                      user.pending_requests==0)
 
 
+async def choose_missing(user, form, side):
+    previous = set(user.client.elements)
+    click_one(user,[b for b in form.descendants() if b.props.get("data-location-picker")==side+"-space"])
+    await eventually(lambda:any(e.id not in previous and "data-location-search" in e.props for e in user.client.elements.values()))
+    panel = max((e for e in user.client.elements.values() if "data-location-search" in e.props), key=lambda e:e.id)
+    with user:
+        next(e for e in panel.descendants() if isinstance(e,ui.expansion) and plain(e)==t("spaces.ui.other_locations")).open()
+    click_one(user,[b for b in panel.descendants() if isinstance(b,ui.button) and b.props.get("aria-label","").endswith(t("spaces.ui.mark_missing"))])
+
+
 async def test_digital_aggregation_saves_without_draft_physical_locations(assembled):
     user = assembled
     await login(user)
@@ -37,8 +47,11 @@ async def test_digital_aggregation_saves_without_draft_physical_locations(assemb
         fields['Aggregation number'].value = 'DIGITAL-PLACEMENT'
         fields['Title'].value = 'Digital aggregation without storage'
         fields['Medium'].value = 'physical'
-        fields['Current location'].value = -2
-        fields['Assigned location'].value = -2
+        section = next(e for e in dialog.descendants() if isinstance(e,ui.expansion) and "data-aggregation-storage" in e.props)
+        section.open()
+    for side in ("current","assigned"):
+        await choose_missing(user,dialog,side)
+    with user:
         fields[t('spaces.ui.move_reason')].value = 'Physical item reported missing'
         fields['Medium'].value = 'digital'
     click_one(user, [button for button in dialog.descendants() if isinstance(button, ui.button) and plain(button) == 'Save'])
@@ -90,19 +103,22 @@ async def test_aggregation_child_metadata_location_vital_review_close_and_reopen
     click(t('resource_details.details'))
     await refreshed(0)
     old=buttons(t(edit_key))[0].id;click(t(edit_key));d=await opened_editor()
-    with user:fields(d)['Title'].value='Updated aggregation child'
+    with user:
+        fields(d)['Title'].value='Updated aggregation child'
+        fields(d)[t('webui.open_editor.textarea.reason_for_change_172dcfd9')].value='Correct the filing title'
     click('Save',d);await eventually(lambda:not d.value);await refreshed(old)
     assert (await api.get('aggregations',child['id']))['title']=='Updated aggregation child'
+    events = await api.history('aggregations', child['id'])
+    assert any(event.get('reason') == 'Correct the filing title' for event in events)
     for action,key in [('vital','webui.open_aggregation.button.vital_status_69064d77'),('review','webui.open_aggregation.button.next_review_699d407b'),('location','webui.open_aggregation.button.location_5c67a431')]:
         old=buttons(t(edit_key))[0].id;click(t(key));d=await opened_editor()
         with user:
             next(e for e in d.descendants() if isinstance(e,ui.textarea)).value='Governed regression fixture'
             if action=='vital':next(e for e in d.descendants() if isinstance(e,ui.checkbox)).value=True
             elif action=='review':next(e for e in d.descendants() if isinstance(e,ui.input) and not isinstance(e,ui.textarea)).value='2099-01-01T09:30'
-            else:
-                fields(d)[t('entity_metadata.field.assigned_location')].value=-2
-                fields(d)[t('entity_metadata.field.current_location')].value=-2
         if action=='location':
+            for side in ("current","assigned"):
+                await choose_missing(user,d,side)
             click(t('spaces.ui.review_move'),d)
             await eventually(lambda:any(b.enabled for b in buttons('Save',d)))
         await eventually(lambda:user.pending_requests==0)

@@ -83,7 +83,7 @@ def demand_rows(c,p,boxes,units,owner):
         ), moving(id,side) AS (
             SELECT id,side FROM jsonb_to_recordset(%s) AS d(id bigint,side text)
             UNION SELECT a.id,m.side FROM moving m JOIN aggregations a ON a.parent_aggregation_id=m.id
-            WHERE CASE m.side WHEN 'current' THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+            WHERE CASE m.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
               AND NOT EXISTS(SELECT FROM supplied d WHERE d.id=a.id AND d.side=m.side)
         ), items AS (SELECT DISTINCT a.* FROM moving m JOIN aggregations a ON a.id=m.id
             WHERE disposition_private.physical_item_remaining('aggregations',a.id)),
@@ -95,7 +95,7 @@ def demand_rows(c,p,boxes,units,owner):
         """+visibility_ctes(page_access=True)+"""
         SELECT NOT EXISTS(SELECT id FROM page_record_ids EXCEPT SELECT id FROM authorized_records)
             AND NOT EXISTS(SELECT id FROM page_aggregation_ids EXCEPT SELECT id FROM authorized_aggregations) AS visible, (SELECT count(*) FROM items a WHERE a.medium<>'digital' AND
-            (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.id=ANY(%s))) AS load,
+            (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL OR a.id=ANY(%s))) AS load,
             coalesce((SELECT max(sl.level_number) FROM levels l JOIN security_levels sl ON sl.id=l.security_level_id),0) AS ceiling""",
                            (supplied,Jsonb(matching),[m["id"] for m in matching])).fetchone()
         if not values.pop("visible"):

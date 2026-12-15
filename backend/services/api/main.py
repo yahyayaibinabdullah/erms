@@ -221,6 +221,8 @@ app = FastAPI(
 )
 app.include_router(converted_previews.router)
 from . import physical_bulk, physical_placement, physical_runs, physical_scan_labels, physical_scanning
+from . import physical_finder
+app.include_router(physical_finder.router)
 app.include_router(physical_placement.router)
 from . import physical_requests, physical_loans, physical_loan_scans
 app.include_router(physical_loans.router)
@@ -749,12 +751,10 @@ def create_aggregation(
         for side in ("current","assigned"):
             member=values.get(side+"_box_id")
             if member is not None:
-                box=connection.execute(f"""SELECT b.{side}_space_id AS destination FROM physical_boxes b
-                  JOIN spaces s ON s.id=b.{side}_space_id WHERE b.id=%s
-                  AND space_site_access(s.site_id,'aggregation.location.change')""",(member,)).fetchone()
-                if not box or (values.get(side+"_space_id") is not None and values[side+"_space_id"]!=box["destination"]):
+                destination = physical_placement.box_destination(connection, member, side)
+                if values.get(side+"_space_id") is not None and values[side+"_space_id"]!=destination:
                     raise HTTPException(422,detail="Select a box at the specified location")
-                values[side+"_space_id"]=box["destination"]
+                values[side+"_space_id"]=destination
     selected_role = _select_creator_role(
         connection, payload.creator_acl_role_id, payload.parent_aggregation_id,
     )

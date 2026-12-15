@@ -2,15 +2,17 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from psycopg import Connection
+from psycopg.errors import CheckViolation
 from psycopg.types.json import Jsonb
-from pydantic import Field, StringConstraints
+from pydantic import Field, StringConstraints, field_validator
 
 from .authorization_policy import require_global_privilege
 from .concurrency import expected_version
 from .continuity_lock import acquire_continuity_shared_lock
 from .database import get_connection
+from .entity_localization import localize_rows, localized_projection, preferred_language
 from .operation_policy import operation_policy
 from .schemas import ApiModel
 from .space_commands import SpaceCommand
@@ -21,6 +23,8 @@ Database = Annotated[Connection, Depends(get_connection, scope="function")]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 Code = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, pattern="^[^/]+$")]
 SpaceType = Literal["site", "building", "floor", "room", "bay", "row", "shelf", "slot"]
+LanguageTag = Annotated[str, StringConstraints(pattern=r"^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$")]
+SpaceTranslations = dict[LanguageTag, Annotated[dict[Literal["name", "description"], Name], Field(min_length=1)]]
 SitePermission = Literal[
     "spaces.view", "spaces.administer", "aggregation.location.change",
     "physical_requests.manage", "physical_requests.approve", "physical_requests.fulfil",
@@ -38,6 +42,7 @@ class SpaceFields(ApiModel):
     security_level_id: int = Field(gt=0)
     storage_order: int = Field(gt=0)
     description: str | None = None
+    translations: SpaceTranslations | None = None
     deactivated: bool = False
     deactivation_reason: Name | None = None
 
@@ -55,12 +60,25 @@ class SiteSettings(ApiModel):
     escalation_days: int = Field(default=7, gt=0)
 
 
+class BoxReference(ApiModel):
+    external_reference: str | None = None
+
+    @field_validator("external_reference")
+    @classmethod
+    def normalize_reference(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+
+class BoxRegistration(BoxReference):
+    registering_role_id: int = Field(gt=0)
+
+
 class SiteCreate(SpaceFields, SiteSettings, SiteLevels):
     creating_role_id: int = Field(gt=0)
 
 
 _SPACE_FIELDS = """
-    s.id,s.hierarchy_id,s.site_id,s.parent_id,s.space_type,s.code,s.name,s.description,
+    s.id,s.hierarchy_id,s.site_id,s.parent_id,s.space_type,s.code,s.name,s.description,s.translations,
     s.storage_order,s.security_level_id,s.deactivated,s.deactivation_reason,s.version,
     site.publication,h.levels,space_full_address(s.id) AS full_address
 """
@@ -92,9 +110,10 @@ def _require_admin(connection, site_id):
 @router.post("/sites/{site_id}/boxes", status_code=201)
 @operation_policy("resource_scoped", "spaces.administer")
 def register_box(site_id: int, connection: Database,
-                 command_id: Annotated[UUID, Header(alias="Idempotency-Key")]):
+                 command_id: Annotated[UUID, Header(alias="Idempotency-Key")], payload: BoxReference | None = None):
     _require_admin(connection, site_id)
-    command = SpaceCommand(connection, command_id, "register_box", {"site_id": site_id})
+    reference = payload or BoxReference()
+    command = SpaceCommand(connection, command_id, "register_box", {"site_id": site_id, **reference.model_dump(exclude_none=True)})
     if command.previous is not None:
         box = connection.execute(
             "SELECT * FROM physical_boxes WHERE id=%s AND site_id=%s",
@@ -104,10 +123,75 @@ def register_box(site_id: int, connection: Database,
             raise HTTPException(404, detail="Box not found")
         return box
     box = connection.execute(
-        "INSERT INTO physical_boxes(site_id) VALUES (%s) RETURNING *", (site_id,),
+        "INSERT INTO physical_boxes(site_id,external_reference) VALUES (%s,%s) RETURNING *", (site_id, reference.external_reference),
     ).fetchone()
     command.finish({"box_id": box["id"]})
     return box
+
+
+@router.post("/boxes", status_code=201)
+@operation_policy("resource_scoped", "spaces.administer")
+def register_box_before_site(payload: BoxRegistration, connection: Database,
+                             command_id: Annotated[UUID, Header(alias="Idempotency-Key")]):
+    acquire_continuity_shared_lock(connection)
+    role = payload.registering_role_id
+    if not connection.execute("SELECT physical_box_role_access(%s,'spaces.administer') AS allowed", (role,)).fetchone()["allowed"]:
+        raise HTTPException(403, detail="Box registration requires an authorized role")
+    command = SpaceCommand(connection, command_id, "register_box_before_site", payload.model_dump(exclude_none=True))
+    if command.previous is not None:
+        from .physical_placement import box_detail
+        return box_detail(command.previous["box_id"], connection)
+    box = connection.execute("INSERT INTO physical_boxes(registering_role_id,external_reference) VALUES (%s,%s) RETURNING *",
+                             (role,payload.external_reference)).fetchone()
+    command.finish({"box_id": box["id"]})
+    return box
+
+
+@router.put("/boxes/{box_id}/external-reference", status_code=204)
+@operation_policy("resource_scoped", "spaces.administer")
+def update_box_reference(box_id: int, payload: BoxReference, connection: Database, version: int = Depends(expected_version)):
+    from .physical_placement import box_detail
+
+    acquire_continuity_shared_lock(connection)
+    locked = connection.execute(
+        "SELECT id FROM physical_boxes b WHERE id=%s AND physical_box_reference_editable(b) FOR UPDATE",
+        (box_id,),
+    ).fetchone()
+    if not locked:
+        raise HTTPException(404, detail="Box not found")
+    box = box_detail(box_id, connection)
+    if not box["can_edit_reference"]:
+        raise HTTPException(404, detail="Box not found")
+    if box["version"] != version:
+        raise HTTPException(412, detail="The box has changed")
+    if payload.external_reference != box["external_reference"]:
+        connection.execute("UPDATE physical_boxes SET external_reference=%s WHERE id=%s", (payload.external_reference, box_id))
+    return Response(status_code=204)
+
+
+@router.get("/boxes")
+@operation_policy("relationship_scoped")
+def list_boxes(connection: Database, q: str = Query("", max_length=200), offset: int = Query(0, ge=0),
+               limit: int = Query(25, ge=1, le=100)):
+    rows = connection.execute(READABLE_STORAGE + """
+    SELECT b.id,b.code,space_full_address(b.current_space_id) AS current_address FROM physical_boxes b
+    """ + READABLE_BOX_SCOPE + """ AND starts_with(b.code, upper(%s))
+    ORDER BY b.code,b.id LIMIT %s OFFSET %s""", (q.strip(),limit+1,offset)).fetchall()
+    return {"items":rows[:limit],"has_more":len(rows)>limit}
+
+
+@router.delete("/boxes/{box_id}", status_code=204)
+@operation_policy("resource_scoped", "spaces.administer")
+def remove_box_before_site(box_id: int, connection: Database,
+                           command_id: Annotated[UUID, Header(alias="Idempotency-Key")]):
+    command = SpaceCommand(connection, command_id, "remove_box_before_site", {"box_id":box_id})
+    if command.previous is None:
+        row = connection.execute("""DELETE FROM physical_boxes WHERE id=%s AND site_id IS NULL
+            AND physical_box_role_access(registering_role_id,'spaces.administer') RETURNING id""", (box_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, detail="Box not found")
+        command.finish({"box_id":box_id})
+    return Response(status_code=204)
 
 
 @router.get("/sites/{site_id}/boxes")
@@ -210,13 +294,16 @@ def create_site(
 ):
     acquire_continuity_shared_lock(connection)
     profile_id = creating_profile(connection, payload.creating_role_id)
-    confirmation = SpaceCommand(connection, command_id, "create_site", payload.model_dump(mode="json"))
+    inputs = payload.model_dump(mode="json")
+    if payload.translations is None:
+        inputs.pop("translations")
+    confirmation = SpaceCommand(connection, command_id, "create_site", inputs)
     if confirmation.previous is not None:
         return _detail(connection, confirmation.previous["site_id"])
     hierarchy_id = connection.execute(
         "INSERT INTO space_hierarchies(levels) VALUES (%s) RETURNING id", (payload.levels,),
     ).fetchone()["id"]
-    site_id = insert_site(connection,payload.model_dump(),hierarchy_id,profile_id)
+    site_id = insert_site(connection,payload.model_dump(),hierarchy_id,profile_id,payload.translations)
     confirmation.finish({"site_id": site_id})
     return _detail(connection, site_id)
 
@@ -255,19 +342,21 @@ def edit_space(space_id: int, payload: SpaceEdit, connection: Database,
     node = _lock_node(connection, space_id, version)
     if payload.site_settings is not None and node["space_type"] != "site":
         raise HTTPException(422, detail="Only a Site can have Site settings")
-    fields = payload.model_dump(exclude={"site_settings"})
+    fields = payload.model_dump(exclude={"site_settings","translations"})
+    update_translations = "translations" in payload.model_fields_set and payload.translations != node["translations"]
     settings = {}
     if payload.site_settings:
         settings = {key: node["site_settings"][key] for key in SiteSettings.model_fields}
         settings.update(payload.site_settings.model_dump(exclude_unset=True))
     settings_changed = any(node["site_settings"][key] != value for key, value in settings.items())
-    if settings_changed or any(value != node[key] for key, value in fields.items()):
+    if update_translations or settings_changed or any(value != node[key] for key, value in fields.items()):
+        translation_column = ",translations=%(translations)s" if update_translations else ""
         changed = connection.execute(
-            """UPDATE spaces SET code=%(code)s,name=%(name)s,description=%(description)s,
+            f"""UPDATE spaces SET code=%(code)s,name=%(name)s,description=%(description)s,
                       storage_order=%(storage_order)s,security_level_id=%(security_level_id)s,
-                      deactivated=%(deactivated)s,deactivation_reason=%(deactivation_reason)s
+                      deactivated=%(deactivated)s,deactivation_reason=%(deactivation_reason)s{translation_column}
                WHERE id=%(id)s AND version=%(version)s RETURNING id""",
-            {**fields, "id":space_id, "version":version},
+            {**fields, "id":space_id, "version":version, "translations":Jsonb(payload.translations) if payload.translations else None},
         ).fetchone()
         if changed is None:
             raise HTTPException(412, detail="The space has changed. Load its current values.")
@@ -290,6 +379,8 @@ def add_child(space_id: int, payload: SpaceFields, connection: Database,
               command_id: UUID | None = Header(default=None, alias="Idempotency-Key")):
     node = _lock_node(connection, space_id, version)
     inputs = {**payload.model_dump(mode="json"), "parent_id":space_id, "version":version}
+    if payload.translations is None:
+        inputs.pop("translations")
     command = SpaceCommand(connection, command_id, "create_child", inputs)
     if command.previous is not None:
         return _detail(connection, command.previous["id"])
@@ -299,10 +390,11 @@ def add_child(space_id: int, payload: SpaceFields, connection: Database,
         raise HTTPException(409, detail="This space is at the last level of its hierarchy")
     child = connection.execute(
         """INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,description,storage_order,
-                              security_level_id,deactivated,deactivation_reason)
+                              security_level_id,deactivated,deactivation_reason,translations)
            VALUES (%(hierarchy)s,%(parent_id)s,%(type)s,%(code)s,%(name)s,%(description)s,%(storage_order)s,
-                   %(security_level_id)s,%(deactivated)s,%(deactivation_reason)s) RETURNING id""",
-        {**inputs, "hierarchy":node["hierarchy_id"], "type":levels[position]},
+                   %(security_level_id)s,%(deactivated)s,%(deactivation_reason)s,%(translations)s) RETURNING id""",
+        {**inputs, "hierarchy":node["hierarchy_id"], "type":levels[position],
+         "translations":Jsonb(payload.translations) if payload.translations else None},
     ).fetchone()
     command.finish(child)
     return _detail(connection, child["id"])
@@ -325,8 +417,9 @@ def delete_space(space_id: int, connection: Database, version: int = Depends(exp
 
 @router.get("/nodes/{space_id}")
 @operation_policy("relationship_scoped")
-def space_detail(space_id: int, connection: Database):
+def space_detail(space_id: int, connection: Database, request: Request):
     node = _detail(connection, space_id)
+    node["localized"] = localized_projection(node, preferred_language(connection, request), "name")
     details = connection.execute(
         """WITH RECURSIVE ancestors AS (
                SELECT id,parent_id,deactivated,deactivation_reason,0 AS distance FROM spaces WHERE id=%(id)s
@@ -363,7 +456,24 @@ def space_history(space_id: int, connection: Database, limit: int = Query(50, ge
     admin = connection.execute("SELECT space_site_access(%s,'spaces.administer') AS allowed",
                                (node["site_id"],)).fetchone()["allowed"]
     rows = connection.execute(
-        """SELECT id,occurred_at,operation,actor_name,actor_user_id,entity_type,changed_fields,
+        """SELECT id,occurred_at,operation,actor_name,actor_user_id,actor_type,source,entity_id,entity_type,changed_fields,
+                  request_id,correlation_id,transaction_id,
+                  CASE WHEN operation='SITE_DEFINITION_EXPORTED' THEN jsonb_strip_nulls(jsonb_build_object(
+                      'include_security',metadata->'include_security','include_contact',metadata->'include_contact'))
+                  END AS export_options,
+                  count(*) OVER () AS visible_count,
+                  metadata#>'{reference_snapshots,before,security_level_id}' AS old_security,
+                  metadata#>'{reference_snapshots,after,security_level_id}' AS new_security,
+                  CASE WHEN entity_type='space_site' THEN
+                      (SELECT name FROM users WHERE id=(before_state->>'contact_user_id')::bigint)
+                  END AS old_contact_name,
+                  CASE WHEN entity_type='space_site' THEN
+                      (SELECT name FROM users WHERE id=(after_state->>'contact_user_id')::bigint)
+                  END AS new_contact_name,
+                  coalesce(metadata#>>'{reference_snapshots,after,role_id,name}',
+                           metadata#>>'{reference_snapshots,before,role_id,name}') AS role_name,
+                  CASE WHEN entity_type IN ('space','space_site','space_hierarchy','space_site_grant')
+                       THEN reason END AS reason,
                   coalesce(after_state,before_state)->>'full_address' AS address,
                   CASE WHEN operation='INVENTORY_COMPLETED' AND %(admin)s THEN metadata->>'scan_session_id' END AS survey,
                   coalesce(before_state,metadata->'old') AS before_state,coalesce(after_state,metadata->'new') AS after_state,
@@ -387,13 +497,16 @@ def space_history(space_id: int, connection: Database, limit: int = Query(50, ge
         {"id":space_id, "site":str(space_id), "admin":admin,"hierarchy":node["hierarchy_id"],
          "root":node["space_type"]=="site", "limit":limit+1, "offset":offset},
     ).fetchall()
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+    total = rows[0]["visible_count"] if rows else (None if offset else 0)
+    for row in rows:
+        row.pop("visible_count")
+    return {"items":rows[:limit],"has_more":len(rows)>limit,"total":total}
 
 
 @router.get("/setup-options/{kind}", dependencies=[Depends(require_global_privilege("spaces.administer"))])
 @operation_policy("resource_scoped", "spaces.administer", conditional_resource_authorization={
     "site_id":"Require Site administration for an existing Site or a role grant selector"})
-def setup_options(kind: Literal["contacts","security","creating-roles","roles"],
+def setup_options(kind: Literal["contacts","security","creating-roles","packing-roles","roles"],
                   connection: Database, q: str = "", selected_id: int | None = Query(None, gt=0),
                   site_id: int | None = Query(None, gt=0), limit: int = Query(25, ge=1, le=100),
                   offset: int = Query(0, ge=0)):
@@ -412,6 +525,7 @@ def setup_options(kind: Literal["contacts","security","creating-roles","roles"],
             AND EXISTS(SELECT FROM profile_privileges pp JOIN privileges p ON p.id=pp.privilege_id
                        WHERE pp.profile_id=r.profile_id AND p.code='spaces.administer')""",
     }
+    sources["packing-roles"] = sources["creating-roles"] + " AND r.id IN (SELECT physical_box_roles('aggregation.location.change'))"
     rows = connection.execute(
         f"""SELECT id,name,code FROM ({sources[kind]}) options
             WHERE (%(id)s::bigint IS NULL OR id=%(id)s)
@@ -423,7 +537,7 @@ def setup_options(kind: Literal["contacts","security","creating-roles","roles"],
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
-_ALLOWED_ROOTS = """WITH effective_roles AS MATERIALIZED (
+_ALLOWED_ROOTS = """WITH RECURSIVE effective_roles AS MATERIALIZED (
                     SELECT DISTINCT a.role_id FROM user_role_assignments a
                     WHERE a.user_id=current_user_id() AND a.valid_from<=now()
                       AND (a.valid_until IS NULL OR a.valid_until>now()) AND role_effectively_active(a.role_id)
@@ -439,10 +553,26 @@ _ALLOWED_ROOTS = """WITH effective_roles AS MATERIALIZED (
                 )"""
 
 
+READABLE_STORAGE = _ALLOWED_ROOTS + """, readable AS MATERIALIZED (
+        SELECT scope.site_id FROM allowed_sites scope JOIN space_sites cfg ON cfg.id=scope.site_id
+        WHERE scope.admin OR (scope.view_spaces AND cfg.publication='published')
+    ), box_roles AS MATERIALIZED (
+        SELECT physical_box_roles('spaces.administer') UNION SELECT physical_box_roles('spaces.view')
+        UNION SELECT physical_box_roles('aggregation.location.change')
+    )"""
+
+READABLE_BOX_SCOPE = """
+    LEFT JOIN spaces curr ON curr.id=b.current_space_id LEFT JOIN spaces home ON home.id=b.assigned_space_id
+    WHERE b.replaced_by_id IS NULL
+      AND (home.id IS NULL OR home.site_id IN (SELECT site_id FROM readable))
+      AND (curr.site_id IN (SELECT site_id FROM readable) OR (curr.id IS NULL AND
+           (b.site_id IN (SELECT site_id FROM readable) OR (b.site_id IS NULL AND b.registering_role_id IN (SELECT * FROM box_roles)))))"""
+
+
 @router.get("/nodes")
 @operation_policy("relationship_scoped")
 def space_branch(
-    connection: Database, parent_id: int | None = Query(default=None, gt=0),
+    connection: Database, request: Request, parent_id: int | None = Query(default=None, gt=0),
     anchor_id: int | None = Query(default=None, gt=0),
     limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
 ):
@@ -469,19 +599,31 @@ def space_branch(
         f"""{cte} SELECT {_SPACE_FIELDS} {_SPACE_FROM} {scope}
             ORDER BY s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s""",params,
     ).fetchall()
-    return {"items": rows[:limit], "has_more": len(rows) > limit, "offset":params["offset"]}
+    page = localize_rows(rows[:limit], preferred_language(connection, request), "name")
+    return {"items": page, "has_more": len(rows) > limit, "offset":params["offset"]}
 
 
 @router.get("/sites/{site_id}/grants")
 @operation_policy("resource_scoped", "spaces.administer")
 def site_grants(
-    site_id: int, connection: Database, limit: int = Query(default=50, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    site_id: int, connection: Database, request: Request, limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0), by_role: bool = False, role_id: int | None = Query(None, gt=0),
 ):
     if not connection.execute(
         "SELECT space_site_access(%s,'spaces.administer') AS allowed", (site_id,),
     ).fetchone()["allowed"]:
         raise HTTPException(404, detail="Site not found")
+    if by_role:
+        rows = connection.execute(
+            """SELECT r.id AS role_id,r.name,r.translations,
+                      array_agg(g.permission_code ORDER BY g.permission_code) AS permissions
+               FROM space_site_grants g JOIN roles r ON r.id=g.role_id
+               WHERE g.site_id=%s AND (%s::bigint IS NULL OR g.role_id=%s)
+               GROUP BY r.id ORDER BY r.id LIMIT %s OFFSET %s""",
+            (site_id, role_id, role_id, limit+1, offset),
+        ).fetchall()
+        items = localize_rows(rows[:limit], preferred_language(connection, request), "name")
+        return {"items": items, "has_more": len(rows)>limit}
     rows = connection.execute(
         """SELECT role_id,permission_code,r.name AS role_name FROM space_site_grants g JOIN roles r ON r.id=g.role_id WHERE g.site_id=%s
            ORDER BY role_id,permission_code LIMIT %s OFFSET %s""", (site_id, limit+1, offset),
@@ -510,4 +652,43 @@ def revoke_site_permission(site_id: int, role_id: int, permission: SitePermissio
         (site_id, role_id, permission),
     )
     connection.execute("SET CONSTRAINTS preserve_site_admin IMMEDIATE")
+    return Response(status_code=204)
+
+class SiteRoleChange(ApiModel):
+    role_id: int = Field(gt=0)
+    previous: set[SitePermission]
+    permissions: set[SitePermission]
+
+
+@router.patch("/sites/{site_id}/grants", status_code=204)
+@operation_policy("resource_scoped", "spaces.administer")
+def save_site_grants(site_id: int, changes: list[SiteRoleChange], connection: Database):
+    """Save all edited roles together. Reject a stale selection."""
+    _require_admin(connection, site_id)
+    role_ids = [change.role_id for change in changes]
+    if len(set(role_ids)) != len(role_ids):
+        raise HTTPException(422, detail="A role can occur only once")
+    existing = connection.execute(
+        """SELECT r.id, array_remove(array_agg(g.permission_code),NULL) AS permissions
+           FROM roles r LEFT JOIN space_site_grants g ON g.role_id=r.id AND g.site_id=%s
+           WHERE r.id=ANY(%s) GROUP BY r.id""", (site_id,role_ids),
+    ).fetchall()
+    current = {row["id"]: set(row["permissions"]) for row in existing}
+    for change in changes:
+        if current.get(change.role_id) != change.previous:
+            raise HTTPException(409, detail={"message_key": "spaces.ui.grants_changed"})
+    for change in changes:
+        connection.execute(
+            """INSERT INTO space_site_grants(site_id,role_id,permission_code)
+               SELECT %s,%s,unnest(%s::text[])""",
+            (site_id,change.role_id,sorted(change.permissions-change.previous)),
+        )
+        connection.execute(
+            "DELETE FROM space_site_grants WHERE site_id=%s AND role_id=%s AND permission_code=ANY(%s)",
+            (site_id,change.role_id,sorted(change.previous-change.permissions)),
+        )
+    try:
+        connection.execute("SET CONSTRAINTS preserve_site_admin IMMEDIATE")
+    except CheckViolation as exc:
+        raise HTTPException(409, detail={"message_key": "spaces.ui.keep_site_admin"}) from exc
     return Response(status_code=204)

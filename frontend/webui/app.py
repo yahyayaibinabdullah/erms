@@ -316,6 +316,21 @@ def add_timestamp_slots(table: Any, column_names: list[str]) -> None:
 
 
 def error_message(error: ApiError) -> str:
+    placement_errors = {
+        "The box has insufficient capacity": "spaces.ui.no_capacity",
+        "The space has insufficient capacity": "spaces.ui.no_capacity",
+        "The slot is occupied or reserved": "spaces.ui.capacity_conflict",
+        "Stored material exceeds the space security level": "spaces.ui.security_blocked",
+        "Stored material exceeds the Site security level": "spaces.ui.security_blocked",
+        "This space is deactivated": "spaces.ui.inactive_destination",
+        "The registration Site does not accept new box members": "spaces.ui.inactive_destination",
+        "The Site box setting prevents this placement": "spaces.ui.usage_conflict",
+        "The box is in a different space": "spaces.ui.changed_review",
+        "The box and the aggregation must have the same location": "spaces.ui.changed_review",
+        "The affected contents have changed. Review the movement again.": "spaces.ui.changed_review",
+    }
+    if error.message in placement_errors:
+        return render_message_plain(placement_errors[error.message])
     if error.status_code == 404 and error.message == "saved search not found":
         return render_message_plain("saved_search.error.unavailable")
     if error.status_code == 412:
@@ -571,17 +586,17 @@ def index(q: str = "") -> None:
         /* These native components already inherit RTL. The legacy global row
            reversal flips them twice; Quasar floating labels remain left-anchored.
            Native direction/card/row props do not reset those internal styles. */
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field, .physical-request-queue) .row {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field, .physical-request-queue, [data-space-finder]) .row {
             flex-direction: row;
         }
         html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page,
-            .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog) .q-field__label {
+            .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder]) .q-field__label {
             left: auto; right: 0; transform-origin: right top; text-align: right;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog) .q-field__append {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder]) .q-field__append {
             padding-left: 0; padding-right: 12px;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog) .q-field__prepend {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog, [data-space-finder]) .q-field__prepend {
             padding-right: 0; padding-left: 12px;
         }
         /* NiceGUI passes direction to the portal, but its bundled Quasar field
@@ -3457,7 +3472,9 @@ def index(q: str = "") -> None:
         workspace = SpaceBrowser(api, table_container,
             lambda: state.get("resource")=="physical-spaces" and state.get("space_browser_token") is token and session.principal is principal,
             bind_remote_relationship_select, error_message, format_timestamp,
-            "spaces.administer" in principal.get("global_privileges", []), remember)
+            "spaces.administer" in principal.get("global_privileges", []), remember,
+            languages=(state.get("localization") or {}).get("supported_languages", []),
+            render_history=audit_workspace.render_event_timeline)
         await workspace.open(saved)
 
     def enter_application_settings() -> None:

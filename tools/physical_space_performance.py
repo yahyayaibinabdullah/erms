@@ -34,6 +34,8 @@ def seed(connection):
         INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
         SELECT id,'site','ST'||n,'Site '||n,n,1 FROM numbered ORDER BY n RETURNING id,hierarchy_id""").fetchall()
     ids=[s["id"] for s in sites]
+    connection.execute("""UPDATE spaces SET translations='{"en":{"name":"Central warehouse"}}'::jsonb
+                          WHERE id=%s""",(ids[0],))
     connection.execute("""INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage)
         SELECT id,'Archive road','1234',%s,'optional' FROM unnest(%s::bigint[]) id""",(reader,ids))
     connection.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
@@ -45,6 +47,7 @@ def seed(connection):
                        (str(reader),))
     connection.execute("""INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,105)
         UNION ALL SELECT %s""",(ids[0],ids[1]))
+    connection.execute("""INSERT INTO physical_boxes(registering_role_id) SELECT %s FROM generate_series(1,105)""",(manager,))
     room=connection.execute("SELECT min(id) AS id FROM spaces WHERE parent_id=%s",(ids[0],)).fetchone()["id"]
     shelves=connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
         SELECT %s,%s,'shelf','SH'||n,'Shelf '||n,n,1 FROM generate_series(1,105) n RETURNING id""",(sites[0]["hierarchy_id"],room)).fetchall()
@@ -80,6 +83,8 @@ def seed(connection):
     assert connection.execute("SELECT current_user_can_aggregation_operation(%s,'aggregation.location.change','aggregation.location.change') AS permitted",(root,)).fetchone()["permitted"]
     connection.execute("""INSERT INTO physical_scan_sessions(id,actor_id,site_id,action,mode,subtree,step)
         SELECT gen_random_uuid(),%s,%s,'inventory','move',false,'space' FROM generate_series(1,55)""",(reader,ids[0]))
+    connection.execute("""INSERT INTO physical_scan_labels(kind,entity_id,identifier)
+        SELECT 'box',id,scan_id FROM physical_boxes WHERE id=%s""", (box,))
     connection.commit()
 
 
@@ -99,21 +104,31 @@ def exercise(url, output, repeats):
         options = [
             ("contacts",{"q":"Archive contact"},ids("SELECT id FROM users WHERE name LIKE 'Archive contact %' ORDER BY lower(name),id")),
             ("roles",{"q":"SPACE-BENCH","site_id":sites[0]},ids("SELECT id FROM roles WHERE code='SPACE-BENCH'")),
+            ("packing-roles",{},ids("SELECT id FROM roles WHERE code IN ('PERF','SPACE-BENCH') ORDER BY lower(name),id")),
             ("creating-roles",{},ids("SELECT id FROM roles WHERE code IN ('PERF','SPACE-BENCH') ORDER BY lower(name),id")),
             ("security",{},ids("SELECT id FROM security_levels ORDER BY lower(name),id")),
             ("contacts",{"q":"No matching name"},[]),
         ]
+        grant_roles = ids("SELECT DISTINCT role_id AS id FROM space_site_grants WHERE site_id=%s ORDER BY id", (sites[0],))
         history_ids = ids("""SELECT id FROM event_history WHERE (entity_type IN ('space','space_site') AND entity_id=%s)
             OR (entity_type='space_site_grant' AND after_state->>'site_id'=%s)
             OR (entity_type='physical_box' AND coalesce(after_state,before_state)->>'site_id'=%s)
             OR (entity_type='space_hierarchy' AND entity_id=(SELECT hierarchy_id FROM spaces WHERE id=%s))
             ORDER BY occurred_at DESC,id DESC""",(sites[0],str(sites[0]),str(sites[0]),sites[0]))
         box_ids = ids("SELECT id FROM physical_boxes WHERE site_id=%s AND current_space_id IS NULL ORDER BY id DESC",(sites[0],))
-        assert len(box_ids) == 105
+        staged = ids("SELECT id FROM physical_boxes WHERE site_id IS NULL ORDER BY code,id")
+        directory = ids("SELECT id FROM physical_boxes ORDER BY code,id")
+        assert len(staged) == len(box_ids) == 105
         shelves=ids("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(rooms[0],))
         placed=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY id")
+        repeated_rooms = ids("""SELECT id FROM spaces WHERE name='Room 99' ORDER BY space_full_address(id),id""")
+        box_scan = db.execute("SELECT 'W1-B-'||replace(scan_id::text,'-','') AS label FROM physical_boxes WHERE id=%s",
+                              (placed[0],)).fetchone()["label"]
         holdings=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY code,id")
         packed=ids("SELECT id FROM aggregations WHERE current_box_id=%s ORDER BY aggregation_number,id",(placed[0],))
+        current_boxes = ids("SELECT id FROM physical_boxes WHERE site_id=%s AND replaced_by_id IS NULL ORDER BY code,id",(sites[0],))
+        current_boxes = sorted(current_boxes + staged)
+        shelf_boxes = ids("SELECT id FROM physical_boxes WHERE current_space_id=%s ORDER BY code,id",(shelves[0],))
         assert len(shelves)==105 and len(placed)==52 and len(packed)==56
         sessions=[str(x) for x in ids("SELECT id FROM physical_scan_sessions ORDER BY created_at DESC,id")]
         survey=sessions[0]
@@ -139,10 +154,26 @@ def exercise(url, output, repeats):
                 ("place browse","/placement-options",{"browse":True,"parent_id":rooms[0]},shelves if identity=="reader" else [],200),
                 ("place empty","/placement-options",{"q":"no such address"},[],200),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]},shelves[-1:] if identity=="reader" else [],200),
-                ("replacement choices","/bulk/box-options",{"unplaced":True},list(reversed(box_ids)) if identity=="reader" else [],200),
-                ("all box choices","/bulk/box-options",{},sorted(box_ids+placed) if identity=="reader" else [],200),
+                ("replacement choices","/bulk/box-options",{"unplaced":True},sorted(box_ids+staged) if identity=="reader" else [],200),
+                ("all box choices","/bulk/box-options",{},sorted(box_ids+staged+placed) if identity=="reader" else [],200),
                 ("empty box search","/bulk/box-options",{"q":"no such box"},[],200),
                 ("placed boxes","/box-options",{"side":"assigned"},placed if identity=="reader" else [],200),
+                ("picker Sites","/placement-options",{"side":"current","browse":True},sites[:1] if identity=="reader" else [],200),
+                ("box directory","/boxes",{},directory if identity=="reader" else [],200),
+                ("box prefix","/boxes",{"q":"BX000"},directory if identity=="reader" else [],200),
+                ("finder repeated room names","/find",{"q":"Room 99"},repeated_rooms if identity=="reader" else [],200),
+                ("finder boxes","/find",{"q":"BX000"},directory if identity=="reader" else [],200),
+                ("finder no match","/find",{"q":"not a storage designation"},[],200),
+                ("finder box scan","/find",{"q":box_scan},placed[:1],200 if identity=="reader" else 404),
+                ("empty box directory","/boxes",{"q":"unknown"},[],200),
+                ("staged box","/box-options",{"side":"current","selected_id":staged[0]},staged[:1] if identity=="reader" else [],200),
+                ("registration Sites","/box-registration-options",{},sites[:1] if identity=="reader" else [],200),
+                ("registration Site search","/box-registration-options",{"q":"Site 1","security_level_id":1},sites[:1] if identity=="reader" else [],200),
+                ("translated registration Site","/box-registration-options",{"q":"Central warehouse"},sites[:1] if identity=="reader" else [],200),
+                ("shelves by translated Site","/placement-options",{"q":"Central warehouse"},shelves if identity=="reader" else [],200),
+                ("no registration Site match","/box-registration-options",{"q":"no such Site"},[],200),
+                ("all current boxes","/box-options",{"side":"current","security_level_id":1},current_boxes if identity=="reader" else [],200),
+                ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0],"aggregation_id":packed[0]},shelf_boxes if identity=="reader" else [],200 if identity=="reader" else 404),
                 ("selected box","/box-options",{"side":"current","selected_id":placed[-1]},placed[-1:] if identity=="reader" else [],200),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
                 ("members",f"/boxes/{placed[0]}/members",{},packed,200 if identity=="reader" else 404),
@@ -151,6 +182,7 @@ def exercise(url, output, repeats):
                 ("history",f"/nodes/{sites[0]}/history",{},history_ids,200 if identity=="reader" else 404),
                 *((kind+" "+params.get("q",""), "/setup-options/"+kind,params,expected,
                    200 if identity=="reader" else 403) for kind,params,expected in options),
+                ("grant roles", f"/sites/{sites[0]}/grants", {"by_role":True}, grant_roles,200 if identity=="reader" else 404),
                 ("grants", f"/sites/{sites[0]}/grants", {}, sorted(("spaces.view","spaces.administer",
                      "aggregation.location.change","physical_requests.manage","physical_requests.approve",
                      "physical_requests.fulfil","physical_requests.view_all")),200 if identity=="reader" else 404),
@@ -166,9 +198,11 @@ def exercise(url, output, repeats):
                         assert response.status_code==status,(identity,label,status,response.status_code,response.text)
                         if status==200:
                             data=response.json()
-                            key="permission_code" if label=="grants" else "id"
+                            key={"grants":"permission_code","grant roles":"role_id"}.get(label,"id")
                             actual = [r[key] for r in data["items"]]
                             wanted = expected[page*page_size:(page+1)*page_size]
+                            if endpoint == "/find":
+                                assert data["total"] == len(expected)
                             assert actual == wanted, (identity, label, page, actual, wanted)
                             assert data["has_more"]==((page+1)*page_size<len(expected))
             for repeat in range(repeats):
@@ -234,7 +268,7 @@ def exercise(url, output, repeats):
 
             def capture(connection, query, params=None, **kwargs):
                 if isinstance(query,str) and any(marker in query for marker in (
-                        "FROM physical_scan_sessions","FROM space_sites site LEFT JOIN LATERAL","JOIN space_sites site","SELECT role_id,permission_code","FROM event_history WHERE (entity_type",
+                        "box_roles AS MATERIALIZED","eligible AS MATERIALIZED","packing_roles AS MATERIALIZED","FROM physical_scan_sessions","FROM space_sites site LEFT JOIN LATERAL","JOIN space_sites site","SELECT role_id,permission_code","array_agg(g.permission_code","FROM event_history WHERE (entity_type",
                         "SELECT id,name,code FROM (","WITH RECURSIVE ancestors AS","WITH RECURSIVE tree AS","WITH RECURSIVE tree(id) AS","WITH RECURSIVE permitted AS","WITH RECURSIVE subtree","WITH allowed AS MATERIALIZED","WITH RECURSIVE candidate_ids AS MATERIALIZED","WITH RECURSIVE children(id) AS")):
                     queries.append((query,params))
                 return execute(connection,query,params,**kwargs)
@@ -256,11 +290,28 @@ def exercise(url, output, repeats):
                 ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf"}),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]}),
                 ("placed boxes","/box-options",{"side":"assigned"}),
+                ("box directory","/boxes",{}),
+                ("finder repeated room names","/find",{"q":"Room 99"}),
+                ("finder boxes","/find",{"q":"BX000"}),
+                ("finder box scan","/find",{"q":box_scan}),
+                ("finder no match","/find",{"q":"not a storage designation"}),
+                ("box prefix","/boxes",{"q":"BX000"}),
+                ("empty box directory","/boxes",{"q":"unknown"}),
+                ("staged box","/box-options",{"side":"current","selected_id":staged[0]}),
+                ("registration Sites","/box-registration-options",{}),
+                ("registration Site search","/box-registration-options",{"q":"Site 1","security_level_id":1}),
+                ("translated registration Site","/box-registration-options",{"q":"Central warehouse"}),
+                ("shelves by translated Site","/placement-options",{"q":"Central warehouse"}),
+                ("no registration Site match","/box-registration-options",{"q":"no such Site"}),
+                ("all current boxes","/box-options",{"side":"current","security_level_id":1}),
+                ("picker Sites","/placement-options",{"side":"current","browse":True}),
+                ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0]}),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),
                 ("members",f"/boxes/{placed[0]}/members",{}),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{}),
                 ("root","/nodes",{}), ("children","/nodes",{"parent_id":sites[0]}),
                 ("last_child","/nodes",{"parent_id":sites[0],"anchor_id":rooms[-1]}),
+                ("grant roles",f"/sites/{sites[0]}/grants",{"by_role":True}),
                 ("grants",f"/sites/{sites[0]}/grants",{}),
                 ("history",f"/nodes/{sites[0]}/history",{}),
                 ("boxes",f"/sites/{sites[0]}/boxes",{}),

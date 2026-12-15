@@ -6,9 +6,11 @@ from uuid import uuid4
 from nicegui import ui
 
 from .api_client import ApiError
-from .i18n_catalogue import render_message
+from .i18n_catalogue import render_message, strip_diagnostic_metadata
 from .physical_space_messages import space_text as t
-from .physical_space_levels import level_button, level_heading
+from .physical_space_context import dialog_footer, dialog_title, space_identity
+from .physical_space_levels import level_button, level_heading, level_icon, terminal_limit_key
+from .physical_space_finder import SpaceFinder
 
 
 BASE = "/api/v1/physical-spaces"
@@ -16,7 +18,7 @@ PAGE_SIZE = 50
 
 
 class SpaceBrowser:
-    def __init__(self, api, host, active, bind_selector, error_text, format_time, can_create, remember):
+    def __init__(self, api, host, active, bind_selector, error_text, format_time, can_create, remember, *, languages=(), render_history=None):
         self.api = api
         self.host = host
         self.active = active
@@ -25,13 +27,22 @@ class SpaceBrowser:
         self.format_time = format_time
         self.can_create = can_create
         self.remember = remember
+        self.render_history = render_history
+        self.history_size = 50
+        self.languages = languages
         self.pages = {}
         self.expanded = set()
         self.selected = None
         self.revision = 0
         self.branch_requests = {}
+        self.box_query = ""
+        self.box_page = 0
         self.contents_page = 0
         self.tab = None
+        self.workspace_tabs = None
+        self.workspace_view = "sites"
+        self.finder = SpaceFinder(self)
+        self.tree = None
         self.selected_button = None
 
     def current(self, revision):
@@ -47,11 +58,16 @@ class SpaceBrowser:
 
     def save_view(self):
         self.remember({"selected":self.selected["id"] if self.selected else None, "tab":self.tab,
-                       "page":self.contents_page,"root_page":self.pages.get(None,(0,None))[0],
+                       "finder":self.finder.query, "finder_page":self.finder.page, "workspace":self.workspace_view,
+                       "page":self.contents_page,"box_query":self.box_query,"box_page":self.box_page,"root_page":self.pages.get(None,(0,None))[0],
                        "branches":{str(p):self.pages[p][0] for p in self.expanded if p in self.pages}})
 
     async def open(self, saved=None):
         saved = saved or {}
+        self.workspace_view = saved.get("workspace", "sites")
+        self.finder.query = saved.get("finder", "")
+        self.finder.page = saved.get("finder_page", 0)
+        revision = self.revision
         root_page = saved.get("root_page",0)
         try:
             roots = await self.branch(None,root_page)
@@ -64,35 +80,147 @@ class SpaceBrowser:
             self.layout()
             branches = [(int(key),page) for key,page in saved.get("branches",{}).items() if str(key).isdigit()]
             results = await asyncio.gather(*(self.branch(key,page) for key,page in branches),return_exceptions=True)
-            if not self.active():
+            if not self.current(revision):
                 return
             for (key,page),result in zip(branches,results):
                 if isinstance(result,dict):
                     self.expanded.add(key)
                     self.pages[key] = page,result
             self.paint_tree()
-            if saved.get("selected"):
+            if self.finder.query and saved.get("tab") == "find":
+                self.workspace_view = saved.get("workspace", "sites")
+                await self.finder.resume()
+                return
+            if self.finder.query and saved.get("selected") and saved.get("tab") in ("properties", "history", "holdings"):
+                await self.details(saved["tab"], space_id=saved["selected"])
+                return
+            if saved.get("tab") == "boxes":
+                await self.directory(saved.get("box_page", 0), saved.get("box_query", ""))
+                return
+            if saved.get("selected") and self.tree is not None:
                 await self.select(saved["selected"],saved.get("page",0))
                 if self.active() and self.selected and saved.get("tab") in ("properties","history","holdings"):
                     await self.details(saved["tab"])
+            elif roots["items"]:
+                await self.select(roots["items"][0]["id"])
+
+    def workspace(self, view):
+        self.workspace_view = view
+        if self.workspace_tabs is None or self.workspace_tabs.is_deleted:
+            self.host.clear()
+            with self.host, ui.column().classes("w-full min-w-0 gap-0").props("data-space-workspace"):
+                with ui.row().classes("detail-action-row w-full items-center justify-between gap-2 border-b border-slate-200 px-4 py-2"):
+                    with ui.tabs(value=view, on_change=self.switch_workspace).props(
+                            "dense no-caps inline-label narrow-indicator active-color=primary indicator-color=primary "
+                            "content-class=detail-action-row"
+                    ).classes("text-slate-600") as self.workspace_tabs:
+                        ui.tab("sites", t("sites"), "account_tree").props("data-sites content-class=detail-action-row")
+                        ui.tab("boxes", t("boxes"), "inventory_2").props("data-boxes content-class=detail-action-row")
+                    self.toolbar = ui.row().classes("detail-action-row items-center gap-2")
+                self.finder.controls()
+                self.body = ui.column().classes("w-full min-w-0 gap-0")
+        self.workspace_tabs.value = view
+        self.toolbar.clear()
+        self.toolbar.set_visibility(False)
+        self.body.clear()
+
+    async def switch_workspace(self, event):
+        if event.value == self.workspace_view or event.value != self.workspace_tabs.value:
+            return
+        if event.value == "boxes":
+            await self.directory()
+        elif event.value == "sites":
+            await self.back()
+
+    def site_actions(self):
+        from .physical_site_transfer import import_dialog
+
+        ui.button(t("create_site"), icon="add", on_click=self.create_site).props("unelevated no-caps no-wrap")
+        ui.button(t("transfer_import"), icon="file_upload", on_click=partial(import_dialog, self)).props("outline no-caps no-wrap")
 
     def layout(self):
-        self.host.clear()
-        with self.host:
-            with ui.row().classes("w-full items-start gap-5 p-4"):
-                with ui.column().classes("w-full md:w-80 shrink-0 rounded-lg bg-slate-50 p-3 gap-2"):
-                    with ui.row().classes("w-full items-center justify-between"):
-                        ui.label(t("hierarchy")).classes("text-lg font-semibold")
-                        if self.can_create:
-                            from .physical_site_transfer import import_dialog
-                            ui.button(t("transfer_import"), icon="file_upload", on_click=partial(import_dialog,self)).props("flat dense")
-                            ui.button(t("create_site"), icon="add", on_click=self.create_site).props("flat dense")
-                    ui.button(t("toggle_tree"), icon="account_tree", on_click=self.toggle_tree).props("flat dense").classes("md:hidden")
-                    self.tree = ui.column().props("data-space-tree").classes("w-full gap-0")
-                self.pane = ui.column().props("data-space-summary").classes("flex-1 min-w-0 w-full gap-3")
+        self.workspace("sites")
+        root_page, roots = self.pages.get(None, (0, None))
+        if root_page == 0 and roots is not None and not roots["items"]:
+            self.tree = None
+            with self.body, ui.column().classes("w-full items-center gap-3 px-5 py-10 text-center").props("data-empty-sites"):
+                with ui.element("div").classes("grid place-items-center rounded-2xl border border-blue-100 bg-blue-50 w-16 h-16"):
+                    ui.icon(level_icon("site"), size="32px").classes("text-primary").props("aria-hidden=true")
+                with ui.column().classes("items-center gap-1"):
+                    ui.label(t("no_sites")).classes("text-xl font-semibold text-slate-800").props("role=heading aria-level=2")
+                    if self.can_create:
+                        ui.label(t("empty_site_setup")).classes("max-w-xl text-sm text-slate-600")
+                if self.can_create:
+                    with ui.grid().classes("detail-action-row w-full max-w-xs grid-cols-1 sm:w-auto sm:grid-cols-2 gap-2 pt-2"):
+                        self.site_actions()
+            return
+        if self.can_create:
+            self.toolbar.set_visibility(True)
+            with self.toolbar:
+                self.site_actions()
+        self.tree_and_pane(self.body)
+        with self.pane, ui.column().classes("w-full items-center gap-2 rounded-lg bg-slate-50 px-4 py-9 text-center"):
+            ui.icon("touch_app", size="24px").classes("text-slate-400").props("aria-hidden=true")
+            ui.label(t("select_space")).classes("text-sm text-slate-600")
+
+    def tree_and_pane(self, host):
+        with host, ui.grid().classes(
+                "w-full min-w-0 grid-cols-1 md:grid-cols-[minmax(13rem,30%)_minmax(0,1fr)] items-start gap-5 p-4"):
+            with ui.column().classes("w-full min-w-0 gap-0 rounded-lg border border-slate-200"):
+                with ui.row().classes("detail-action-row w-full items-center gap-2 rounded-t-lg bg-slate-50 px-3 py-2"):
+                    ui.icon("account_tree", size="18px").classes("text-primary").props("aria-hidden=true")
+                    ui.label(t("hierarchy")).classes("font-semibold text-slate-800")
+                    ui.button(t("toggle_tree"), on_click=self.toggle_tree).props("flat dense no-caps").classes("md:hidden")
+                self.tree = ui.column().props("data-space-tree").classes("w-full min-w-0 gap-1 overflow-x-auto p-2")
+            self.pane = ui.column().props("data-space-summary").classes("w-full min-w-0 gap-3")
         self.paint_tree()
-        with self.pane:
-            ui.label(t("select_space")).classes("text-slate-500")
+
+    async def directory(self, page=0, query=""):
+        self.finder.reset()
+        self.revision += 1
+        revision = self.revision
+        self.tab = "boxes"
+        self.box_page, self.box_query = page, query
+        self.save_view()
+        self.workspace("boxes")
+        self.finder.input.set_value(query)
+        async def registered(box):
+            if self.current(revision):
+                await self.directory(0, box["code"])
+                if self.current(revision + 1) and self.tab == "boxes":
+                    with self.host:
+                        await self.box_details(None, box["id"], self.revision)
+        if self.can_create:
+            from .aggregation_location_picker import register_in_picker
+            self.toolbar.set_visibility(True)
+            with self.toolbar:
+                ui.button(t("register_box_unknown"), icon="add_box", on_click=lambda:
+                    register_in_picker(self.api, {}, {"items": [], "before_site": True}, registered,
+                                       self.error_text, directory=True)).props("unelevated no-caps")
+        with self.body, ui.column().classes("w-full min-w-0 gap-4 p-4").props("data-box-directory"):
+            results = ui.column().classes("w-full min-w-0 gap-2")
+        try:
+            data = await self.api.request("GET", BASE + "/boxes", params={"offset":page*PAGE_SIZE,"limit":PAGE_SIZE,"q":query})
+        except ApiError as error:
+            if self.current(revision):
+                with results:
+                    ui.label(self.error_text(error)).classes("text-negative")
+            return
+        if self.current(revision):
+            with results:
+                for row in data["items"]:
+                    with ui.button(color="blue-grey-3", on_click=partial(self.box_details, None, row["id"], revision)).props(
+                            "outline no-caps aria-haspopup=dialog data-box-row").classes("w-full rounded-lg px-3 py-2"):
+                        with ui.row().classes("detail-action-row w-full items-center justify-between gap-x-4 gap-y-1"):
+                            with ui.grid(columns="auto auto").classes("items-center gap-2 text-primary"):
+                                ui.icon("inventory_2", size="20px").props("aria-hidden=true")
+                                ui.label(row["code"]).classes("font-semibold").props("dir=ltr")
+                            address = row["current_address"]
+                            ui.label(address or t("awaiting_placement")).props(
+                                "dir=ltr" if address else "dir=auto").classes("text-sm font-normal text-slate-600 break-all")
+                if not data["items"]:
+                    ui.label(t("no_boxes"))
+                self.pager(page, data["has_more"], lambda index:self.directory(index,query))
 
     def toggle_tree(self):
         self.tree.set_visibility(not self.tree.visible)
@@ -100,20 +228,22 @@ class SpaceBrowser:
     def pager(self, page, more, callback):
         if not page and not more:
             return
-        with ui.row().classes("items-center gap-2"):
-            previous = ui.button(t("previous"), on_click=partial(callback, page-1)).props("outline dense")
+        with ui.row().classes("detail-action-row items-center gap-2"):
+            previous = ui.button(t("previous"), on_click=partial(callback, page-1)).props("outline dense no-caps")
             previous.set_enabled(page > 0)
             ui.label(t("page", number=page+1))
-            following = ui.button(t("next"), on_click=partial(callback, page+1)).props("outline dense")
+            following = ui.button(t("next"), on_click=partial(callback, page+1)).props("outline dense no-caps")
             following.set_enabled(more)
 
     def paint_tree(self):
         self.selected_button = None
+        if self.tree is None or self.tree.is_deleted:
+            return
         self.tree.clear()
         with self.tree:
-            self.paint_branch(None, 0)
+            self.paint_branch(None)
 
-    def paint_branch(self, parent, depth):
+    def paint_branch(self, parent):
         if parent not in self.pages:
             return
         page, result = self.pages[parent]
@@ -121,20 +251,27 @@ class SpaceBrowser:
             ui.label(t("no_sites" if parent is None else "no_children")).classes("text-sm text-slate-500")
         for row in result["items"]:
             key = row["id"]
-            with ui.grid(columns="auto auto").classes("w-full items-center justify-start gap-1").style(f"padding-inline-start:{depth*0.65}rem"):
+            name = (row.get("localized") or row)["name"]
+            with ui.grid(columns="1.5rem minmax(0,1fr)").classes("w-full items-center gap-1"):
                 if row["levels"][-1] != row["space_type"]:
                     opened = key in self.expanded
-                    ui.button(icon="expand_less" if opened else "expand_more", on_click=partial(self.expand, key)).props(
-                        f'flat dense round aria-expanded="{str(opened).lower()}"'
-                    ).tooltip(t("collapse" if opened else "expand", name=row["name"]))
-                label = f'{row["code"]} · {row["name"]}'
-                button = level_button(row["space_type"], label, partial(self.select, key)).props("dense")
+                    toggle = ui.button(icon="expand_more" if opened else "chevron_right", on_click=partial(self.expand, key)).props(
+                        f'flat dense round size=sm aria-expanded="{str(opened).lower()}"')
+                    toggle.tooltip(t("collapse" if opened else "expand", name=name))
+                    if not opened:
+                        toggle.classes("rtl:-scale-x-100")
+                label = f'{row["code"]} · {name}'
+                choose = partial(self.details, "history", space_id=key) if self.tab == "history" else partial(self.select, key)
+                button = level_button(row["space_type"], label, choose).props("dense align=left").classes(
+                    "detail-action-row col-start-2 w-full min-w-0 rounded-md px-1")
                 button.props["aria-label"] = f'{t(row["space_type"])} · {label}'
                 if self.selected and key == self.selected["id"]:
+                    button.props("aria-current=true")
                     button.classes("bg-blue-50 text-primary")
                     self.selected_button = button
             if key in self.expanded:
-                self.paint_branch(key, depth+1)
+                with ui.column().classes("ms-3 w-auto self-stretch gap-1 border-s border-slate-200 ps-1.5"):
+                    self.paint_branch(key)
         self.pager(page, result["has_more"], partial(self.page_branch,parent))
 
     async def page_branch(self, parent, page):
@@ -145,9 +282,13 @@ class SpaceBrowser:
             if self.active() and self.branch_requests.get(parent) is token:
                 ui.notify(self.error_text(error),color="negative")
             return
-        if self.active() and self.tab is None and self.branch_requests.get(parent) is token:
+        if self.active() and self.tab in (None,"history") and self.branch_requests.get(parent) is token:
             self.pages[parent] = page,result
-            self.paint_tree()
+            if parent is None and page == 0 and not result["items"]:
+                self.selected = None
+                self.layout()
+            else:
+                self.paint_tree()
             self.save_view()
 
     async def expand(self, key):
@@ -189,15 +330,16 @@ class SpaceBrowser:
             self.heading(node)
             self.actions(node)
             self.measures(node)
-            ui.button(t("open_details"),icon="open_in_full",on_click=partial(self.details,"properties")).props("outline")
+            ui.button(t("open_details"),icon="open_in_full",on_click=partial(self.details,"properties")).props("outline no-caps").classes("detail-action-row")
             ui.separator()
             ui.label(t("contents")).classes("font-semibold")
             if terminal:
                 self.holding_rows(node,children,revision)
             else:
-                for child in children["items"]:
-                    level_button(child["space_type"], f'{child["code"]} · {child["name"]}',
-                                 partial(self.from_contents,child["id"]))
+                with ui.column().classes("w-full items-start gap-1"):
+                    for child in children["items"]:
+                        level_button(child["space_type"], f'{child["code"]} · {(child.get("localized") or child)["name"]}',
+                                     partial(self.from_contents,child["id"])).props("dense")
                 if not children["items"]:
                     ui.label(t("no_children"))
             self.pager(page,children["has_more"],partial(self.select,key))
@@ -224,73 +366,84 @@ class SpaceBrowser:
                         ui.badge(t(label))
 
     def heading(self, node):
-        level_heading(node["space_type"], node["name"])
-        ui.label(node["full_address"]).props("dir=ltr").classes("font-mono text-primary")
-        with ui.row().classes("items-center gap-2"):
-            ui.badge(t(node["publication"]), color="amber-9" if node["publication"]=="draft" else "green-8")
-            ui.label(t(node["space_type"]))
-            if node["inactive_reason"]:
-                ui.badge(t("inactive"), color="grey-8")
-                ui.label(node["inactive_reason"])
+        with ui.column().classes("w-full min-w-0 gap-1.5"):
+            level_heading(node["space_type"], (node.get("localized") or node)["name"])
+            ui.label(node["full_address"]).props("dir=ltr").classes("break-all font-mono text-sm text-primary")
+            with ui.row().classes("detail-action-row items-center gap-2 text-sm text-slate-600"):
+                draft = node["publication"] == "draft"
+                ui.badge(t(node["publication"]), color="amber-2" if draft else "green-1",
+                         text_color="brown-9" if draft else "green-10")
+                ui.label(t(node["space_type"]))
+                if node["inactive_reason"]:
+                    ui.badge(t("inactive"), color="grey-8")
+                    ui.label(node["inactive_reason"])
 
     def measures(self,node):
         terminal = node["levels"][-1]
         eligible = (node["space_type"] == terminal and node["publication"] == "published"
                     and not node["inactive_reason"])
-        ui.label(t("eligible" if eligible else "ineligible"))
-        capacity = node["slot_count"] if terminal=="slot" else (
-            node["terminal_count"] * node["terminal_limit"] if node["terminal_limit"] is not None else None
-        )
-        with ui.row().classes("gap-5"):
+        ui.label(t("eligible" if eligible else "ineligible")).classes("text-sm text-slate-600")
+        with ui.row().classes("detail-action-row w-full gap-x-6 gap-y-2"):
             for label, value in (("slots",node["slot_count"]),("occupied",node.get("occupied")),("reserved",node.get("reserved")),
                                  ("available",node.get("available")),("full",None if node.get("full") is None else t("yes" if node["full"] else "no"))):
                 with ui.column().classes("gap-0"):
                     ui.label(t(label)).classes("text-xs text-slate-600")
-                    ui.label(t("unknown") if value is None else str(value)).classes("font-semibold")
+                    ui.label(t("unknown") if value is None else str(value)).classes("font-semibold tabular-nums")
 
     def actions(self,node):
         from .physical_scan_workbench import label_button,workbench
-        with ui.row():
-            label_button(self.api,"space",node["id"],self.error_text,can_retire=node["can_administer"])
+        with ui.row().props("data-space-actions").classes("detail-action-row w-full items-center gap-x-3 gap-y-1"):
+            action_style = "flat dense no-caps"
+            label_button(self.api,"space",node["id"],self.error_text,can_retire=node["can_administer"]).props("no-caps")
             if node["publication"]=="published":
-                ui.button(t("scan_workbench"),icon="qr_code_scanner",on_click=partial(workbench,self,node)).props("outline")
-        if not node["can_administer"]:
-            return
-        with ui.row().classes("gap-1"):
-            ui.button(t("edit"), icon="edit", on_click=partial(self.editor,"edit",node)).props("flat dense")
+                ui.button(t("scan_workbench"),icon="qr_code_scanner",on_click=partial(workbench,self,node)).props(action_style)
+            if not node["can_administer"]:
+                return
+            ui.button(t("edit"), icon="edit", on_click=partial(self.editor,"edit",node)).props(action_style)
             levels = node["levels"]
             level = levels.index(node["space_type"])
             if level+1 < len(levels):
-                ui.button(t("add_type",kind=t(levels[level+1])),icon="add",on_click=partial(self.editor,"add",node)).props("flat dense")
+                ui.button(t("add_type",kind=t(levels[level+1])),icon="add",on_click=partial(self.editor,"add",node)).props(action_style)
             if node["space_type"] == "site":
                 from .physical_site_transfer import export_dialog
-                ui.button(t("transfer_export"),icon="download",on_click=partial(export_dialog,self,node)).props("flat dense")
-                ui.button(t("wizard"),icon="account_tree",on_click=partial(self.wizard,node)).props("flat dense")
+                ui.button(t("transfer_export"),icon="download",on_click=partial(export_dialog,self,node)).props(action_style)
+                ui.button(t("wizard"),icon="account_tree",on_click=partial(self.wizard,node)).props(action_style)
                 if node["publication"] == "draft":
-                    ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props("flat dense")
-                ui.button(t("permissions"),icon="key",on_click=partial(self.grants,node)).props("flat dense")
-                ui.button(t("edit_site_levels"),icon="schema",on_click=partial(self.template,node)).props("flat dense")
+                    ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props(action_style)
+                ui.button(t("permissions"),icon="key",on_click=partial(self.grants,node)).props(action_style)
+                ui.button(t("edit_site_levels"),icon="schema",on_click=partial(self.template,node)).props(action_style)
             if not node["has_children"]:
-                ui.button(t("delete"),icon="delete_outline",on_click=partial(self.confirm,"delete",node)).props("flat dense")
+                ui.button(t("delete"),icon="delete_outline",on_click=partial(self.confirm,"delete",node)).props(action_style)
 
-    async def details(self, tab, page=0):
+    async def details(self, tab, page=0, *, space_id=None):
+        if self.tab == "find" and tab == "holdings" and space_id is None:
+            await self.finder.resume()
+            return
+        if self.tab == "boxes" and tab == "holdings":
+            await self.directory(self.box_page, self.box_query)
+            return
         self.revision += 1
         revision = self.revision
-        key = self.selected["id"]
+        key = space_id if space_id is not None else self.selected["id"]
         try:
             history = None
             boxes = None
             node_request = self.api.get("physical-spaces/nodes",key)
             if tab == "history":
                 node, history = await asyncio.gather(node_request, self.api.request(
-                    "GET",f"{BASE}/nodes/{key}/history",params={"limit":PAGE_SIZE,"offset":page*PAGE_SIZE}))
+                    "GET",f"{BASE}/nodes/{key}/history",params={"limit":self.history_size,"offset":page*self.history_size}))
             elif tab == "holdings":
                 params={"limit":PAGE_SIZE,"offset":page*PAGE_SIZE}
                 calls=[node_request,self.api.request("GET",f"{BASE}/nodes/{key}/holdings",params=params)]
-                if self.selected["space_type"]=="site":
-                    calls.append(self.api.request("GET",f"{BASE}/sites/{key}/boxes",params=params))
-                node,placed,*unplaced=await asyncio.gather(*calls)
-                boxes=unplaced[0] if unplaced else None
+                if self.selected and self.selected["id"] == key:
+                    if self.selected["space_type"] == "site":
+                        calls.append(self.api.request("GET",f"{BASE}/sites/{key}/boxes",params=params))
+                    node,placed,*unplaced=await asyncio.gather(*calls)
+                    boxes=unplaced[0] if unplaced else None
+                else:
+                    node,placed = await asyncio.gather(*calls)
+                    if node["space_type"] == "site":
+                        boxes = await self.api.request("GET",f"{BASE}/sites/{key}/boxes",params=params)
             else:
                 node = await node_request
         except ApiError as error:
@@ -299,16 +452,38 @@ class SpaceBrowser:
             return
         if not self.current(revision):
             return
+        if tab=="history" and page and not history["items"]:
+            await self.details("history",0)
+            return
+        keep_tree = tab == self.tab == "history" and self.tree is not None and not self.tree.is_deleted
+        change_node = self.selected is None or self.selected["id"] != key
         self.tab = tab
         self.selected = node
-        self.host.clear()
-        with self.host, ui.column().classes("w-full gap-3"):
-            ui.button(t("back_tree"),icon="account_tree",on_click=self.back).props("flat")
+        detail_host = self.host
+        if self.finder.query:
+            if not keep_tree:
+                self.workspace("sites")
+            detail_host = self.body
+        elif not keep_tree:
+            self.host.clear()
+        if tab == "history":
+            if keep_tree:
+                self.pane.clear()
+                if change_node:
+                    self.paint_tree()
+            else:
+                self.tree_and_pane(detail_host)
+        with (self.pane if tab=="history" else detail_host), ui.column().classes(
+                "w-full min-w-0 gap-4" if tab=="history" else "w-full min-w-0 gap-4 p-4"):
+            if self.finder.query:
+                ui.button(t("finder_back"), icon="search", on_click=self.finder.resume).props("flat dense no-caps")
+            else:
+                ui.button(t("back_tree"),icon="account_tree",on_click=self.back).props("flat dense no-caps").classes("detail-action-row")
             self.heading(node)
-            with ui.row().classes("w-full gap-2 border-b"):
+            with ui.row().classes("detail-action-row w-full gap-2 border-b border-slate-200 pb-2"):
                 for section in ("properties","holdings","history"):
                     ui.button(t(section),on_click=partial(self.details,section)).props(
-                        ("unelevated" if tab==section else "flat")+f" data-space-tab={section} aria-pressed={str(tab==section).lower()}")
+                        ("unelevated" if tab==section else "flat")+f" no-caps data-space-tab={section} aria-pressed={str(tab==section).lower()}")
             if tab == "properties":
                 self.actions(node)
                 self.measures(node)
@@ -322,60 +497,45 @@ class SpaceBrowser:
                 if boxes is not None:
                     self.show_registered_boxes(node, boxes, page, revision)
             else:
-                for event in history["items"]:
-                    with ui.card().classes("w-full gap-1").props("flat bordered"):
-                        ui.label(t("movement_event" if event["operation"]=="RESOURCE_LOCATION_CHANGED" else "event_"+event["operation"].lower())).classes("font-semibold")
-                        snapshot = event["after_state"] or event["before_state"] or {}
-                        if event["entity_type"] == "physical_box":
-                            ui.label(snapshot["code"]).props("dir=ltr").classes("font-mono")
-                            for field,label in (("previous_box_code","replaces_box"),("replacement_code","replaced_by")):
-                                if snapshot.get(field):
-                                    with ui.row():
-                                        ui.label(t(label))
-                                        ui.label(snapshot[field]).props("dir=ltr").classes("font-mono")
-                        ui.label(event["address"] or snapshot.get("site_address") or node["code"]).props("dir=ltr").classes("font-mono")
-                        ui.label(" · ".join(str(v) for v in (self.format_time(event["occurred_at"]),
-                                 event["actor_name"] or event["actor_user_id"]) if v))
-                        if event.get("survey"):
-                            from .physical_scan_workbench import inventory_evidence
-                            ui.button(t("scan_details"),on_click=partial(inventory_evidence,self,node["id"],event["survey"])).props("flat")
-                        if event.get("movement_reason"):
-                            ui.label(event["movement_reason"])
-                        if event["operation"] in ("UPDATE","RESOURCE_LOCATION_CHANGED"):
-                            before = event["before_state"] or {}
-                            after = event["after_state"] or {}
-                            if event["entity_type"] in ("physical_box","aggregation"):
-                                for side,msg in (("current","entity_metadata.field.current_location"),("assigned","entity_metadata.field.assigned_location")):
-                                    field=side+"_address"
-                                    if before.get(field)!=after.get(field):
-                                        ui.label(t("setting_change",field=render_message(msg),old=before.get(field) or "—",new=after.get(field) or "—"))
-                            names = {"full_address":"full_address","security_level_id":"security","contact_user_id":"contact"}
-                            visible = {"name","code","storage_order","description","deactivation_reason","address","telephone",
-                                       "box_usage","box_limit","terminal_limit","loan_days","overdue_reminder_days","escalation_days",
-                                       "reminder_days_before","publication","deactivated","levels"}
-                            names.update(publication="publication_status",deactivated="inactive",levels="descendant_levels")
-                            for field in event["changed_fields"]:
-                                if field in visible or field in names:
-                                    ui.label(t("setting_change",field=t(names.get(field,field)),
-                                               old=self.display_change(field,before.get(field)),
-                                               new=self.display_change(field,after.get(field)))).classes("text-sm")
-                if not history["items"]:
-                    ui.label(t("no_events"))
-                self.pager(page,history["has_more"],partial(self.details,"history"))
+                from .physical_space_history import present
+                from .physical_scan_workbench import inventory_evidence
+                with ui.row().classes("detail-action-row w-full items-center justify-between border-b border-slate-200 pb-2"):
+                    ui.label(t("history")).classes("font-semibold text-lg")
+                    ui.label(render_message("messaging.list.newest_first")).classes("text-sm text-slate-600")
+                timeline = ui.column().classes("w-full gap-2 min-w-0")
+                events = [present(event,node,self.display_change) for event in history["items"]]
+                for event in events:
+                    if event.get("survey"):
+                        event["_open_survey"] = partial(inventory_evidence,self,node["id"],event["survey"])
+                self.render_history(events,timeline)
+                async def resize(event):
+                    self.history_size = event.value
+                    await self.details("history")
+                with ui.row().classes("detail-action-row w-full items-center justify-between gap-3"):
+                    ui.select([5,10,25,50],value=self.history_size,label=t("events_per_page"),
+                              on_change=resize).props("outlined dense data-space-page-size").classes("min-w-[140px]")
+                    with ui.row().classes("detail-action-row items-center gap-2"):
+                        pages = max(1,(history["total"]+self.history_size-1)//self.history_size)
+                        ui.label(render_message("webui.render_results.text.page_page_number_of_page_count_1680e7c0",
+                                                page_number=page+1,page_count=pages)).classes("text-sm text-slate-600")
+                        ui.button(t("previous"),on_click=partial(self.details,"history",page-1)).props("flat no-caps").set_enabled(page>0)
+                        ui.button(t("next"),on_click=partial(self.details,"history",page+1)).props("flat no-caps").set_enabled(history["has_more"])
         self.save_view()
 
     def show_registered_boxes(self, node, boxes, page, revision):
         ui.separator()
         ui.label(t("boxes_awaiting_placement")).classes("font-semibold")
         if node["can_administer"]:
-            command_id = str(uuid4())
+            command_keys = {}
             async def register():
                 if not self.current(revision) or not action.enabled:
                     return
                 action.disable()
+                reference = (reference_input.value or "").strip()
                 try:
                     await self.api.request("POST", f"{BASE}/sites/{node['id']}/boxes",
-                                           headers={"Idempotency-Key": command_id})
+                                           json={"external_reference": reference or None},
+                                           headers={"Idempotency-Key": command_keys.setdefault(reference, str(uuid4()))})
                 except ApiError as error:
                     if self.current(revision):
                         ui.notify(self.error_text(error), color="negative")
@@ -384,7 +544,10 @@ class SpaceBrowser:
                 if self.current(revision):
                     action.enable()
                     await self.details("holdings")
-            action = ui.button(t("register_box"), icon="add_box", on_click=register).props("outline")
+            with ui.row().classes("detail-action-row w-full items-center gap-2"):
+                reference_input = ui.input(t("external_reference")).props(
+                    'outlined dense clearable data-box-reference-input input-style="unicode-bidi:plaintext"')
+                action = ui.button(t("register_box"), icon="add_box", on_click=register).props("outline")
         for box in boxes["items"]:
             ui.button(box["code"], on_click=partial(self.box_details, node, box["id"], revision)).props(
                 "flat no-caps dir=ltr").classes("font-mono")
@@ -393,7 +556,7 @@ class SpaceBrowser:
         self.pager(page, boxes["has_more"], partial(self.details,"holdings"))
 
     async def box_details(self, node, box_id, revision):
-        path = f"{BASE}/sites/{node['id']}/boxes/{box_id}"
+
         try:
             box,first_members = await asyncio.gather(self.api.request("GET", f"{BASE}/boxes/{box_id}"),
                     self.api.request("GET",f"{BASE}/boxes/{box_id}/members",params={"limit":50}))
@@ -410,6 +573,7 @@ class SpaceBrowser:
                 return
             confirm.disable()
             try:
+                path = f"{BASE}/sites/{box['site_id']}/boxes/{box_id}" if box["site_id"] else f"{BASE}/boxes/{box_id}"
                 await self.api.request("DELETE", path, headers={"Idempotency-Key": command_id})
             except ApiError as error:
                 if self.current(revision):
@@ -421,68 +585,135 @@ class SpaceBrowser:
             if self.current(revision):
                 await self.details("holdings")
 
-        with ui.dialog() as detail, ui.card().props("data-space-box-details"):
-            from .physical_scan_workbench import label_button
-            label_button(self.api,"box",box_id,self.error_text)
-            ui.label(box["code"]).classes("text-lg font-semibold font-mono").props("dir=ltr")
-            ui.label(t("registration_site"))
-            ui.label(box["registration_address"] or "—").classes("font-mono").props("dir=ltr")
-            ui.label(self.format_time(box["date_created"]))
-            for label_key,k in (("entity_metadata.field.current_location","current_address"),("entity_metadata.field.assigned_location","assigned_address")):
-                ui.label(render_message(label_key))
-                ui.label(box[k] or "—").props("dir=ltr")
-            async def open_link(identity):
-                detail.close()
-                with self.host:
-                    await self.box_details(node,identity,revision)
-            for field,label in (("previous_box","replaces_box"),("replacement","replaced_by")):
-                linked=box.get(field)
-                if linked:
-                    with ui.row().classes("items-center"):
-                        ui.label(t(label))
-                        ui.button(linked["code"],on_click=partial(open_link,linked["id"])).props("flat no-caps dir=ltr")
-            member_host=ui.column().classes("w-full")
-            async def page_members(page):
+        async def open_link(identity):
+            detail.close()
+            with self.host:
+                await self.box_details(node, identity, revision)
+
+        def edit_reference():
+            async def save():
+                if not self.current(revision) or not save_button.enabled:
+                    return
+                save_button.disable()
                 try:
-                    result=await self.api.request("GET",f"{BASE}/boxes/{box_id}/members",params={"offset":50*page,"limit":50})
-                    if self.current(revision) and detail.value:
-                        show_members(result,page)
-                except ApiError as err:
-                    if self.current(revision):
-                        ui.notify(self.error_text(err),color="negative")
-            def show_members(result,page):
-                member_host.clear()
-                with member_host:
-                    ui.label(t("holdings"))
-                    for item in result["items"]:
-                        with ui.row():
-                            ui.label(item["code"]).props("dir=ltr")
-                            ui.label(item["title"])
-                            for flag,label in (("present","occupied"),("home","reserved")):
-                                if item[flag]:
-                                    ui.badge(t(label))
-                    if not result["items"]:
-                        ui.label(t("no_holdings"))
-                    if page or result["has_more"]:
-                        self.pager(page,result["has_more"],page_members)
-            show_members(first_members,0)
-            with ui.row():
-                ui.button(t("close"), on_click=detail.close).props("flat")
+                    await self.api.request("PUT", f"{BASE}/boxes/{box_id}/external-reference",
+                        json={"external_reference": reference.value or None}, headers={"If-Match": str(box["version"])})
+                except ApiError as error:
+                    feedback.set_text(self.error_text(error))
+                    save_button.enable()
+                    return
+                editor.close()
+                if self.current(revision) and detail.value:
+                    if self.tab == "find":
+                        detail.close()
+                        await self.finder.resume()
+                        if self.current(revision + 1):
+                            await self.box_details(node, box_id, self.revision)
+                    else:
+                        await open_link(box_id)
+
+            with ui.dialog() as editor, ui.card().classes("w-[460px] max-w-full gap-3"):
+                dialog_title(editor, t("external_reference"), "edit")
+                ui.label(box["code"]).props("dir=ltr").classes("font-mono")
+                reference = ui.input(t("external_reference"), value=box.get("external_reference") or "").props(
+                    'outlined clearable autofocus data-box-reference-input input-style="unicode-bidi:plaintext"').classes("w-full")
+                feedback = ui.label().props("role=status").classes("text-negative")
+                with dialog_footer():
+                    ui.button(render_message("common.action.cancel"), on_click=editor.close).props("flat no-caps")
+                    save_button = ui.button(render_message("common.action.save"), on_click=save).props("no-caps")
+            editor.open()
+
+        async def page_members(page):
+            try:
+                result = await self.api.request("GET", f"{BASE}/boxes/{box_id}/members",
+                                                params={"offset": PAGE_SIZE * page, "limit": PAGE_SIZE})
+            except ApiError as err:
+                if self.current(revision) and detail.value:
+                    ui.notify(self.error_text(err), color="negative")
+                return
+            if self.current(revision) and detail.value:
+                show_members(result, page)
+
+        def show_members(result, page):
+            member_host.clear()
+            with member_host:
+                if result["items"]:
+                    with ui.column().props("role=list").classes("w-full gap-0 divide-y divide-slate-200"):
+                        for item in result["items"]:
+                            with ui.column().props("role=listitem").classes("w-full items-start gap-1 py-2"):
+                                ui.label(item["code"]).props("dir=ltr").classes("break-all text-xs font-mono text-slate-600")
+                                ui.label(item["title"]).props("dir=auto").classes("break-words font-semibold")
+                                with ui.row().classes("detail-action-row gap-1.5"):
+                                    if item["present"]:
+                                        ui.badge(t("occupied"), color="teal-1", text_color="teal-10")
+                                    if item["home"]:
+                                        ui.badge(t("reserved"), color="blue-1", text_color="blue-10")
+                else:
+                    ui.label(t("no_box_members")).classes("py-2 text-sm text-slate-600")
+                self.pager(page, result["has_more"], page_members)
+
+        from .physical_scan_workbench import label_button
+        with ui.dialog().props(f'aria-label="{box["code"]}"') as detail, ui.card().props("data-space-box-details").classes(
+                "w-[38rem] max-w-full max-h-[90dvh] flex-nowrap gap-0 overflow-auto p-0"):
+            with ui.row().classes("detail-action-row w-full items-center justify-between gap-2 border-b border-slate-200 px-5 py-3"):
+                with ui.grid(columns="auto auto").classes("items-center gap-2"):
+                    ui.icon("inventory_2", size="24px").classes("text-primary").props("aria-hidden=true")
+                    ui.label(box["code"]).classes("font-mono text-xl font-semibold").props("dir=ltr role=heading aria-level=2")
+                label_button(self.api, "box", box_id, self.error_text).props("no-caps no-wrap")
+            with ui.column().classes("w-full min-w-0 gap-4 px-5 py-4"):
+                if box.get("registering_role_id") and not box.get("site_id"):
+                    owner = (t("registering_role"), box.get("registering_role_name"), False)
+                else:
+                    owner = (t("site" if box.get("registering_role_id") else "registration_site"), box["registration_address"], True)
+                reference_caption = t("external_reference")
+                facts = (
+                    owner,
+                    (t("box_registered_at"), self.format_time(box["date_created"]), False),
+                    (render_message("entity_metadata.field.current_location"),
+                     box["current_address"] or t("awaiting_placement"), bool(box["current_address"])),
+                    (render_message("entity_metadata.field.assigned_location"), box["assigned_address"], True),
+                    (reference_caption, box.get("external_reference"), False),
+                )
+                with ui.element("dl").props("data-box-facts").classes("m-0 grid w-full grid-cols-1 gap-x-5 gap-y-3 sm:grid-cols-2"):
+                    for caption, value, address in facts:
+                        with ui.element("div").classes("min-w-0"):
+                            with ui.element("dt").classes("flex items-center gap-1 text-xs text-slate-600"):
+                                ui.label(caption)
+                                if caption == reference_caption and box.get("can_edit_reference"):
+                                    edit = ui.button(icon="edit", on_click=edit_reference).props("flat round dense size=sm")
+                                    edit.props["aria-label"] = strip_diagnostic_metadata(reference_caption)
+                            with ui.element("dd").classes("m-0 mt-0.5"):
+                                ui.label(value or "—").props("dir=ltr" if address else "dir=auto").classes(
+                                    "w-fit max-w-full break-all font-mono" if address else "w-fit max-w-full break-words")
+                for field, label in (("previous_box", "replaces_box"), ("replacement", "replaced_by")):
+                    linked = box.get(field)
+                    if linked:
+                        with ui.row().classes("detail-action-row items-center gap-2"):
+                            ui.label(t(label)).classes("text-sm text-slate-600")
+                            ui.button(linked["code"], on_click=partial(open_link, linked["id"])).props("flat dense no-caps dir=ltr")
+                with ui.column().classes("w-full gap-1"):
+                    ui.label(t("holdings")).classes("w-full border-b border-slate-200 pb-1 font-semibold").props("role=heading aria-level=3")
+                    member_host = ui.column().classes("w-full gap-2")
+                    show_members(first_members, 0)
+            with ui.row().classes("detail-action-row w-full items-center gap-2 border-t border-slate-200 px-4 py-3"):
+                ui.button(t("close"), on_click=detail.close).props("flat no-caps")
                 if box["can_move"]:
                     from .physical_bulk_dialogs import replacement
-                    ui.button(t("replace_box"),on_click=partial(replacement,self,box,detail,revision)).props("outline")
-                    ui.button(t("place_box"), on_click=lambda:self.place_box_dialog(box,detail,revision)).props("outline")
-                    if box["current_space_id"] or box["assigned_space_id"]:
-                        ui.button(t("pack_item"),on_click=lambda:self.pack_dialog(box,detail,revision)).props("outline")
+                    action_style = 'outline no-caps no-wrap padding="5px 9px"'
+                    ui.button(t("replace_box"), icon="swap_horiz", on_click=partial(replacement,self,box,detail,revision)).props(action_style)
+                    ui.button(t("place_box"), icon="place", on_click=lambda:self.place_box_dialog(box,detail,revision)).props(action_style + " data-place-box")
+                    if box["can_pack_current"] or box["assigned_space_id"]:
+                        ui.button(t("pack_item"), icon="add_box", on_click=lambda:self.pack_dialog(box,detail,revision)).props(action_style)
                 if box["can_delete"]:
-                    ui.button(t("delete"), icon="delete_outline", on_click=lambda: confirmation.open()).props("outline")
-        with ui.dialog() as confirmation, ui.card().props("data-space-box-delete"):
-            ui.label(t("delete")).classes("text-lg font-semibold")
-            ui.label(box["code"]).classes("font-mono").props("dir=ltr")
-            feedback = ui.label().classes("text-negative")
-            with ui.row():
-                ui.button(render_message("common.action.cancel"), on_click=confirmation.close).props("flat")
-                confirm = ui.button(t("delete"), on_click=remove)
+                    ui.button(t("delete"), color="negative", icon="delete_outline", on_click=lambda: confirmation.open()).props("flat no-caps")
+        if box["can_delete"]:
+            with ui.dialog() as confirmation, ui.card().props("data-space-box-delete"):
+                ui.label(t("delete")).classes("text-lg font-semibold")
+                ui.label(box["code"]).classes("font-mono").props("dir=ltr")
+                feedback = ui.label().classes("text-negative")
+                with ui.row().classes("detail-action-row items-center gap-2"):
+                    ui.button(render_message("common.action.cancel"), on_click=confirmation.close).props("flat no-caps")
+                    confirm = ui.button(t("delete"), color="negative", on_click=remove).props("no-caps")
         detail.open()
 
     def pack_dialog(self,box,detail,revision):
@@ -490,10 +721,21 @@ class SpaceBrowser:
             ui.label(t("pack_item")+" · "+box["code"]).classes("font-semibold")
             item=ui.select({},label=t("choose_item"),with_input=True).props("outlined").classes("w-full")
             self.bind_selector(item,"aggregations",("aggregation_number","title"),("aggregation_number","title"))
+            scan = ui.input(t("scan_packing_item")).props('outlined clearable input-style="direction:ltr"').classes("w-full")
+            async def scan_item():
+                try:
+                    unit = await self.api.request("GET", f"{BASE}/boxes/{box['id']}/packing-item",
+                                                  params={"label":(scan.value or "").strip()})
+                    item.set_options({unit["id"]:unit["code"]+" · "+unit["title"]},value=unit["id"])
+                    feedback.set_text("")
+                except ApiError as err:
+                    item.set_value(None)
+                    feedback.set_text(self.error_text(err))
+            scan.on("keydown.enter",scan_item)
             sides={}
             for side,key in (("current","current_box"),("assigned","assigned_box")):
-                if box[side+"_space_id"]:
-                    sides[side]=ui.checkbox(t(key)+" · "+box[side+"_address"],value=True)
+                if (side == "current" and box["can_pack_current"]) or box[side+"_space_id"]:
+                    sides[side]=ui.checkbox(t(key)+" · "+(box[side+"_address"] or t("awaiting_placement")),value=True)
             reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
             feedback=ui.label()
             approved={}
@@ -534,48 +776,15 @@ class SpaceBrowser:
                 save.disable()
         dialog.open()
 
-    def place_box_dialog(self,box,detail,revision):
-        from .physical_location_controls import movement_fields,changed_locations
-        with ui.dialog() as dialog, ui.card().props("data-box-placement").classes("w-[560px] max-w-full"):
-            ui.label(t("place_box")+" · "+box["code"]).classes("text-lg font-semibold")
-            controls=movement_fields(self.api,box,unit=False,error_text=self.error_text)
-            reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
-            feedback=ui.label()
-            reviewed={}
-            def body():
-                return {**changed_locations(controls,box),"reason":(reason.value or "").strip()}
-            async def preview():
-                try:
-                    proposal=body()
-                    result=await self.api.request("POST",f"{BASE}/boxes/{box['id']}/placement-preview",json=proposal)
-                    reviewed.update(proposal=proposal,version=result["version"],token=result["review_token"],key=str(uuid4()))
-                    feedback.set_text(t("affected_members")+" · "+str(result["affected_members"])+" "+", ".join(m["code"] for m in result["members"]))
-                    save.enable()
-                except ApiError as err:
-                    save.disable()
-                    feedback.set_text(self.error_text(err))
-            async def submit():
-                if reviewed.get("proposal")!=body():
-                    await preview()
-                    return
-                save.disable()
-                try:
-                    await self.api.request("POST",f"{BASE}/boxes/{box['id']}/placement",json={**body(),"review_token":reviewed["token"]},
-                       headers={"If-Match":str(reviewed["version"]),"Idempotency-Key":reviewed["key"]})
-                except ApiError as err:
-                    feedback.set_text(self.error_text(err))
-                    save.enable()
-                    return
-                dialog.close()
-                detail.close()
-                if self.current(revision):
-                    await self.details("holdings")
-            with ui.row():
-                ui.button(t("close"),on_click=dialog.close).props("flat")
-                ui.button(t("review_move"),on_click=preview)
-                save=ui.button(render_message("common.action.save"),on_click=submit)
-                save.disable()
-        dialog.open()
+    def place_box_dialog(self, box, detail, revision):
+        from .physical_location_controls import box_placement_dialog
+
+        async def refresh_holdings():
+            detail.close()
+            if self.current(revision):
+                await self.details("holdings")
+
+        box_placement_dialog(self.api, box, self.error_text, refresh_holdings)
 
     @staticmethod
     def display_change(field,value):
@@ -591,12 +800,16 @@ class SpaceBrowser:
 
     def properties(self,node):
         values = {"code":node["code"],"security":node["security_name"],
-                  "storage_order":node["storage_order"],"description":node["description"]}
+                  "storage_order":node["storage_order"],"description":(node.get("localized") or node)["description"]}
         values["last_inventory"] = self.format_time(node["last_inventory"]) if node.get("last_inventory") else None
         settings = node.get("site_settings")
         if settings:
             values["descendant_levels"] = " · ".join(t(level) for level in node["levels"][1:]) or "—"
-            values.update({k:settings[k] for k in ("address","telephone","box_limit","terminal_limit","loan_days",
+            values.update({k:settings[k] for k in ("address","telephone","box_limit")})
+            limit_key = terminal_limit_key(node["levels"])
+            if limit_key:
+                values[limit_key] = settings["terminal_limit"]
+            values.update({k:settings[k] for k in ("loan_days",
                                                    "overdue_reminder_days","escalation_days")})
             values.update(contact=node["contact_name"],box_usage=t(settings["box_usage"]),
                           reminder_days_before=", ".join(map(str,settings["reminder_days_before"])))
@@ -607,15 +820,24 @@ class SpaceBrowser:
                     ui.label(str(value) if value is not None else "—")
 
     async def back(self):
+        self.finder.reset()
+        self.revision += 1
         self.tab = None
         self.layout()
-        await self.select(self.selected["id"],self.contents_page)
+        if self.tree is not None:
+            roots = self.pages.get(None, (0, {"items": []}))[1]["items"]
+            if self.selected:
+                await self.select(self.selected["id"], self.contents_page)
+            elif roots:
+                await self.select(roots[0]["id"])
+        self.save_view()
 
     async def refreshed(self, key=None, *, saved_parent=None, locate=False):
         if not self.active():
             return
         self.revision += 1
         revision = self.revision
+        return_to_history = self.tab == "history"
         self.branch_requests.clear()
         parents = [None,*sorted(self.expanded)]
         results = await asyncio.gather(*(self.branch(p,self.pages.get(p,(0,None))[0],
@@ -634,26 +856,32 @@ class SpaceBrowser:
         self.expanded.intersection_update(self.pages)
         self.selected = None
         self.tab = None
+        if self.finder.query:
+            await self.finder.resume()
+            return
         self.layout()
         self.save_view()
-        if key and None in self.pages:
+        if key and None in self.pages and self.tree is not None:
+            if return_to_history:
+                await self.details("history",space_id=key)
+                return
             await self.select(key)
             if self.active() and self.selected_button:
                 self.selected_button.run_method("focus")
 
-    def create_site(self):
-        self.editor("create",None)
+    async def create_site(self):
+        await self.editor("create",None)
 
-    def editor(self, mode, node):
+    async def editor(self, mode, node):
         from .physical_space_dialogs import space_editor
-        space_editor(self,mode,node)
+        await space_editor(self,mode,node)
 
     async def wizard(self,node):
         from .physical_space_dialogs import space_wizard
         await space_wizard(self,node)
 
     async def grants(self,node):
-        from .physical_space_dialogs import site_grants
+        from .physical_site_permissions import site_grants
         await site_grants(self,node)
 
     def template(self,node):
@@ -675,11 +903,13 @@ class SpaceBrowser:
                 return
             dialog.close()
             await self.refreshed(key)
-        with ui.dialog() as dialog, ui.card():
-            ui.label(t(action)).classes("text-lg font-semibold")
-            ui.label(node["full_address"]).props("dir=ltr")
+        with ui.dialog() as dialog, ui.card().classes("w-[520px] max-w-full gap-4"):
+            dialog_title(dialog,t(action),"publish" if action=="publish" else "delete_outline")
+            space_identity(node)
+            if action=="publish":
+                ui.label(t("publish_effect"))
             feedback = ui.label().classes("text-negative")
-            with ui.row():
-                ui.button(render_message("common.action.cancel"),on_click=dialog.close).props("flat")
-                ui.button(t(action),on_click=submit)
+            with dialog_footer():
+                ui.button(render_message("common.action.cancel"),on_click=dialog.close).props("flat no-caps")
+                ui.button(t(action),on_click=submit).props("no-caps")
         dialog.open()

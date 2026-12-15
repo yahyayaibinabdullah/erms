@@ -20,6 +20,9 @@ def seed_spaces():
             connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
                    SELECT %s,'role',%s,id FROM permissions WHERE code IN ('aggregation.view','aggregation.location.change','aggregation.physical_request.create','aggregation.physical_request.fulfil')
                    ON CONFLICT DO NOTHING""",(item,role))
+            connection.execute("""INSERT INTO records(aggregation_id,record_number,title,medium,date_originated)
+                VALUES (%s,%s,%s,'physical',now())""",
+                (item, "2026/047/"+language.upper(), "Delivery receipt" if language == "en" else "إيصال التسليم"))
 
 
 
@@ -41,6 +44,9 @@ def check_spaces(page):
     contact = choose("contacts","admin@test.invalid")
     def wording(key):
         return page.t("spaces.ui."+key)
+    if page.args.scope == "physical-finder":
+        check_storage_finder(page, role, level, contact, wording)
+        return
     def check_icon(element, kind, label_selector):
         # Check the loaded shape and its position beside the visible text.
         script = """
@@ -55,7 +61,8 @@ def check_spaces(page):
             return shape.width > 0 && shape.height > 0 && icon.width > 0 && text.width > 0 &&
                 (rtl ? icon.left >= text.right - 1 : icon.right <= text.left + 1);
         """
-        page.wait.until(lambda _:page.driver.execute_script(script,element,kind,label_selector,page.language=="ar"),
+        page.wait.until(lambda _:page.driver.execute_script(script,element() if callable(element) else element,
+                        kind,label_selector,page.language=="ar"),
                         f"Expected the {kind} icon before its label in {page.language}")
     def check_level_menu(levels):
         for kind in levels:
@@ -65,18 +72,23 @@ def check_spaces(page):
         ActionChains(page.driver).send_keys(Keys.ESCAPE).perform()
         page.wait.until(lambda _:not page.visible(".q-menu [role=option]"))
     def check_tree_selection(kind, code, name):
-        tree = page.one("[data-space-tree]")
-        selected = page.button(code+" · "+name,tree)
-        assert plain(selected.accessible_name) == wording(kind)+" · "+code+" · "+name
+        def selected():
+            return page.one('[data-space-tree] button[aria-current="true"]', code+" · "+name)
+        assert plain(selected().accessible_name) == wording(kind)+" · "+code+" · "+name
         check_icon(selected,kind,".nicegui-grid > div")
-        check_icon(page.one("[data-space-heading]"),kind,":scope > div")
+        check_icon(lambda:page.one("[data-space-heading]"),kind,":scope > div")
     def button(key,scope=None):
-        if key in ("place_box","req_approve","holdings"):
+        if key in ("properties","holdings","history"):
+            control = page.one(f'button[data-space-tab="{key}"]',scope=scope)
+        elif key == "place_box":
+            control = page.one("button[data-place-box]", scope=scope)
+        elif key in ("req_approve", "close"):
             control=page.wait.until(lambda _:next((e for e in page.visible("button",scope)
                 if plain(e.text).casefold()==wording(key).casefold()),None))
         else:
             control=page.button(wording(key),scope)
-        if scope is not None and page.driver.execute_script("return !!arguments[0].closest('.q-dialog')",control):
+        if key in ("properties","holdings","history") or (scope is not None and
+                page.driver.execute_script("return !!arguments[0].closest('.q-dialog')",control)):
             # A dialog can still move while its controls become visible. Use native keyboard activation.
             control.send_keys(Keys.ENTER)
         else:
@@ -90,8 +102,12 @@ def check_spaces(page):
         return page.one(".q-dialog .q-card")
     def field(key):
         def find(_):
-            return next((f for f in page.visible(".q-field",dialog()) if
-                         any(plain(l.text)==wording(key) for l in f.find_elements(By.CSS_SELECTOR,".q-field__label"))),None)
+            for control in page.visible(".q-field",dialog()):
+                expected = wording(key)
+                if control.find_elements(By.CSS_SELECTOR,'[aria-required="true"]') or control.get_attribute("aria-required") == "true":
+                    expected = page.t("webui.field_input.text.label_29445dc3").format(label=expected)
+                if any(plain(label.text)==expected for label in control.find_elements(By.CSS_SELECTOR,".q-field__label")):
+                    return control
         return page.wait.until(find)
     def enter(key,value):
         control = field(key).find_element(By.CSS_SELECTOR,"input")
@@ -113,9 +129,61 @@ def check_spaces(page):
         page.wait.until(lambda _:not page.visible(".q-menu [role=option]"))
     def within_pane(key):
         button(key,page.one("[data-space-summary]"))
+    def translated_fields(form,language):
+        page.activate(page.one(".q-expansion-item .q-item__label",
+                               page.t("entity_translation_editor.expansion.title"),scope=form))
+        page.activate(page.field(page.t("webui.open_editor.select.language_a1337600")))
+        page.activate(page.one("[role=option]","العربية · Arabic" if language=="ar" else "English · English"))
+        result = {}
+        for key,selector in (("name","input"),("description","textarea")):
+            label = page.t("entity_translation_editor.input."+key)
+            result[key] = page.wait.until(lambda _:next((f.find_element(By.CSS_SELECTOR,selector)
+                for f in page.visible(".q-expansion-item .q-field",form)
+                if any(plain(el.text)==label for el in f.find_elements(By.CSS_SELECTOR,".q-field__label"))
+                and f.find_element(By.CSS_SELECTOR,selector).is_enabled()),None))
+        return result
     def wait_for_selection(address):
         page.wait.until(lambda _:not page.visible(".q-dialog") and any(
             plain(node.text)==address for node in page.visible("[data-space-summary] [dir=ltr]")))
+    if page.args.scope == "physical-spaces":
+        page.activate(page.one("button.erms-nav-link", wording("title")))
+        for language in ("en", "ar"):
+            if language != page.language:
+                page.language_change(language, on_settings=False)
+            with page.check("empty Sites workspace and box navigation"):
+                empty = page.one("[data-empty-sites]")
+                assert wording("empty_site_setup") in empty.text
+                assert not page.visible("[data-space-summary]") and not page.visible("[data-space-tree]")
+                create = page.button(wording("create_site"), empty)
+                upload = page.button(wording("transfer_import"), empty)
+                assert page.driver.execute_script("""
+                    const [first, second, sites, boxes, rtl] = arguments;
+                    function precedes(start, end) {
+                        const a = start.getBoundingClientRect(), b = end.getBoundingClientRect();
+                        return Math.abs(a.top - b.top) < 2 && (rtl ? a.left >= b.right : a.right <= b.left);
+                    }
+                    return precedes(first, second) && precedes(sites, boxes);
+                """, create, upload, page.one("[data-sites]"), page.one("[data-boxes]"), language == "ar")
+                page.capture("empty-sites-"+language)
+                if page.args.browser in {"chrome", "edge"}:
+                    from tools.webui_browser_shell import record_resize_notifications
+                    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                        "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                    try:
+                        page.wait.until(lambda _:page.driver.execute_script("""
+                            const [panel, create, upload] = Array.from(arguments, el => el.getBoundingClientRect());
+                            return innerWidth === 375 && panel.right <= innerWidth + 1 && panel.left >= -1 &&
+                                create.bottom <= upload.top && Math.abs(create.width - upload.width) < 2;
+                        """, empty, create, upload))
+                        page.capture("empty-sites-narrow-"+language, target=empty)
+                    finally:
+                        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                        record_resize_notifications(page)
+                page.activate(page.one("[data-boxes]"))
+                page.one("[data-box-directory]")
+                page.activate(page.one("[data-sites]"))
+                page.one("[data-empty-sites]")
+        page.language_change("en", on_settings=False)
     for language in ("en","ar"):
         if language=="ar":
             with page.check("switch to Arabic from the space detail page"):
@@ -128,11 +196,60 @@ def check_spaces(page):
                    "physical-scanning":"scanner framing, focus, recovery and confirmation",
                    "physical-requests":"request, approve, dispatch and return physical items"}.get(
                        page.args.scope,"browse Site, edit settings, and save")
+        if page.args.scope == "physical-placement":
+            with page.check(language+" register and label a box without selecting a Site"):
+                page.activate(page.one("button.erms-nav-link",wording("title")))
+                tree_button = page.button(wording("back_tree")) if page.visible("[data-space-tab]") else None
+                if tree_button:
+                    page.activate(tree_button)
+                page.activate(page.one("[data-boxes]"))
+                directory = page.one("[data-box-directory]")
+                button("register_box_unknown",page.one("[data-space-workspace]"))
+                registration = page.one("[data-box-registration]")
+                choice = page.one("[role=radio]","ARCHIVE · Archive manager",registration)
+                choice.send_keys(Keys.SPACE)
+                reference = "OFFICE-27" if language == "en" else "وارد-٢٧"
+                page.field(wording("external_reference")).send_keys(reference)
+                page.check_dialog_field_layout(registration)
+                button("register_box_unknown",registration)
+                opened = page.one("[data-space-box-details]")
+                page.see(wording("awaiting_placement"))
+                assert reference in opened.text
+                button("scan_print",opened)
+                label = page.one("[data-scan-label]")
+                assert len(page.visible(".q-img", label)) == 2
+                button("close",label)
+                button("close",opened)
+                directory = page.one("[data-box-directory]")
+                row = page.one("[data-box-row]", scope=directory)
+                code_label = page.one("[dir=ltr]", scope=row)
+                box_number = code_label.text
+                address_label = page.one("[dir=auto]", scope=row)
+                assert page.driver.execute_script("""
+                    const [code, address, rtl] = arguments;
+                    const a = code.getBoundingClientRect(), b = address.getBoundingClientRect();
+                    return rtl ? b.right < a.left : a.right < b.left;
+                """, code_label, address_label, language == "ar")
+                page.capture("boxes-"+language, target=directory)
+                page.activate(address_label)
+                opened = page.one("[data-space-box-details]")
+                assert box_number in opened.text and wording("no_box_members") in opened.text
+                assert wording("registering_role") in opened.text and wording("box_registered_at") in opened.text
+                button("close", opened)
+                row.send_keys(Keys.ENTER)
+                button("close", page.one("[data-space-box-details]"))
+                page.activate(page.one("[data-sites]"))
         with page.check(operation):
-            result = page.api.post(base+"/sites",json={
+            site_fields = {
                 "levels":["site","room","shelf"],
                 "creating_role_id":role,"code":code,"name":name,"security_level_id":level,"storage_order":1,
-                "address":"Archive Road","telephone":"+971 123","contact_user_id":contact,"box_usage":"optional","terminal_limit":4})
+                "address":"Archive Road","telephone":"+971 123","contact_user_id":contact,"box_usage":"optional","terminal_limit":4}
+            if page.args.scope == "physical-spaces" and language == "en":
+                for order, (other_code, other_name) in enumerate((
+                        ("ST02", "Khor Fakkan Archive"), ("ST03", "Kalba Records Store")), start=2):
+                    page.api.post(base+"/sites", json={**site_fields, "code":other_code, "name":other_name,
+                                                       "storage_order":order}).raise_for_status()
+            result = page.api.post(base+"/sites", json=site_fields)
             result.raise_for_status()
             site = result.json()
             if page.args.scope=="physical-transfer":
@@ -150,8 +267,13 @@ def check_spaces(page):
             check_tree_selection("site",code,name)
             button("open_details")
             check_icon(page.one("[data-space-heading]"),"site",":scope > div")
+            page.see(wording("terminal_limit_shelf"))
             button("edit")
             form = dialog()
+            assert field("terminal_limit_shelf").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == "4"
+            translated_name = translated_fields(form,language)["name"]
+            name = "أرشيف الشارقة" if language == "ar" else "Central records store"
+            translated_name.send_keys(name, Keys.TAB)
             page.check_dialog_field_layout(form)
             loan = next(field for field in page.visible(".q-field",form) if wording("loan_days") in plain(field.text))
             element = loan.find_element(By.CSS_SELECTOR,"input")
@@ -161,6 +283,129 @@ def check_spaces(page):
             page.wait.until(lambda _:not page.visible(".q-dialog"))
             saved = page.api.get(f"{base}/nodes/{site['id']}").json()
             assert saved["site_settings"]["loan_days"] == 8
+            assert saved["name"] == site["name"] and saved["translations"][language]["name"] == name
+            check_tree_selection("site",code,name)
+        if page.args.scope in ("physical-spaces", "site-administration"):
+            with page.check("review Site history, permissions, export, and label"):
+                button("open_details")
+                button("history")
+                assert not page.visible("[data-space-actions]")
+                tree = page.one("[data-space-tree]")
+                assert name in tree.text
+                assert page.driver.execute_script("""
+                    const tree=arguments[0].getBoundingClientRect();
+                    const main=document.querySelector('[data-space-summary]').getBoundingClientRect();
+                    return arguments[1] ? tree.left >= main.right : tree.right <= main.left;
+                """,tree,language=="ar")
+                page.wait.until(lambda _:page.visible(".audit-event"))
+                history_rows = page.api.get(f"{base}/nodes/{site['id']}/history").json()["items"]
+                assert any(history_rows[-1]["correlation_id"][:8] in e.text for e in page.visible("[data-audit-correlation]"))
+                size = page.one("[data-space-page-size]")
+                page.activate(size)
+                page.wait.until(lambda _:next((e for e in page.visible("[role=option]") if plain(e.text)=="5"),None)).click()
+                page.wait.until(lambda _:len(page.visible(".audit-event"))==5)
+                first = page.visible(".audit-event")[0].text
+                button("next")
+                page.wait.until(lambda _:page.visible(".audit-event") and page.visible(".audit-event")[0].text!=first)
+                button("previous")
+                first_row = page.wait.until(lambda _:next((r for r in page.visible(".audit-event") if r.text==first),None))
+                assert page.driver.execute_script("""
+                    const row=arguments[0], rtl=arguments[1];
+                    const icon=row.querySelector('.q-avatar').getBoundingClientRect();
+                    const details=row.querySelector('button:last-child').getBoundingClientRect();
+                    return rtl ? icon.left>=details.right : icon.right<=details.left;
+                """,first_row,language=="ar")
+                page.capture("site-history-"+language)
+                page.activate(first_row)
+                detail = dialog()
+                assert name in page.one("[data-space-identity]",scope=detail).text
+                page.one(".erms-page-table",scope=detail)
+                assert wording("web_application") in detail.text
+                page.capture("site-event-"+language,target=detail)
+                technical = page.t("disposition.ui.history_technical")
+                page.activate(page.one(".q-expansion-item .q-item__label",technical,scope=detail))
+                ids = {str(history_rows[0][key]) for key in ("request_id","correlation_id","transaction_id")}
+                page.wait.until(lambda _:ids.issubset({e.text for e in page.visible("[dir=ltr]",detail)}))
+                button("back_to_history",detail)
+                page.wait.until(lambda _:not page.visible(".q-dialog"))
+                button("holdings")
+                assert not page.visible("[data-space-actions]")
+                button("properties")
+                page.one("[data-space-actions]")
+                button("permissions")
+                grants = page.one("[data-site-grants]")
+                assert name in page.one("[data-space-identity]",scope=grants).text
+                assert len(page.visible("[data-grant-role]",grants))==1
+                assert len(page.visible("[data-grant]",grants))==7
+                page.capture("site-permissions-"+language,target=grants)
+                if page.args.browser in ("chrome","edge"):
+                    from tools.webui_browser_shell import record_resize_notifications
+                    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
+                        {"width":375,"height":812,"deviceScaleFactor":1,"mobile":False})
+                    try:
+                        page.wait.until(lambda _:page.driver.execute_script("""
+                            const [card,role,check]=Array.from(arguments,e=>e.getBoundingClientRect());
+                            return card.left>=0 && card.right<=innerWidth+1 && role.bottom<=check.top;
+                        """,grants,page.visible("[data-grant-role]",grants)[0],page.visible("[data-grant]",grants)[0]))
+                        page.capture("site-permissions-narrow-"+language,target=grants)
+                    finally:
+                        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride",{})
+                        record_resize_notifications(page)
+                page.click(page.t("common.action.cancel"),grants)
+                button("transfer_export")
+                export = page.one("[data-site-export]")
+                assert name in page.one("[data-space-identity]",scope=export).text
+                assert [c.get_attribute("aria-checked") for c in page.visible("[role=checkbox]",export)]==["false","false"]
+                page.capture("site-export-"+language,target=export)
+                page.click(page.t("common.action.cancel"),export)
+                button("scan_print")
+                artwork = page.one("[data-scan-label]")
+                assert name in artwork.text and artwork.text.splitlines().count(code)==1
+                assert len(page.visible(".q-img",artwork))==2
+                assert code in [e.text for e in page.visible("[dir=ltr]",artwork)]
+                page.capture("site-label-"+language,target=artwork)
+                if page.args.scope=="site-administration":
+                    old = page.one("[data-scan-identifier]",scope=artwork).text
+                    assert old.startswith("W1-S-")
+                    button("scan_retire",artwork)
+                    warning = page.one("[data-retire-confirm]")
+                    assert name in page.one("[data-space-identity]",scope=warning).text
+                    page.click(page.t("common.action.cancel"),warning)
+                    page.wait.until(lambda _:not page.visible("[data-retire-confirm]"))
+                    assert page.one("[data-scan-identifier]",scope=artwork).text==old
+                    button("scan_retire",artwork)
+                    button("scan_retire",page.one("[data-retire-confirm]"))
+                    page.wait.until(lambda _:any(e.text.startswith("W1-S-") and e.text!=old
+                        for e in page.visible("[data-scan-identifier]")))
+                    artwork = page.one("[data-scan-label]")
+                    assert name in artwork.text
+                button("close",artwork)
+                button("back_tree")
+            if page.args.scope=="site-administration":
+                with page.check("create and edit a translated room"):
+                    page.click(wording("add_type").format(kind=wording("room")),page.one("[data-space-summary]"))
+                    enter("name","Room 1")
+                    enter("code","RM01")
+                    room_name = "غرفة المطالعة" if language=="ar" else "Reading room"
+                    description = "غرفة مطالعة الملفات" if language=="ar" else "Room for reading files"
+                    controls = translated_fields(dialog(),language)
+                    controls["name"].send_keys(room_name,Keys.TAB)
+                    controls["description"].send_keys(description,Keys.TAB)
+                    page.check_dialog_field_layout(dialog())
+                    page.click(page.t("common.action.save"),dialog())
+                    wait_for_selection(code+"/RM01")
+                    check_tree_selection("room","RM01",room_name)
+                    within_pane("edit")
+                    controls = translated_fields(dialog(),language)
+                    assert controls["name"].get_attribute("value")==room_name
+                    assert controls["description"].get_attribute("value")==description
+                    controls["description"].send_keys(" 2",Keys.TAB)
+                    page.click(page.t("common.action.save"),dialog())
+                    wait_for_selection(code+"/RM01")
+                    within_pane("open_details")
+                    page.see(description+" 2")
+                    button("back_tree")
+                continue
         with page.check(language+" register an empty box before building the Site"):
             button("open_details")
             button("holdings")
@@ -186,7 +431,7 @@ def check_spaces(page):
             button("delete",page.one("[data-space-box-delete]"))
             page.see(wording("no_registered_boxes"))
             button("history")
-            page.see(wording("event_delete"))
+            page.see(wording("history_delete").format(subject=wording("physical_box")))
             page.see(box_code)
             button("back_tree")
             page.see(wording("no_children"))
@@ -212,11 +457,15 @@ def check_spaces(page):
             page.see(site["full_address"]+"/RM01")
             button("open_details")
             button("history")
-            page.see(wording("event_create"))
+            page.see(wording("history_create").format(subject=wording("room")))
             button("holdings")
             page.see(wording("no_holdings"))
             button("back_tree")
             page.see(site["full_address"]+"/RM01")
+            if page.args.scope == "physical-spaces":
+                tree = page.one("[data-space-tree]")
+                assert all(other in tree.text for other in ("Khor Fakkan Archive", "Kalba Records Store"))
+                assert room in page.one('[aria-current="true"]', scope=tree).text
             page.capture("space-tree-"+language)
             page.click(code+" · "+name)
             button("publish")
@@ -230,6 +479,143 @@ def check_spaces(page):
             button("holdings")
             button("register_box")
             placed_code=page.wait.until(registered)
+            if page.args.scope == "physical-placement":
+                page.drawer("aggregations")
+                page.fill(page.t("webui.index.input.search_by_number_title_or_description_e21ed520"),"PACK-"+language)
+                page.click(page.t("webui.index.button.search_4d02b714"),page.one(".erms-shared-control.items-end"))
+                page.activate(page.one('button[aria-label="Open aggregation"]',scope=page.one(".compact-result-item")))
+                page.click(page.t("resource_details.details"),page.one(".resource-detail-header"))
+                details = page.one(".q-dialog__inner > .q-card")
+                page.activate(page.one(".resource-advanced-actions .q-item__label",scope=details))
+                page.click(page.t("webui.open_aggregation.button.location_5c67a431"),details)
+                current_button = page.one('[data-location-picker="current-space"]')
+                movement = current_button.find_element(By.XPATH,"ancestor::*[contains(@class,'q-card')][1]")
+                page.activate(current_button)
+                selector = page.one("[data-location-search]")
+                page.one(".q-item",scope=page.one("[data-other-locations]",scope=selector)).send_keys(Keys.ENTER)
+                button("mark_missing",selector)
+                page.click(wording("review_move"),movement)
+                summary = page.one('[data-movement-side="current"]',scope=movement)
+                assert wording("not_recorded") in summary.text and wording("missing") in summary.text
+                assert not page.visible('[data-movement-side="assigned"]',scope=movement)
+                details = page.one("[data-movement-impact]",scope=movement)
+                assert "2026/047/"+language.upper() in details.text
+                save = page.button(page.t("common.action.save"),movement)
+                assert not save.is_enabled()
+                assert page.driver.execute_script("""
+                    const [card, summary, save, rtl] = arguments;
+                    const precedes = (first, second) => {
+                        const a = first.getBoundingClientRect(), b = second.getBoundingClientRect();
+                        return rtl ? a.left >= b.right - 1 : a.right <= b.left + 1;
+                    };
+                    const header = card.querySelector('[data-movement-header]');
+                    const [before, after] = summary.querySelector('.nicegui-grid').children;
+                    const item = card.querySelector('[role=listitem]');
+                    const footer = save.parentElement;
+                    const back = [...footer.querySelectorAll('button')].find(b => b !== save && b.offsetWidth);
+                    return precedes(header.firstElementChild, header.lastElementChild) &&
+                        precedes(before, after) && precedes(item.firstElementChild, item.lastElementChild) &&
+                        precedes(back, save) && precedes(save.querySelector('.q-icon'), save.querySelector('.block'));
+                """, movement, summary, save, language == "ar"), f"Review layout in {language}"
+                page.capture("movement-review-"+language,target=movement)
+                movement.screenshot(str(page.args.output/("movement-dialog-"+language+".png")))
+                if page.args.browser in {"chrome","edge"}:
+                    from tools.webui_browser_shell import record_resize_notifications
+                    page.errors()
+                    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                        "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                    try:
+                        page.wait.until(lambda _:page.driver.execute_script(
+                            "const [card,section,btn]=arguments;const [a,b]=section.querySelectorAll(':scope > .nicegui-grid > div');"
+                            "return innerWidth===375 && a && b && a.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1 && "
+                            "card.scrollWidth<=card.clientWidth+1 && btn.getBoundingClientRect().bottom<=innerHeight;",
+                            movement,summary,save))
+                        page.capture("movement-review-narrow-"+language,target=movement)
+                    finally:
+                        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                        page.driver.execute_async_script(
+                            "const done=arguments[0]; requestAnimationFrame(()=>requestAnimationFrame(()=>done()));")
+                        record_resize_notifications(page)
+                button("previous",movement)
+                page.wait.until(lambda _:page.visible('[data-location-picker="current-space"]',scope=movement))
+                for side in ("assigned","current"):
+                    page.activate(page.one(f'[data-location-picker="{side}-space"]',scope=movement))
+                    selector = page.one("[data-location-search]")
+                    root_button = page.button(code+" · "+name,selector)
+                    check_icon(root_button,"site","[dir=ltr]")
+                    other = page.one("[data-other-locations]", scope=selector)
+                    header = page.one(".q-item", scope=other)
+                    header.send_keys(Keys.ENTER)
+                    page.wait.until(lambda _:wording("missing_reason_hint") in other.text)
+                    assert len(page.visible("hr",selector)) >= 2 and page.button(wording("mark_missing"),other)
+                    assert len(page.visible(".q-card--bordered",other)) == 2
+                    page.capture("other-location-choices-"+language, target=selector)
+                    header.send_keys(Keys.ENTER)
+                    page.click(wording("by_box"),selector)
+                    query = page.field(wording("search_box_address"))
+                    register = page.one("[data-register-box]", scope=selector)
+                    search = page.button(wording("find_location"), selector)
+                    assert page.driver.execute_script(
+                        "return arguments[0].parentElement === arguments[1].parentElement",
+                        register, search), "Register empty box must appear beside Search"
+                    query.send_keys(placed_code,Keys.ENTER)
+                    candidate = page.button(placed_code,selector)
+                    if side == "assigned":
+                        page.wait.until(lambda _:wording("no_box_home") in selector.text)
+                        assert not candidate.is_enabled()
+                    else:
+                        page.wait.until(lambda _:wording("awaiting_placement") in selector.text)
+                        page.capture("transport-box-picker-"+language,target=selector)
+                        page.select_field_text(query)
+                        query.send_keys("no-such-box",Keys.ENTER)
+                        page.wait.until(lambda _:wording("no_locations") in selector.text)
+                    before = {r["code"] for r in page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"]}
+                    button("register_box",selector)
+                    registration = page.one("[data-box-registration]")
+                    target_site = page.one("[role=radio]", code+" · "+name,registration)
+                    target_site.send_keys(Keys.SPACE)
+                    page.check_dialog_field_layout(registration,require_fields=False)
+                    page.capture("inline-box-registration-"+language,target=registration)
+                    button("register_box",registration)
+                    def new_code(_):
+                        codes = {r["code"] for r in page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"]}
+                        return next(iter(codes-before),None)
+                    created_code = page.wait.until(new_code)
+                    if side == "assigned":
+                        button("assign_box_home",selector)
+                        home = page.one("[data-box-placement]")
+                        button("close", home)
+                        button("assign_box_home",selector)
+                        home = page.one("[data-box-placement]")
+                        page.one('[data-location-picker="assigned-space"]',scope=home).send_keys(Keys.ENTER)
+                        locations = page.wait.until(lambda _:next((n for n in page.visible("[data-location-search]") if n!=selector),None))
+                        address = site["full_address"]+"/RM02/SH26"
+                        search_field = locations.find_element(By.CSS_SELECTOR,"input")
+                        search_field.send_keys(address)
+                        button("find_location",locations)
+                        page.button(address,locations).send_keys(Keys.ENTER)
+                        page.wait.until(lambda _:address in home.text)
+                        home.find_element(By.CSS_SELECTOR,"textarea").send_keys("Set the new box home")
+                        button("review_move",home)
+                        save_home = page.button(page.t("common.action.save"),home)
+                        page.wait.until(lambda _:save_home.is_enabled())
+                        save_home.send_keys(Keys.ENTER)
+                    else:
+                        placed_code = created_code
+                    page.wait.until(lambda _:created_code in movement.text)
+                    page.wait.until(lambda _:not page.visible("[data-location-search]"))
+                movement.find_element(By.CSS_SELECTOR,"textarea").send_keys("Packed before receipt")
+                button("review_move",movement)
+                page.wait.until(lambda _:page.button(page.t("common.action.save"),movement).is_enabled())
+                page.click(page.t("common.action.save"),movement)
+                page.wait.until(lambda _:staleness_of(movement)(page.driver) or not movement.is_displayed())
+                page.reload()
+                page.activate(page.one("button.erms-nav-link",wording("title")))
+                page.wait.until(lambda _:page.visible("[data-space-tree]") or page.visible("[data-space-tab]"))
+                if page.visible("[data-space-tree]"):
+                    page.click(code+" · "+name)
+                    button("open_details")
+                button("holdings")
             page.click(placed_code)
             button("place_box",page.one("[data-space-box-details]"))
             editor=page.one("[data-box-placement]")
@@ -244,7 +630,10 @@ def check_spaces(page):
                 selector=page.one("[data-location-search]")
                 kind_filter=page.one(".q-select",scope=selector)
                 page.one(".q-field__label",wording("types"),kind_filter)
-                kind_filter.click()
+                # Wait for the first results before opening the menu. They change the dialog height.
+                page.wait.until(lambda _:page.visible("button [dir=ltr]",selector) and page.driver.execute_script(
+                    "return !arguments[0].closest('.q-dialog__inner').getAnimations().length",selector))
+                page.activate(kind_filter.find_element(By.CSS_SELECTOR,".q-field__control"))
                 check_level_menu(("site","building","floor","room","bay","row","shelf","slot"))
                 if side == "current":
                     page.capture("space-type-menu-"+language)
@@ -281,10 +670,36 @@ def check_spaces(page):
             page.click(placed_code)
             container=page.one("[data-space-box-details]")
             page.wait.until(lambda _:"PACK-"+language in container.text)
+            member = page.one("[role=listitem]", scope=container)
+            assert all(value in member.text for value in ("PACK-"+language, "Packing "+language,
+                       wording("occupied"), wording("reserved")))
+            assert page.driver.execute_script("""
+                const [box, rtl] = arguments;
+                const cells = [...box.querySelector('[data-box-facts]').children].map(e => e.getBoundingClientRect());
+                return cells.length === 5 && cells[0].top === cells[1].top &&
+                    (rtl ? cells[0].left >= cells[1].right : cells[0].right <= cells[1].left);
+            """, container, language == "ar")
+            page.capture("box-holdings-"+language, target=container)
+            container.screenshot(str(page.args.output/("box-details-"+language+".png")))
+            if page.args.browser in {"chrome", "edge"}:
+                from tools.webui_browser_shell import record_resize_notifications
+                page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                    "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                try:
+                    page.wait.until(lambda _:page.driver.execute_script("""
+                        const box = arguments[0], cells = box.querySelector('[data-box-facts]').children;
+                        return innerWidth === 375 && box.scrollWidth <= box.clientWidth + 1 &&
+                            cells[0].getBoundingClientRect().bottom <= cells[1].getBoundingClientRect().top;
+                    """, container))
+                    page.capture("box-holdings-narrow-"+language, target=container)
+                    container.screenshot(str(page.args.output/("box-details-narrow-"+language+".png")))
+                finally:
+                    page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                    record_resize_notifications(page)
             button("close",container)
             page.wait.until(lambda _:not page.visible("[data-space-box-details]"))
             button("back_tree")
-            page.click(room,page.one("[data-space-tree]"))
+            page.click(room,page.one("[data-space-summary]"))
             wait_for_selection(site["full_address"]+"/RM01")
             pane=page.one("[data-space-summary]")
             page.click("SH01 · Shelf 1",pane)
@@ -316,8 +731,10 @@ def check_spaces(page):
             assert next_address in detail.text and address in detail.text
             button("close",detail)
         with page.check(language+" replace the box and inspect its transferred contents"):
+            previous_codes={r["code"] for r in page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"]}
             button("register_box")
-            fresh_code=page.wait.until(registered)
+            fresh_code=page.wait.until(lambda _:next((r["code"] for r in
+                page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"] if r["code"] not in previous_codes),None))
             page.click(placed_code)
             button("replace_box",page.one("[data-space-box-details]"))
             form=page.one("[data-replace-box]")
@@ -362,14 +779,41 @@ def check_spaces(page):
             option("contact","admin@test.invalid")
             field("box_usage").click()
             page.one("[role=option]",wording("optional")).click()
+            field("terminal_limit_site")
             field("descendant_levels").click()
             check_level_menu(("building","floor","room","bay","row","shelf","slot"))
+            page.one("[role=option]",wording("room")).click()
+            close_level_menu()
+            enter("terminal_limit_room","100")
+            field("descendant_levels").click()
             page.one("[role=option]",wording("shelf")).click()
             close_level_menu()
+            assert field("terminal_limit_shelf").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == ""
+            enter("terminal_limit_shelf","20")
+            field("descendant_levels").find_element(By.CSS_SELECTOR,".q-select__dropdown-icon").click()
+            page.one("[role=option]",wording("shelf")).click()
+            close_level_menu()
+            assert field("terminal_limit_room").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == ""
+            field("descendant_levels").find_element(By.CSS_SELECTOR,".q-select__dropdown-icon").click()
+            page.one("[role=option]",wording("shelf")).click()
+            close_level_menu()
+            enter("terminal_limit_shelf","20")
+            field("descendant_levels").find_element(By.CSS_SELECTOR,".q-select__dropdown-icon").click()
+            page.one("[role=option]",wording("slot")).click()
+            close_level_menu()
+            page.wait.until(lambda _:wording("terminal_limit_shelf") not in dialog().text)
+            field("descendant_levels").find_element(By.CSS_SELECTOR,".q-select__dropdown-icon").click()
+            page.one("[role=option]",wording("slot")).click()
+            page.one("[role=option]",wording("room")).click()
+            close_level_menu()
+            assert field("terminal_limit_shelf").find_element(By.CSS_SELECTOR,"input").get_attribute("value") == ""
+            page.activate(field("description").find_element(By.CSS_SELECTOR,"input"))
+            assert not page.visible(".q-menu [role=option]")
             chip = page.one(".q-chip__content",wording("shelf"),field("descendant_levels")).find_element(By.XPATH,"..")
             check_icon(chip,"shelf",".q-chip__content")
             chip.find_element(By.CSS_SELECTOR,".q-chip__icon--remove").click()
             page.wait.until(lambda _:not page.visible(".q-chip",field("descendant_levels")))
+            assert not page.visible(".q-menu [role=option]")
             field("descendant_levels").click()
             page.one("[role=option]",wording("shelf")).click()
             close_level_menu()
@@ -425,17 +869,30 @@ def check_spaces(page):
             page.wait.until(lambda _:page.button(page.t("common.action.save"),dialog()).is_enabled())
             page.click(page.t("common.action.save"),dialog())
             wait_for_selection("MAN-"+language)
+            within_pane("edit")
+            field("box_limit")
+            assert all(wording("terminal_limit_"+kind) not in dialog().text for kind in ("site", *types[:-1]))
+            page.click(page.t("common.action.cancel"),dialog())
+            wait_for_selection("MAN-"+language)
             within_pane("permissions")
             page.see("Archive manager")
+            button("add_role",dialog())
             option("role","officer")
-            field("permission").click()
-            page.one("[role=option]",page.t("privilege.spaces.view.name")).click()
-            button("grant",dialog())
-            granted = page.wait.until(lambda _:next((row for row in page.visible(".nicegui-row",dialog())
-                if plain(row.text).startswith("Test officer") and wording("revoke").casefold() in row.text.casefold()),None))
-            button("revoke",granted)
-            page.wait.until(staleness_of(granted))
-            button("close",dialog())
+            button("select_role",dialog())
+            page.wait.until(lambda _:any("Test officer" in plain(row.text)
+                for row in page.visible('[data-grant-role][aria-pressed="true"]',dialog())))
+            page.one('[data-grant="spaces.view"]',scope=dialog()).click()
+            page.click(page.t("common.action.save"),dialog())
+            wait_for_selection("MAN-"+language)
+            within_pane("permissions")
+            page.activate(page.wait.until(lambda _:next((e for e in page.visible("[data-grant-role]",dialog()) if "Test officer" in plain(e.text)),None)))
+            page.wait.until(lambda _:any("Test officer" in plain(row.text)
+                for row in page.visible('[data-grant-role][aria-pressed="true"]',dialog())))
+            selected = page.one('[data-grant="spaces.view"]',scope=dialog())
+            assert selected.get_attribute("aria-checked")=="true"
+            selected.click()
+            page.click(page.t("common.action.save"),dialog())
+            wait_for_selection("MAN-"+language)
         with page.check(language+" create and edit all descendant types"):
             parent_address = "MAN-"+language
             for kind,code in zip(types,("BL01","F01","RM01","BY01","RW01","SH01","SL01")):
@@ -469,7 +926,7 @@ def check_spaces(page):
                 page.see(kind+" West")
             within_pane("open_details")
             button("history")
-            page.see(wording("event_update"))
+            page.see(wording("history_update").format(subject=wording("slot")))
             page.see(parent_address)
 
 def check_scan_workbench(page,site,level,wording,button):
@@ -530,7 +987,18 @@ def check_scan_workbench(page,site,level,wording,button):
     artwork=page.one("[data-scan-label]")
     page.see(place)
     assert len(page.visible(".q-img",artwork))==2
-    button("close",artwork)
+    button("scan_retire",artwork)
+    confirmation = page.one("[data-retire-confirm]")
+    page.see(wording("scan_retire_warning"))
+    page.click(page.t("common.action.cancel"),confirmation)
+    page.wait.until(lambda _:not page.visible("[data-retire-confirm]"))
+    assert code("space",site["id"]) == place
+    button("scan_retire",artwork)
+    confirmation = page.one("[data-retire-confirm]")
+    page.capture("retire-identifier-"+page.language,target=confirmation)
+    button("scan_retire",confirmation)
+    page.wait.until(lambda _:not page.visible("[data-retire-confirm]"))
+    assert code("space",site["id"]) != place
 
 
 def check_request_queue(page,site,level,contact,language,wording,button):
@@ -732,3 +1200,89 @@ def check_site_transfer(page, site, wording, button, option, enter, language):
                 page.see(site["full_address"]+"-COPY")
                 rows=page.api.get(base+"/nodes").json()["items"]
                 assert next(r for r in rows if r["code"]==code+"-COPY")["publication"]=="draft"
+
+
+def check_storage_finder(page, role, level, contact, wording):
+    from uuid import uuid4
+    from selenium.webdriver.common.keys import Keys
+    from tools.webui_browser_shell import dismiss_drawer
+
+    base = "/api/v1/physical-spaces"
+
+    def create(path, **kwargs):
+        reply = page.api.post(base + path, **kwargs)
+        reply.raise_for_status()
+        return reply.json()
+
+    shelves = []
+    for site_code in ("AW","RS"):
+        site = create("/sites", json={
+            "creating_role_id":role, "code":site_code, "name":site_code+" Archive",
+            "levels":["site","shelf"], "security_level_id":level, "storage_order":1,
+            "address":"Archive Road", "telephone":"123", "contact_user_id":contact,"box_usage":"optional"})
+        shelves.append(create(f"/nodes/{site['id']}/children", headers={"If-Match":str(site["version"])},
+            json={"code":"SH04","name":"Correspondence shelf","storage_order":1,"security_level_id":level,
+                  "translations":{"ar":{"name":"رف المراسلات"}}}))
+    box = create("/boxes", headers={"Idempotency-Key":str(uuid4())},
+                 json={"registering_role_id":role, "external_reference":"OUT-7"})
+    space_label = create(f"/labels/space/{shelves[0]['id']}")["payload"]
+    box_label = create(f"/labels/box/{box['id']}")["payload"]
+
+    def enter(term):
+        control = page.field(wording("finder_title"))
+        page.select_field_text(control)
+        control.send_keys(term, Keys.ENTER)
+
+    page.activate(page.one("button.erms-nav-link",wording("title")))
+    for language in ("en","ar"):
+        if language != page.language:
+            page.language_change(language, on_settings=False)
+        with page.check("find repeated shelf codes and scan both label types"):
+            enter("SH04")
+            results = page.one("[data-finder-results]")
+            page.wait.until(lambda _: len(page.visible("[data-finder-row]", results)) == 2)
+            assert all(address in results.text for address in ("AW/SH04","RS/SH04"))
+            assert ("رف المراسلات" if language == "ar" else "Correspondence shelf") in results.text
+            page.check_dialog_field_layout(page.one("[data-space-finder]"))
+            page.capture("storage-finder-"+language, target=page.one("[data-space-workspace]"))
+            page.activate(page.visible("[data-finder-row]", results)[1])
+            page.one('[data-space-tab="properties"][aria-pressed=true]')
+            page.see("RS/SH04")
+            page.click(wording("finder_back"))
+            page.one("[data-finder-results]")
+            enter(space_label)
+            page.one('[data-space-tab="properties"][aria-pressed=true]')
+            page.see("AW/SH04")
+            page.field(wording("finder_title")).send_keys(box_label, Keys.ENTER)
+            dialog = page.one("[data-space-box-details]")
+            assert box["code"] in dialog.text and "OUT-7" in dialog.text
+            page.button(wording("close"),dialog).send_keys(Keys.ENTER)
+            page.wait.until(lambda _:not page.visible("[data-space-box-details]"))
+            enter("W1-S-"+uuid4().hex)
+            page.see(wording("scan_unavailable"))
+            page.click(wording("finder_clear"))
+            page.one("[data-box-directory]")
+            page.errors()
+        with page.check("use the finder in a narrow window"):
+            url = page.driver.current_url
+            size = page.driver.get_window_size()
+            page.driver.get("about:blank")
+            page.driver.set_window_size(500, 850)
+            try:
+                page.driver.get(url)
+                page.one("[data-space-finder]")
+                if page.visible(".q-drawer__backdrop"):
+                    dismiss_drawer(page)
+                page.wait.until(lambda _: not page.visible(".q-drawer__backdrop"))
+                enter("SH04")
+                results = page.one("[data-finder-results]")
+                page.wait.until(lambda _:len(page.visible("[data-finder-row]", results)) == 2)
+                page.check_dialog_field_layout(page.one("[data-space-finder]"))
+                widths = page.driver.execute_script(
+                    "return [arguments[0].scrollWidth, arguments[0].clientWidth]", results)
+                assert 0 < widths[1] <= 500 and widths[0] <= widths[1] + 1, widths
+                page.errors()
+            finally:
+                page.driver.get("about:blank")
+                page.driver.set_window_size(size["width"], size["height"])
+                page.driver.get(url)

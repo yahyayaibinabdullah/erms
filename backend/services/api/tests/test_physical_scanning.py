@@ -359,3 +359,22 @@ def test_anonymous_badge_and_slot_label_controls(client):
     client.headers.pop("X-CSRF-Token",None)
     for route in ("/labels/worker",f"/labels/space/{a}"):
         assert client.post(BASE+route).status_code in (401,403)
+
+
+def test_scan_arrival_of_packed_transport_box(client,aggregation):
+    site, role, (slot,) = setup_storage(client,count=1)
+    _set_aggregation_acl(aggregation["id"],role,{"aggregation.view","aggregation.location.change"})
+    box = register(client,site)
+    path = f"/api/v1/aggregations/{aggregation['id']}"
+    packed = ok(client.post(path+"/location",headers={"If-Match":str(ok(client.get(path))["version"])},
+                            json={"current_box_id":box["id"],"reason":"Packed for delivery"}))
+    assert packed["current_space_id"] is None
+    session = Work(client,site,"move")
+    session.take(label(client,"space",slot)["payload"])
+    session.take(label(client,"box",box["id"])["payload"])
+    session.finish()
+    session.take(label(client,"worker")["payload"])
+    session.save(session.review("Received box")["token"],"Received box")
+    received = ok(client.get(path))
+    assert received["current_space_id"] == slot and received["current_box_id"] == box["id"]
+    assert received["assigned_space_id"] is None and received["assigned_box_id"] is None

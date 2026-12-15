@@ -68,7 +68,7 @@ def redact_hidden_relationships(
         aggregation_context = {
             row["id"]: row for row in connection.execute(
                 f"""WITH RECURSIVE locations AS MATERIALIZED (
-                        SELECT id,physical_visible_address(assigned_space_id) AS assigned_address,physical_visible_address(current_space_id) AS current_address,
+                        SELECT id,physical_visible_address(assigned_space_id) AS assigned_address,physical_current_address(current_space_id,current_box_id) AS current_address,
                                physical_readable_space(assigned_space_id) AS assigned_id,physical_readable_space(current_space_id) AS current_id,
                                (SELECT code FROM physical_boxes WHERE id=a.current_box_id) AS current_box_code,
                                (SELECT code FROM physical_boxes WHERE id=a.assigned_box_id) AS assigned_box_code,
@@ -98,7 +98,7 @@ def redact_hidden_relationships(
                 row["current_location"] = locations.get("current_address")
                 for side in ("current","assigned"):
                     row[side+"_space_id"]=locations.get(side+"_id")
-                    if row[side+"_space_id"] is None:
+                    if row[side+"_space_id"] is None and not (side=="current" and locations.get("current_address")=="Awaiting box placement"):
                         row[side+"_box_id"]=None
                     row[side+"_box_code"]=locations.get(side+"_box_code") if row.get(side+"_box_id") else None
             row["effective_assigned_location"] = locations.get("effective_assigned_location")

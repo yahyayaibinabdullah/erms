@@ -512,99 +512,27 @@ def build_aggregation_details(
                         await MetadataForm(api, "aggregation", current, readonly=True).render()
 
                     def render_advanced_actions():
-                        if current.get("medium") in ("physical","mixed"):
-                            from .physical_scan_workbench import label_button
-                            label_button(api,"aggregation",current["id"],error_message,can_retire=capabilities.get("modify_metadata",False))
+                        can_print_label = current.get("medium") in ("physical", "mixed")
                         with detail_action_group(render_message("webui.open_aggregation.label.metadata_and_review_8b297ce3")) as metadata_review:
-                            metadata_review.set_visibility(any(
+                            metadata_review.set_visibility(can_print_label or any(
                                 capabilities.get(action) for action in ("change_location", "change_vital_status", "change_review_date")
                             ))
                             if capabilities.get("change_location"):
-                                async def change_location() -> None:
-                                    dialog = ui.dialog()
-                                    with dialog, ui.card().classes("w-[520px] max-w-full"):
-                                        ui.label(render_message("webui.change_location.label.change_location_ee3c1037")).classes("text-xl font-semibold")
-                                        if current.get("parent_aggregation_id") is not None:
-                                            ui.label(render_message("webui.change_location.label.leave_a_location_blank_to_clear_its_local_448d79ab")).classes("text-sm text-slate-500")
-                                        from .physical_location_controls import movement_fields,changed_locations
-                                        from .physical_space_messages import space_text
-                                        controls=movement_fields(api,current,unit=True,error_text=error_message)
-                                        reason=ui.textarea(space_text("move_reason")).props("outlined autogrow").classes("w-full")
-                                        selected={}
-                                        if (current.get("current_space_id") or 0)>0 or current.get("effective_current_location"):
-                                            async def choose_accompanying():
-                                                with ui.dialog() as picker,ui.card():
-                                                    ui.label(space_text("accompanying"))
-                                                    options=ui.column()
-                                                    async def page_children(page=0):
-                                                        try:
-                                                            data=await api.request("GET",f"/api/v1/physical-spaces/aggregations/{current['id']}/accompanying-options",
-                                                                                   params={"offset":25*page,"limit":25})
-                                                        except ApiError as err:
-                                                            feedback.set_text(error_message(err))
-                                                            picker.close()
-                                                            return
-                                                        options.clear()
-                                                        with options:
-                                                            for row in data["items"]:
-                                                                def toggle(e,row=row):
-                                                                    if e.value:
-                                                                        selected[row["id"]]=row["version"]
-                                                                    else:
-                                                                        selected.pop(row["id"],None)
-                                                                ui.checkbox(row["code"]+" · "+row["title"],value=row["id"] in selected,on_change=toggle)
-                                                            if not data["items"]:
-                                                                ui.label(space_text("no_holdings"))
-                                                            with ui.row():
-                                                                from functools import partial
-                                                                ui.button(space_text("previous"),on_click=partial(page_children,page-1)).set_enabled(page>0)
-                                                                ui.button(space_text("next"),on_click=partial(page_children,page+1)).set_enabled(data["has_more"])
-                                                    ui.button(space_text("close"),on_click=picker.close)
-                                                picker.open()
-                                                await page_children()
-                                            ui.button(space_text("accompanying"),on_click=choose_accompanying).props("flat")
-                                        def movement():
-                                            fields=changed_locations(controls,current)
-                                            if selected:
-                                                fields["accompanying"]=[{"id":k,"version":v} for k,v in sorted(selected.items())]
-                                            return fields
-                                        feedback=ui.label()
-                                        reviewed={}
-                                        async def preview():
-                                            changes=movement()
-                                            try:
-                                                impact=await api.request("POST",f"/api/v1/aggregations/{current['id']}/location-preview",json=changes)
-                                                feedback.set_text(render_message("entity_metadata.field.current_location")+" · "+display_location(impact["current_address"])
-                                                    +" · "+render_message("entity_metadata.field.assigned_location")+" · "+display_location(impact["assigned_address"])
-                                                    +" · "+render_message("spaces.ui.affected_locations")+" · "+str(impact["affected_descendant_count"])
-                                                    +" "+", ".join(x["number"] for x in impact["affected_descendants"]))
-                                                from uuid import uuid4
-                                                reviewed.update(changes=changes,key=str(uuid4()),token=impact["review_token"])
-                                                save.enable()
-                                            except ApiError as err:
-                                                save.disable()
-                                                feedback.set_text(error_message(err))
-                                        async def submit():
-                                            changes=movement()
-                                            if changes!=reviewed.get("changes"):
-                                                await preview()
-                                                return
-                                            try:
-                                                saved=await api.change_aggregation_location(current["id"],current["version"],
-                                                    {**changes,"reason":(reason.value or "").strip(),"review_token":reviewed["token"]},command_id=reviewed["key"])
-                                                dialog.close()
-                                                await refresh(saved)
-                                            except ApiError as err:
-                                                feedback.set_text(error_message(err))
-                                        ui.button(space_text("review_move"),on_click=preview)
-                                        save=ui.button(render_message("common.action.save"),on_click=submit)
-                                        save.disable()
-                                    dialog.open()
+                                from .aggregation_movement_dialog import open_movement_dialog
+
+                                def change_location():
+                                    open_movement_dialog(api, current, error_message, refresh)
+
                                 ui.button(
                                     render_message("webui.open_aggregation.button.location_5c67a431"), icon="location_on", on_click=change_location,
                                 ).props("flat dense no-caps align=start").classes("w-full text-start").tooltip(
                                     render_message("webui.open_aggregation.tooltip.change_this_aggregation_s_assigned_or_curr_2b6fc205")
                                 )
+                            if can_print_label:
+                                from .physical_scan_workbench import label_button
+                                label_button(api, "aggregation", current["id"], error_message,
+                                             can_retire=capabilities.get("modify_metadata", False)).props(
+                                    "no-caps align=start").classes("w-full text-start")
                             if capabilities.get("change_vital_status"):
                                 async def change_vital_aggregation() -> None:
                                     dialog = ui.dialog()

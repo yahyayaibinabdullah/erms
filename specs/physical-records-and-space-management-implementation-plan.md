@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.4, 14 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.5, 14 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,7 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.5 adds registration under a role before the receiving Site is known to Phase 3.
 Revision 1.4 adds the medium-change checks to Phases 3 and 7.
 Revision 1.3 gives each Site its own levels in Phases 1, 2, and 8.
 Revision 1.2 assigns the two fixed pseudo-space rows to Phase 1. Phase 3 replaces the two
@@ -159,6 +160,20 @@ SPM-11 to SPM-13.
    refer to an eligible terminal space. Allow Missing (`-2`) in either field with a reason.
    Restrict Outside (`-3`) to current location under active custody. Enforce these rules in
    the database. Add governed commands for packing, unpacking, movement, and reassignment.
+   Permit packing before placement. A current box can have an empty current space.
+   For a box registered before a Site is known, use the registering role to control
+   access. Support registration, lookup, label printing, and packing with zero Sites.
+   At the first placement, verify the receiving Site and all contents before transferring
+   control. Test a denied role, a failed placement, and a successful handover.
+   For a box registered at a known Site, use that Site to check permission, security, and box capacity. The
+   box stops current location inheritance. On arrival, update the box and present
+   members together. Keep each member’s assigned home.
+   Accept an optional external box reference at each registration entry point. Show
+   it in box details, where the box administrator can edit or clear it. Verify that
+   an edit records an event and preserves the box code and scan identifier.
+   Use the same registration command from Site holdings and the location picker.
+   Test registration from each location picker, cancellation after registration,
+   and selection of a Site when the worker has different permissions at each Site.
    Derive separate tracking from medium and explicit locations. Block a change from Physical
    or Mixed to Digital while either location or box has an explicit value. Include Missing
    and Outside registered spaces. Use the loan check in Phase 7.
@@ -166,13 +181,16 @@ SPM-11 to SPM-13.
    reservations. Check both Sites for a cross-Site move. Protect the retained-home return to a
    deactivated space. Use the same checks for concurrent admissions and direct writes.
 3. Connect individual commands to aggregation forms, bounded selectors, box details, and the
-   **Holdings** tab. Show actual present and assigned items, readable full addresses, box
+   **Holdings** tab. Use one picker per side for both a box and its space.
+   Browse Sites first, search by address, or search and scan a box code. Test
+   packing before placement, an assigned box without a home, and receipt of a packed box.
+   Show actual present and assigned items, readable full addresses, box
    codes, and occupied, reserved, and available capacity. Enforce Site scope, type access,
    clearance, and the existing rules for closed or held resources. In each child location
    selector, name the location the child will use from its containing aggregation. When
-   the user confirms this choice, write `NULL` to the selected field and record
+   the user confirms this choice, clear the selected side’s space and box references and record
    the change. Resolve each field through its own ancestor chain. A pseudo-space stops the
-   lookup. Display **Location not recorded** if no ancestor or local value supplies a location.
+   lookup. A current box awaiting placement also stops the current location lookup. Display **Location not recorded** if no ancestor or local value supplies a location.
 4. Count non-null values in the old `current_location` and `assigned_location` text columns.
    When both counts are zero, skip value mapping. Otherwise, preserve the original text and
    its field. Resolve ambiguous or unmatched values through operator review. Keep existing

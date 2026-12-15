@@ -8,6 +8,9 @@ from uuid import UUID, uuid4
 from nicegui import ui
 
 from .api_client import ApiError
+from .i18n_catalogue import render_message, strip_diagnostic_metadata
+from .locale_services import current_locale_context
+from .physical_space_context import dialog_footer, dialog_title, space_identity
 from .physical_bulk_dialogs import show_review
 from .physical_location_controls import display_location
 from .physical_space_messages import SPACE_MESSAGE_KEYS, space_text as t
@@ -28,42 +31,118 @@ def error_text(error,fallback):
     return t(key) if key in SPACE_MESSAGE_KEYS else fallback(error)
 
 
-def print_dialog(label,retire=None):
-    with ui.dialog() as dialog, ui.card().props("data-scan-label").classes("w-[560px] max-w-full"):
-        ui.label(t("scan_print")).classes("text-lg font-semibold")
-        for line in (label["code"],label.get("address"),label.get("home")):
-            if line:
-                ui.label(line).props("dir=auto")
-        ui.image(label["qr"]).props("fit=contain").classes("w-28 h-28")
-        ui.image(label["bars"]).props("fit=contain").classes("w-full h-16")
-        ui.label(label["payload"]).props("dir=ltr").classes("font-mono text-xs break-all")
+def label_print_sheet(label, kind, heading, lines, language):
+    """Print four copies of the registered label on one A4 sheet."""
+    direction = "rtl" if language.split("-")[0] == "ar" else "ltr"
+    addresses = "".join(f'<div class="address" dir="ltr">{escape(line)}</div>' for line in lines)
+    copy = (
+        '<article><div class="content"><div class="details">'
+        f'<div>{escape(strip_diagnostic_metadata(kind))}</div><strong dir="auto">{escape(heading)}</strong>'
+        f'{addresses}</div>'
+        f'<div class="identifier"><img class="bars" alt="" src="{escape(label["bars"], quote=True)}">'
+        f'<div dir="ltr">{escape(label["payload"])}</div></div></div>'
+        f'<img class="qr" alt="" src="{escape(label["qr"], quote=True)}"></article>'
+    )
+    return (
+        f'<!doctype html><html lang="{escape(language, quote=True)}" dir="{direction}"><head><meta charset="utf-8">'
+        """<style>
+        @page { size: A4 portrait; margin: 12mm; }
+        * { box-sizing: border-box; }
+        body { margin: 0; color: black; background: white; font: 10pt/1.25 sans-serif; }
+        main { width: 186mm; }
+        article { height: 60mm; display: flex; gap: 6mm; align-items: center;
+                  padding-inline: 3mm; break-inside: avoid; }
+        article + article { margin-block-start: 10mm; }
+        .content { flex: 1; min-width: 0; }
+        .details { max-height: 36mm; overflow-wrap: anywhere; }
+        strong { font-size: 1.3em; }
+        .address { font: .9em/1.2 monospace; text-align: match-parent; }
+        img { display: block; }
+        .qr { flex: none; width: 30mm; height: 30mm; }
+        .identifier { text-align: center; font: 9pt/1.2 monospace; }
+        .bars { width: 100%; height: auto; margin-block: 2mm 1mm; }
+        </style></head><body><main>"""
+        + copy * 4 + """</main><script>
+        // Fit long names and addresses in the space above the barcode.
+        const details = document.querySelector('.details');
+        let points = 10;
+        while (details.scrollHeight > details.clientHeight && points > 1) {
+            points *= 0.9;
+            details.style.fontSize = points + 'pt';
+        }
+        for (const other of document.querySelectorAll('.details')) {
+            other.style.fontSize = details.style.fontSize;
+        }
+        </script></body></html>"""
+    )
+
+
+def print_dialog(label, retire=None, on_retired=None):
+    is_space = bool(label.get("space_type"))
+    heading = label.get("name") or label["code"]
+    addresses = () if label.get("kind") == "box" else (label.get("address"), label.get("home"))
+    lines = list(dict.fromkeys(value for value in addresses if value and value != heading))
+    kind = t(label["space_type"]) if is_space else ""
+    with ui.dialog() as dialog, ui.card().props("data-scan-label").classes("w-[620px] max-w-full gap-4"):
+        dialog_title(dialog,t("scan_print"),"print")
+        with ui.column().classes("w-full rounded-lg border border-slate-300 bg-white text-slate-900 p-4 gap-3"):
+            with ui.row().classes("detail-action-row w-full items-center justify-between gap-3"):
+                with ui.column().classes("min-w-0 gap-1"):
+                    if kind:
+                        ui.label(kind).classes("text-sm text-slate-600")
+                    ui.label(heading).classes("text-xl font-semibold break-words").props("dir=auto")
+                    for line in lines:
+                        ui.label(line).props("dir=ltr").classes("font-mono text-sm break-all")
+                ui.image(label["qr"]).props("fit=contain").classes("w-24 h-24")
+            ui.image(label["bars"]).props("fit=contain").classes("w-full h-16")
+            ui.label(label["payload"]).props("dir=ltr data-scan-identifier").classes("w-full text-center font-mono text-xs break-all")
+
         async def print_now():
-            lines="".join("<div dir=auto>"+escape(str(x))+"</div>" for x in
-                dict.fromkeys([label["code"],label.get("address"),label.get("home")]) if x)
-            doc=("<!doctype html><meta charset=utf-8><style>@page{margin:6mm}body{font:14pt sans-serif}"
-                 "img{display:block;max-width:100%}</style>"+lines
-                 +f'<img width=115 src="{escape(label["qr"],quote=True)}"><img width=430 src="{escape(label["bars"],quote=True)}">'
-                 +'<small dir=ltr>'+escape(label["payload"])+'</small>')
+            try:
+                lang, _ = current_locale_context()
+            except RuntimeError:
+                lang = "en"
+            doc = label_print_sheet(label, kind, heading, lines, lang)
             await ui.run_javascript("""const f=document.createElement('iframe');f.style.cssText='position:fixed;width:1px;height:1px;border:0';
                 f.onload=()=>{f.contentWindow.onafterprint=()=>f.remove();f.contentWindow.focus();f.contentWindow.print();};
                 f.srcdoc="""+json.dumps(doc)+";document.body.appendChild(f);")
-        with ui.row():
-            ui.button(t("close"),on_click=dialog.close).props("flat")
-            ui.button(t("scan_print"),icon="print",on_click=print_now)
+
+        with dialog_footer():
             if retire:
                 async def confirm_retire():
-                    if await retire():
+                    if not confirm.enabled:
+                        return
+                    confirm.disable()
+                    cancel.disable()
+                    try:
+                        retired = await retire()
+                    finally:
+                        confirm.enable()
+                        cancel.enable()
+                    if retired:
                         warning.close()
                         dialog.close()
-                with ui.dialog() as warning,ui.card():
-                    ui.label(t("scan_retire_warning"))
-                    ui.button(t("close"),on_click=warning.close).props("flat")
-                    ui.button(t("scan_retire"),on_click=confirm_retire)
-                ui.button(t("scan_retire"),on_click=warning.open).props("flat")
+                        if on_retired:
+                            await on_retired()
+                with ui.dialog().props("persistent") as warning, ui.card().props("data-retire-confirm").classes("w-[520px] max-w-full gap-4"):
+                    ui.label(t("scan_retire")).classes("text-xl font-semibold")
+                    if is_space:
+                        space_identity(label)
+                    else:
+                        ui.label(heading).props("dir=auto").classes("font-semibold")
+                    ui.label(t("scan_retire_warning")).classes("rounded-lg bg-amber-50 p-3 text-amber-950")
+                    with dialog_footer():
+                        cancel = ui.button(render_message("common.action.cancel"),on_click=warning.close).props("flat no-caps autofocus")
+                        confirm = ui.button(t("scan_retire"),color="negative",on_click=confirm_retire).props("no-caps")
+                ui.button(t("scan_retire"),on_click=warning.open).props("flat no-caps").classes("me-auto")
+            ui.button(t("close"),on_click=dialog.close).props("flat no-caps")
+            ui.button(t("scan_print"),icon="print",on_click=print_now).props("no-caps")
+    dialog.on("hide", dialog.delete)
     dialog.open()
 
 
 def label_button(api,kind,key,fallback,*,can_retire=False):
+    client = ui.context.client
     async def open_label():
         path=BASE+"/labels/"+kind+(f"/{key}" if key else "")
         try:
@@ -78,8 +157,9 @@ def label_button(api,kind,key,fallback,*,can_retire=False):
             except ApiError as exc:
                 ui.notify(error_text(exc,fallback),color="negative")
                 return False
-        print_dialog(data,retire if can_retire else None)
-    ui.button(t("scan_badge_print" if kind=="worker" else "scan_print"),icon="qr_code",on_click=open_label).props("flat dense")
+        with client.content:
+            print_dialog(data,retire if can_retire else None,on_retired=open_label)
+    return ui.button(t("scan_badge_print" if kind=="worker" else "scan_print"),icon="qr_code",on_click=open_label).props("flat dense")
 
 
 async def workbench(browser,node):

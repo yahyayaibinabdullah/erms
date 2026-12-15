@@ -1,19 +1,18 @@
 """Edit physical spaces, build a Site, and manage Site permissions."""
+from copy import deepcopy
 from functools import partial
 from uuid import uuid4
 
 from nicegui import ui
 
 from .api_client import ApiError
-from .i18n_catalogue import render_message
+from .entity_translation_editor import entity_translation_editor
+from .i18n_catalogue import render_message, strip_diagnostic_metadata
+from .physical_space_context import dialog_title, space_identity
 from .physical_space_browser import BASE, PAGE_SIZE
-from .physical_space_levels import LEVELS, level_heading, show_level_icons
+from .physical_space_levels import LEVELS, level_heading, show_level_icons, terminal_limit_key
 from .physical_space_messages import space_text as t
 from .relationship_select_styles import style_relationship_chip_select
-
-
-PERMISSIONS = ("spaces.view","spaces.administer","aggregation.location.change","physical_requests.manage",
-               "physical_requests.approve","physical_requests.fulfil","physical_requests.view_all")
 
 
 def option(browser, kind, label, value=None, name=None, site=None):
@@ -65,7 +64,7 @@ def field_error(control, message):
     control.run_method("focus")
 
 
-def space_editor(browser,mode,node):
+async def space_editor(browser,mode,node):
     create = mode=="create"
     edit = mode=="edit"
     original = node if edit else {}
@@ -73,15 +72,24 @@ def space_editor(browser,mode,node):
     site_form = create or original.get("space_type")=="site"
     kind = "site" if create else node["space_type"] if edit else node["levels"][node["levels"].index(node["space_type"])+1]
     fields = {}
+    required = ["name", "code", "security_level_id", "storage_order"]
+    if create:
+        required.insert(0, "creating_role_id")
+    else:
+        required.append("deactivation_reason")
+    if site_form:
+        required.extend(("address", "telephone", "contact_user_id", "box_usage", "box_limit",
+                         "loan_days", "overdue_reminder_days", "escalation_days"))
     key = str(uuid4())
     with ui.dialog() as dialog, ui.card().props("data-space-editor").classes("w-full max-w-2xl max-h-[90vh] overflow-auto"):
         level_heading(kind, t("edit_type" if edit else "add_type",kind=t(kind)), "text-xl")
         if create:
             ui.badge(t("draft"), color="amber-9")
         if node:
-            ui.label(node["full_address"]).props("dir=ltr").classes("text-primary font-mono")
+            space_identity(node)
+        ui.label(render_message("webui.open_editor.label.required_fields_73ed8b5b")).classes("text-xs text-slate-500")
         if create:
-            role = option(browser,"creating-roles","creating_role")
+            fields["creating_role_id"] = option(browser,"creating-roles","creating_role")
         with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-3"):
             fields["name"] = text_field("name",original.get("name"))
             fields["code"] = text_field("code",original.get("code"),technical=True)
@@ -90,11 +98,20 @@ def space_editor(browser,mode,node):
                 site=node["site_id"] if node else None)
             fields["storage_order"] = number_field("storage_order",original.get("storage_order",1))
             fields["description"] = text_field("description",original.get("description"))
-            fields["deactivated"] = ui.switch(t("inactive"),value=original.get("deactivated",False))
-            fields["deactivation_reason"] = text_field("deactivation_reason",original.get("deactivation_reason"))
-            fields["deactivation_reason"].bind_visibility_from(fields["deactivated"],"value")
+            if not create:
+                fields["deactivated"] = ui.switch(t("inactive"),value=original.get("deactivated",False))
+                fields["deactivation_reason"] = text_field("deactivation_reason",original.get("deactivation_reason"))
+                fields["deactivation_reason"].bind_visibility_from(fields["deactivated"],"value")
         if create:
             levels = level_selector([])
+        translations = deepcopy(original.get("translations") or {})
+        stage_translations = await entity_translation_editor(
+            browser.api, resource="physical-spaces", row=original, fields=("name","description"),
+            languages=browser.languages, dialog=dialog, uses_external_reason=False,
+            get_external_reason=lambda: None, error_message=browser.error_text,
+            show_api_error=lambda error: ui.notify(browser.error_text(error), color="negative"),
+            definition_translations=translations,
+        )
         if site_form:
             ui.separator()
             ui.label(t("site_settings")).classes("font-semibold")
@@ -108,22 +125,38 @@ def space_editor(browser,mode,node):
                 defaults = {"box_limit":4,"terminal_limit":None,"loan_days":4,"overdue_reminder_days":1,"escalation_days":7}
                 for field, default in defaults.items():
                     fields[field] = number_field(field,settings.get(field,default))
+
+                previous_limit_key = terminal_limit_key(original.get("levels", ()))
+
+                def update_terminal_limit():
+                    nonlocal previous_limit_key
+                    label_key = terminal_limit_key(levels.value if create else original["levels"])
+                    limit = fields["terminal_limit"]
+                    if label_key != previous_limit_key:
+                        limit.set_value(None)
+                        previous_limit_key = label_key
+                    if label_key:
+                        limit.set_label(t(label_key))
+                    limit.set_visibility(label_key is not None)
+
+                update_terminal_limit()
+                if create:
+                    levels.on_value_change(update_terminal_limit)
+
                 fields["reminder_days_before"] = text_field("reminder_days_before",
                     ", ".join(map(str,settings.get("reminder_days_before",[3,1,0]))),technical=True)
+        for field in required:
+            control = fields[field]
+            control.set_label(render_message("webui.field_input.text.label_29445dc3", label=strip_diagnostic_metadata(control.label)))
+            control.props("aria-required=true")
         feedback = ui.label().classes("text-negative")
 
         async def save():
-            values = {field:control.value for field,control in fields.items()}
-            if create and not role.value:
-                field_error(role, t("value_required"))
-                return
-            required = ["name","code","security_level_id","storage_order"]
-            if values["deactivated"]:
-                required.append("deactivation_reason")
-            if site_form:
-                required += ["address","telephone","contact_user_id","box_usage","box_limit",
-                             "loan_days","overdue_reminder_days","escalation_days"]
+            values = {field:control.value for field,control in fields.items()
+                      if field != "terminal_limit" or control.visible}
             for field in required:
+                if field == "deactivation_reason" and not values["deactivated"]:
+                    continue
                 if values[field] is None or str(values[field]).strip()=="":
                     field_error(fields[field], t("value_required"))
                     return
@@ -131,14 +164,18 @@ def space_editor(browser,mode,node):
             if "/" in values["code"]:
                 field_error(fields["code"], t("invalid_code"))
                 return
-            for control in fields.values():
+            for field in values:
+                control = fields[field]
                 if isinstance(control, ui.number) and control.value is not None and (
                     control.value < 1 or not float(control.value).is_integer()
                 ):
                     field_error(control, t("positive_number"))
                     return
-            if not values["deactivated"]:
+            if not create and not values["deactivated"]:
                 values["deactivation_reason"] = None
+            stage_translations()
+            if translations != (original.get("translations") or {}):
+                values["translations"] = translations
             if site_form:
                 try:
                     reminders = values["reminder_days_before"].strip()
@@ -151,7 +188,6 @@ def space_editor(browser,mode,node):
                     return
             headers = {"Idempotency-Key":key}
             if create:
-                values["creating_role_id"] = role.value
                 values["levels"] = ["site", *[v for v in LEVELS[1:] if v in levels.value]]
                 path = BASE+"/sites"
             else:
@@ -161,17 +197,19 @@ def space_editor(browser,mode,node):
                     path += "/children"
                 elif site_form:
                     values["site_settings"] = {k:values.pop(k) for k in ("address","telephone","contact_user_id","box_usage",
-                        "box_limit","terminal_limit","loan_days","reminder_days_before","overdue_reminder_days","escalation_days")}
+                        "box_limit","terminal_limit","loan_days","reminder_days_before","overdue_reminder_days","escalation_days") if k in values}
             if edit and site_form:
                 changed = [(field,settings[field],values["site_settings"][field]) for field in
-                           ("box_usage","box_limit","terminal_limit") if settings[field]!=values["site_settings"][field]]
+                           ("box_usage","box_limit","terminal_limit") if field in values["site_settings"]
+                           and settings[field]!=values["site_settings"][field]]
                 if changed:
                     with ui.dialog() as review, ui.card():
                         ui.label(t("review_capacity")).classes("font-semibold")
                         for field,before,after in changed:
                             a = t(before) if field=="box_usage" else str(before) if before is not None else t("unknown")
                             b = t(after) if field=="box_usage" else str(after) if after is not None else t("unknown")
-                            ui.label(t("setting_change",field=t(field),old=a,new=b))
+                            label = fields[field].label if field=="terminal_limit" else t(field)
+                            ui.label(t("setting_change",field=label,old=a,new=b))
                         with ui.row():
                             ui.button(render_message("common.action.cancel"),on_click=lambda:review.submit(False)).props("flat")
                             ui.button(render_message("common.action.save"),on_click=lambda:review.submit(True))
@@ -215,8 +253,8 @@ async def space_wizard(browser,node):
     headers = {"If-Match":str(info["site"]["version"])}
     key = str(uuid4())
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-2xl max-h-[90vh] overflow-auto"):
-        ui.label(t("wizard")).classes("text-xl font-semibold")
-        ui.label(node["full_address"]).props("dir=ltr").classes("font-mono")
+        dialog_title(dialog,t("wizard"),"account_tree")
+        space_identity(node)
         with ui.column().classes("w-full") as first:
             ui.label(t("configure")).classes("font-semibold")
             counts = {}
@@ -264,7 +302,8 @@ async def space_wizard(browser,node):
                 parent = "site"
                 for level in info["levels"]:
                     ui.label(t("per_parent",child=t(level),parent=t(parent))+" · "+str(plan["children_per_parent"][level]))
-                    ui.label(t("type_total",kind=t(level),number=plan["totals"][level])).classes("text-sm text-slate-600")
+                    total_label_key = {"room": "rooms", "bay": "bays", "slot": "slots"}.get(level, level)
+                    ui.label(t("type_total",kind=t(total_label_key),number=plan["totals"][level])).classes("text-sm text-slate-600")
                     parent = level
                 ui.label(t("total_spaces",number=plan["total"])).classes("font-semibold")
                 ui.label(t("capacity",value=plan["aggregation_capacity"] if plan["aggregation_capacity"] is not None else t("unknown")))
@@ -312,61 +351,18 @@ async def space_wizard(browser,node):
     dialog.open()
 
 
-async def site_grants(browser,node):
-    path = f"{BASE}/sites/{node['id']}/grants"
-    with ui.dialog() as dialog, ui.card().classes("w-full max-w-xl max-h-[90vh] overflow-auto"):
-        ui.label(t("permissions")).classes("text-lg font-semibold")
-        ui.label(node["full_address"]).props("dir=ltr")
-        role = option(browser,"roles","role",site=node["id"])
-        keys = {p:f"privilege.{p}.name" for p in PERMISSIONS}
-        choices = {p:render_message(key) for p,key in keys.items()}
-        permission = ui.select(choices,label=t("permission")).props("outlined dense").classes("w-full")
-        feedback = ui.label().classes("text-negative")
-        rows = ui.column().classes("w-full")
-        async def change(method,who,code):
-            if not who or not code:
-                feedback.set_text(t("value_required"))
-                return
-            try:
-                await browser.api.request(method,f"{path}/{who}/{code}")
-            except ApiError as error:
-                feedback.set_text(browser.error_text(error))
-                return
-            await load(0)
-        async def load(page):
-            try:
-                result = await browser.api.request("GET",path,params={"offset":page*PAGE_SIZE,"limit":PAGE_SIZE})
-            except ApiError as error:
-                dialog.close()
-                if browser.active():
-                    ui.notify(browser.error_text(error),color="negative")
-                    await browser.refreshed()
-                return
-            if not browser.active() or not dialog.value:
-                return
-            rows.clear()
-            with rows:
-                for entry in result["items"]:
-                    with ui.row().classes("w-full items-center"):
-                        ui.label(entry["role_name"]).classes("font-semibold")
-                        ui.label(choices[entry["permission_code"]])
-                        ui.button(t("revoke"), on_click=partial(change,"DELETE",entry["role_id"],entry["permission_code"])).props("flat dense")
-                browser.pager(page,result["has_more"],load)
-        async def grant():
-            await change("PUT",role.value,permission.value)
-        with ui.row():
-            ui.button(t("grant"),on_click=grant)
-            ui.button(t("close"),on_click=dialog.close).props("flat")
-    dialog.open()
-    await load(0)
-
-
 def hierarchy_editor(browser,node):
     path = f"{BASE}/sites/{node['id']}/hierarchy"
     headers = {"If-Match":str(node["hierarchy_version"])}
     with ui.dialog() as dialog, ui.card().classes("w-full max-w-xl"):
-        ui.label(t("edit_site_levels")).classes("font-semibold text-xl")
+        dialog_title(dialog,t("edit_site_levels"),"schema")
+        space_identity(node)
         levels = level_selector(node["levels"][1:])
+        previous_limit_key = terminal_limit_key(node["levels"])
+        previous_limit = node["site_settings"]["terminal_limit"]
+        if previous_limit_key and previous_limit is not None:
+            notice = ui.label(t("setting_change", field=t(previous_limit_key), old=str(previous_limit), new=t("unknown")))
+            notice.bind_visibility_from(levels, "value", lambda selected: terminal_limit_key(selected) != previous_limit_key)
         feedback = ui.label()
         def values():
             return {"levels":["site",*[level for level in LEVELS[1:] if level in levels.value]]}

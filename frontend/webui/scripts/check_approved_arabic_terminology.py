@@ -64,12 +64,12 @@ RULES = (
 
 
 def is_record_verb(source: str) -> bool:
-    """The glossary's Record noun does not translate the imperative verb."""
-    return bool(re.match(
-        r'^Record (?:external (?:approval|rejection|destruction approval)|'
-        r'the required physical-destruction confirmation|the received decision)\b',
-        source,
-    ))
+    """Skip the noun check only when every use of 'record' is a verb."""
+    remainder, verb_count = re.subn(
+        r'^Record (?=external (?:approval|rejection|destruction approval)\b|'
+        r'the required physical-destruction confirmation\b|the received decision\b)'
+        r'|\brecord (?=the change in event history\b)', '', source, flags=re.IGNORECASE)
+    return verb_count > 0 and not re.search(r'\brecords?\b', remainder, re.IGNORECASE)
 
 
 def main() -> None:

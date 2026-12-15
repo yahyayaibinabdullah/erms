@@ -5,13 +5,14 @@ from collections import defaultdict
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, Header, Query, Response, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, Response, UploadFile
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from .authorization_policy import require_global_privilege
 from .continuity_lock import acquire_continuity_shared_lock
 from .database import get_consistent_connection
+from .entity_localization import localized_projection, preferred_language
 from .operation_policy import operation_policy
 from .physical_spaces import _require_admin, creating_profile, insert_site
 from .site_transfer_format import (
@@ -181,7 +182,7 @@ def resolve(source, automatic, selected, manual):
     return dict(source=source, status=status, target=target)
 
 
-def preview(c, tree, choices, offset, limit):
+def preview(c, tree, choices, offset, limit, language=None):
     p = tree.package
     site_code = choices.site_code or tree.root.code
     if not site_code.strip():
@@ -271,6 +272,11 @@ def preview(c, tree, choices, offset, limit):
         languages=sorted(locales),
         issues=issues,
     )
+    def display_name(node):
+        if language is None:
+            return node.name
+        return localized_projection({"name": node.name, "translations": node.translations}, language, "name")["name"]
+
     page = []
     for n in tree.ordered[offset : offset + limit]:
         parts = []
@@ -285,7 +291,7 @@ def preview(c, tree, choices, offset, limit):
                 parent=n.parent,
                 type=n.type,
                 address=address,
-                name=n.name,
+                name=display_name(n),
                 security=resolved[n.ref],
                 source_security=n.security_code,
                 deactivated=n.deactivated,
@@ -296,7 +302,7 @@ def preview(c, tree, choices, offset, limit):
         token=digest(signature),
         ready=not issues,
         issues=issues,
-        site_name=tree.root.name,
+        site_name=display_name(tree.root),
         site_code=site_code,
         levels=p.levels,
         total=len(tree.nodes),
@@ -319,6 +325,7 @@ def preview(c, tree, choices, offset, limit):
 )
 def preview_import(
     connection: Session,
+    request: Request,
     file: UploadFile = File(),
     options: str | UploadFile = Form(),
     offset: int = Query(0, ge=0),
@@ -326,7 +333,7 @@ def preview_import(
 ):
     tree, choices = read_input(file, options)
     creating_profile(connection, choices.creating_role_id)
-    return preview(connection, tree, choices, offset, limit)[0]
+    return preview(connection, tree, choices, offset, limit, preferred_language(connection, request))[0]
 
 
 @router.post("/imports/confirm", status_code=201, dependencies=[Admin])

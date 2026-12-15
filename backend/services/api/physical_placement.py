@@ -4,13 +4,14 @@ import json
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import Field, model_validator
 from psycopg.types.json import Jsonb
 
 from .concurrency import expected_version
 from .continuity_lock import acquire_continuity_shared_lock
 from .dashboard_visibility import visibility_ctes
+from .entity_localization import preferred_language
 from .crud import get_or_404, update_row
 from .operation_policy import operation_policy
 from .physical_spaces import Database
@@ -44,7 +45,27 @@ def location_snapshot(c, values, effective=None):
             labels["effective_"+side+"_space_id"]=key
             labels[side+"_address"]=label["address"]
             labels[side+"_site_id"]=label["site"]
+    pending = (effective or {}).get("pending_box") or (snapshot["current_box_id"] if snapshot["current_space_id"] is None else None)
+    if pending:
+        labels.update(c.execute("""SELECT 'Awaiting box placement' AS current_address,site_id AS current_site_id,
+            CASE WHEN site_id IS NULL THEN registering_role_id END AS registering_role_id
+            FROM physical_boxes WHERE id=%s""",(pending,)).fetchone())
     return {**snapshot, **labels}
+
+
+def box_destination(c, box_id, side):
+    """Resolve the box on the selected side before changing membership."""
+    row = c.execute(f"""SELECT b.{side}_space_id AS destination FROM physical_boxes b
+        LEFT JOIN spaces s ON s.id=b.{side}_space_id
+        LEFT JOIN space_sites cfg ON cfg.id=coalesce(s.site_id,b.site_id)
+        WHERE b.id=%s AND b.replaced_by_id IS NULL AND (
+            (cfg.publication='published' AND space_site_access(cfg.id,'aggregation.location.change')
+             AND (s.id IS NOT NULL OR (%s='current' AND cfg.box_usage<>'not_used' AND space_active_path(cfg.id))))
+            OR (b.site_id IS NULL AND %s='current' AND physical_box_role_access(b.registering_role_id,'aggregation.location.change')))""",
+        (box_id,side,side)).fetchone()
+    if not row:
+        raise HTTPException(404,detail="Box unavailable for this location")
+    return row["destination"]
 
 
 def prepare_unit(c, identity, proposed, *, lock):
@@ -60,47 +81,59 @@ def prepare_unit(c, identity, proposed, *, lock):
     for side in ("current","assigned"):
         space,box = side+"_space_id",side+"_box_id"
         if box in proposed and proposed[box] is not None:
-            b = c.execute(f"""SELECT b.{space} AS destination FROM physical_boxes b JOIN spaces s ON s.id=b.{space}
-                            WHERE b.id=%s AND space_site_access(s.site_id,'aggregation.location.change')""",
-                          (proposed[box],)).fetchone()
-            if not b:
-                raise HTTPException(404,detail="Placed box not found")
-            if space in proposed and proposed[space]!=b["destination"]:
+            destination = box_destination(c, proposed[box], side)
+            if space in proposed and proposed[space]!=destination:
                 raise HTTPException(422,detail="The box is in a different space")
-            values[space] = b["destination"]
-        elif space in proposed and proposed[space]!=values[space]:
+            values[space] = destination
+        elif space in proposed and (proposed[space]!=values[space] or proposed[space] is None):
             values[box] = None
         values.update({k:proposed[k] for k in (space,box) if k in proposed})
-    old_eff = c.execute("SELECT * FROM physical_location_ids(%s)",(identity,)).fetchone()
-    parent = c.execute("SELECT * FROM physical_location_ids(%s)",(original["parent_aggregation_id"],)).fetchone()
+    resolver = """SELECT p.*, CASE WHEN p.current_id IS NULL THEN a.current_box_id END AS pending_box
+        FROM physical_location_ids(%s) p LEFT JOIN aggregations a ON a.id=p.current_source"""
+    old_eff = c.execute(resolver,(identity,)).fetchone()
+    parent = c.execute(resolver,(original["parent_aggregation_id"],)).fetchone()
     effective = {side:values[side+"_space_id"] if values[side+"_space_id"] is not None else parent[side+"_id"]
                  for side in ("current","assigned")}
+    if values["current_box_id"] is not None:
+        effective["current"] = values["current_space_id"]
     positive = sorted({v for v in (*effective.values(),old_eff["current_id"],old_eff["assigned_id"]) if v and v>0})
     if positive:
         allowed = c.execute("""SELECT count(*) AS n FROM spaces
                        WHERE id=ANY(%s) AND space_site_access(site_id,'aggregation.location.change')""",(positive,)).fetchone()
         if allowed["n"]!=len(positive):
             raise HTTPException(404,detail="Space not found")
+    effective["pending_box"] = (values["current_box_id"] or parent["pending_box"]) if effective["current"] is None else None
+    pending = {k for k in (old_eff["pending_box"],effective["pending_box"]) if k}
+    if pending:
+        registrations = c.execute("""SELECT site_id FROM physical_boxes WHERE id=ANY(%s)
+            AND (space_site_access(site_id,'aggregation.location.change') OR (site_id IS NULL
+                 AND physical_box_role_access(registering_role_id,'aggregation.location.change')))""",(sorted(pending),)).fetchall()
+        if len(registrations)!=len(pending):
+            raise HTTPException(404,detail="Box unavailable for this location")
+        if lock:
+            c.execute("SELECT check_placement_sites(%s)",([r["site_id"] for r in registrations],))
     return original,values,old_eff,effective
 
 
 _IMPACT = """WITH RECURSIVE tree AS (
     SELECT a.id,a.aggregation_number,a.title,0 depth,%(old_current)s::bigint old_current,%(old_assigned)s::bigint old_assigned,
-        %(current)s::bigint AS new_current,%(assigned)s::bigint AS new_assigned
+        %(current)s::bigint AS new_current,%(assigned)s::bigint AS new_assigned,%(old_pending)s::bigint old_pending,%(pending_box)s::bigint new_pending
       FROM aggregations a WHERE a.id=%(id)s
     UNION ALL SELECT a.id,a.aggregation_number,a.title,p.depth+1,
-        coalesce(a.current_space_id,p.old_current),coalesce(a.assigned_space_id,p.old_assigned),
-        coalesce(a.current_space_id,p.new_current),coalesce(a.assigned_space_id,p.new_assigned)
+        CASE WHEN a.current_box_id IS NULL THEN coalesce(a.current_space_id,p.old_current) ELSE a.current_space_id END,coalesce(a.assigned_space_id,p.old_assigned),
+        CASE WHEN a.current_box_id IS NULL THEN coalesce(a.current_space_id,p.new_current) ELSE a.current_space_id END,coalesce(a.assigned_space_id,p.new_assigned),
+        CASE WHEN a.current_space_id IS NULL THEN coalesce(a.current_box_id,p.old_pending) END,
+        CASE WHEN a.current_space_id IS NULL THEN coalesce(a.current_box_id,p.new_pending) END
       FROM tree p JOIN aggregations a ON a.parent_aggregation_id=p.id
-      WHERE (p.old_current,p.old_assigned) IS DISTINCT FROM (p.new_current,p.new_assigned)
+      WHERE (p.old_current,p.old_assigned,p.old_pending) IS DISTINCT FROM (p.new_current,p.new_assigned,p.new_pending)
         AND disposition_private.physical_item_remaining('aggregations',a.id)
 ), changes AS MATERIALIZED (
  SELECT 'aggregation' AS entity_type,id AS entity_id,aggregation_number AS number,title,depth,
-        old_current,old_assigned,new_current,new_assigned
- FROM tree WHERE depth>0 AND (old_current,old_assigned) IS DISTINCT FROM (new_current,new_assigned)
- UNION ALL SELECT 'record',r.id,r.record_number,r.title,t.depth,old_current,old_assigned,new_current,new_assigned
+        old_current,old_assigned,new_current,new_assigned,old_pending,new_pending
+ FROM tree WHERE depth>0 AND (old_current,old_assigned,old_pending) IS DISTINCT FROM (new_current,new_assigned,new_pending)
+ UNION ALL SELECT 'record',r.id,r.record_number,r.title,t.depth,old_current,old_assigned,new_current,new_assigned,old_pending,new_pending
  FROM tree t JOIN records r ON r.aggregation_id=t.id
- WHERE (old_current,old_assigned) IS DISTINCT FROM (new_current,new_assigned)
+ WHERE (old_current,old_assigned,old_pending) IS DISTINCT FROM (new_current,new_assigned,new_pending)
 ), page_aggregation_ids AS (SELECT id FROM tree),
 page_record_ids AS (SELECT entity_id AS id FROM changes WHERE entity_type='record'), """+visibility_ctes(page_access=True)+""",
 impact AS (SELECT changes.*,CASE entity_type WHEN 'aggregation' THEN entity_id IN (SELECT id FROM authorized_aggregations)
@@ -108,7 +141,7 @@ impact AS (SELECT changes.*,CASE entity_type WHEN 'aggregation' THEN entity_id I
 
 
 def impact_args(identity,old,effective):
-    return dict(id=identity,old_current=old["current_id"],old_assigned=old["assigned_id"],**effective)
+    return dict(id=identity,old_pending=old["pending_box"],old_current=old["current_id"],old_assigned=old["assigned_id"],**effective)
 
 
 _SEPARATE = """WITH RECURSIVE children(id) AS (
@@ -161,7 +194,7 @@ def unit_preview(c,identity,proposed):
     count = rows[0]["total"] if rows else 0
     args=impact_args(identity,old,effective)
     digest=c.execute(_IMPACT+"""SELECT md5(coalesce(string_agg(
-        concat_ws('/',entity_type,entity_id,old_current,old_assigned,new_current,new_assigned,visible),
+        concat_ws('/',entity_type,entity_id,old_current,old_assigned,new_current,new_assigned,old_pending,new_pending,visible),
         ',' ORDER BY entity_type,entity_id),'')) AS value FROM impact""",args).fetchone()["value"]
     hashes=[original["version"],values,old,effective,digest]
     summary=[{k:v for k,v in r.items() if k!="total"} for r in rows]
@@ -171,9 +204,12 @@ def unit_preview(c,identity,proposed):
         count+=detail["affected_descendant_count"]+1
         unit=c.execute("SELECT aggregation_number AS number,title FROM aggregations WHERE id=%s",(child,)).fetchone()
         summary.extend([dict(entity_type="aggregation",entity_id=child,**unit),*detail["affected_descendants"]])
-    addresses=c.execute("SELECT physical_location_address(%s) AS current_address,physical_location_address(%s) AS assigned_address",
-                        (effective["current"],effective["assigned"])).fetchone()
-    return dict(**addresses,affected_descendant_count=count,affected_descendants=summary[:50],preview_truncated=count>50,
+    addresses=c.execute("SELECT physical_current_address(%s,%s) AS current_address,physical_location_address(%s) AS assigned_address",
+                        (effective["current"],effective["pending_box"],effective["assigned"])).fetchone()
+    codes = c.execute("""SELECT (SELECT code FROM physical_boxes WHERE id=%s) AS current_box_code,
+                          (SELECT code FROM physical_boxes WHERE id=%s) AS assigned_box_code""",
+                      (values["current_box_id"],values["assigned_box_id"])).fetchone()
+    return dict(**addresses,**codes,affected_descendant_count=count,affected_descendants=summary[:50],preview_truncated=count>50,
                 review_token=hashlib.sha256(json.dumps(hashes,sort_keys=True,default=str).encode()).hexdigest())
 
 
@@ -191,16 +227,16 @@ def unit_change(c,identity,proposed,version,reason,command_id=None):
         raise HTTPException(409,detail="The affected contents have changed. Review the movement again.")
     selected=accompanying_moves(c,identity,accompanying,old["current_id"],effective["current"],values["current_box_id"],lock=True)
     args = impact_args(identity,old,effective)
-    before = location_snapshot(c,original,{side:old[side+"_id"] for side in ("current","assigned")})
+    before = location_snapshot(c,original,dict(current=old["current_id"],assigned=old["assigned_id"],pending_box=old["pending_box"]))
     c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason,))
     if c.execute(_IMPACT+"SELECT 1 FROM impact WHERE NOT visible LIMIT 1",args).fetchone():
         raise HTTPException(403,detail="The movement affects protected contents")
     c.execute(_IMPACT+"""SELECT append_domain_event('aggregation',entity_id,'RESOURCE_LOCATION_CHANGED',
-        jsonb_build_object('old_current',physical_location_address(old_current),'old_assigned',physical_location_address(old_assigned),
-          'new_current',physical_location_address(new_current),'new_assigned',physical_location_address(new_assigned),
+        jsonb_build_object('old_current',physical_current_address(old_current,old_pending),'old_assigned',physical_location_address(old_assigned),
+          'new_current',physical_current_address(new_current,new_pending),'new_assigned',physical_location_address(new_assigned),
           'source_aggregation_id',%(id)s::bigint,'movement_reason',%(reason)s::text,
-          'old',jsonb_build_object('effective_current_space_id',old_current,'effective_assigned_space_id',old_assigned,'current_address',physical_location_address(old_current),'assigned_address',physical_location_address(old_assigned),'current_site_id',(SELECT site_id FROM spaces WHERE id=old_current),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=old_assigned)),
-          'new',jsonb_build_object('effective_current_space_id',new_current,'effective_assigned_space_id',new_assigned,'current_address',physical_location_address(new_current),'assigned_address',physical_location_address(new_assigned),'current_site_id',(SELECT site_id FROM spaces WHERE id=new_current),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=new_assigned))),NULL) FROM impact WHERE entity_type='aggregation'""",{**args,"reason":reason})
+          'old',jsonb_build_object('effective_current_space_id',old_current,'effective_assigned_space_id',old_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=old_pending AND site_id IS NULL),'current_address',physical_current_address(old_current,old_pending),'assigned_address',physical_location_address(old_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=old_current),(SELECT site_id FROM physical_boxes WHERE id=old_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=old_assigned)),
+          'new',jsonb_build_object('effective_current_space_id',new_current,'effective_assigned_space_id',new_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=new_pending AND site_id IS NULL),'current_address',physical_current_address(new_current,new_pending),'assigned_address',physical_location_address(new_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=new_current),(SELECT site_id FROM physical_boxes WHERE id=new_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=new_assigned))),NULL) FROM impact WHERE entity_type='aggregation'""",{**args,"reason":reason})
     c.execute("SELECT set_config('app.suppress_ordinary_history','authorized',true)")
     updated = update_row(c,"aggregations",identity,values,version)
     c.execute("SELECT set_config('app.suppress_ordinary_history','',true)")
@@ -233,9 +269,11 @@ def box_scope(c,box_id,requested,*,lock):
         raise HTTPException(404,detail="Box not found")
     new = {side:requested.get(side,box[side]) for side in ("current_space_id","assigned_space_id")}
     ids = {k for k in (box["current_space_id"],box["assigned_space_id"],*new.values()) if k is not None}
-    if box["current_space_id"] is None and box["assigned_space_id"] is None:
-        ids.add(box["site_id"])
-    if not any(new.values()):
+    if box["site_id"] is None:
+        if not c.execute("SELECT physical_box_role_access(%s,'aggregation.location.change') AS allowed",
+                         (box["registering_role_id"],)).fetchone()["allowed"]:
+            raise HTTPException(404,detail="Box not found")
+    elif box["current_space_id"] is None or new["current_space_id"] is None:
         ids.add(box["site_id"])
     accessible = c.execute("""SELECT count(*) AS n FROM spaces WHERE id=ANY(%s)
                   AND space_site_access(site_id,'aggregation.location.change')""",(sorted(ids),)).fetchone()
@@ -320,11 +358,13 @@ def place_box(box_id:int,payload:BoxPlacement,connection:Database,
     return result
 
 
-_MOVABLE_SITES = """SELECT DISTINCT cfg.id FROM space_sites cfg
-    JOIN space_site_grants g ON g.site_id=cfg.id AND g.permission_code='aggregation.location.change'
-    JOIN (SELECT DISTINCT a.role_id FROM user_role_assignments a WHERE a.user_id=current_user_id()
+_PICKER_ROLES = """SELECT DISTINCT a.role_id FROM user_role_assignments a WHERE a.user_id=current_user_id()
         AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
-        AND role_effectively_active(a.role_id)) roles USING(role_id)
+        AND role_effectively_active(a.role_id)"""
+
+_MOVABLE_SITES = f"""SELECT DISTINCT cfg.id FROM space_sites cfg
+    JOIN space_site_grants g ON g.site_id=cfg.id AND g.permission_code='aggregation.location.change'
+    JOIN ({_PICKER_ROLES}) roles USING(role_id)
     WHERE cfg.publication='published'
       AND (SELECT user_has_global_privilege(current_user_id(),'aggregation.location.change'))"""
 
@@ -333,28 +373,60 @@ def _escape_like(value):
     return "%"+value.replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
 
 
+def picker_context(c, aggregation_id, side, security_level_id):
+    """Find the highest security level that will use the selected location."""
+    unit = authorize_unit(c,aggregation_id,lock=False) if aggregation_id else {}
+    rank = c.execute(f"""WITH RECURSIVE contents(id,security_level_id) AS (
+            SELECT id,security_level_id FROM aggregations WHERE id=%s
+            UNION ALL SELECT a.id,a.security_level_id FROM contents p JOIN aggregations a ON a.parent_aggregation_id=p.id
+              WHERE a.{side}_space_id IS NULL AND a.{side}_box_id IS NULL AND a.medium<>'digital'
+                AND disposition_private.physical_item_remaining('aggregations',a.id)
+        ), levels AS (SELECT security_level_id AS id FROM contents UNION SELECT r.security_level_id FROM contents p
+            JOIN records r ON r.aggregation_id=p.id WHERE r.medium<>'digital'
+            AND disposition_private.physical_item_remaining('records',r.id)
+            UNION SELECT %s::bigint)
+        SELECT max(sl.level_number) AS rank FROM levels JOIN security_levels sl USING(id)""",
+        (aggregation_id,security_level_id)).fetchone()["rank"]
+    return dict(rank=rank,unit=aggregation_id,old_space=unit.get(side+"_space_id"),
+                old_box=unit.get(side+"_box_id"),home_space=unit.get("assigned_space_id"),home_box=unit.get("assigned_box_id"))
+
+
 @router.get("/placement-options")
 @operation_policy("relationship_scoped")
-def placement_options(connection:Database,q:str=Query("",max_length=200),kind:str|None=None,
+def placement_options(connection:Database,request:Request,q:str=Query("",max_length=200),kind:str|None=None,
                       site_id:int|None=None,site_code:str=Query("",max_length=100),parent_id:int|None=None,browse:bool=False,selected_id:int|None=None,
-                      offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
+                      offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),
+                      side:Annotated[str,Query(pattern="^(current|assigned)$")]="current",
+                      aggregation_id:int|None=None,security_level_id:int|None=None):
     params={"q":_escape_like(q.strip()),"empty":not q.strip(),"site":site_id,"site_code":site_code.strip(),"parent":parent_id,
             "id":selected_id,"kind":kind,"browse":browse,"limit":limit+1,"offset":offset}
+    params["language"] = preferred_language(connection, request)
+    params.update(picker_context(connection,aggregation_id,side,security_level_id) if aggregation_id or security_level_id else {"rank":None,"unit":None})
     # Select one page before computing availability and the access to its contents.
     rows=connection.execute("""WITH RECURSIVE permitted AS MATERIALIZED (
         """+_MOVABLE_SITES+"""
     ), page AS MATERIALIZED (
-        SELECT s.id,s.parent_id,s.code,s.name,s.storage_order,s.space_type,s.site_id,
-            h.levels[cardinality(h.levels)] AS terminal,s.security_level_id,cfg.box_usage
+        SELECT s.id,s.parent_id,s.code,coalesce(labels.node->>'name',s.name) AS name,s.storage_order,s.space_type,s.site_id,
+            h.levels[cardinality(h.levels)] AS terminal,s.security_level_id,cfg.box_usage,
+            CASE WHEN %(browse)s THEN ARRAY[s.storage_order::bigint,s.id] ELSE (
+            WITH RECURSIVE ancestors(id,parent_id,ordering) AS (
+                SELECT s.id,s.parent_id,ARRAY[s.storage_order::bigint,s.id]
+                UNION ALL SELECT a.id,a.parent_id,ARRAY[a.storage_order::bigint,a.id]||p.ordering
+                FROM ancestors p JOIN spaces a ON a.id=p.parent_id)
+            SELECT ordering FROM ancestors WHERE parent_id IS NULL) END AS sort_path
         FROM spaces s JOIN permitted p ON p.id=s.site_id JOIN space_sites cfg ON cfg.id=p.id JOIN space_hierarchies h ON h.id=s.hierarchy_id
         JOIN spaces root ON root.id=s.site_id
+        CROSS JOIN LATERAL (SELECT
+            coalesce(s.translations->%(language)s,s.translations->split_part(%(language)s,'-',1)) AS node,
+            coalesce(root.translations->%(language)s,root.translations->split_part(%(language)s,'-',1)) AS site) labels
         WHERE (%(site)s::bigint IS NULL OR s.site_id=%(site)s)
           AND (%(site_code)s='' OR lower(root.code)=lower(%(site_code)s))
           AND (%(id)s::bigint IS NULL OR s.id=%(id)s)
           AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE s.space_type=h.levels[cardinality(h.levels)] END)
           AND (%(kind)s::text IS NULL OR s.space_type=%(kind)s)
-          AND (%(empty)s OR s.code ILIKE %(q)s OR s.name ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s)
-        ORDER BY s.site_id,s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s
+          AND (%(empty)s OR s.code ILIKE %(q)s OR s.name ILIKE %(q)s OR labels.node->>'name' ILIKE %(q)s
+               OR root.name ILIKE %(q)s OR labels.site->>'name' ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s)
+        ORDER BY sort_path LIMIT %(limit)s OFFSET %(offset)s
     ), ancestor(id,node_id,parent_id,deactivated) AS (
         SELECT p.id,s.id,s.parent_id,s.deactivated FROM page p JOIN spaces s USING(id)
         UNION ALL SELECT a.id,s.id,s.parent_id,s.deactivated FROM ancestor a JOIN spaces s ON s.id=a.parent_id
@@ -363,25 +435,103 @@ def placement_options(connection:Database,q:str=Query("",max_length=200),kind:st
         WHERE p.space_type=p.terminal
     ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
         candidate_resource="aggregations",ordinary_access=True)+"""
-    SELECT p.*,sl.name AS ceiling,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
+    SELECT p.*,sl.name AS ceiling,coalesce(sl.level_number<%(rank)s::integer,false) AS security_blocked,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
+        EXISTS(SELECT FROM claims c WHERE c.space_id=p.id AND c.id=%(unit)s::bigint) AS has_claim,
         NOT (EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
         CASE WHEN p.space_type=p.terminal AND NOT EXISTS(SELECT FROM claims c WHERE c.space_id=p.id
             AND NOT EXISTS(SELECT FROM authorized_aggregations access WHERE access.id=c.id))
              THEN (SELECT available FROM physical_space_measures(p.id)) END AS available
-    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id ORDER BY p.site_id,p.storage_order,p.id""",params).fetchall()
+    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id ORDER BY p.sort_path""",params).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
+
+
+@router.get("/box-registration-options")
+@operation_policy("relationship_scoped")
+def box_registration_options(connection: Database, request: Request, q: str = Query("", max_length=200),
+                             offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100),
+                             side: str = Query("current", pattern="^(current|assigned)$"),
+                             aggregation_id: int | None = None, security_level_id: int | None = None):
+    rank = picker_context(connection, aggregation_id, side, security_level_id)["rank"]
+    rows = connection.execute(f"""WITH eligible AS MATERIALIZED (
+        SELECT g.site_id FROM space_site_grants g JOIN ({_PICKER_ROLES}) roles USING (role_id)
+        WHERE g.permission_code IN ('spaces.administer','aggregation.location.change')
+          AND (SELECT user_has_global_privilege(current_user_id(),'spaces.administer'))
+          AND (SELECT user_has_global_privilege(current_user_id(),'aggregation.location.change'))
+        GROUP BY g.site_id HAVING count(DISTINCT g.permission_code)=2
+    )
+    SELECT root.id,root.code,coalesce(label.name,root.name) AS name FROM eligible e JOIN spaces root ON root.id=e.site_id
+    CROSS JOIN LATERAL (SELECT coalesce(root.translations->%(language)s,
+        root.translations->split_part(%(language)s,'-',1))->>'name' AS name) label
+    JOIN space_sites cfg ON cfg.id=root.id JOIN security_levels sl ON sl.id=root.security_level_id
+    WHERE cfg.publication='published' AND NOT root.deactivated AND cfg.box_usage<>'not_used'
+      AND (%(rank)s::integer IS NULL OR sl.level_number >= %(rank)s)
+      AND (%(empty)s OR root.code ILIKE %(q)s OR root.name ILIKE %(q)s OR label.name ILIKE %(q)s)
+    ORDER BY root.storage_order,root.code,root.id LIMIT %(limit)s OFFSET %(offset)s""",
+        {"rank": rank, "language": preferred_language(connection, request), "empty": not q.strip(), "q": _escape_like(q.strip()),
+         "limit": limit + 1, "offset": offset}).fetchall()
+    before_site = connection.execute("""SELECT EXISTS (SELECT physical_box_roles('spaces.administer')
+        INTERSECT SELECT physical_box_roles('aggregation.location.change')) AS allowed""").fetchone()["allowed"]
+    return {"items":rows[:limit],"has_more":len(rows)>limit,"before_site":before_site}
 
 
 @router.get("/box-options")
 @operation_policy("relationship_scoped")
-def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$"),q:str=Query("",max_length=100),
-                selected_id:int|None=None,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
-    rows=connection.execute(f"""WITH allowed AS MATERIALIZED (
-            {_MOVABLE_SITES}
-        ) SELECT b.id,b.code,b.{side}_space_id AS space_id,space_full_address(s.id) AS address
-        FROM physical_boxes b JOIN spaces s ON s.id=b.{side}_space_id JOIN allowed p ON p.id=s.site_id
-        WHERE (%s::bigint IS NULL OR b.id=%s) AND b.code ILIKE %s
-        ORDER BY b.id LIMIT %s OFFSET %s""",(selected_id,selected_id,_escape_like(q.strip()),limit+1,offset)).fetchall()
+def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$"),q:str=Query("",max_length=200),
+                selected_id:int|None=None,space_id:int|None=None,aggregation_id:int|None=None,security_level_id:int|None=None,
+                offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
+    params = picker_context(connection,aggregation_id,side,security_level_id)
+    params.update(side=side,q=_escape_like(q.strip()),empty=not q.strip(),exact=q.strip(),selected=selected_id,
+                  space=space_id,limit=limit+1,offset=offset)
+    params["scan"] = None
+    if q.strip().upper().startswith("W1-B-"):
+        try:
+            params["scan"] = UUID(hex=q.strip()[5:])
+        except ValueError:
+            pass
+    rows=connection.execute(f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
+        packing_roles AS MATERIALIZED (SELECT physical_box_roles('aggregation.location.change') AS id),
+        page AS MATERIALIZED (
+            SELECT b.id,b.code,b.{side}_space_id AS space_id,b.site_id AS registration_site,
+                b.current_space_id,b.assigned_space_id,cfg.box_usage,coalesce(s.security_level_id,registration.security_level_id) AS security_level_id,s.space_type,
+                space_full_address(s.id) AS address
+            FROM physical_boxes b LEFT JOIN spaces registration ON registration.id=b.site_id LEFT JOIN spaces s ON s.id=b.{side}_space_id
+            LEFT JOIN allowed p ON p.id=coalesce(s.site_id,b.site_id) LEFT JOIN space_sites cfg ON cfg.id=p.id
+            WHERE (p.id IS NOT NULL OR (b.site_id IS NULL AND b.registering_role_id IN (SELECT id FROM packing_roles)))
+              AND b.replaced_by_id IS NULL AND (%(selected)s::bigint IS NULL OR b.id=%(selected)s)
+              AND (%(space)s::bigint IS NULL OR s.id=%(space)s)
+              AND (s.id IS NOT NULL OR %(side)s='current' OR lower(b.code)=lower(%(exact)s) OR b.id=%(selected)s OR %(scan)s::uuid IS NOT NULL)
+              AND (%(empty)s OR b.code ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s OR
+                   b.id IN (SELECT entity_id FROM physical_scan_labels WHERE kind='box' AND retired_at IS NULL
+                     AND identifier=%(scan)s::uuid))
+            ORDER BY b.code,b.id LIMIT %(limit)s OFFSET %(offset)s
+        ), members AS MATERIALIZED (
+            SELECT p.id AS box_id,a.id FROM page p JOIN aggregations a ON a.current_box_id=p.id OR a.assigned_box_id=p.id
+        ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM members),
+        {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)},
+        capacities AS (
+            SELECT p.id,(SELECT min(cfg.box_limit) FROM spaces s JOIN space_sites cfg ON cfg.id=s.site_id
+                WHERE s.id IN (coalesce(p.current_space_id,p.registration_site),p.assigned_space_id))
+                - (SELECT count(*) FROM members m WHERE m.box_id=p.id AND m.id IS DISTINCT FROM %(unit)s::bigint) AS remaining,
+                EXISTS(SELECT FROM members m WHERE m.box_id=p.id AND m.id=%(unit)s::bigint) AS has_claim,
+                NOT EXISTS(SELECT FROM members m WHERE m.box_id=p.id AND NOT EXISTS(
+                    SELECT FROM authorized_aggregations v WHERE v.id=m.id)) AS readable
+            FROM page p
+        )
+        SELECT p.id,p.code,p.space_id,p.address,CASE WHEN c.readable AND c.remaining IS NOT NULL THEN greatest(0,c.remaining - c.has_claim::integer) END AS remaining,
+            CASE WHEN p.space_id IS NULL AND %(side)s='assigned' THEN 'no_box_home'
+                 WHEN p.box_usage='not_used' THEN 'boxes_prohibited'
+                 WHEN sl.level_number<%(rank)s::integer THEN 'security_blocked'
+                 WHEN p.registration_site IS NOT NULL AND NOT space_active_path(coalesce(p.space_id,p.registration_site))
+                    AND p.id IS DISTINCT FROM %(old_box)s::bigint AND NOT
+                    (%(side)s='current' AND p.id IS NOT DISTINCT FROM %(home_box)s::bigint
+                     AND p.space_id IS NOT NULL AND p.space_id IS NOT DISTINCT FROM %(home_space)s::bigint) THEN 'inactive'
+                 WHEN c.remaining<=0 THEN 'no_capacity'
+                 WHEN p.space_id IS NOT NULL AND p.space_type<>'slot' AND
+                    NOT EXISTS(SELECT FROM physical_space_claims(p.space_id) WHERE aggregation_id=%(unit)s)
+                    AND (SELECT available FROM physical_space_measures(p.space_id))=0 THEN 'no_capacity'
+            END AS restriction
+        FROM page p JOIN capacities c USING(id) LEFT JOIN security_levels sl ON sl.id=p.security_level_id
+        ORDER BY p.code,p.id""",params).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
@@ -429,21 +579,32 @@ def box_detail(box_id:int,connection:Database):
             SELECT b.site_id FROM physical_boxes b WHERE b.id=%(id)s
             UNION SELECT s.site_id FROM physical_boxes b JOIN spaces s ON s.id IN (b.current_space_id,b.assigned_space_id)
               WHERE b.id=%(id)s)
-    ) SELECT b.*,CASE WHEN reg.admin OR reg.viewer THEN space_full_address(b.site_id) END AS registration_address,
+    ) SELECT b.*,physical_box_reference_editable(b) AS can_edit_reference,
+        (SELECT name FROM roles WHERE id=b.registering_role_id AND b.site_id IS NULL) AS registering_role_name,
+        CASE WHEN reg.admin OR reg.viewer THEN space_full_address(b.site_id) END AS registration_address,
         physical_location_address(b.current_space_id) AS current_address,physical_location_address(b.assigned_space_id) AS assigned_address,
-        rights.can_move AND b.replaced_by_id IS NULL AS can_move,reg.admin AND b.replaced_by_id IS NULL AND b.current_space_id IS NULL AND b.assigned_space_id IS NULL
-           AND NOT EXISTS(SELECT FROM physical_boxes old WHERE old.replaced_by_id=b.id) AS can_delete
-    FROM physical_boxes b JOIN allowed reg ON reg.id=b.site_id CROSS JOIN LATERAL (
+        (CASE WHEN b.site_id IS NULL THEN initial.mover ELSE rights.can_move END)
+            AND b.replaced_by_id IS NULL AS can_move,
+        ((b.site_id IS NULL AND initial.mover) OR b.current_space_id IS NOT NULL OR (reg.mover AND space_active_path(reg.id) AND EXISTS(
+            SELECT FROM space_sites st WHERE st.id=reg.id AND st.publication='published' AND st.box_usage<>'not_used'))) AS can_pack_current,
+        (CASE WHEN b.site_id IS NULL THEN initial.admin ELSE reg.admin END) AND b.replaced_by_id IS NULL AND b.current_space_id IS NULL AND b.assigned_space_id IS NULL
+           AND NOT EXISTS(SELECT FROM physical_boxes old WHERE old.replaced_by_id=b.id)
+           AND NOT EXISTS(SELECT FROM aggregations a WHERE a.current_box_id=b.id OR a.assigned_box_id=b.id) AS can_delete
+    FROM physical_boxes b LEFT JOIN allowed reg ON reg.id=b.site_id
+    CROSS JOIN LATERAL (SELECT physical_box_role_access(b.registering_role_id,'spaces.administer') AS admin,
+        physical_box_role_access(b.registering_role_id,'aggregation.location.change') AS mover,
+        physical_box_role_access(b.registering_role_id,'spaces.view') AS viewer) initial
+    CROSS JOIN LATERAL (
         SELECT bool_and(a.admin OR a.viewer) AS readable,bool_and(a.mover) AS can_move FROM allowed a WHERE a.id IN (
             SELECT s.site_id FROM spaces s WHERE s.id IN (b.current_space_id,b.assigned_space_id)
-            UNION SELECT b.site_id WHERE b.current_space_id IS NULL AND b.assigned_space_id IS NULL)
-    ) rights WHERE b.id=%(id)s AND rights.readable""",{"id":box_id}).fetchone()
+            UNION SELECT b.site_id WHERE b.current_space_id IS NULL)
+    ) rights WHERE b.id=%(id)s AND (rights.readable OR (b.site_id IS NULL AND (initial.admin OR initial.mover OR initial.viewer)))""",{"id":box_id}).fetchone()
     if not row:
         raise HTTPException(404,detail="Box not found")
     if row["registration_address"] is None:
         row["site_id"]=None
     links=connection.execute("""WITH linked AS (
-        SELECT b.id,b.code,b.site_id,curr.site_id AS current_site,home.site_id AS home_site
+        SELECT b.id,b.code,b.site_id,b.registering_role_id,curr.site_id AS current_site,home.site_id AS home_site
         FROM physical_boxes b LEFT JOIN spaces curr ON curr.id=b.current_space_id
         LEFT JOIN spaces home ON home.id=b.assigned_space_id WHERE b.id=%s OR b.replaced_by_id=%s
     ), readable AS MATERIALIZED (
@@ -453,7 +614,10 @@ def box_detail(box_id:int,connection:Database):
     ) SELECT b.id,b.code,b.id=%s AS replacement FROM linked b
         WHERE (current_site IS NULL OR current_site IN (SELECT id FROM readable))
           AND (home_site IS NULL OR home_site IN (SELECT id FROM readable))
-          AND (current_site IS NOT NULL OR home_site IS NOT NULL OR site_id IN (SELECT id FROM readable))""",
+          AND (current_site IS NOT NULL OR home_site IS NOT NULL OR site_id IN (SELECT id FROM readable)
+               OR (site_id IS NULL AND (physical_box_role_access(registering_role_id,'spaces.administer')
+                    OR physical_box_role_access(registering_role_id,'aggregation.location.change')
+                    OR physical_box_role_access(registering_role_id,'spaces.view'))))""",
         (row["replaced_by_id"],box_id,row["replaced_by_id"])).fetchall()
     row["replacement"]=next((link for link in links if link["replacement"]),None)
     row["previous_box"]=next((link for link in links if not link["replacement"]),None)

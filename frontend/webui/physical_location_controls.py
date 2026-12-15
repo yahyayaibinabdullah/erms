@@ -1,5 +1,6 @@
 """Select registered storage locations and box memberships."""
 from functools import partial
+from uuid import uuid4
 
 from nicegui import ui
 
@@ -71,7 +72,8 @@ def location_control(api,label,*,side,value=None,display=None,box=False,unit=Tru
                         continue
                     text = row["address"]
                     action = partial(select,row["id"],text) if row["is_terminal"] else partial(descend,row["id"])
-                    choice = level_button(row["space_type"], text, action, address=True)
+                    label = text + " · " + row["name"] if row["space_type"] == "site" else text
+                    choice = level_button(row["space_type"], label, action, address=True)
                     if not row["is_terminal"]:
                         if branches:
                             ui.button(t("select_space"),on_click=partial(select,row["id"],text)).props("flat")
@@ -156,34 +158,18 @@ def parent_location_label(side):
 
 def movement_fields(api, item, *, unit, error_text):
     controls = {}
-    has_parent = item.get("parent_aggregation_id") is not None
     for side, label in (("current", "entity_metadata.field.current_location"),
                         ("assigned", "entity_metadata.field.assigned_location")):
         space_key = f"{side}_space_id"
-        box_key = f"{side}_box_id"
-        controls[space_key] = location_control(
-            api, render_message(label), side=side, unit=unit,
-            retained_home=item.get("assigned_space_id"), has_parent=has_parent,
-            value=item.get(space_key), display=item.get(f"{side}_address") or item.get(f"{side}_location"),
-            error_text=error_text,
-        )
-        if not unit:
-            continue
-        controls[box_key] = location_control(
-            api, t(f"{side}_box"), side=side, box=True, value=item.get(box_key),
-            display=item.get(f"{side}_box_code"), error_text=error_text,
-        )
-        if has_parent:
-            text = parent_location_label(side)
-            inherited = item.get(f"effective_{side}_location")
-            if inherited and item.get(space_key) is None and item.get(box_key) is None:
-                text += " · " + display_location(inherited)
-            with ui.column().classes("gap-0").bind_visibility_from(
-                controls[space_key], "value", backward=lambda value: value is None,
-            ):
-                ui.label(text).classes("text-xs").bind_visibility_from(
-                    controls[box_key], "value", backward=lambda value: value is None,
-                )
+        if unit:
+            from .aggregation_location_picker import placement_control
+            controls.update(placement_control(api, item, side, error_text=error_text))
+        else:
+            controls[space_key] = location_control(
+                api, render_message(label), side=side, unit=False,
+                retained_home=item.get("assigned_space_id"), value=item.get(space_key),
+                display=item.get(f"{side}_address"), error_text=error_text,
+            )
     return controls
 
 
@@ -192,6 +178,8 @@ def changed_locations(controls,item):
 
 
 def display_location(address):
+    if address=="Awaiting box placement":
+        return t("awaiting_placement")
     if address=="Missing":
         return t("missing")
     if address=="Outside registered spaces":
@@ -211,3 +199,49 @@ def show_custody(custody):
             with ui.row().classes("items-baseline gap-2"):
                 ui.label(t("req_"+field)).classes("text-slate-600")
                 ui.label(custody[field]).props("dir=auto")
+
+
+def box_placement_dialog(api, box, error_text, on_saved, *, assigned_only=False):
+    with ui.dialog() as dialog, ui.card().props("data-box-placement").classes("w-[560px] max-w-full"):
+        ui.label(t("place_box")+" · "+box["code"]).classes("text-lg font-semibold")
+        if assigned_only:
+            key = "assigned_space_id"
+            controls = {key: location_control(api, render_message("entity_metadata.field.assigned_location"),
+                        side="assigned", unit=False, value=box.get(key), error_text=error_text)}
+        else:
+            controls = movement_fields(api, box, unit=False, error_text=error_text)
+        reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
+        feedback=ui.label()
+        reviewed={}
+        def body():
+            return {**changed_locations(controls,box),"reason":(reason.value or "").strip()}
+        async def preview():
+            try:
+                proposal=body()
+                result=await api.request("POST",f"{BASE}/boxes/{box['id']}/placement-preview",json=proposal)
+                reviewed.update(proposal=proposal,version=result["version"],token=result["review_token"],key=str(uuid4()))
+                feedback.set_text(t("affected_members")+" · "+str(result["affected_members"])+" "+", ".join(m["code"] for m in result["members"]))
+                save.enable()
+            except ApiError as err:
+                save.disable()
+                feedback.set_text(error_text(err))
+        async def submit():
+            if reviewed.get("proposal")!=body():
+                await preview()
+                return
+            save.disable()
+            try:
+                await api.request("POST",f"{BASE}/boxes/{box['id']}/placement",json={**body(),"review_token":reviewed["token"]},
+                   headers={"If-Match":str(reviewed["version"]),"Idempotency-Key":reviewed["key"]})
+            except ApiError as err:
+                feedback.set_text(error_text(err))
+                save.enable()
+                return
+            dialog.close()
+            await on_saved()
+        with ui.row():
+            ui.button(t("close"),on_click=dialog.close).props("flat")
+            ui.button(t("review_move"),on_click=preview)
+            save=ui.button(render_message("common.action.save"),on_click=submit)
+            save.disable()
+    dialog.open()

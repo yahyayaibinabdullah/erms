@@ -33,6 +33,11 @@ authorized deployment.
    a due reminder, and the recipient's access. See the [notification setup procedure](physical-space-implementation.md#upgrade-and-activate-notifications).
 6. After migrations 145 and 146, apply [migration 147](../database/migrations/147_digital_medium_storage.sql)
    to enforce the storage and loan checks when a user changes an aggregation to Digital.
+7. Apply [migration 148](../database/migrations/148_transport_box_packing.sql) to enable
+   packing before box placement. Apply [migration 149](../database/migrations/149_box_registration_before_site.sql)
+   to register and pack boxes before a Site is known. Apply
+   [migration 150](../database/migrations/150_box_external_reference.sql) for external box
+   references. Then start the matching API and WebUI.
 
 The approved rehearsal uses synthetic old values. It writes the original report, each decision,
 the exported Site, the import result, both schema definitions, and database cleanup to the
@@ -41,12 +46,32 @@ run directory. Run it from the repository with
 
 ## Set up and publish a Site
 
+Open **Physical spaces**. The **Sites** tab contains the hierarchy. If you can
+administer Sites, select **Create Site** or **Import Site** to get started. The
+**Boxes** tab is available even when the hierarchy is empty.
+
+When you first open a populated hierarchy, Wathiq selects the first Site you
+can view. When you return to a saved selection, Wathiq opens that space.
+Select another Site or space to see its full address, status, capacity, and
+immediate contents. Use the arrow beside a space to expand or collapse its branch.
+
 1. Give the operator an effective role with the `SPACE_MANAGER` Profile or the applicable
    global privileges. In **Physical spaces**, create a Site and select its creating role.
    The Site starts as Draft. That role receives the Site permissions it can exercise.
+   An asterisk marks each required field. To deactivate an existing Site, open **Edit**,
+   select **Deactivated**, and enter a reason.
 2. Enter the Site name, address, telephone number, and Contact User. Set the hierarchy
    levels, security ceiling, box policy, capacities, loan duration, and notification schedule.
+   If the lowest level is Shelf, **Maximum aggregations per shelf** sets the limit for each
+   shelf. If you change the lowest level, enter a new limit or leave it blank. Changing a
+   higher level keeps the limit. If you select Slot, the field disappears. Each slot holds
+   one box. For an existing Site, save the new levels, then use **Edit** to enter the new limit.
    The default loan duration is four days from each item's actual dispatch.
+   To add a name or description in another language, open **Translations** in the
+   creation or edit form for the Site or any space below it. Select the language,
+   enter the text, and save. The tree and selectors show the space name in the user's
+   preferred language when available. Staff can search for the translated name, the
+   original name, or the space code.
 3. Add spaces manually or start the wizard on a Site with zero sub-spaces. Review the
    counts and example addresses before confirming. Once children exist, use the individual
    space controls. Delete a leaf only when empty, unassigned, and unreserved.
@@ -55,8 +80,34 @@ run directory. Run it from the repository with
    references to include. Review matches or select replacements in the destination.
    Publish the imported Draft when ready. See the [file format](../specs/site-definition-json.md).
 
-A Site administrator can use **Permissions** to grant or revoke Site permissions, including
-those for their own role. Keep at least one effective administrator. A Contact User assignment
+Open **Event history** on a Site or a space to see the newest events first. Choose 5, 10,
+25, or 50 events per page. Select another space in the hierarchy to read its history.
+Select an event to see its ID, source, actor, and recorded
+changes. **Before** and **After** show the values for that event. Site permission grants
+are visible to Site administrators.
+Open **Site definition exported** to see whether the file included the security
+levels and the contact user.
+
+The short correlation ID groups events from the same operation. For example, creating a
+Site also creates its hierarchy, settings, and initial role grants. These events share
+one database transaction. If you have audit access, open an event and expand **Technical
+details** to read the full correlation ID, transaction ID, and request ID.
+
+On the detail page, open **Properties** to print a label or to export, publish, or
+manage permissions for a Site.
+
+The export, publication, and label dialogs show the space name in your preferred
+language, when a translation exists. A Site label shows the Site code once. A label for
+a child space shows its full storage address. **Retire identifier** asks for confirmation
+and then shows the replacement label for printing.
+**Print label** prints four copies on one A4 portrait sheet. Each copy carries
+the same QR code, barcode, and readable identifier. Cut between copies.
+
+Open **Site permissions** and select a role to see its grants. Select **Add role** to
+find a role that has no grants at this Site. Select or clear the permissions for each role.
+**Save** applies all changes together. **Cancel** discards them. If another administrator
+changes a role you edited, reopen the dialog to see its current permissions. Keep at
+least one effective Site administrator. A Contact User assignment
 does not give Site access. Use the following keys with the corresponding global authority.
 
 | Work | Site permission |
@@ -86,8 +137,81 @@ the section closed. For a child aggregation, leaving a location and its box blan
 uses the corresponding location from its parent. For a root aggregation, the
 location then shows **Location not recorded**.
 
-Register an empty box at its Site. When placing it, select the terminal space. When packing
-an aggregation, select the box. For loose storage, use a terminal space at a Site that
+When you change an existing aggregation's location, select **Review movement**.
+Compare **Before** and **After** for each change. The review lists the titles and
+numbers of up to 50 affected aggregations and records that you can view. If more
+items are affected, the review shows how many you can view in total. Enter the
+reason for the change and select **Save**, or select **Previous** to edit the locations.
+Enter one reason for each Save. One reason covers both current and assigned location
+changes. A later metadata edit or movement is a separate Save with its own reason.
+
+### Find a space or box
+
+Open **Physical spaces**. Use **Find a space or box** on either the **Sites** or
+**Boxes** tab. With the cursor in the field, scan a Wathiq barcode or QR code.
+A keyboard scanner must send Enter after the code. Wathiq opens the space
+properties or the box details. You can also type a box code or a full space
+address, such as `AW/RM02/SH04`, and press Enter.
+
+To see matches, enter part of a code, space name, storage address, or external
+box reference. Select **Search**. If several shelves have the same code, use
+the full address to choose one. A box without a current space shows **Awaiting
+box placement**. Close the box details or select **Back to results** on the space
+page to return to the matches. **Clear search** restores the current list.
+
+### Register and pack a box
+
+Open **Physical spaces → Boxes** to find a box by code. Each row shows the box code
+and its current address, or **Awaiting box placement**. Select anywhere on the row
+to open the box. Use **Next** to see more matches when the results span several pages.
+
+The box details show the Site or registering role, the registration date and time,
+the current location, and the assigned location. Under **Holdings**, **Occupied** means the
+aggregation is in the box. **Reserved** means its assigned home is in the box.
+An aggregation can have both labels. Select **Print label** in the heading to print
+the box label. Each copy shows the permanent box code, the QR code, the barcode, and
+the readable scan identifier. Check box details for its current and assigned locations.
+The other available actions appear below the holdings.
+
+Use **External box reference** for an identifier supplied by the sending office.
+You can leave it blank when you register the box. A box administrator can edit
+or clear it in box details.
+
+If the receiving Site is unknown, open **Physical spaces → Boxes → Register box**.
+Select your registering role and confirm. Open the box to print its label and pack
+its contents before dispatch. You can do this even when Wathiq has no Sites.
+This records which box holds each item while the shipment is in transit.
+Your role controls access until a worker confirms the first storage space.
+For example, staff can write **BX000042** on the packing list. The number 42 comes
+from one sequence for all Sites in this Wathiq instance. Gaps are possible.
+The barcode and QR code on that box both carry
+a separate scan identifier, for example `W1-B-550E8400E29B41D4A716446655440000`.
+The number and scan identifier stay with the box when it moves.
+If the packed contents exceed the receiving Site’s limit or security ceiling,
+Wathiq rejects the placement. The box and its contents stay together.
+
+If the Site is already known, you can register the box under that Site. Open the
+aggregation’s **Current location**, select **Change**, then **By box**. Enter the
+box code or scan its label. Select the box, enter a reason, review the change, and
+save. Wathiq shows the box code and **Awaiting box placement**. The assigned home
+keeps its reservation. You can also open the box from **Holdings**, select **Pack
+aggregation**, and scan the aggregation label.
+
+If the box is new, select **Register empty box** in **By box**. Select a registering role or a
+known Site and confirm. Wathiq gives the box a tracking code immediately. For **Assigned location**,
+select **Assign a home to this box**, choose its space, enter a reason, review the placement, and save.
+Then save the aggregation. If you cancel the aggregation form, you can find the
+registered box again by its code.
+
+At arrival, open the box and select **Place box**. Set its current location to the
+receiving shelf or slot. Review the contents and save. Wathiq updates the current
+address of the box and each packed aggregation together. The receiving space can
+belong to another Site. The box keeps its code and scan label. For a temporary move,
+change only the current location. For a permanent move, also change the assigned home.
+
+### Assign storage space
+
+Select **By space** to browse a Site or search for a space. For loose storage, use a terminal space at a Site that
 permits it. The full address identifies the space and the BX code identifies the container.
 Use the move mode to change the current location, change home to change the assigned
 location, or relocate to change both after physical confirmation.
@@ -110,6 +234,12 @@ reason, and save. Wathiq also checks that the parent, contents, and drafts permi
 If you change between Physical and Mixed, the current and assigned locations and boxes stay in place.
 
 ## Use a scanner
+
+To print an aggregation label, open **Advanced → Metadata and review → Print label**.
+For a worn label, reprint the same identifier. If staff must withdraw every copy of a
+space or aggregation label, select **Retire identifier**. Read the confirmation.
+Select **Cancel** to keep the label active. Confirm retirement to disable the barcode
+and the QR code on every old copy. Then print the replacement label.
 
 Use a 2D scanner that decodes QR and Code 128 and sends keyboard input with an Enter suffix.
 Set the device's keyboard layout to match the workstation. Open the required action in the

@@ -9,6 +9,7 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .physical_scan_workbench import error_text
+from .physical_space_context import dialog_footer, dialog_title, space_identity
 from .physical_space_browser import BASE
 from .physical_space_dialogs import option, text_field
 from .physical_space_messages import space_text as t
@@ -22,13 +23,18 @@ TRANSFER_TIMEOUT = httpx.Timeout(30, connect=5, read=300)
 def export_dialog(browser, node):
     with (
         ui.dialog() as dialog,
-        ui.card().props("data-site-export").classes("w-[480px] max-w-full"),
+        ui.card().props("data-site-export").classes("w-[620px] max-w-full gap-4"),
     ):
-        ui.label(t("transfer_export")).classes("text-xl font-semibold")
-        ui.label(node["full_address"]).props("dir=ltr")
+        dialog_title(dialog,t("transfer_export"),"download")
+        space_identity(node)
+        ui.label(t("export_references")).classes("font-semibold")
         ui.label(t("transfer_privacy"))
-        security = ui.checkbox(t("transfer_include_security"), value=False)
-        contact = ui.checkbox(t("transfer_include_contact"), value=False)
+        with ui.column().classes("gap-1 w-full"):
+            security = ui.checkbox(t("transfer_include_security"), value=False)
+            ui.label(t("export_security_hint")).classes("text-sm text-slate-600 ps-10")
+            ui.separator()
+            contact = ui.checkbox(t("transfer_include_contact"), value=False)
+            ui.label(t("export_contact_hint")).classes("text-sm text-slate-600 ps-10")
         feedback = ui.label().classes("text-negative")
 
         async def download():
@@ -55,10 +61,10 @@ def export_dialog(browser, node):
                 if not button.is_deleted:
                     button.enable()
 
-        with ui.row():
+        with dialog_footer():
             ui.button(
                 render_message("common.action.cancel"), on_click=dialog.close
-            ).props("flat")
+            ).props("flat no-caps")
             button = ui.button(
                 t("transfer_download"), icon="download", on_click=download
             )

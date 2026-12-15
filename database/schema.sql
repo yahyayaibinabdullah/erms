@@ -3565,17 +3565,19 @@ CREATE FUNCTION public.physical_location_address(p_space bigint) RETURNS text LA
            ELSE public.space_full_address(p_space) END
 $$;
 
+
+
 CREATE FUNCTION public.physical_location_ids(p_id bigint)
 RETURNS TABLE(current_id bigint,assigned_id bigint,current_source bigint,assigned_source bigint)
 LANGUAGE sql STABLE AS $$
     WITH RECURSIVE parents AS (
-        SELECT id,parent_aggregation_id,current_space_id,assigned_space_id,0 AS depth FROM public.aggregations WHERE id=p_id
+        SELECT id,parent_aggregation_id,current_space_id,assigned_space_id,current_box_id,0 AS depth FROM public.aggregations WHERE id=p_id
           AND disposition_private.physical_item_remaining('aggregations',id)
-        UNION ALL SELECT a.id,a.parent_aggregation_id,a.current_space_id,a.assigned_space_id,p.depth+1
+        UNION ALL SELECT a.id,a.parent_aggregation_id,a.current_space_id,a.assigned_space_id,a.current_box_id,p.depth+1
         FROM parents p JOIN public.aggregations a ON a.id=p.parent_aggregation_id
-    ) SELECT (array_agg(current_space_id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL))[1],
+    ) SELECT (array_agg(current_space_id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL OR current_box_id IS NOT NULL))[1],
              (array_agg(assigned_space_id ORDER BY depth) FILTER (WHERE assigned_space_id IS NOT NULL))[1],
-             (array_agg(id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL))[1],
+             (array_agg(id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL OR current_box_id IS NOT NULL))[1],
              (array_agg(id ORDER BY depth) FILTER (WHERE assigned_space_id IS NOT NULL))[1] FROM parents
 $$;
 
@@ -3595,7 +3597,8 @@ $$;
 CREATE FUNCTION public.aggregation_effective_current_location(p_aggregation_id bigint) RETURNS text
     LANGUAGE sql STABLE
     AS $$
- SELECT public.physical_visible_address(current_id) FROM public.physical_location_ids(p_aggregation_id)
+ SELECT public.physical_current_address(loc.current_id,a.current_box_id)
+ FROM public.physical_location_ids(p_aggregation_id) loc LEFT JOIN public.aggregations a ON a.id=loc.current_source
 $$;
 
 CREATE FUNCTION public.aggregation_effective_current_location_source_id(p_aggregation_id bigint) RETURNS bigint
@@ -4202,7 +4205,12 @@ CREATE FUNCTION public.physical_visible_address(p_space bigint) RETURNS text LAN
 $$;
 
 CREATE FUNCTION public.physical_event_sites_visible(p_old jsonb,p_new jsonb) RETURNS boolean LANGUAGE sql STABLE AS $$
-    SELECT NOT EXISTS(SELECT FROM (SELECT DISTINCT x.value::bigint AS site FROM
+    SELECT NOT EXISTS (SELECT FROM (VALUES(p_old),(p_new)) snapshot(data)
+        WHERE data->>'registering_role_id' IS NOT NULL AND data->>'site_id' IS NULL
+          AND NOT (public.physical_box_role_access((data->>'registering_role_id')::bigint,'spaces.administer')
+                OR public.physical_box_role_access((data->>'registering_role_id')::bigint,'spaces.view')
+                OR public.physical_box_role_access((data->>'registering_role_id')::bigint,'aggregation.location.change')))
+        AND NOT EXISTS(SELECT FROM (SELECT DISTINCT x.value::bigint AS site FROM
         (VALUES (p_old),(p_new)) snapshot(data) CROSS JOIN LATERAL jsonb_each_text(coalesce(snapshot.data,'{}')) x
         WHERE x.key IN ('site_id','current_site_id','assigned_site_id') AND x.value IS NOT NULL) sites
         WHERE NOT public.physical_site_readable(site))
@@ -4222,14 +4230,14 @@ BEGIN
         RETURN false;
     END IF;
     IF p_entity_type='physical_box' THEN
-        RETURN coalesce((p_before->>'site_id')::bigint,(p_after->>'site_id')::bigint) IS NOT NULL
+        RETURN coalesce(p_before->>'site_id',p_after->>'site_id',p_before->>'registering_role_id',p_after->>'registering_role_id') IS NOT NULL
                AND public.physical_event_sites_visible(p_before,p_after);
     END IF;
     IF p_entity_type='aggregation' AND EXISTS (
         SELECT FROM (VALUES(p_before),(p_after)) history(data) CROSS JOIN LATERAL
           (VALUES ((data->>'current_space_id')::bigint),((data->>'assigned_space_id')::bigint)) places(id)
         WHERE places.id>0 AND public.physical_readable_space(places.id) IS NULL) THEN RETURN false; END IF;
-    IF p_entity_type='aggregation' AND (p_before ? 'current_site_id' OR p_before ? 'assigned_site_id'
+    IF p_entity_type='aggregation' AND (p_before ? 'registering_role_id' OR p_after ? 'registering_role_id' OR p_before ? 'current_site_id' OR p_before ? 'assigned_site_id'
         OR p_after ? 'current_site_id' OR p_after ? 'assigned_site_id')
         AND NOT public.physical_event_sites_visible(p_before,p_after) THEN RETURN false; END IF;
     IF p_entity_type='space_hierarchy' THEN
@@ -7848,6 +7856,17 @@ CREATE VIEW public.authorized_aggregation_search_documents AS
    FROM public.aggregation_search_documents document
   WHERE public.current_user_can_view_aggregation(aggregation_id);
 
+CREATE FUNCTION public.physical_current_address(p_space bigint,p_box bigint)
+RETURNS text LANGUAGE sql STABLE AS $$
+    SELECT CASE WHEN p_space IS NOT NULL THEN public.physical_visible_address(p_space)
+        WHEN p_box IS NOT NULL AND EXISTS (SELECT FROM public.physical_boxes b
+            WHERE b.id=p_box AND (public.physical_site_readable(b.site_id) OR (b.site_id IS NULL AND
+                (public.physical_box_role_access(b.registering_role_id,'spaces.view') OR
+                 public.physical_box_role_access(b.registering_role_id,'spaces.administer') OR
+                 public.physical_box_role_access(b.registering_role_id,'aggregation.location.change')))))
+        THEN 'Awaiting box placement' END
+$$;
+
 CREATE VIEW public.authorized_aggregations_for_search AS
  SELECT resource.id,
     resource.parent_aggregation_id,
@@ -7870,7 +7889,7 @@ CREATE VIEW public.authorized_aggregations_for_search AS
     resource.is_vital,
     resource.date_of_next_review,
     public.physical_visible_address(resource.assigned_space_id) AS assigned_location,
-    public.physical_visible_address(resource.current_space_id) AS current_location,
+    public.physical_current_address(resource.current_space_id,resource.current_box_id) AS current_location,
         CASE
             WHEN (resource.disposition_status <> 10) THEN public.aggregation_effective_assigned_location(resource.id)
             ELSE NULL::text
@@ -14946,17 +14965,36 @@ CREATE TRIGGER space_history AFTER INSERT OR DELETE OR UPDATE ON public.spaces
 
 CREATE TABLE public.physical_boxes (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY CHECK (id > 0),
-    site_id bigint NOT NULL REFERENCES public.space_sites(id),
+    site_id bigint REFERENCES public.space_sites(id),
     current_space_id bigint REFERENCES public.spaces(id),
     assigned_space_id bigint REFERENCES public.spaces(id),
     code text GENERATED ALWAYS AS ('BX' || lpad(id::text, greatest(6, length(id::text)), '0')) STORED UNIQUE,
+    external_reference text CHECK (external_reference IS NULL OR btrim(external_reference) <> ''),
     scan_id uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,
     date_created timestamptz NOT NULL DEFAULT now(),
     version integer NOT NULL DEFAULT 1 CHECK (version>0),
     replaced_by_id bigint UNIQUE REFERENCES public.physical_boxes(id),
+    registering_role_id bigint REFERENCES public.roles(id),
+    CONSTRAINT physical_box_control_required CHECK (site_id IS NOT NULL OR registering_role_id IS NOT NULL),
     CHECK (replaced_by_id<>id),
     CHECK (replaced_by_id IS NULL OR (current_space_id IS NULL AND assigned_space_id IS NULL))
 );
+CREATE INDEX physical_boxes_before_site ON public.physical_boxes(registering_role_id, code, id)
+    WHERE site_id IS NULL AND replaced_by_id IS NULL;
+
+CREATE FUNCTION public.physical_box_roles(p_permission text) RETURNS SETOF bigint LANGUAGE sql STABLE AS $$
+    SELECT DISTINCT r.id FROM public.user_role_assignments a JOIN public.roles r ON r.id=a.role_id
+        JOIN public.profile_privileges pp ON pp.profile_id=r.profile_id
+        JOIN public.privileges p ON p.id=pp.privilege_id
+        WHERE a.user_id=public.current_user_id() AND public.role_effectively_active(r.id)
+        AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now()) AND p.code=p_permission
+$$;
+
+CREATE FUNCTION public.physical_box_role_access(p_role bigint, p_permission text)
+RETURNS boolean LANGUAGE sql STABLE AS $$
+    SELECT EXISTS (SELECT FROM public.physical_box_roles(p_permission) role_id WHERE role_id=p_role)
+$$;
+
 CREATE INDEX physical_boxes_site_page ON public.physical_boxes(site_id, id DESC);
 CREATE INDEX box_registration_site_history ON public.event_history
     ((coalesce(after_state,before_state)->>'site_id'), occurred_at DESC, id DESC)
@@ -15014,6 +15052,14 @@ BEGIN
     END LOOP;
 END $$;
 
+CREATE FUNCTION public.physical_box_reference_editable(b public.physical_boxes) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+    SELECT b.replaced_by_id IS NULL AND CASE WHEN b.site_id IS NULL THEN
+        public.physical_box_role_access(b.registering_role_id,'spaces.administer')
+    ELSE public.space_site_access(coalesce((SELECT site_id FROM public.spaces WHERE id=b.current_space_id),
+                                           b.site_id),'spaces.administer') END
+$$;
+
 CREATE FUNCTION public.guard_box_registration() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     site_key bigint;
@@ -15024,17 +15070,25 @@ BEGIN
         RAISE EXCEPTION 'This box is retired' USING ERRCODE='23514';
     END IF;
     IF TG_OP='UPDATE' THEN
-        IF ROW(NEW.id,NEW.site_id,NEW.scan_id,NEW.date_created) IS DISTINCT FROM
-           ROW(OLD.id,OLD.site_id,OLD.scan_id,OLD.date_created) THEN
+        IF ROW(NEW.id,NEW.site_id,NEW.registering_role_id,NEW.scan_id,NEW.date_created) IS DISTINCT FROM
+           ROW(OLD.id,OLD.site_id,OLD.registering_role_id,OLD.scan_id,OLD.date_created) THEN
             RAISE EXCEPTION 'The box registration cannot change' USING ERRCODE='23514';
         END IF;
         moved:=ROW(NEW.current_space_id,NEW.assigned_space_id) IS DISTINCT FROM
                ROW(OLD.current_space_id,OLD.assigned_space_id);
+        IF NEW.external_reference IS DISTINCT FROM OLD.external_reference THEN
+            IF moved OR NEW.replaced_by_id IS NOT NULL OR NOT public.physical_box_reference_editable(OLD) THEN
+                RAISE EXCEPTION 'Box administration is required to edit the external reference' USING ERRCODE='42501';
+            END IF;
+            NEW.version:=OLD.version+1;
+            RETURN NEW;
+        END IF;
         IF NEW.replaced_by_id IS NOT NULL AND
            (current_setting('app.replacement_box',true) IS DISTINCT FROM NEW.replaced_by_id::text
             OR NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL
             OR NOT EXISTS (SELECT FROM public.physical_boxes b WHERE b.id=NEW.replaced_by_id
-                  AND b.replaced_by_id IS NULL AND b.current_space_id IS NULL AND b.assigned_space_id IS NULL)) THEN
+                  AND b.replaced_by_id IS NULL AND b.current_space_id IS NULL AND b.assigned_space_id IS NULL
+                  AND NOT EXISTS (SELECT FROM public.aggregations a WHERE a.current_box_id=b.id OR a.assigned_box_id=b.id))) THEN
             RAISE EXCEPTION 'Select an empty replacement box' USING ERRCODE='23514';
         END IF;
         IF (NOT moved AND NEW.replaced_by_id IS NULL AND NOT (
@@ -15043,9 +15097,16 @@ BEGIN
            OR nullif(btrim(current_setting('app.change_reason',true)),'') IS NULL THEN
             RAISE EXCEPTION 'Use the box placement command and give a reason' USING ERRCODE='23514';
         END IF;
+        IF OLD.site_id IS NULL THEN
+            IF NOT public.physical_box_role_access(OLD.registering_role_id,'aggregation.location.change') THEN
+                RAISE EXCEPTION 'Box movement requires the registering role' USING ERRCODE='42501';
+            END IF;
+            SELECT s.site_id INTO NEW.site_id FROM public.spaces s
+                WHERE s.id=coalesce(NEW.current_space_id,NEW.assigned_space_id);
+        END IF;
         PERFORM public.check_placement_sites(ARRAY[OLD.current_space_id,OLD.assigned_space_id,
              NEW.current_space_id,NEW.assigned_space_id],
-             CASE WHEN OLD.current_space_id IS NULL AND OLD.assigned_space_id IS NULL THEN OLD.site_id END);
+             CASE WHEN OLD.current_space_id IS NULL OR NEW.current_space_id IS NULL THEN OLD.site_id END);
         IF OLD.current_space_id IS DISTINCT FROM NEW.current_space_id THEN
             PERFORM public.check_physical_destination(NEW.current_space_id,OLD.assigned_space_id,true,true);
         END IF;
@@ -15063,11 +15124,19 @@ BEGIN
     END IF;
     PERFORM pg_advisory_xact_lock_shared(1163021645,1);
     PERFORM id FROM public.spaces WHERE id=site_key FOR UPDATE;
-    IF NOT public.space_site_access(site_key,'spaces.administer') THEN
+    IF site_key IS NULL THEN
+        IF NOT public.physical_box_role_access(
+                CASE WHEN TG_OP='DELETE' THEN OLD.registering_role_id ELSE NEW.registering_role_id END,'spaces.administer') THEN
+            RAISE EXCEPTION 'Box registration requires an authorized role' USING ERRCODE='42501';
+        END IF;
+    ELSIF TG_OP='INSERT' AND NEW.registering_role_id IS NOT NULL THEN
+        RAISE EXCEPTION 'Select a Site or a registering role' USING ERRCODE='23514';
+    ELSIF NOT public.space_site_access(site_key,'spaces.administer') THEN
         RAISE EXCEPTION 'Site administration required' USING ERRCODE='42501';
     END IF;
     IF TG_OP='DELETE' THEN
-        IF OLD.current_space_id IS NOT NULL OR OLD.assigned_space_id IS NOT NULL THEN
+        IF OLD.current_space_id IS NOT NULL OR OLD.assigned_space_id IS NOT NULL OR EXISTS(
+            SELECT FROM public.aggregations a WHERE a.current_box_id=OLD.id OR a.assigned_box_id=OLD.id) THEN
             RAISE EXCEPTION 'Remove the placement before deleting the box' USING ERRCODE='23514';
         END IF;
         RETURN OLD;
@@ -15111,9 +15180,9 @@ RETURNS TABLE(aggregation_id bigint,present boolean,home boolean) LANGUAGE sql S
         (SELECT id,1 FROM public.aggregations WHERE current_space_id=p_space
          UNION ALL SELECT id,2 FROM public.aggregations WHERE assigned_space_id=p_space)
         UNION ALL SELECT a.id,p.side FROM paths p JOIN public.aggregations a ON a.parent_aggregation_id=p.id
-        WHERE CASE p.side WHEN 1 THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+        WHERE CASE p.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
     ) SELECT a.id,bool_or(p.side=1),bool_or(p.side=2) FROM paths p JOIN public.aggregations a ON a.id=p.id
-      WHERE a.medium IN ('mixed','physical') AND (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL)
+      WHERE a.medium IN ('mixed','physical') AND (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL)
         AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)
       GROUP BY a.id
 $$;
@@ -15229,21 +15298,42 @@ BEGIN
         RAISE EXCEPTION 'The aggregation has no physical unit' USING ERRCODE='23514';
     END IF;
     SELECT * INTO parent_values FROM public.physical_location_ids(NEW.parent_aggregation_id);
-    PERFORM public.check_placement_sites(ARRAY[old_current,home,coalesce(NEW.current_space_id,parent_values.current_id),
+    PERFORM public.check_placement_sites(ARRAY[old_current,home,CASE WHEN NEW.current_box_id IS NOT NULL THEN NEW.current_space_id ELSE coalesce(NEW.current_space_id,parent_values.current_id) END,
        coalesce(NEW.assigned_space_id,parent_values.assigned_id)]);
+    IF TG_OP='UPDATE' AND OLD.current_box_id IS NOT NULL AND OLD.current_space_id IS NULL THEN
+        IF EXISTS (SELECT FROM public.physical_boxes b WHERE b.id=OLD.current_box_id AND b.site_id IS NULL
+            AND NOT public.physical_box_role_access(b.registering_role_id,'aggregation.location.change')) THEN
+            RAISE EXCEPTION 'Packing requires the registering role' USING ERRCODE='42501';
+        END IF;
+        PERFORM public.check_placement_sites(ARRAY[b.site_id]) FROM public.physical_boxes b WHERE b.id=OLD.current_box_id;
+    END IF;
     FOR side IN 1..2 LOOP
         dest:=CASE side WHEN 1 THEN NEW.current_space_id ELSE NEW.assigned_space_id END;
         container:=CASE side WHEN 1 THEN NEW.current_box_id ELSE NEW.assigned_box_id END;
         IF container IS NOT NULL THEN
             SELECT * INTO box FROM public.physical_boxes WHERE id=container FOR UPDATE;
-            IF NOT FOUND OR dest IS NULL OR dest<=0 OR dest IS DISTINCT FROM
+            IF NOT FOUND OR box.replaced_by_id IS NOT NULL OR (side=2 AND dest IS NULL) OR dest<=0 OR dest IS DISTINCT FROM
                (CASE side WHEN 1 THEN box.current_space_id ELSE box.assigned_space_id END) THEN
                 RAISE EXCEPTION 'The box and the aggregation must have the same location' USING ERRCODE='23514';
             END IF;
         END IF;
         IF TG_OP='UPDATE' AND dest IS NOT DISTINCT FROM (CASE side WHEN 1 THEN OLD.current_space_id ELSE OLD.assigned_space_id END)
            AND container IS NOT DISTINCT FROM (CASE side WHEN 1 THEN OLD.current_box_id ELSE OLD.assigned_box_id END) THEN CONTINUE; END IF;
-        IF dest IS NULL AND (NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL) THEN
+        IF side=1 AND container IS NOT NULL AND dest IS NULL THEN
+            IF box.site_id IS NULL THEN
+                IF NOT public.physical_box_role_access(box.registering_role_id,'aggregation.location.change') THEN
+                    RAISE EXCEPTION 'Packing requires the registering role' USING ERRCODE='42501';
+                END IF;
+                CONTINUE;
+            END IF;
+            PERFORM public.check_placement_sites(ARRAY[box.site_id]);
+            IF NOT EXISTS(SELECT FROM public.space_sites cfg WHERE cfg.id=box.site_id
+                    AND cfg.publication='published' AND cfg.box_usage<>'not_used' AND public.space_active_path(cfg.id)) THEN
+                RAISE EXCEPTION 'The registration Site does not accept new box members' USING ERRCODE='23514';
+            END IF;
+            CONTINUE;
+        END IF;
+        IF dest IS NULL AND (NEW.current_space_id IS NOT NULL OR NEW.assigned_space_id IS NOT NULL OR NEW.current_box_id IS NOT NULL) THEN
             dest:=CASE side WHEN 1 THEN parent_values.current_id ELSE parent_values.assigned_id END;
             IF dest>0 AND dest IS DISTINCT FROM (CASE side WHEN 1 THEN old_current ELSE home END) THEN
                 SELECT CASE side WHEN 1 THEN a.current_box_id ELSE a.assigned_box_id END INTO container
@@ -15288,7 +15378,7 @@ BEGIN
             (SELECT id,1 FROM public.aggregations WHERE current_space_id=p_space UNION ALL
              SELECT id,2 FROM public.aggregations WHERE assigned_space_id=p_space)
             UNION ALL SELECT a.id,u.side FROM units u JOIN public.aggregations a ON a.parent_aggregation_id=u.id
-              WHERE CASE u.side WHEN 1 THEN a.current_space_id IS NULL ELSE a.assigned_space_id IS NULL END
+              WHERE CASE u.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
         ), levels AS (
             SELECT a.security_level_id FROM units u JOIN public.aggregations a ON a.id=u.id WHERE a.medium<>'digital'
             AND disposition_private.physical_item_remaining('aggregations',a.id)
@@ -15318,9 +15408,27 @@ BEGIN
         (a.assigned_box_id=p_box AND a.assigned_space_id IS DISTINCT FROM b.assigned_space_id)) THEN
         RAISE EXCEPTION 'The box and its members must move together' USING ERRCODE='23514';
     END IF;
+    IF b.current_space_id IS NULL AND EXISTS(SELECT FROM public.aggregations WHERE current_box_id=p_box) THEN
+        IF EXISTS(SELECT FROM public.space_sites WHERE id=b.site_id AND box_usage='not_used') THEN
+            RAISE EXCEPTION 'The Site does not accept packed boxes' USING ERRCODE='23514';
+        END IF;
+        IF EXISTS(WITH RECURSIVE contents(id,security_level_id) AS (
+                SELECT id,security_level_id FROM public.aggregations WHERE current_box_id=p_box
+                UNION ALL SELECT a.id,a.security_level_id FROM contents p JOIN public.aggregations a ON a.parent_aggregation_id=p.id
+                    WHERE a.current_box_id IS NULL AND a.current_space_id IS NULL AND a.medium<>'digital'
+                    AND disposition_private.physical_item_remaining('aggregations',a.id)
+            ), levels AS (SELECT security_level_id FROM contents UNION SELECT r.security_level_id FROM contents p
+                JOIN public.records r ON r.aggregation_id=p.id WHERE r.medium<>'digital'
+                AND disposition_private.physical_item_remaining('records',r.id))
+            SELECT FROM levels JOIN public.security_levels sl ON sl.id=levels.security_level_id
+            JOIN public.spaces site ON site.id IN (b.site_id,b.assigned_space_id) JOIN public.security_levels ceiling ON ceiling.id=site.security_level_id
+            WHERE sl.level_number>ceiling.level_number) THEN
+            RAISE EXCEPTION 'Stored material exceeds the Site security level' USING ERRCODE='23514';
+        END IF;
+    END IF;
     IF (SELECT count(*) FROM public.aggregations WHERE current_box_id=p_box OR assigned_box_id=p_box)>
        (SELECT min(c.box_limit) FROM public.spaces s JOIN public.space_sites c ON c.id=s.site_id
-           WHERE s.id IN (b.current_space_id,b.assigned_space_id)) THEN
+           WHERE s.id IN (coalesce(b.current_space_id,b.site_id),b.assigned_space_id)) THEN
         RAISE EXCEPTION 'The box has insufficient capacity' USING ERRCODE='23514';
     END IF;
 END $$;
@@ -15329,9 +15437,10 @@ CREATE FUNCTION public.physical_check_final_load() RETURNS trigger LANGUAGE plpg
 DECLARE p record;
 BEGIN
     IF NEW.current_space_id IS NULL AND NEW.assigned_space_id IS NULL AND TG_TABLE_NAME='aggregations' THEN
-        IF TG_OP='INSERT' AND (NEW.parent_aggregation_id IS NULL OR
+        IF TG_OP='INSERT' AND NEW.current_box_id IS NULL AND (NEW.parent_aggregation_id IS NULL OR
            (NOT EXISTS(SELECT FROM public.aggregations WHERE current_space_id IS NOT NULL) AND
-            NOT EXISTS(SELECT FROM public.aggregations WHERE assigned_space_id IS NOT NULL))) THEN RETURN NULL; END IF;
+            NOT EXISTS(SELECT FROM public.aggregations WHERE assigned_space_id IS NOT NULL) AND
+            NOT EXISTS(SELECT FROM public.aggregations WHERE current_box_id IS NOT NULL))) THEN RETURN NULL; END IF;
     END IF;
     IF TG_TABLE_NAME='physical_boxes' THEN PERFORM public.physical_check_box_load(NEW.id);
     ELSE
@@ -15343,6 +15452,9 @@ BEGIN
     IF TG_TABLE_NAME='aggregations' THEN
       IF NEW.parent_aggregation_id IS NOT NULL THEN
         SELECT * INTO p FROM public.physical_location_ids(NEW.parent_aggregation_id);
+        IF p.current_id IS NULL AND NEW.current_box_id IS NULL AND NEW.current_space_id IS NULL THEN
+            PERFORM public.physical_check_box_load(a.current_box_id) FROM public.aggregations a WHERE a.id=p.current_source;
+        END IF;
         PERFORM public.physical_check_space_load(p.current_id);
         PERFORM public.physical_check_space_load(p.assigned_id);
       END IF;
@@ -15387,11 +15499,15 @@ BEGIN
             PERFORM public.physical_check_space_load(space_key);
         END LOOP;
         FOR box_key IN SELECT DISTINCT b.id FROM public.spaces s JOIN public.physical_boxes b
-            ON b.current_space_id=s.id OR b.assigned_space_id=s.id WHERE s.site_id=NEW.id LOOP
+            ON coalesce(b.current_space_id,b.site_id)=s.id OR b.assigned_space_id=s.id WHERE s.site_id=NEW.id LOOP
             PERFORM public.physical_check_box_load(box_key);
         END LOOP;
     ELSIF TG_TABLE_NAME='spaces' THEN
         PERFORM public.physical_check_space_load(NEW.id);
+        IF NEW.space_type='site' THEN
+            PERFORM public.physical_check_box_load(b.id) FROM public.physical_boxes b
+                WHERE b.site_id=NEW.id AND b.current_space_id IS NULL;
+        END IF;
     ELSIF TG_TABLE_NAME='space_hierarchies' THEN
         IF EXISTS(SELECT FROM public.spaces s WHERE s.hierarchy_id=NEW.id AND s.space_type<>NEW.levels[cardinality(NEW.levels)]
            AND (EXISTS(SELECT FROM public.physical_boxes b WHERE b.current_space_id=s.id OR b.assigned_space_id=s.id)
@@ -15399,11 +15515,16 @@ BEGIN
             RAISE EXCEPTION 'The hierarchy change would remove a holding from terminal storage' USING ERRCODE='23514';
         END IF;
     ELSIF TG_TABLE_NAME='security_levels' THEN
+        PERFORM public.physical_check_box_load(b.id) FROM public.physical_boxes b WHERE b.current_space_id IS NULL;
         FOR space_key IN SELECT DISTINCT k FROM public.aggregations a
             CROSS JOIN LATERAL (VALUES(a.current_space_id),(a.assigned_space_id)) v(k) WHERE k>0 LOOP
             PERFORM public.physical_check_space_load(space_key);
         END LOOP;
     ELSE
+        IF EXISTS(SELECT FROM public.aggregations WHERE current_space_id IS NULL AND current_box_id IS NOT NULL) THEN
+            PERFORM public.physical_check_box_load(a.current_box_id) FROM public.physical_location_ids(NEW.aggregation_id) loc
+                JOIN public.aggregations a ON a.id=loc.current_source WHERE loc.current_id IS NULL;
+        END IF;
         IF NOT EXISTS(SELECT FROM public.aggregations WHERE current_space_id IS NOT NULL) AND
            NOT EXISTS(SELECT FROM public.aggregations WHERE assigned_space_id IS NOT NULL) THEN RETURN NULL; END IF;
         parent_key:=NEW.aggregation_id;
@@ -15756,18 +15877,18 @@ CREATE FUNCTION public.physical_request_binding(p_id bigint)
 RETURNS TABLE(unit_id bigint,site_id bigint,current_id bigint,loan_days integer)
 LANGUAGE sql STABLE AS $$
     WITH RECURSIVE unit AS (
-        SELECT a.id,a.parent_aggregation_id,a.medium,a.current_space_id,a.assigned_space_id,0 AS depth
+        SELECT a.id,a.parent_aggregation_id,a.medium,a.current_space_id,a.assigned_space_id,a.current_box_id,0 AS depth
         FROM public.aggregations a WHERE a.id=p_id AND a.medium IN ('physical','mixed')
           AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)
-        UNION ALL SELECT a.id,a.parent_aggregation_id,a.medium,a.current_space_id,a.assigned_space_id,u.depth+1
+        UNION ALL SELECT a.id,a.parent_aggregation_id,a.medium,a.current_space_id,a.assigned_space_id,a.current_box_id,u.depth+1
         FROM unit u JOIN public.aggregations a ON a.id=u.parent_aggregation_id
-        WHERE NOT (u.medium IN ('physical','mixed') AND num_nonnulls(u.current_space_id,u.assigned_space_id)>0)
+        WHERE NOT (u.medium IN ('physical','mixed') AND num_nonnulls(u.current_space_id,u.assigned_space_id,u.current_box_id)>0)
     )
     SELECT u.id,s.site_id,loc.current_id,st.loan_days FROM unit u
     CROSS JOIN LATERAL public.physical_location_ids(p_id) loc
     JOIN public.spaces s ON s.id=CASE WHEN loc.current_id>0 THEN loc.current_id ELSE loc.assigned_id END
     JOIN public.space_sites st ON st.id=s.site_id AND st.publication='published'
-    WHERE u.medium IN ('physical','mixed') AND num_nonnulls(u.current_space_id,u.assigned_space_id)>0
+    WHERE u.medium IN ('physical','mixed') AND num_nonnulls(u.current_space_id,u.assigned_space_id,u.current_box_id)>0
       AND disposition_private.physical_item_remaining('aggregations',u.id)
 $$;
 

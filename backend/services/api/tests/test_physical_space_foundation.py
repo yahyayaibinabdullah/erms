@@ -42,6 +42,35 @@ def manager(client):
     return role_id
 
 
+@pytest.mark.parametrize("use_confirmation", [True, False])
+def test_site_creation_event_identifiers_match_global_history(client, use_confirmation):
+    _, role = _grant_principal(PERMISSIONS | {"audit.view"})
+    _login_as_phase7(client)
+    headers = {"X-Request-ID": str(uuid4()), "X-Correlation-ID": str(uuid4())}
+    if use_confirmation:
+        headers["Idempotency-Key"] = str(uuid4())
+    result = client.post(BASE+"/sites", json=site_payload(role), headers=headers)
+    assert result.status_code == 201, result.text
+    site_id = result.json()["id"]
+    history_url = f"{BASE}/nodes/{site_id}/history"
+    correlation = headers.get("Idempotency-Key", headers["X-Correlation-ID"])
+    events = client.get(history_url).json()["items"]
+    assert {e["entity_type"] for e in events} == {"space_hierarchy","space","space_site","space_site_grant"}
+    assert sum(e["entity_type"]=="space_site_grant" for e in events) == len(PERMISSIONS)
+    assert {e["request_id"] for e in events} == {headers["X-Request-ID"]}
+    assert {e["correlation_id"] for e in events} == {correlation}
+    transactions = {e["transaction_id"] for e in events}
+    assert len(transactions) == 1 and all(transactions)
+    global_result = client.get("/api/v1/event-history", params={"correlation_id":correlation})
+    assert global_result.status_code == 200, global_result.text
+    by_id = {e["id"]: e for e in global_result.json()}
+    for event in events:
+        assert all(by_id[event["id"]][k] == event[k] for k in ("request_id","correlation_id","transaction_id"))
+    first = client.get(history_url,params={"limit":2}).json()
+    second = client.get(history_url,params={"limit":2,"offset":2}).json()
+    assert first["items"]+second["items"] == events[:4]
+
+
 def test_fixed_spaces_and_catalogues(client):
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
         assert db.execute(
@@ -270,3 +299,38 @@ def test_manual_space_edits_and_scope(client):
     assert client.post(root+"/children", json=fields, headers=version).status_code == 404
     assert client.put(root, json=fields, headers=version).status_code == 404
     assert client.delete(root, headers=version).status_code == 404
+
+
+def test_edit_site_grants_by_role(client):
+    other = client.post(BASE+"/sites",json=site_payload(1)).json()
+    role = manager(client)
+    other_grants = f"{BASE}/sites/{other['id']}/grants"
+    assert client.get(other_grants,params={"by_role":True}).status_code==404
+    assert client.patch(other_grants,json=[]).status_code==404
+    site = client.post(BASE+"/sites",json=site_payload(role)).json()
+    path = f"{BASE}/sites/{site['id']}/grants"
+    existing = client.get(path,params={"by_role": True}).json()["items"]
+    assert len(existing)==1 and existing[0]["role_id"]==role
+    assert set(existing[0]["permissions"])==PERMISSIONS
+    grant = {"role_id":1,"previous":[],"permissions":["spaces.view"]}
+    remove = {"role_id":role,"previous":sorted(PERMISSIONS),"permissions":[]}
+    assert client.patch(path,json=[grant,remove]).status_code==409
+    assert client.get(path,params={"by_role":True,"role_id":1}).json()["items"]==[]
+    assert client.patch(path,json=[grant]).status_code==204
+    assert client.patch(path,json=[grant]).status_code==409
+    pages = [client.get(path,params={"by_role":True,"limit":1,"offset":i}).json() for i in (0,1)]
+    assert [p["items"][0]["role_id"] for p in pages]==sorted([1,role])
+    assert [p["has_more"] for p in pages]==[True,False]
+    assert client.patch(path,json=[dict(role_id=1,previous=["spaces.view"],permissions=[])]).status_code==204
+    history_path = f"{BASE}/nodes/{site['id']}/history"
+    history = client.get(history_path).json()["items"]
+    first = client.get(history_path,params={"limit":5}).json()
+    second = client.get(history_path,params={"limit":5,"offset":5}).json()
+    assert first["total"]==second["total"]==len(history)
+    assert first["items"]+second["items"]==history[:10]
+    event = next(e for e in history if e["operation"]=="DELETE" and e["entity_type"]=="space_site_grant")
+    assert event["role_name"] and event["source"] and event["entity_id"]
+    # This caller can view spaces but has no administration grant at this Site.
+    sign_in_space_viewer(client)
+    assert client.get(path,params={"by_role":True}).status_code==404
+    assert client.patch(path,json=[grant]).status_code==404

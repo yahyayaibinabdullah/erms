@@ -3298,6 +3298,36 @@
     "is_html": false
   },
   {
+    "message_key": "audit.event.site_definition_exported",
+    "context_group": "audit.event",
+    "default_text": "Site definition exported",
+    "semantic_meaning": "The user exported the Site hierarchy to a file.",
+    "common_locations": [
+      "Site event history",
+      "Audit Trail"
+    ],
+    "translator_guidance": "Describe the action that took place.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site definition exported",
+    "is_html": false
+  },
+  {
+    "message_key": "audit.event.site_definition_imported",
+    "context_group": "audit.event",
+    "default_text": "Site definition imported",
+    "semantic_meaning": "The user imported a Site hierarchy from a file.",
+    "common_locations": [
+      "Site event history",
+      "Audit Trail"
+    ],
+    "translator_guidance": "Describe the action that took place.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site definition imported",
+    "is_html": false
+  },
+  {
     "message_key": "audit.event.transient_user_data_removed",
     "context_group": "audit.events",
     "default_text": "Transient User Data Removed",
@@ -37255,6 +37285,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.add_role",
+    "context_group": "spaces.ui",
+    "default_text": "Add role",
+    "semantic_meaning": "Site administration. Add role",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Add role",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.add_selected",
     "context_group": "spaces.ui",
     "default_text": "Add selected items",
@@ -37327,6 +37371,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.assign_box_home",
+    "context_group": "spaces.ui",
+    "default_text": "Assign a home to this box",
+    "semantic_meaning": "Choose physical storage for an aggregation. Assign a home to this box",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign a home to this box",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.assigned_box",
     "context_group": "spaces.ui",
     "default_text": "Assigned box",
@@ -37352,6 +37410,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Available",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.awaiting_placement",
+    "context_group": "spaces.ui",
+    "default_text": "Awaiting box placement",
+    "semantic_meaning": "Physical storage. Awaiting box placement",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Awaiting box placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.back_to_history",
+    "context_group": "spaces.ui",
+    "default_text": "Back to history",
+    "semantic_meaning": "Site administration. Back to history",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Back to history",
     "is_html": false
   },
   {
@@ -37383,6 +37469,35 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bays",
+    "context_group": "spaces.ui",
+    "default_text": "Bays",
+    "semantic_meaning": "Physical storage administration. Bays",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Bays",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.before_site",
+    "context_group": "spaces.ui",
+    "default_text": "Before a Site is known",
+    "semantic_meaning": "Physical box registration. Before a Site is known",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Before a Site is known",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.both_claims",
     "context_group": "spaces.ui",
     "default_text": "Both locations",
@@ -37394,6 +37509,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Both locations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.box_code",
+    "context_group": "spaces.ui",
+    "default_text": "Box code",
+    "semantic_meaning": "Physical box registration. Box code",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box code",
     "is_html": false
   },
   {
@@ -37411,6 +37541,35 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.box_registered_at",
+    "context_group": "spaces.ui",
+    "default_text": "Registered",
+    "semantic_meaning": "Date and time when a worker registered the box.",
+    "common_locations": [
+      "Physical spaces, box details"
+    ],
+    "translator_guidance": "Use a short date label for box registration.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Registered",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.box_role_hint",
+    "context_group": "spaces.ui",
+    "default_text": "When the Site is unknown, choose the role responsible for the box until its first placement.",
+    "semantic_meaning": "Physical box registration. When the Site is unknown, choose the role responsible for the box until its first placement.",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "When the Site is unknown, choose the role responsible for the box until its first placement.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.box_usage",
     "context_group": "spaces.ui",
     "default_text": "Box usage",
@@ -37422,6 +37581,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Box usage",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.boxes",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes",
+    "semantic_meaning": "Physical box registration. Boxes",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes",
     "is_html": false
   },
   {
@@ -37565,6 +37739,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.by_box",
+    "context_group": "spaces.ui",
+    "default_text": "By box",
+    "semantic_meaning": "Physical storage. By box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "By box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.by_space",
+    "context_group": "spaces.ui",
+    "default_text": "By space",
+    "semantic_meaning": "Physical storage. By space",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "By space",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.capacity",
     "context_group": "spaces.ui",
     "default_text": "Aggregation capacity: {value}",
@@ -37620,6 +37822,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select a security level within the limits of the parent and its children.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.change_placement",
+    "context_group": "spaces.ui",
+    "default_text": "Change",
+    "semantic_meaning": "Physical storage. Change",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change",
     "is_html": false
   },
   {
@@ -37746,6 +37962,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Clear this location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.clear_location_hint",
+    "context_group": "spaces.ui",
+    "default_text": "This location and its box will be empty when you save.",
+    "semantic_meaning": "Choose physical storage for an aggregation. This location and its box will be empty when you save.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "instruction",
+    "parameter_schema": {},
+    "rendered_example": "This location and its box will be empty when you save.",
     "is_html": false
   },
   {
@@ -37989,6 +38219,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.direct_storage",
+    "context_group": "spaces.ui",
+    "default_text": "Store directly here",
+    "semantic_meaning": "Physical storage. Store directly here",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Store directly here",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.draft",
     "context_group": "spaces.ui",
     "default_text": "Draft",
@@ -38089,6 +38333,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.empty_site_setup",
+    "context_group": "spaces.ui",
+    "default_text": "Create a Site to define its storage spaces, or import a Site from a JSON file.",
+    "semantic_meaning": "Explain how an administrator can add a Site when no Sites are available.",
+    "common_locations": [
+      "Physical spaces, empty Sites view"
+    ],
+    "translator_guidance": "Use the same terms as the Create Site and Import Site buttons. Keep JSON in Latin letters.",
+    "grammatical_role": "instruction",
+    "parameter_schema": {},
+    "rendered_example": "Create a Site to define its storage spaces, or import a Site from a JSON file.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.escalation_days",
     "context_group": "spaces.ui",
     "default_text": "Days overdue before escalation",
@@ -38128,6 +38386,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Deleted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.event_id",
+    "context_group": "spaces.ui",
+    "default_text": "Event ID",
+    "semantic_meaning": "Site administration. Event ID",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Event ID",
     "is_html": false
   },
   {
@@ -38187,6 +38459,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.events_per_page",
+    "context_group": "spaces.ui",
+    "default_text": "Events per page",
+    "semantic_meaning": "Site administration. Events per page",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Events per page",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.expand",
     "context_group": "spaces.ui",
     "default_text": "Expand {name}",
@@ -38203,6 +38489,108 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.export_contact_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Include the contact person’s email address so the destination can find the user.",
+    "semantic_meaning": "Site administration. Include the contact person’s email address so the destination can find the user.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Include the contact person’s email address so the destination can find the user.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.export_references",
+    "context_group": "spaces.ui",
+    "default_text": "References to include",
+    "semantic_meaning": "Site administration. References to include",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "References to include",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.export_security_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Keep the security level of each space in the file.",
+    "semantic_meaning": "Site administration. Keep the security level of each space in the file.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Keep the security level of each space in the file.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.exported_contact",
+    "context_group": "spaces.ui",
+    "default_text": "Contact user included",
+    "semantic_meaning": "Shows whether the export included the Site contact.",
+    "common_locations": [
+      "Site event details"
+    ],
+    "translator_guidance": "Use a label for a recorded yes or no value.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Contact user included",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.exported_security",
+    "context_group": "spaces.ui",
+    "default_text": "Security levels included",
+    "semantic_meaning": "Shows whether the export included security levels.",
+    "common_locations": [
+      "Site event details"
+    ],
+    "translator_guidance": "Use a label for a recorded yes or no value.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Security levels included",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.external_reference",
+    "context_group": "spaces.ui",
+    "default_text": "External box reference",
+    "semantic_meaning": "An optional identifier assigned to a box by the sending office.",
+    "common_locations": [
+      "Box registration",
+      "Box details",
+      "Space event history"
+    ],
+    "translator_guidance": "Use the physical storage term for a box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "External box reference",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.field_changed",
+    "context_group": "spaces.ui",
+    "default_text": "{field} changed",
+    "semantic_meaning": "Site administration. {field} changed",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "Default loan period changed",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.find_location",
     "context_group": "spaces.ui",
     "default_text": "Search",
@@ -38214,6 +38602,104 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Search",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_back",
+    "context_group": "spaces.ui",
+    "default_text": "Back to results",
+    "semantic_meaning": "Return from space details to the submitted search",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Back to results",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_clear",
+    "context_group": "spaces.ui",
+    "default_text": "Clear search",
+    "semantic_meaning": "Return to the Sites or Boxes list",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Clear search",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_empty",
+    "context_group": "spaces.ui",
+    "default_text": "No matching spaces or boxes.",
+    "semantic_meaning": "Message for a search with no matches",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matching spaces or boxes.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a code, name, full address, or external box reference. You can also scan a barcode or QR code.",
+    "semantic_meaning": "Search field instructions",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a code, name, full address, or external box reference. You can also scan a barcode or QR code.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_placeholder",
+    "context_group": "spaces.ui",
+    "default_text": "Code, name, address or scan identifier",
+    "semantic_meaning": "Search field placeholder",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Code, name, address or scan identifier",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_results",
+    "context_group": "spaces.ui",
+    "default_text": "Search results",
+    "semantic_meaning": "Heading above the matching spaces and boxes",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search results",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.finder_title",
+    "context_group": "spaces.ui",
+    "default_text": "Find a space or box",
+    "semantic_meaning": "Search field label",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the physical storage meaning of space and box.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Find a space or box",
     "is_html": false
   },
   {
@@ -38287,6 +38773,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.grants_changed",
+    "context_group": "spaces.ui",
+    "default_text": "These permissions have changed. Reopen Site permissions to review the latest grants.",
+    "semantic_meaning": "Site administration. These permissions have changed. Reopen Site permissions to review the latest grants.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "These permissions have changed. Reopen Site permissions to review the latest grants.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.group_in_box",
     "context_group": "spaces.ui",
     "default_text": "Pack the selected aggregation in this box",
@@ -38326,6 +38826,54 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Event history",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.history_create",
+    "context_group": "spaces.ui",
+    "default_text": "{subject} created",
+    "semantic_meaning": "Identify the type of object and its audit operation.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "subject": "text"
+    },
+    "rendered_example": "Site created",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.history_delete",
+    "context_group": "spaces.ui",
+    "default_text": "{subject} deleted",
+    "semantic_meaning": "Identify the type of object and its audit operation.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "subject": "text"
+    },
+    "rendered_example": "Site deleted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.history_update",
+    "context_group": "spaces.ui",
+    "default_text": "{subject} updated",
+    "semantic_meaning": "Identify the type of object and its audit operation.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "subject": "text"
+    },
+    "rendered_example": "Site updated",
     "is_html": false
   },
   {
@@ -38427,6 +38975,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.inherit_hint",
+    "context_group": "spaces.ui",
+    "default_text": "This value updates when the same location changes on the containing aggregation.",
+    "semantic_meaning": "The current and assigned locations each follow their own field on the containing aggregation.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "instruction",
+    "parameter_schema": {},
+    "rendered_example": "This value updates when the same location changes on the containing aggregation.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.invalid_code",
     "context_group": "spaces.ui",
     "default_text": "Enter a code without a slash (/).",
@@ -38466,6 +39028,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Enter whole numbers of zero or more, separated by commas.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.keep_site_admin",
+    "context_group": "spaces.ui",
+    "default_text": "Keep at least one role that can administer this Site.",
+    "semantic_meaning": "Site administration. Keep at least one role that can administer this Site.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Keep at least one role that can administer this Site.",
     "is_html": false
   },
   {
@@ -38639,6 +39215,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.mark_missing",
+    "context_group": "spaces.ui",
+    "default_text": "Mark as missing",
+    "semantic_meaning": "Choose physical storage for an aggregation. Mark as missing",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Mark as missing",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.missing",
     "context_group": "spaces.ui",
     "default_text": "Missing",
@@ -38664,6 +39254,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Locate the missing item before you move it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.missing_reason_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a reason before you save.",
+    "semantic_meaning": "Choose physical storage for an aggregation. Enter a reason before you save.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "instruction",
+    "parameter_schema": {},
+    "rendered_example": "Enter a reason before you save.",
     "is_html": false
   },
   {
@@ -38695,6 +39299,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.movement_after",
+    "context_group": "spaces.ui",
+    "default_text": "After",
+    "semantic_meaning": "Location or box if the user saves the proposed change.",
+    "common_locations": [
+      "Aggregation movement review"
+    ],
+    "translator_guidance": "Use the physical storage meaning. Keep any placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "After",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.movement_before",
+    "context_group": "spaces.ui",
+    "default_text": "Before",
+    "semantic_meaning": "Location or box before the proposed change.",
+    "common_locations": [
+      "Aggregation movement review"
+    ],
+    "translator_guidance": "Use the physical storage meaning. Keep any placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Before",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.movement_event",
     "context_group": "spaces.ui",
     "default_text": "Location changed",
@@ -38706,6 +39338,23 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Location changed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.movement_sample",
+    "context_group": "spaces.ui",
+    "default_text": "Showing {shown} of {total}.",
+    "semantic_meaning": "Number of visible affected items in the list and in the full count.",
+    "common_locations": [
+      "Aggregation movement review"
+    ],
+    "translator_guidance": "Use the physical storage meaning. Keep any placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {
+      "shown": "integer",
+      "total": "integer"
+    },
+    "rendered_example": "Showing 50 of 63.",
     "is_html": false
   },
   {
@@ -38748,6 +39397,49 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "No",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_box_home",
+    "context_group": "spaces.ui",
+    "default_text": "This box has no assigned home yet.",
+    "semantic_meaning": "Physical storage. This box has no assigned home yet.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This box has no assigned home yet.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_box_members",
+    "context_group": "spaces.ui",
+    "default_text": "No aggregations to display.",
+    "semantic_meaning": "The box holdings list has no aggregations that the user can view.",
+    "common_locations": [
+      "Physical spaces, box details"
+    ],
+    "translator_guidance": "Use the approved records management term for aggregations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No aggregations to display.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.no_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "No matching boxes.",
+    "semantic_meaning": "Physical box registration. No matching boxes.",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matching boxes.",
     "is_html": false
   },
   {
@@ -38947,6 +39639,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.other_locations",
+    "context_group": "spaces.ui",
+    "default_text": "Other location choices",
+    "semantic_meaning": "Physical storage. Other location choices",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Other location choices",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.outside",
     "context_group": "spaces.ui",
     "default_text": "Outside registered spaces",
@@ -39036,6 +39742,38 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.permission_granted",
+    "context_group": "spaces.ui",
+    "default_text": "Permission granted: {permission}",
+    "semantic_meaning": "Site administration. Permission granted: {permission}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "permission": "text"
+    },
+    "rendered_example": "Permission granted: View spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.permission_revoked",
+    "context_group": "spaces.ui",
+    "default_text": "Permission revoked: {permission}",
+    "semantic_meaning": "Site administration. Permission revoked: {permission}",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "permission": "text"
+    },
+    "rendered_example": "Permission revoked: View spaces",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.permissions",
     "context_group": "spaces.ui",
     "default_text": "Site permissions",
@@ -39047,6 +39785,48 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Site permissions",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.permissions_by_role",
+    "context_group": "spaces.ui",
+    "default_text": "Permissions by role",
+    "semantic_meaning": "Site administration. Permissions by role",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Permissions by role",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.physical_aggregation",
+    "context_group": "spaces.ui",
+    "default_text": "Physical aggregation",
+    "semantic_meaning": "Site administration. Physical aggregation",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.physical_box",
+    "context_group": "spaces.ui",
+    "default_text": "Physical box",
+    "semantic_meaning": "Site administration. Physical box",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical box",
     "is_html": false
   },
   {
@@ -39075,6 +39855,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Physical storage",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.picker_filters",
+    "context_group": "spaces.ui",
+    "default_text": "Search filters",
+    "semantic_meaning": "Physical storage. Search filters",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search filters",
     "is_html": false
   },
   {
@@ -39204,6 +39998,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.publish_effect",
+    "context_group": "spaces.ui",
+    "default_text": "After publication, staff with access to this Site can use its spaces for storage.",
+    "semantic_meaning": "Site administration. After publication, staff with access to this Site can use its spaces for storage.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "After publication, staff with access to this Site can use its spaces for storage.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.published",
     "context_group": "spaces.ui",
     "default_text": "Published",
@@ -39243,6 +40051,50 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Register empty box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.register_box_unknown",
+    "context_group": "spaces.ui",
+    "default_text": "Register box",
+    "semantic_meaning": "Physical box registration. Register box",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Register box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.registering_role",
+    "context_group": "spaces.ui",
+    "default_text": "Registering role",
+    "semantic_meaning": "Physical box registration. Registering role",
+    "common_locations": [
+      "Physical spaces",
+      "Aggregation details"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Registering role",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.registration_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Wathiq gives the box a code as soon as you register it. The box remains registered if you cancel the aggregation form.",
+    "semantic_meaning": "Choose physical storage for an aggregation. Wathiq gives the box a code as soon as you register it. The box remains registered if you cancel the aggregation form.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use the physical storage meaning of box and location.",
+    "grammatical_role": "instruction",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq gives the box a code as soon as you register it. The box remains registered if you cancel the aggregation form.",
     "is_html": false
   },
   {
@@ -40926,6 +41778,22 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.role_permission_count",
+    "context_group": "spaces.ui",
+    "default_text": "{count} of 7 permissions",
+    "semantic_meaning": "Site administration. {count} of 7 permissions",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer"
+    },
+    "rendered_example": "3 of 7 permissions",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.room",
     "context_group": "spaces.ui",
     "default_text": "Room",
@@ -40937,6 +41805,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Room",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.rooms",
+    "context_group": "spaces.ui",
+    "default_text": "Rooms",
+    "semantic_meaning": "Physical storage administration. Rooms",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Rooms",
     "is_html": false
   },
   {
@@ -41346,6 +42228,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.scan_packing_item",
+    "context_group": "spaces.ui",
+    "default_text": "Scan an aggregation label",
+    "semantic_meaning": "Physical storage. Scan an aggregation label",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan an aggregation label",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.scan_partial",
     "context_group": "spaces.ui",
     "default_text": "I could not survey the entire space.",
@@ -41446,15 +42342,16 @@
   {
     "message_key": "spaces.ui.scan_retire_warning",
     "context_group": "spaces.ui",
-    "default_text": "Retire this identifier? Existing copies of this label will stop working.",
-    "semantic_meaning": "Physical storage. Retire this identifier? Existing copies of this label will stop working.",
+    "default_text": "If you confirm, Wathiq will reject the QR code and barcode on every copy of this label. Wathiq will issue a new identifier for the same item and record the change in event history. Print a new label before you scan the item again.",
+    "semantic_meaning": "Confirm permanent retirement of a scan identifier.",
     "common_locations": [
-      "Physical spaces"
+      "Physical spaces",
+      "Aggregation details"
     ],
     "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Retire this identifier? Existing copies of this label will stop working.",
+    "rendered_example": "If you confirm, Wathiq will reject the QR code and barcode on every copy of this label. Wathiq will issue a new identifier for the same item and record the change in event history. Print a new label before you scan the item again.",
     "is_html": false
   },
   {
@@ -41682,6 +42579,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.search_box_address",
+    "context_group": "spaces.ui",
+    "default_text": "Box code, label or address",
+    "semantic_meaning": "Physical storage. Box code, label or address",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box code, label or address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.search_space_address",
+    "context_group": "spaces.ui",
+    "default_text": "Space code, name or address",
+    "semantic_meaning": "Physical storage. Space code, name or address",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Space code, name or address",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.security",
     "context_group": "spaces.ui",
     "default_text": "Maximum security level",
@@ -41693,6 +42618,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Maximum security level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.security_blocked",
+    "context_group": "spaces.ui",
+    "default_text": "The security level is too low for these items.",
+    "semantic_meaning": "Physical storage. The security level is too low for these items.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The security level is too low for these items.",
     "is_html": false
   },
   {
@@ -41735,6 +42674,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select individual boxes or aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.select_role",
+    "context_group": "spaces.ui",
+    "default_text": "Select role",
+    "semantic_meaning": "Site administration. Select role",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select role",
     "is_html": false
   },
   {
@@ -41840,6 +42793,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.sites",
+    "context_group": "spaces.ui",
+    "default_text": "Sites",
+    "semantic_meaning": "Physical storage. Sites",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Sites",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.slot",
     "context_group": "spaces.ui",
     "default_text": "Slot",
@@ -41851,6 +42818,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.slot_requires_box",
+    "context_group": "spaces.ui",
+    "default_text": "Place a box in this slot before selecting it for an aggregation.",
+    "semantic_meaning": "Physical storage. Place a box in this slot before selecting it for an aggregation.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place a box in this slot before selecting it for an aggregation.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.slot_reserved",
+    "context_group": "spaces.ui",
+    "default_text": "This slot is reserved for a box that is currently away.",
+    "semantic_meaning": "Physical storage. This slot is reserved for a box that is currently away.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This slot is reserved for a box that is currently away.",
     "is_html": false
   },
   {
@@ -41965,6 +42960,118 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Maximum aggregations per terminal space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_bay",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per bay",
+    "semantic_meaning": "Limit on physical aggregations in each bay when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per bay",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_building",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per building",
+    "semantic_meaning": "Limit on physical aggregations in each building when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per building",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_floor",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per floor",
+    "semantic_meaning": "Limit on physical aggregations in each floor when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per floor",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_room",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per room",
+    "semantic_meaning": "Limit on physical aggregations in each room when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per room",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_row",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per row",
+    "semantic_meaning": "Limit on physical aggregations in each row when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per row",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_shelf",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per shelf",
+    "semantic_meaning": "Limit on physical aggregations in each shelf when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.terminal_limit_site",
+    "context_group": "spaces.ui",
+    "default_text": "Maximum aggregations per Site",
+    "semantic_meaning": "Limit on physical aggregations in each site when it is the lowest level in the Site hierarchy.",
+    "common_locations": [
+      "Site form",
+      "Site properties",
+      "Capacity change review"
+    ],
+    "translator_guidance": "Use the physical storage meaning of the level. The limit applies to each space of this type.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Maximum aggregations per Site",
     "is_html": false
   },
   {
@@ -42642,6 +43749,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Enter a value.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.web_application",
+    "context_group": "spaces.ui",
+    "default_text": "Web application",
+    "semantic_meaning": "Site administration. Web application",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use physical storage terminology. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Web application",
     "is_html": false
   },
   {
@@ -43626,20 +44747,6 @@
     "grammatical_role": "interface text",
     "parameter_schema": {},
     "rendered_example": "Change location",
-    "is_html": false
-  },
-  {
-    "message_key": "webui.change_location.label.leave_a_location_blank_to_clear_its_local_448d79ab",
-    "context_group": "webui.change_location",
-    "default_text": "Leave a location blank to clear its local value and inherit it from the nearest parent.",
-    "semantic_meaning": "Interface text in the change location workflow.",
-    "common_locations": [
-      "WebUI: change location"
-    ],
-    "translator_guidance": "Translate as a concise interface text; preserve the intent used in this workflow.",
-    "grammatical_role": "interface text",
-    "parameter_schema": {},
-    "rendered_example": "Leave a location blank to clear its local value and inherit it from the nearest parent.",
     "is_html": false
   },
   {
@@ -67254,6 +68361,20 @@
     "is_html": false
   },
   {
+    "message_key": "webui.show_event_detail.label.request_id",
+    "context_group": "webui.show_event_detail",
+    "default_text": "Request ID",
+    "semantic_meaning": "Identifies the application request that recorded this event.",
+    "common_locations": [
+      "Event history: Technical details"
+    ],
+    "translator_guidance": "Use a concise label for the technical identifier.",
+    "grammatical_role": "field label",
+    "parameter_schema": {},
+    "rendered_example": "Request ID",
+    "is_html": false
+  },
+  {
     "message_key": "webui.show_event_detail.label.source_c6457d34",
     "context_group": "webui.show_event_detail",
     "default_text": "Source",
@@ -67265,6 +68386,20 @@
     "grammatical_role": "interface text",
     "parameter_schema": {},
     "rendered_example": "Source",
+    "is_html": false
+  },
+  {
+    "message_key": "webui.show_event_detail.label.transaction_id",
+    "context_group": "webui.show_event_detail",
+    "default_text": "Transaction ID",
+    "semantic_meaning": "Identifies the database transaction that recorded this event.",
+    "common_locations": [
+      "Event history: Technical details"
+    ],
+    "translator_guidance": "Use a concise label for the technical identifier.",
+    "grammatical_role": "field label",
+    "parameter_schema": {},
+    "rendered_example": "Transaction ID",
     "is_html": false
   },
   {

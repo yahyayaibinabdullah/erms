@@ -65,6 +65,8 @@ def historical_type_label(before: dict, after: dict) -> str:
 
 
 def event_entity_identity(event: dict[str, Any]) -> tuple[str, str]:
+    if space := event.get("_space"):
+        return space["subject"], space["identity"]
     entity_type = event["entity_type"]
     if entity_type in ('disposition_job', 'disposition_task'):
         from .audit_labels import disposition_event_identity
@@ -139,7 +141,8 @@ def hydrate_historical_audit_identities(events_list: list[dict[str, Any]]) -> No
 
 def event_actor_identity(event: dict[str, Any]) -> tuple[str, str | None]:
     if event.get("actor_name"):
-        return event["actor_name"], event.get("actor_email") or "No email address"
+        email = event.get("actor_email")
+        return event["actor_name"], email if event.get("_space") else email or "No email address"
     actor_type = event.get("actor_type") or "unknown"
     if event.get("actor_user_id"):
         return "User identity was not captured", None
@@ -234,14 +237,14 @@ def build_audit_workspace(
             await navigate_to_event_entity(event)
 
         with dialog, ui.card().classes("p-0 max-h-[calc(100vh-32px)]").style("width: 960px; max-width: calc(100vw - 32px)"):
-            with ui.row().classes("w-full items-center px-5 pt-5"):
-                ui.avatar(icon="history", color="blue-1", text_color="primary")
+            with ui.row().classes("w-full items-center px-5 pt-5" + (" detail-action-row" if event.get("_space") else "")):
+                ui.avatar(icon=event["_space"]["icon"] if event.get("_space") else "history", color="blue-1", text_color="primary")
                 with ui.column().classes("gap-0 grow"):
-                    operation_heading = ui.label(event_label(event["operation"], event=event)).classes("text-xl font-semibold")
+                    operation_heading = ui.label(event["_space"]["title"] if event.get("_space") else event_label(event["operation"], event=event)).classes("text-xl font-semibold")
                     if not disposition_event:
                         operation_heading.tooltip(event["operation"])
                     ui.label(entity_heading).classes("text-sm text-slate-500")
-                    if entity_identity:
+                    if entity_identity and not (event.get("_space") and entity_identity==event["_space"]["node"]["full_address"]):
                         ui.label(entity_identity).classes("text-sm font-medium text-slate-700 line-clamp-1")
                 if can_open_event_entity(event):
                     ui.button(
@@ -250,18 +253,35 @@ def build_audit_workspace(
                     ).props("flat no-caps color=primary")
                 ui.button(icon="close", on_click=dialog.close).props("flat round")
             with ui.column().classes("w-full px-5 pb-4 gap-4 overflow-y-auto"):
-                with ui.row().classes("w-full gap-5 text-sm"):
+                if space := event.get("_space"):
+                    from .physical_space_context import space_identity
+                    from .physical_space_messages import space_text
+                    space_identity(space["node"])
+                metadata = (ui.grid().classes("w-full grid-cols-2 md:grid-cols-4 gap-3")
+                            if space else ui.row().classes("w-full gap-5 text-sm"))
+                with metadata:
                     with ui.column().classes("gap-0"):
                         ui.label(render_message("webui.show_event_detail.label.occurred_608bfcc8")).classes("component-meta-label")
                         ui.label(format_timestamp(event.get("occurred_at"))).classes("text-sm text-slate-700")
-                    with ui.column().classes("gap-0 min-w-[220px]"):
+                    with ui.column().classes("gap-0 min-w-0" if space else "gap-0 min-w-[220px]"):
                         ui.label(render_message("webui.show_event_detail.label.actor_43121a3e")).classes("component-meta-label")
                         ui.label(actor_name).classes("text-sm font-medium text-slate-700")
                         if actor_email:
                             ui.label(actor_email).classes("text-xs text-slate-500")
                     with ui.column().classes("gap-0"):
                         ui.label(render_message("webui.show_event_detail.label.source_c6457d34")).classes("component-meta-label")
-                        ui.label(event.get("source") or "—").classes("text-sm text-slate-700")
+                        source = event.get("source")
+                        ui.label(space_text("web_application") if space and source=="web_ui" else source or "—").classes("text-sm text-slate-700")
+                    if space:
+                        with ui.column().classes("gap-0"):
+                            ui.label(space_text("event_id")).classes("component-meta-label")
+                            ui.label(str(event["id"])).props("dir=ltr").classes("text-sm font-mono")
+                        options = event.get("export_options") or {}
+                        for field, key in (("include_security", "exported_security"), ("include_contact", "exported_contact")):
+                            if isinstance(options.get(field), bool):
+                                with ui.column().classes("gap-0"):
+                                    ui.label(space_text(key)).classes("component-meta-label")
+                                    ui.label(space_text("yes" if options[field] else "no")).classes("text-sm text-slate-700")
                 if event.get("reason") and event["operation"] not in ("DISPOSITION_BLOCKERS_DETECTED", "DISPOSITION_BLOCKERS_RESOLVED"):
                     with ui.card().classes("w-full bg-blue-50 shadow-none border border-blue-100"):
                         ui.label(render_message("webui.show_event_detail.label.change_reason_93b265ba")).classes("component-meta-label")
@@ -269,9 +289,11 @@ def build_audit_workspace(
                 if disposition_event:
                     from .disposition.history import readable_event_fields
                     readable_event_fields(event, format_timestamp)
-                elif changed or event['entity_type']=='code_generator':
+                elif (space is not None and space['rows']) or (space is None and (changed or event['entity_type']=='code_generator')):
                     ui.label(render_message("webui.show_event_detail.label.field_changes_252aeebc")).classes("font-semibold")
-                    if event['entity_type']=='code_generator':
+                    if space is not None:
+                        change_rows = space['rows']
+                    elif event['entity_type']=='code_generator':
                         from .code_generator_audit import change_rows as generator_change_rows
                         change_rows = generator_change_rows(event,format_timestamp)
                     else:
@@ -293,22 +315,31 @@ def build_audit_workspace(
                         ], rows=change_rows, row_key="field",
                     ).props("flat bordered separator=horizontal wrap-cells hide-bottom").classes("erms-page-table w-full shrink-0")
                     for key in ("before", "after"):
-                        change_table.add_slot(f"body-cell-{key}", f'<q-td :props="props"><div class="audit-value">{{{{ props.row.{key} }}}}</div></q-td>')
+                        value = f"{{{{ props.row.{key} }}}}"
+                        if space:
+                            value = f"""<bdi :dir="props.row.technical ? 'ltr' : 'auto'">{value}</bdi>"""
+                        change_table.add_slot(f"body-cell-{key}", f'<q-td :props="props"><div class="audit-value">{value}</div></q-td>')
                 if can_navigate("audit-trail", (principal() or {}).get("global_privileges", [])):
                     with ui.expansion(disposition_text('history_technical'), icon='code', value=False).classes('w-full'):
                         with ui.grid(columns=2).classes("w-full gap-3"):
-                            for label, value in (
-                                ("Request ID", event.get("request_id")),
-                                ("Correlation ID", event.get("correlation_id")),
-                                ("Transaction", event.get("transaction_id")),
-                                ("Event ID", event.get("id")),
-                            ):
+                            identifiers = [
+                                (render_message("webui.show_event_detail.label.request_id"), event.get("request_id")),
+                                (render_message("webui.select_audit_trail.input.correlation_id_e6872415"), event.get("correlation_id")),
+                                (render_message("webui.show_event_detail.label.transaction_id"), event.get("transaction_id")),
+                            ]
+                            if not space:
+                                identifiers.append((render_message("spaces.ui.event_id"), event.get("id")))
+                            for label, value in identifiers:
                                 with ui.column().classes("gap-0 min-w-0"):
                                     ui.label(label).classes("component-meta-label")
-                                    ui.label(event_value(value)).classes("text-xs text-slate-600 break-all")
+                                    ui.label(event_value(value)).props("dir=ltr").classes("text-xs text-slate-600 break-all")
                         if disposition_event or event.get("metadata"):
                             ui.label(render_message("webui.show_event_detail.label.metadata_426a77f1")).classes("font-semibold")
                             ui.code(json.dumps(event if disposition_event else event["metadata"], ensure_ascii=False, indent=2, sort_keys=True, default=str)).classes("w-full text-xs")
+                if space:
+                    from .physical_space_context import dialog_footer
+                    with dialog_footer():
+                        ui.button(space_text("back_to_history"),on_click=dialog.close).props("flat no-caps")
         dialog.open()
 
     def render_event_timeline(events_list: list[dict[str, Any]], container: Any) -> None:
@@ -320,19 +351,35 @@ def build_audit_workspace(
                     ui.label(render_message("webui.render_event_timeline.label.no_matching_events_bd2c227e"))
                 return
             previous_correlation = None
+            previous_day = None
             for event in events_list:
                 actor_name, actor_email = event_actor_identity(event)
+                space = event.get("_space")
+                timestamp = format_timestamp(event["occurred_at"])
+                if space:
+                    day, separator, clock = timestamp.partition(", ")
+                    if day != previous_day:
+                        with ui.row().classes("detail-action-row w-full items-center gap-3 pt-2"):
+                            ui.label(day).classes("font-semibold text-sm text-slate-600")
+                            ui.separator().classes("grow w-auto")
+                        previous_day = day
+                        previous_correlation = None
+                    timestamp = clock if separator else timestamp
                 correlation = event.get("correlation_id")
                 if correlation and correlation != previous_correlation:
-                    ui.label(render_message("webui.render_event_timeline.label.correlation_group_value_5807bee2", value=str(correlation)[:8])).classes(
-                        "text-xs text-slate-400 font-medium mt-2"
+                    ui.label(render_message("webui.render_event_timeline.label.correlation_group_value_5807bee2", value=str(correlation)[:8])).props("data-audit-correlation").classes(
+                        "text-xs text-slate-500 font-medium mt-2"
                     ).tooltip(render_message("webui.render_event_timeline.tooltip.events_sharing_this_correlation_id_belong_6351adea"))
                 previous_correlation = correlation
-                operation = event_label(event["operation"], event=event)
+                operation = space["title"] if space else event_label(event["operation"], event=event)
                 entity_heading, entity_identity = event_entity_identity(event)
-                with ui.card().classes("audit-event w-full px-4 py-3"):
-                    with ui.row().classes("w-full items-center no-wrap gap-3"):
-                        ui.avatar(icon={"CREATE": "add", "UPDATE": "edit", "DELETE": "delete"}.get(event["operation"], "bolt"), color="blue-1", text_color="primary", size="36px")
+                with ui.card().classes("audit-event w-full px-4 py-3") as card:
+                    if space:
+                        card.on("click", lambda _, item=event: show_event_detail(item))
+                        card.classes("cursor-pointer")
+
+                    with ui.row().classes("w-full items-center no-wrap gap-3" + (" detail-action-row" if space else "")):
+                        ui.avatar(icon=space["icon"] if space else {"CREATE": "add", "UPDATE": "edit", "DELETE": "delete"}.get(event["operation"], "bolt"), color="blue-1", text_color="primary", size="36px")
                         with ui.column().classes("gap-0 grow min-w-0"):
                             operation_heading = ui.label(operation).classes("font-semibold")
                             if event.get('display_presentation') != 'disposition':
@@ -340,7 +387,7 @@ def build_audit_workspace(
                             ui.label(entity_heading).classes("text-xs text-slate-500")
                             if entity_identity:
                                 ui.label(entity_identity).classes("text-sm font-medium text-slate-700 line-clamp-1")
-                            if event.get("changed_fields"):
+                            if not space and event.get("changed_fields"):
                                 if event['entity_type']=='code_generator':
                                     from .code_generator_audit import field_label
                                     fields = [field_label(field) for field in event['changed_fields']]
@@ -348,21 +395,23 @@ def build_audit_workspace(
                                     fields = [field.replace('_',' ') for field in event['changed_fields']]
                                 ui.label(", ".join(fields)).classes("text-xs text-slate-400 line-clamp-1")
                         with ui.column().classes("items-end gap-0"):
-                            ui.label(format_timestamp(event["occurred_at"])).classes("text-xs font-medium text-slate-600")
+                            ui.label(timestamp).classes("text-xs font-medium text-slate-600")
                             ui.label(actor_name).classes("text-xs font-medium text-slate-600")
                             if actor_email:
                                 ui.label(actor_email).classes("text-xs text-slate-400")
-                            ui.label(event.get("source", render_message("webui.render_event_timeline.label.unknown_509e35f5"))).classes("text-xs text-slate-400")
+                            if not space:
+                                ui.label(event.get("source", render_message("webui.render_event_timeline.label.unknown_509e35f5"))).classes("text-xs text-slate-400")
+                        if space and event.get("survey") and event.get("_open_survey"):
+                            from .physical_space_messages import space_text
+                            ui.button(space_text("scan_details")).props("flat no-caps").on("click.stop",event["_open_survey"])
                         if can_open_event_entity(event):
-                            ui.button(
-                                icon="open_in_new",
-                                on_click=lambda _, item=event: navigate_to_event_entity(item),
+                            ui.button(icon="open_in_new").on(
+                                "click.stop", lambda _, item=event: navigate_to_event_entity(item),
                             ).props("flat round dense color=primary").props(
                                 f"aria-label={render_message_plain('webui.render_event_timeline.tooltip.open_current_entity_208e2a65')!r}"
                             ).tooltip(render_message("webui.render_event_timeline.tooltip.open_current_entity_208e2a65"))
-                        ui.button(
-                            icon="chevron_right",
-                            on_click=lambda _, item=event: show_event_detail(item),
+                        ui.button(icon="chevron_left" if direction and direction()=="rtl" else "chevron_right").on(
+                            "click.stop", lambda _, item=event: show_event_detail(item),
                         ).props("flat round dense color=blue-grey").tooltip(render_message("webui.render_event_timeline.tooltip.view_audit_details_74f728b6"))
 
     async def show_entity_history(resource: str, entity: dict[str, Any]) -> None:

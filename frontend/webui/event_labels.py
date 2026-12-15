@@ -82,6 +82,8 @@ EVENT_MESSAGE_KEYS = {
     "APPLICATION_SETTING_SEEDED": "audit.event.application_setting_seeded",
     "APPLICATION_SETTINGS_MIGRATION_COMPLETED": "audit.event.application_settings_migration_completed",
     "EXPORT": "audit.event.export",
+    "SITE_DEFINITION_EXPORTED": "audit.event.site_definition_exported",
+    "SITE_DEFINITION_IMPORTED": "audit.event.site_definition_imported",
     "NOTIFICATION_CONFIGURATION_SAVED": "audit.event.notification_configuration_saved",
     "NOTIFICATION_CONFIGURATION_ACTIVATED": "audit.event.notification_configuration_activated",
     "NOTIFICATION_TEST_SENT": "audit.event.notification_test_sent",

@@ -23,8 +23,23 @@ The API, schema, and automated checks in this phase do not deliver a loan or iss
 
 The [Site setup API](../backend/services/api/space_setup.py) can preview and build an empty
 Site and publish a Site with an eligible terminal space. The [space API](../backend/services/api/physical_spaces.py)
-can create, edit, and delete individual spaces. The Site editor API uses the version of the
-Site to detect a conflicting edit.
+can create, edit, and delete individual spaces. The editor uses the version of each space
+to detect a conflicting edit, including changes to its translated name or description.
+The [space translation test](../backend/services/api/tests/test_space_setup.py) checks
+the tree, selectors, Site file, language fallback, and Site access. The
+[browser test](../tools/webui_browser_spaces.py) uses the Site and Room translation
+editors in English and Arabic. The
+[history test](../backend/services/api/tests/test_physical_space_foundation.py) compares
+the identifiers for Site creation events in the space history and the global audit trail.
+
+The 14 December 2026 test used 105 Sites with 100 rooms each, 51,003 aggregations,
+and 153,009 records. One client ran three repetitions on PostgreSQL 18.4 on an
+ARM Mac without PostgreSQL JIT. A separate browser test ran on the same host.
+Across 616 requests, the median was 0.010 seconds, the 95th percentile was
+0.144 seconds, and the maximum was 1.185 seconds. All samples met the three-second
+limit. The slowest search by translated Site name took 0.008 seconds for the box
+registration selector and 0.084 seconds for terminal spaces, rounded up. See the
+samples and query plans in `.runtime/search-performance/site-language-final-20261214/`.
 
 On 4 December 2026, the nine foundation tests and two [Site setup tests](../backend/services/api/tests/test_space_setup.py)
 passed on a fresh database and on a separate database upgraded from `570ba070`. Both
@@ -129,6 +144,12 @@ creates no home reservation. Select the box code to see its Site of registration
 registration time, and empty current and assigned locations. An administrator can
 delete the empty unplaced box from its details. Confirm the deletion. Its code stays
 in history and is never issued again. A registered box prevents deletion of its Site.
+
+Migration 150 adds the optional **External box reference**. The box administrator
+can enter it at registration or edit it in box details. The box placement API tests
+check registration with and without a Site, duplicate references, access, changes
+after placement, and event history. The editor tests cover registration retries
+and edits in English and Arabic.
 
 The [registration migration](../database/migrations/136_physical_box_registration.sql)
 and the [Site API](../backend/services/api/physical_spaces.py) enforce
@@ -401,7 +422,7 @@ user and Site access again whenever a session opens.
 
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
-| SPM-06. Identify a space, aggregation, box, or worker | The label register maps an opaque identifier to one entity. A print shows a readable code and the addresses the caller can view. QR and Code 128 encode the same value. A worker prints their own badge. A retired identifier cannot resolve again. | The label tests decode both symbols independently, reprint a label, replace a box, retire a space identifier, and reject a different worker's badge. |
+| SPM-06. Identify a space, aggregation, box, or worker | The label register maps an opaque identifier to one entity. Space labels show the full address. Box labels show the permanent box code and scan identifier. Box details show the current and assigned addresses. QR and Code 128 encode the same value. A worker prints their own badge. A retired identifier cannot resolve again. | The label tests decode both symbols independently, check all four box-label copies, reprint a label, replace a box, retire a space identifier, and reject a different worker's badge. |
 | SPM-07. Survey the contents of a space | Scan the space to capture its expected contents. Choose whether to include its descendants before starting. Scan each observed box and aggregation. A box scan verifies only that box. Finish the survey, scan your own badge, review the discrepancies, and confirm. Open the completed survey from the space history. | The inventory tests cover subtree changes, direct surveys, inaccessible items, missed items, items found elsewhere, unfinished surveys, recovery, and the time of the last completed survey. |
 | SPM-07. Correct an inventory discrepancy | Open your completed survey. Select **Correct this location** for an affected aggregation, select its location, give a reason, and review the effect. The correction uses the existing location command. A Missing declaration follows these same steps. | API tests verify the reason, version, access, and review. A survey on its own leaves all memberships and locations unchanged. |
 | SPM-08. Move or assign a group | Scan the terminal destination, then its boxes and aggregations. Use **Scan another destination** to map a second group. An aggregation can be packed into a selected box. Review the mode, affected members, capacity, and addresses. Confirm once. | Tests exercise packing, a box scanned with its members, multiple destinations, and competition between a scanned move and a manual assignment. A conflict rolls back the entire group. |
@@ -710,3 +731,110 @@ for review. No administrator export was promoted.
 On 14 December 2026, the [release rehearsal](../tools/check_physical_space_release.py)
 checked the block on an existing holding after upgrade. The fresh and upgraded schemas
 matched. The runner removed both disposable databases.
+
+## Pack a box before placement
+
+[Migration 148](../database/migrations/148_transport_box_packing.sql) lets a worker
+record the current box before it has a shelf or slot. The [operator guide](physical-space-operations.md#place-holdings-and-record-movements)
+explains how to pack the box, receive it, and assign a permanent home.
+
+The [placement tests](../backend/services/api/tests/test_physical_placement.py) check
+current and assigned selection, inheritance, Site access, and two workers trying to
+use the last place in a box. The [scanner test](../backend/services/api/tests/test_physical_scanning.py)
+checks receipt of the box and its contents. The [release rehearsal](../tools/check_physical_space_release.py)
+applied migration 148 to an existing database and compared its schema with a fresh installation.
+The English and Arabic browser checks selected the same registered box for current
+storage, checked the message for an unassigned home, and placed the packed box on a shelf.
+The 15 new Arabic messages are drafts for review.
+
+The [performance check](../tools/physical_space_performance.py) used one client,
+105 Sites, and 100 rooms per Site. All 574 requests finished within three seconds.
+The median was 0.009 seconds, the 95th percentile was 0.104 seconds, and the maximum
+was 1.115 seconds. The local report is in `.runtime/search-performance/transport-box-picker-final/`.
+
+### Register a box from the aggregation picker
+
+The [picker](../frontend/webui/aggregation_location_picker.py) uses the same registration
+command as Site holdings. The [placement tests](../backend/services/api/tests/test_physical_placement.py)
+check the registration Site list, including access, publication, box policy, and security level.
+The [dialog tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+check cancellation before registration and a retry with the same command ID.
+The [browser checks](../tools/webui_browser_spaces.py) registered a box for current
+storage and another box for an assigned home in English and Arabic. The local screenshots
+are in `.runtime/inline-box-bilingual-final/`. A separate check opened the picker at
+500 pixels in each language and verified that both choices fit. An earlier test that
+resized the full application with several dialogs open reported a Chrome resize warning.
+The movement saved in that test.
+
+The performance check used one client on macOS with PostgreSQL 18.4, 105 Sites,
+51,003 aggregations, and 153,009 records. All 592 requests finished within
+three seconds. The median was 0.008 seconds, the 95th percentile was 0.117 seconds,
+and the maximum was 1.102 seconds when rounded up to the next millisecond.
+The local report is in `.runtime/search-performance/inline-box-registration/`.
+
+The English and Arabic catalogues add `spaces.ui.assign_box_home`, `spaces.ui.clear_location_hint`,
+`spaces.ui.inherit_hint`, `spaces.ui.mark_missing`, `spaces.ui.missing_reason_hint`, and
+`spaces.ui.registration_hint`. All six Arabic entries are drafts for review. No administrator
+export was promoted.
+
+### Register a box before its receiving Site is known
+
+A sending office can pack records before the archive confirms a shelf, a slot, or even
+the receiving Site. Recording the box and its contents at dispatch lets staff identify
+the shipment throughout transport. It avoids an invented Site or an incorrect shelf
+in the event history.
+
+Migration 149 adds an optional registering role. A box registered at a known Site
+keeps its original Site. For a box registered before a Site is known, the registering
+role controls access until the first storage placement. The worker still needs access
+to each aggregation. The first placement checks the receiving Site and its contents
+in the same transaction. It keeps the box code and scan identifier.
+
+The box directory and both aggregation location pickers support registration. The
+[placement tests](../backend/services/api/tests/test_physical_placement.py) cover role
+access, retries, packing with zero Sites, an ineligible destination, and receipt.
+The [browser checks](../tools/webui_browser_spaces.py) exercise registration and
+open the label preview in English and Arabic. The migration check compared a new database
+with a database upgraded to migration 149. Their schema definitions matched.
+
+The catalogues add seven keys under `spaces.ui` for this workflow. They are
+`boxes`, `box_code`, `no_boxes`, `before_site`, `register_box_unknown`,
+`registering_role`, and `box_role_hint`. The existing `scan_retire_warning`
+now explains what happens to each printed copy. The Arabic text for these
+changes is ready for human review.
+
+The Physical spaces landing page uses **Sites** and **Boxes** tabs. The empty
+Sites view uses one new key, `spaces.ui.empty_site_setup`, in
+`messages.en.json` and `messages.ar.generated.json`. The Arabic entry is a
+generated draft for review. The catalogue update preserves all earlier entries
+and their provenance.
+
+The populated Sites view shows a selected space beside the tree. The Boxes
+directory opens the same box details from the box code or its current address.
+The [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+cover paging with an unsubmitted search, read-only box access, and separate
+**Occupied** and **Reserved** labels. The [browser checks](../tools/webui_browser_spaces.py)
+cover three Sites, keyboard access to box details, both location fields, and
+the holdings layout on wide and narrow screens in English and Arabic.
+
+The English catalogue and the Arabic artifact add `spaces.ui.box_registered_at`
+and `spaces.ui.no_box_members`. Both Arabic entries are generated drafts for
+review. This change preserves the existing translations and their provenance.
+
+### Find a space or box
+
+The Sites and Boxes tabs share one search field. The
+[finder API](../backend/services/api/physical_finder.py) checks access before it
+counts and pages matches. It uses the same Site and box access rules as the
+directory. A scan resolves the active label and checks access to its item.
+The [API tests](../backend/services/api/tests/test_physical_finder.py) cover
+repeated codes, translated names, unplaced boxes, retired labels and denied access.
+The [browser checks](../tools/webui_browser_spaces.py) open space properties
+and box details with scanner input in English and Arabic.
+
+The 15 December 2026 performance check used one local client, 105 Sites with
+100 rooms each, and 263 boxes. It measured 45 finder requests over three
+repetitions. The median was 0.124 seconds, the 95th percentile was 0.146
+seconds, and the longest request took 0.330 seconds. All requests met the
+three-second limit. The timings, expected results and query plans are in
+`.runtime/finder-performance-20261215/space-tree.json`.

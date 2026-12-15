@@ -10,6 +10,68 @@ import pytest
 from .test_physical_space_foundation import BASE, manager, sign_in_space_viewer, site_payload
 
 
+def test_site_names_follow_the_viewer_language(client):
+    from .test_global_privilege_enforcement import _account
+    from .test_site_transfer import export, ok, transfer
+
+    role = manager(client)
+    body = site_payload(role)
+    body.update(levels=["site","shelf"], translations={"ar":{"name":"أرشيف الشارقة"}})
+    site = ok(client.post(BASE+"/sites", json=body))
+    path = f"{BASE}/nodes/{site['id']}"
+    edit = {k:body[k] for k in ("name","code","storage_order","security_level_id")}
+    assert ok(client.get(path))["localized"]["name"] == body["name"]
+    shelf_translations = {"ar":{"name":"الرف الأول","description":"رف للملفات"}}
+    child_fields = {**edit, "code":"SH01","name":"Shelf", "description":"File shelf"}
+    shelf = ok(client.post(path+"/children", headers={"If-Match":str(site["version"])},
+                           json={**child_fields,"translations":shelf_translations}))
+    shelf_path = f"{BASE}/nodes/{shelf['id']}"
+    assert ok(client.get(shelf_path))["localized"]["description"] == "File shelf"
+    ok(client.post(f"{BASE}/sites/{site['id']}/publish", headers={"If-Match":str(ok(client.get(path))["version"])}))
+    preferences = ok(client.get("/api/v1/preferences"))
+    ok(client.put("/api/v1/preferences", headers={"If-Match":str(preferences["version"])},
+                  json={"language_tag":"ar","working_timezone":"Asia/Dubai"}))
+    arabic = body["translations"]["ar"]["name"]
+    detail = ok(client.get(path))
+    assert detail["name"] == body["name"] and detail["localized"]["name"] == arabic
+    assert ok(client.get(BASE+"/nodes"))["items"][0]["localized"]["name"] == arabic
+    for projection in (ok(client.get(shelf_path)),ok(client.get(BASE+"/nodes",params={"parent_id":site["id"]}))["items"][0]):
+        assert projection["localized"]["name"] == shelf_translations["ar"]["name"]
+        assert projection["localized"]["description"] == shelf_translations["ar"]["description"]
+    assert ok(client.get(BASE+"/placement-options",params={"q":"الرف الأول"}))["items"][0]["name"] == "الرف الأول"
+    for term in (arabic, body["name"], body["code"]):
+        options = ok(client.get(BASE+"/box-registration-options", params={"q":term}))
+        assert [(r["id"],r["name"]) for r in options["items"]] == [(site["id"],arabic)]
+        options = ok(client.get(BASE+"/placement-options",params={"q":term,"browse":True}))
+        assert [(r["id"],r["name"]) for r in options["items"]] == [(site["id"],arabic)]
+        assert [r["id"] for r in ok(client.get(BASE+"/placement-options",params={"q":term}))["items"]] == [shelf["id"]]
+    package = ok(export(client, site["id"]))
+    assert package["spaces"][0]["name"] == body["name"] and package["spaces"][0]["translations"] == body["translations"]
+    assert package["spaces"][1]["translations"] == shelf_translations
+    preview = ok(transfer(client, package, {"creating_role_id":role, "site_code":"COPY"}))
+    assert preview["site_name"] == preview["spaces"][0]["name"] == arabic
+    assert preview["spaces"][1]["name"] == "الرف الأول"
+    shelf_headers = {"If-Match":str(shelf["version"])}
+    assert ok(client.put(shelf_path,headers=shelf_headers,json=child_fields))["translations"] == shelf_translations
+    edited = ok(client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":{"ar":{"name":"رف جديد"}}}))
+    assert ok(client.get(shelf_path))["localized"]["description"] == "File shelf"
+    assert client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":{}}).status_code == 412
+    assert not ok(client.put(shelf_path,headers={"If-Match":str(edited["version"])},json={**child_fields,"translations":{}}))["translations"]
+    headers = {"If-Match":str(detail["version"])}
+    assert ok(client.put(path,headers=headers,json=edit))["translations"] == body["translations"]
+    saved = ok(client.put(path,headers=headers,json={**edit,"translations":{"ar":{"description":"وصف"}}}))
+    assert ok(client.get(path))["localized"]["name"] == body["name"]
+    assert client.put(path,headers=headers,json={**edit,"translations":{}}).status_code == 412
+    assert not ok(client.put(path,headers={"If-Match":str(saved["version"])},json={**edit,"translations":{}}))["translations"]
+    _account(client,privileges=("spaces.administer","spaces.view","aggregation.location.change"))
+    client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
+    assert client.put(path,headers=headers,json={**edit,"translations":body["translations"]}).status_code == 404
+    assert client.get(path).status_code == 404
+    assert client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":shelf_translations}).status_code == 404
+    assert client.post(path+"/children",headers=headers,json={**child_fields,"translations":shelf_translations}).status_code == 404
+    assert not ok(client.get(BASE+"/box-registration-options",params={"q":body["name"]}))["items"]
+
+
 def test_setup_selectors_history_capacity_and_site_levels(client):
     sign_in_space_viewer(client)
     assert client.get(BASE+"/setup-options/contacts").status_code == 403
@@ -36,9 +98,10 @@ def test_setup_selectors_history_capacity_and_site_levels(client):
     assert reviewed.status_code==200,reviewed.text
     assert reviewed.json()["can_save"]
     assert client.get(node_path).json()["levels"]==["site","room","shelf"]
-    assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==200
+    saved = client.put(path+"/hierarchy",headers=headers,json=edit)
+    assert saved.status_code==200,saved.text
     assert client.put(path+"/hierarchy",headers=headers,json=edit).status_code==412
-    child = client.post(node_path+"/children",headers={"If-Match":"1"},json={
+    child = client.post(node_path+"/children",headers={"If-Match":str(saved.json()["version"])},json={
         "code":"SL01","name":"Slot 1","security_level_id":1,"storage_order":1})
     assert child.status_code==201,child.text
     detail = client.get(node_path).json()
@@ -68,6 +131,32 @@ def test_setup_selectors_history_capacity_and_site_levels(client):
     for verb,suffix in ((client.post,"/preview"),(client.put,"")):
         assert verb(f"{BASE}/sites/{other}/hierarchy"+suffix,headers=headers,json=change).status_code==404
         assert verb(path+"/hierarchy"+suffix,headers=headers,json={"levels":["site","slot"]}).status_code==200
+
+
+@pytest.mark.parametrize("initial,limit,changed", [("shelf", 20, "room"), ("room", 100, "shelf")])
+def test_changing_the_lowest_level_clears_the_site_limit(client, initial, limit, changed):
+    from .test_site_transfer import ok
+
+    body = {**site_payload(manager(client)), "levels": ["site", initial], "terminal_limit": limit}
+    site = ok(client.post(BASE + "/sites", json=body))
+    levels_path = f"{BASE}/sites/{site['id']}/hierarchy"
+    node_path = f"{BASE}/nodes/{site['id']}"
+    settings = {k: body[k] for k in ("address", "telephone", "contact_user_id", "box_usage", "terminal_limit")}
+    edit = {k: body[k] for k in ("name", "code", "storage_order", "security_level_id")}
+    edit["site_settings"] = settings
+
+    site = ok(client.get(node_path))
+    ok(client.put(levels_path, headers={"If-Match": str(site["hierarchy_version"])},
+                  json={"levels": ["site", "building", initial]}))
+    site = ok(client.get(node_path))
+    assert site["site_settings"]["terminal_limit"] == limit
+    headers = {"If-Match": str(site["hierarchy_version"])}
+    changed_levels = {"levels": ["site", "building", changed]}
+    assert ok(client.post(levels_path + "/preview", headers=headers, json=changed_levels))["can_save"]
+    assert ok(client.get(node_path))["site_settings"]["terminal_limit"] == limit
+    ok(client.put(levels_path, headers=headers, json=changed_levels))
+    assert ok(client.get(node_path))["site_settings"]["terminal_limit"] is None
+    assert client.put(node_path, headers={"If-Match": str(site["version"])}, json=edit).status_code == 412
 
 
 def test_create_edit_and_reload_every_type_with_address_history(client):

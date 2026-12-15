@@ -111,6 +111,9 @@ def test_export_choices_mapping_and_retry(client):
     for levels in (False, True):
         for contact in (False, True):
             data = ok(export(client, sid, levels, contact))
+            entry = ok(client.get(f"{BASE}/nodes/{sid}/history", params={"limit": 1}))["items"][0]
+            assert entry["operation"] == "SITE_DEFINITION_EXPORTED"
+            assert entry["export_options"] == {"include_security": levels, "include_contact": contact}
             assert len(data["spaces"]) == 4
             assert data["settings"]["contact_email"] == (email if contact else None)
             assert data["security_levels"] == (
