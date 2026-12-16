@@ -58,6 +58,9 @@ def check_spaces(page):
     contact = choose("contacts","admin@test.invalid")
     def wording(key):
         return page.t("spaces.ui."+key)
+    if page.args.scope == "physical-grid":
+        check_space_grid(page, role, level, contact, wording)
+        return
     if page.args.scope == "physical-tabs":
         from tools.webui_space_tab_timings import measure_tabs
         measure_tabs(page, role, level, contact, wording)
@@ -94,10 +97,12 @@ def check_spaces(page):
             return page.one('[data-space-tree] button[aria-current="true"]', code+" · "+name)
         assert plain(selected().accessible_name) == wording(kind)+" · "+code+" · "+name
         check_icon(selected,kind,".nicegui-grid > div")
-        check_icon(lambda:page.one("[data-space-heading]"),kind,":scope > div")
+        check_icon(lambda:page.one("[data-space-heading]"),kind,"[data-space-title]")
     def button(key,scope=None):
         if key in ("properties","holdings","history"):
             control = page.one(f'button[data-space-tab="{key}"]',scope=scope)
+        elif key == "open_details":
+            control = page.one("button[data-space-open]", scope=scope)
         elif key == "place_box":
             control = page.one("button[data-place-box]", scope=scope)
         elif key in ("req_approve", "close"):
@@ -118,6 +123,19 @@ def check_spaces(page):
             assert not page.visible("[data-space-tree]")
         if key=="close" and scope is not None:
             page.wait.until(lambda _:staleness_of(scope)(page.driver) or not scope.is_displayed())
+    def holdings_group(key):
+        selector = f'button[data-holdings-group="{key}"]'
+        if not page.visible(selector+'[aria-pressed=true]'):
+            page.activate(page.one(selector))
+        page.one(selector+'[aria-pressed=true]')
+        return page.one('[data-space-panel=holdings][aria-busy=false]')
+    def register_here():
+        button("holdings_register", page.one("[data-holdings-actions]"))
+        form = page.one("[data-holdings-register]")
+        page.check_dialog_field_layout(form)
+        button("holdings_register", form)
+        page.wait.until(lambda _:not page.visible("[data-holdings-register]"))
+        page.one("button[data-holdings-group=waiting][aria-pressed=true]")
     def dialog():
         return page.one(".q-dialog .q-card")
     def field(key):
@@ -267,7 +285,7 @@ def check_spaces(page):
                 page.capture("boxes-"+language, target=directory)
                 page.activate(address_label)
                 opened = page.one("[data-space-box-details]")
-                assert box_number in opened.text and wording("no_box_members") in opened.text
+                assert box_number in opened.text and wording("holdings_empty_contents") in opened.text
                 assert wording("registering_role") in opened.text and wording("box_registered_at") in opened.text
                 button("close", opened)
                 row.send_keys(Keys.ENTER)
@@ -305,13 +323,18 @@ def check_spaces(page):
                 check_scan_workbench(page,site,level,wording,button)
                 continue
             page.activate(page.one("button.erms-nav-link",wording("title")))
-            page.click(code+" · "+name)
-            page.see(site["full_address"])
+            # Wait for the first preview. Do not select its Site twice.
+            page.one("button[data-space-open-title]")
+            site_button = page.one("[data-space-tree] button", code+" · "+name)
+            if site_button.get_attribute("aria-current") != "true":
+                page.activate(site_button)
+            wait_for_selection(site["full_address"])
             check_tree_selection("site",code,name)
-            button("open_details")
-            check_icon(page.one("[data-space-heading]"),"site",":scope > div")
-            page.see(wording("terminal_limit_shelf"))
-            page.see(wording("reminder_schedule"))
+            page.activate(page.one("button[data-space-open-title]"))
+            page.one('[data-space-panel="properties"][aria-busy=false]')
+            check_icon(page.one("[data-space-heading]"),"site","[data-space-title]")
+            page.see(wording("terminal_limit_shelf").upper())
+            page.see(wording("reminder_schedule").upper())
             schedule = " · ".join((wording("reminder_days_few").format(days=3),
                                    wording("reminder_one_day"), wording("reminder_at_deadline")))
             assert schedule in plain(page.text())
@@ -383,7 +406,7 @@ def check_spaces(page):
                 try:
                     button("properties")
                     fields = page.one("[data-space-properties]")
-                    assert wording("reminder_schedule") in fields.text
+                    assert wording("reminder_schedule").upper() in fields.text
                     page.one("[data-space-actions]")
                     pending = page.one("[data-space-capacity][aria-busy=true]")
                     assert len(page.visible(".q-skeleton", pending)) == 5
@@ -477,8 +500,9 @@ def check_spaces(page):
         with page.check(language+" register an empty box before building the Site"):
             button("open_details")
             button("holdings")
+            holdings_group("waiting")
             page.see(wording("no_registered_boxes"))
-            button("register_box")
+            register_here()
             def registered(_):
                 rows = page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"]
                 return rows[0]["code"] if len(rows)==1 else False
@@ -523,16 +547,16 @@ def check_spaces(page):
             page.see(wording("history_create").format(subject=wording("room")))
             button("back_tree")
             page.see(site["full_address"]+"/RM01")
-            assert room in page.one('[aria-current="true"]', scope=page.one("[data-space-tree]")).text
+            page.one('[data-space-tree] button[aria-current="true"]', room)
             button("open_details")
             button("holdings")
             page.see(wording("no_holdings"))
             button("back_tree")
             page.see(site["full_address"]+"/RM01")
             if page.args.scope == "physical-spaces":
-                tree = page.one("[data-space-tree]")
-                assert all(other in tree.text for other in ("Khor Fakkan Archive", "Kalba Records Store"))
-                assert room in page.one('[aria-current="true"]', scope=tree).text
+                page.one('[data-space-tree] button[aria-current="true"]', room)
+                for other in ("Khor Fakkan Archive", "Kalba Records Store"):
+                    page.one("[data-space-tree] button", other)
             page.capture("space-tree-"+language)
             page.click(code+" · "+name)
             button("publish")
@@ -544,8 +568,21 @@ def check_spaces(page):
         with page.check(language+" place a box and pack a physical aggregation"):
             button("open_details")
             button("holdings")
-            button("register_box")
+            register_here()
             placed_code=page.wait.until(registered)
+            waiting = holdings_group("waiting")
+            page.see(placed_code)
+            page.capture("holdings-waiting-"+language, target=waiting)
+            button("holdings_bulk")
+            bulk = page.one("[data-holdings-bulk]")
+            page.activate(page.one("[data-waiting-choice]", scope=bulk))
+            page.wait.until(lambda _:page.button(wording("holdings_review"),bulk).is_enabled())
+            button("holdings_review",bulk)
+            proposed = page.one("[data-proposed-locations]")
+            assert placed_code in proposed.text and site["full_address"]+"/RM01/" in proposed.text
+            button("previous",proposed)
+            page.wait.until(lambda _:not page.visible("[data-proposed-locations]"))
+            button("close",bulk)
             if page.args.scope == "physical-placement":
                 page.drawer("aggregations")
                 page.fill(page.t("webui.index.input.search_by_number_title_or_description_e21ed520"),"PACK-"+language)
@@ -678,11 +715,15 @@ def check_spaces(page):
                 page.wait.until(lambda _:staleness_of(movement)(page.driver) or not movement.is_displayed())
                 page.reload()
                 page.activate(page.one("button.erms-nav-link",wording("title")))
-                page.wait.until(lambda _:page.visible("[data-space-tree]") or page.visible("[data-space-tab]"))
+                page.wait.until(lambda _:page.visible("[data-space-summary] [data-space-open]") or page.visible("[data-space-tab]"))
                 if page.visible("[data-space-tree]"):
-                    page.click(code+" · "+name)
-                    button("open_details")
+                    if not page.visible('[data-space-tree] button[aria-current="true"]', scope=None) or not any(
+                            plain(e.text) == site["full_address"] for e in page.visible("[data-space-summary] [dir=ltr]")):
+                        page.click(code+" · "+name, page.one("[data-space-tree]"))
+                    wait_for_selection(site["full_address"])
+                    within_pane("open_details")
                 button("holdings")
+                holdings_group("waiting")
             page.click(placed_code)
             button("place_box",page.one("[data-space-box-details]"))
             editor=page.one("[data-box-placement]")
@@ -733,7 +774,34 @@ def check_spaces(page):
             page.see(wording("affected_locations"))
             page.click(page.t("common.action.save"),packing)
             page.wait.until(lambda _:not page.visible("[data-box-pack]"))
+            panel = holdings_group("aggregations")
             page.see("PACK-"+language)
+            assert page.driver.execute_script("""
+                const [panel, rtl] = arguments;
+                const figures = [...panel.querySelectorAll('[data-holdings-group] [data-holdings-picture]')];
+                const cards = [...panel.querySelectorAll('[data-holdings-group]')];
+                return figures.length === 3 && figures.every(f => f.getBoundingClientRect().width >= 60) &&
+                    (cards[0].getBoundingClientRect().left > cards[1].getBoundingClientRect().left) === rtl;
+            """, panel, language == "ar")
+            page.capture("holdings-aggregations-"+language, target=panel)
+            if page.args.browser in {"chrome","edge"}:
+                page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                    "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                try:
+                    page.wait.until(lambda _:page.driver.execute_script("""
+                        const panel=arguments[0], row=panel.querySelector('[data-holding-row]');
+                        return innerWidth === 375 && panel.scrollWidth <= panel.clientWidth+1 &&
+                            row.scrollWidth <= row.clientWidth+1 && getComputedStyle(row).display === 'grid'
+                    """, panel))
+                    page.driver.execute_script("arguments[0].scrollIntoView({block:'center'})",panel)
+                    panel.screenshot(str(page.args.output/("holdings-narrow-"+language+".png")))
+                finally:
+                    page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+            page.activate(page.one("[data-holding-row] button", scope=panel))
+            details = page.one("[data-holding-aggregation]")
+            assert placed_code in details.text and "PACK-"+language in details.text
+            button("close", details)
+            holdings_group("boxes")
             page.click(placed_code)
             container=page.one("[data-space-box-details]")
             page.wait.until(lambda _:"PACK-"+language in container.text)
@@ -766,16 +834,16 @@ def check_spaces(page):
             button("close",container)
             page.wait.until(lambda _:not page.visible("[data-space-box-details]"))
             button("back_tree")
-            page.click(room,page.one("[data-space-summary]"))
+            page.activate(page.one("button[data-space-child=room] [dir=ltr]", "RM01"))
             wait_for_selection(site["full_address"]+"/RM01")
             pane=page.one("[data-space-summary]")
-            page.click("SH01 · Shelf 1",pane)
+            page.activate(page.one("button[data-space-child=shelf] [dir=ltr]", "SH01", scope=pane))
             wait_for_selection(address)
             page.wait.until(lambda _:all(text in page.one("[data-space-summary]").text for text in (placed_code,"PACK-"+language)))
         with page.check(language+" review a contiguous assignment and confirm the exact destination"):
             button("open_details")
             button("holdings")
-            button("bulk_assignment")
+            button("holdings_bulk")
             work=page.one("[data-bulk-assignment]")
             page.check_dialog_field_layout(work)
             button("recommend_run",work)
@@ -799,9 +867,10 @@ def check_spaces(page):
             button("close",detail)
         with page.check(language+" replace the box and inspect its transferred contents"):
             previous_codes={r["code"] for r in page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"]}
-            button("register_box")
+            register_here()
             fresh_code=page.wait.until(lambda _:next((r["code"] for r in
                 page.api.get(f"{base}/sites/{site['id']}/boxes").json()["items"] if r["code"] not in previous_codes),None))
+            holdings_group("boxes")
             page.click(placed_code)
             button("replace_box",page.one("[data-space-box-details]"))
             form=page.one("[data-replace-box]")
@@ -1502,3 +1571,133 @@ def check_storage_finder(page, role, level, contact, wording):
                 page.driver.get("about:blank")
                 page.driver.set_window_size(size["width"], size["height"])
                 page.driver.get(url)
+
+
+def check_space_grid(page, role, level, contact, wording):
+    from contextlib import contextmanager
+    from uuid import uuid4
+    from tools.webui_space_tab_timings import BASE, _create_site
+    from tools.webui_browser_shell import record_resize_notifications
+
+    fields = dict(creating_role_id=role, contact_user_id=contact, security_level_id=level,
+                  address="Sample", telephone="1234", box_usage="required", box_limit=4)
+    with page.check("Build a draft with twenty shelves and forty-eight slots per shelf"):
+        _create_site(page.api, fields, "AW", 1, dict(room=4, bay=2, row=2, shelf=20, slot=48))
+        levels = dict(building=1, floor=1, room=1, bay=1, row=1, shelf=1, slot=2)
+        _create_site(page.api, fields, "KAL", 2, levels)
+        site = next(s for s in page.api.get(BASE + "/nodes").raise_for_status().json()["items"] if s["code"] == "KAL")
+        sites = f"{BASE}/sites/{site['id']}"
+        page.api.post(sites + "/publish", headers={"If-Match": str(site["version"])}).raise_for_status()
+        box = page.api.post(sites + "/boxes", headers={"Idempotency-Key": str(uuid4())}).raise_for_status().json()
+        slot = page.api.get(BASE + "/find", params={"q": "KAL/BL01/F01/RM01/BY01/RW01/SH01/SL01"}).raise_for_status()
+        payload = dict(current_space_id=slot.json()["direct"]["id"], reason="Store the first box")
+        path = f"{BASE}/boxes/{box['id']}/placement"
+        review = page.api.post(path + "-preview", json=payload).raise_for_status().json()
+        page.api.post(path, json=dict(payload, review_token=review["review_token"]),
+                      headers={"Idempotency-Key": str(uuid4()), "If-Match": str(box["version"])}).raise_for_status()
+        page.activate(page.one("button.erms-nav-link", wording("title")))
+        page.one("button[data-space-open-title]")
+
+    def check_picture(symbol):
+        page.wait.until(lambda _: page.driver.execute_script("""
+            const picture = document.querySelector('[data-space-capacity][aria-busy=false] [data-space-illustration] use');
+            if (!picture || !picture.href.baseVal.endsWith('#' + arguments[0])) return false;
+            const shape = picture.getBBox();
+            const bounds = picture.getBoundingClientRect();
+            return shape.width > 0 && shape.height > 0 && bounds.width > 60 && bounds.height > 40;
+        """, symbol), f"Missing storage illustration for {symbol}")
+
+    def grid(kind, size):
+        selector = f"[data-space-grid] button[data-space-child={kind}]"
+        page.wait.until(lambda _: len(page.visible(selector)) == size)
+        return page.visible(selector)
+
+    @contextmanager
+    def narrow_panel(selector):
+        page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+            "width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": False})
+        try:
+            panel = page.one(selector)
+            page.wait.until(lambda _: page.driver.execute_script("""
+                const r = arguments[0].getBoundingClientRect();
+                return r.right <= innerWidth + 1 && r.left >= -1;
+            """, panel))
+            yield panel
+        finally:
+            page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+            record_resize_notifications(page)
+
+    for language in ("en", "ar"):
+        if page.language != language:
+            page.language_change(language, on_settings=False)
+            # Wait for the saved selection. The browser rebuilds the tree to show it.
+            page.one("[data-space-tree] button[aria-current=true]")
+            page.activate(page.one("[data-space-tree] button", "AW · Archive AW"))
+        with page.check(language + " space preview, grouped actions and linked title"):
+            grid("room", 4)
+            check_picture("site")
+            assert page.one("[data-space-meter] > span").rect["height"] > 0
+            summary = page.one("[data-space-summary]")
+            page.capture("compact-site-" + language, target=summary)
+            assert page.driver.execute_script("""
+                const [a, b, rtl] = arguments;
+                const panel = a.getBoundingClientRect(), facts = b.getBoundingClientRect();
+                return rtl ? panel.right < facts.left : panel.left > facts.right;
+            """, page.one("[data-space-actions]"), page.one("[data-space-capacity]"), language == "ar")
+            page.activate(page.one("button[data-space-open-title]"))
+            page.one("[data-space-properties]")
+            check_picture("site")
+            page.capture("compact-properties-" + language, target=page.one("[data-space-capacity]"))
+            if page.args.browser in {"chrome", "edge"}:
+                with narrow_panel("[data-space-capacity]") as panel:
+                    check_picture("site")
+                    page.capture("capacity-site-narrow-" + language, target=panel)
+            page.click(wording("back_tree"))
+            for kind, size in (("room", 4), ("bay", 2), ("row", 2)):
+                page.activate(grid(kind, size)[0])
+                check_picture(kind + "-empty")
+        with page.check(language + " compact shelves, complete slot paging and selection"):
+            shelves = grid("shelf", 20)
+            assert len({b.rect["y"] for b in shelves}) <= 5
+            page.capture("compact-shelves-" + language, target=page.one("[data-space-summary]"))
+            page.activate(shelves[0])
+            first = grid("slot", 24)
+            check_picture("shelf-empty")
+            assert "SL01" in first[0].text and "SL24" in first[-1].text
+            page.capture("compact-slots-" + language, target=page.one("[data-space-summary]"))
+            page.activate(page.one("button[data-space-next]"))
+            page.wait.until(lambda _: "SL48" in page.one("[data-space-grid]").text)
+            second = grid("slot", 24)
+            assert "SL25" in second[0].text and "SL48" in second[-1].text
+            page.activate(page.one("button[data-space-open]"))
+            page.one("[data-space-properties]")
+            page.one("button[data-space-parent]", "Row 1")
+            check_picture("shelf-empty")
+            page.click(wording("back_tree"))
+            page.activate(page.one("button[data-space-child=slot]", "SL48"))
+            page.one("[data-space-heading] [dir=ltr]", "AW/RM01/BY01/RW01/SH01/SL48")
+            page.one("[data-space-tree] button[aria-current=true]", "SL48 · Slot 48")
+            check_picture("slot-empty")
+        if page.args.browser in {"chrome", "edge"}:
+            with page.check(language + " narrow action panel"):
+                with narrow_panel("[data-space-summary]") as summary:
+                    page.capture("compact-narrow-" + language, target=summary)
+                    page.click(wording("space_actions"), summary)
+                    page.one(".q-dialog [data-space-actions]")
+                    page.capture("compact-actions-" + language)
+                    page.activate(page.one(".q-dialog button", "close"))
+                    page.wait.until(lambda _: not page.visible(".q-dialog"))
+        with page.check(language + " storage illustrations for all levels with a box in the first slot"):
+            page.activate(page.one("[data-space-tree] button", "KAL · Archive KAL"))
+            for kind in ("site", *levels):
+                if kind != "site":
+                    page.activate(grid(kind, levels[kind])[0])
+                check_picture(kind)
+                panel = page.one("[data-space-capacity]")
+                assert page.one("[data-space-measure=occupied]", scope=panel).text == "1"
+                panel.screenshot(str(page.args.output / f"capacity-{kind}-{language}.png"))
+            page.activate(page.one("button[data-space-open-title]"))
+            page.one("[data-space-properties]")
+            check_picture("slot")
+            page.click(wording("back_tree"))
+            page.one("[data-space-tree]")

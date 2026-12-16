@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.7, 16 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.11, 16 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,17 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.11 adds the campus illustration for Site storage capacity. See section 11.1.
+
+Revision 1.10 specifies the storage capacity illustration for each level below a Site.
+See section 11.1.
+
+Revision 1.9 adds the illustrated Holdings groups and distinguishes box capacity
+from access to the contents. See sections 4.3 and 11.1.
+
+Revision 1.8 adds the compact grid, placement message, illustrated capacity, and
+space action panel. Repeat the large Site performance checks after each change.
 
 Revision 1.7 lets administrators set the Site export download period. All three space
 detail tabs use the full width of the page.
@@ -297,6 +308,19 @@ cannot override an inactive ancestor. Show the reason to authorized users.
 A slot can contain one box. A box can hold several aggregations. The Site sets the maximum
 aggregations per box. The default is **4**. When admitting another item, count each current or
 assigned member once. A member away on loan keeps its place.
+
+Show **Full** when the box reaches the applicable limit. Use the same limit
+and membership rules as the storage check. If two Site limits apply, use the
+lower limit. A box without an applicable Site limit has no full indication.
+Include restricted members in this check. Only disclose the full indication
+to a user who can view the box.
+
+Show **Empty box** only if the box has no current or assigned members.
+If the box has members but the user cannot view any, show **Contents restricted**.
+If the user can view some members, list those members and show
+**Some contents are restricted**. Use only visible members for the displayed
+count, sort order and pages. Do not return restricted titles, numbers, IDs,
+locations or counts. Keep the space capacity rules separate from box status.
 
 | Slot measure | Rule |
 | --- | --- |
@@ -945,7 +969,7 @@ Within each date, group visible events by their recorded correlation ID. Creatin
 Site records the hierarchy, Site, settings, and initial role grants in one database
 transaction. These events share a correlation ID and a transaction ID. Show the full
 request, correlation, and transaction IDs in **Technical details** to audit viewers.
-Keep the Site and space action toolbar on the **Properties** tab of the detail page.
+Show the **Space actions** panel only on **Properties** in the detail view.
 Use **Holdings** for stored items and **Event history** to review events.
 Keep the heading and tab controls in place when the user changes tabs. Show the
 selected tab immediately and show a progress indicator while its data loads.
@@ -1052,15 +1076,58 @@ destruction contract. Use the existing finalization procedure and event access m
 | Browse the hierarchy | Show the tree beside the selected space. On first entry, select the first Site the user can view. Restore a saved selection when available. Expand and page each branch independently. On a narrow screen, let the user show or hide the tree. |
 | Find a space or box | Show one finder above the Sites and Boxes lists. Search across all physical levels and active boxes the user can view. Match part of a code, a canonical or translated space name, a full address, or an external box reference. Show the localized name, containing space, and full address where applicable. Page the matches in a stable order. |
 | Open a match | A scan of an active Wathiq space or box label opens the existing space properties or box details directly. The same rule applies to an exact box code or a complete space address with a path separator. A repeated local space code shows the matching addresses. Include authorized boxes awaiting placement. Give the same unavailable message for an unknown, retired, inaccessible, or unsupported label. Restore the submitted search and page when the user returns. |
-| Select a node | Keep the tree visible in the split view. The right pane shows the name, code, full address, Site publication status, placement eligibility, and capacity. Show immediate children, or for a slot, the present box, assigned box, and contents the user may see. |
-| Select **Open detail page** | Open the space record. All three tabs use the full width without the hierarchy tree. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
+| Select a node | Keep the tree visible in the split view. The preview shows the name, code, full address, Site publication status, placement eligibility, and capacity. Show immediate children, or for a slot, the present box, assigned box, and contents the user may see. |
+| Select the space name or **Details** in the preview | Open the space record. All three tabs use the full width without the hierarchy tree. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
 | Select **Back to hierarchy** | Return to the same selected space and its tree path. |
 | Select **Create Site** | Open the Site creation dialog. Enter the Site name and code. Select the levels below the Site. Collect the required Site contact details and settings. Show Draft. |
 | Select **Add** on a parent | Name the next configured child type, for example **Add room** below a building when Floor is omitted. Show the parent address. A terminal space has no child creation action. |
 | Select **Edit** on a space | Open the editor for that type. Support Site, Building, Floor, Room, Bay, Row, Shelf, and Slot. Use the same editors for manually created and wizard-generated spaces. |
 
+Use the record heading and action panel layout for the preview and **Properties**.
+Group the permitted commands under **Space actions**. Use **Advanced** for hierarchy
+and Site management. On narrow screens, open the panel from the heading.
+Mirror the layout for Arabic. Keep addresses and codes in left-to-right order.
+
+Show the placement condition and its reason above **Storage capacity**.
+Show the capacity bar, total, occupied, reserved, available, and full status.
+Distinguish available capacity from permission to place an item.
+A slot that is occupied and reserved contributes to both counts. Count it once
+in the bar. Withhold restricted values and show an unavailable status.
+
+In the preview and on **Properties**, use the selected space type to choose the
+illustration. For a Site, show an archive campus with two buildings, a shared
+entrance, a perimeter wall, trees, and an amber location pin. Keep the same
+campus for all occupancy states, including when counts are unavailable.
+Use the wizard drawings for a building and a floor.
+Show a cutaway room, a complete bay, one horizontal row in a bay,
+one shelf, or one marked slot. Show stored items only when the visible occupied
+count is positive. A reservation alone does not indicate physical occupancy.
+
+Show **Immediate contents** in a compact grid. Show names and codes for rooms
+and other large spaces. Use compact code buttons for shelves and slots. Include
+the name in the tooltip and accessible name. Use a square for occupied, a diamond
+for reserved and a circle for available. Show both marks if both claims apply.
+Page children in physical order, up to 24 per page. Page the holdings preview
+separately. Keep the selected space and page when the user returns from Details.
+
+On **Holdings**, show illustrated controls for **Boxes** and **Aggregations**.
+Include authorized items with a current or assigned location in the selected
+space or a descendant. Count each item once. For a Site, also show **Awaiting
+placement** for registered boxes with neither location. Give each group a
+separate sort order and page position. Show up to five items per page.
+Show the current and assigned locations side by side. For boxes that await
+placement, show the registration date and the contents status instead.
+On narrow screens, stack the fields. Mirror the controls for Arabic.
+
+Open details from a row. Link visible aggregations and their boxes in both
+directions. Under **Holdings actions**, show the permitted registration and
+bulk assignment commands. Let staff select waiting boxes and review proposed
+locations. Require the existing movement review and confirmation before a move.
+Keep the other assignment options available.
+
 Use the icon for each space level from the approved mockup. Show it beside the name in the
-tree, the selected space heading, the Add and Edit dialog titles, and the list of child spaces.
+tree, the selected space heading, the Add and Edit dialog titles, and child tiles.
+For compact slot buttons, show the status marks in place of the level icon.
 In the location selector, show it beside each space address. In each space level selector,
 show the icon beside the translated level name in the menu and in the selected value.
 In the Site level selector, the remove button on each badge removes that level. It works
@@ -1189,7 +1256,7 @@ the phase that owns each requirement.
 | SPM-10 Deadlines | Test four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
-| SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. |
+| SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. Check the compact grid, action panel, and placement indicators. Repeat the [space benchmark](../docs/physical-space-release.md#space-performance-check-after-each-change) after each space management change. |
 | SPM-14 Wizard | Verify all seven illustrations, skipped levels, per-parent totals, capacity, the highlighted address, and edited counts in English and Arabic. Try a manual, inactive, imported, or concurrently created child. Check background progress, restart, atomic creation, notification, retry, and leaf deletion under concurrent placement. Verify that a pruned intermediate space remains ineligible. |
 | SPM-15 Site details | Require name, address, telephone, and a valid system user. Verify number formatting, bounded contact search, retained selection, and absence of new authority. |
 | SPM-16 JSON transfer | Round-trip a complete definition across instances. Test all four export choices, missing and ambiguous matches, replacements, cancellation, code conflicts, upload size, rollback, and retry. Verify more than 50,000 spaces, status after navigation, download access and completion messages. Check fresh IDs, excluded holdings and grants, local history, deactivation, and destination Draft status. |

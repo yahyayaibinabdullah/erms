@@ -29,7 +29,9 @@ def seed(connection):
     connection.execute("""INSERT INTO users(name,email) SELECT 'Archive contact '||n,
         'contact'||n||'@space-performance.invalid' FROM generate_series(1,110) n""")
     sites = connection.execute("""WITH definitions AS (
-        INSERT INTO space_hierarchies(levels) SELECT ARRAY['site','room','shelf'] FROM generate_series(1,105) RETURNING id
+        INSERT INTO space_hierarchies(levels) SELECT
+            CASE WHEN n=105 THEN ARRAY['site','room','slot'] ELSE ARRAY['site','room','shelf'] END
+            FROM generate_series(1,105) n RETURNING id
     ), numbered AS (SELECT id,row_number() OVER (ORDER BY id) AS n FROM definitions)
         INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
         SELECT id,'site','ST'||n,'Site '||n,n,1 FROM numbered ORDER BY n RETURNING id,hierarchy_id""").fetchall()
@@ -37,12 +39,16 @@ def seed(connection):
     connection.execute("""UPDATE spaces SET translations='{"en":{"name":"Central warehouse"}}'::jsonb
                           WHERE id=%s""",(ids[0],))
     connection.execute("""INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage)
-        SELECT id,'Archive road','1234',%s,'optional' FROM unnest(%s::bigint[]) id""",(reader,ids))
+        SELECT id,'Archive road','1234',%s,CASE WHEN id=%s THEN 'required' ELSE 'optional' END
+        FROM unnest(%s::bigint[]) id""",(reader,ids[-1],ids))
     connection.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
         SELECT id,%s,p.code FROM unnest(%s::bigint[]) id CROSS JOIN space_site_permissions p""",(manager,ids))
     connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
         SELECT site.hierarchy_id,site.id,'room','RM'||n,'Room '||n,n,1 FROM spaces site
         CROSS JOIN generate_series(1,100) n WHERE site.id=ANY(%s)""",(ids,))
+    connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+        SELECT r.hierarchy_id,r.id,'slot','SL'||n,'Slot '||n,n,1 FROM spaces r CROSS JOIN generate_series(1,49) n
+        WHERE r.parent_id=%s AND r.storage_order=1""",(ids[-1],))
     connection.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)",
                        (str(reader),))
     connection.execute("""INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,105)
@@ -120,12 +126,35 @@ def exercise(url, output, repeats):
         directory = ids("SELECT id FROM physical_boxes ORDER BY code,id")
         assert len(staged) == len(box_ids) == 105
         shelves=ids("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(rooms[0],))
+        slot_parent=ids("SELECT id FROM spaces WHERE parent_id=%s AND storage_order=1",(sites[-1],))[0]
+        slots=ids("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(slot_parent,))
+        assert len(slots) == 49
         placed=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY id")
         repeated_rooms = ids("""SELECT id FROM spaces WHERE name='Room 99' ORDER BY space_full_address(id),id""")
         box_scan = db.execute("SELECT 'W1-B-'||replace(scan_id::text,'-','') AS label FROM physical_boxes WHERE id=%s",
                               (placed[0],)).fetchone()["label"]
         holdings=ids("SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL ORDER BY code,id")
         packed=ids("SELECT id FROM aggregations WHERE current_box_id=%s ORDER BY aggregation_number,id",(placed[0],))
+        site_holdings = f"/nodes/{sites[0]}/holdings"
+        by_address = ids("""SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL
+                            ORDER BY space_full_address(current_space_id),id""")
+        group_cases = (
+            ("Holdings boxes", site_holdings, {"view":"boxes"}, holdings),
+            ("Holdings by location", site_holdings, {"view":"boxes","sort":"current"}, by_address),
+            ("Holdings totals", site_holdings, {"view":"counts"}, []),
+            ("Holdings waiting total", f"/sites/{sites[0]}/boxes", {"view":"counts"}, []),
+            ("Holdings empty", f"/nodes/{rooms[1]}/holdings", {"view":"boxes"}, []),
+            ("Holdings aggregations", site_holdings,
+             {"view":"aggregations","sort":"assigned","descending":True}, list(reversed(packed))),
+            ("Holdings waiting", f"/sites/{sites[0]}/boxes", {"view":"waiting","sort":"contents"}, list(reversed(box_ids))),
+            ("Holdings members", f"/boxes/{placed[0]}/members", {"locations":True}, packed),
+        )
+        def page_limit(label, endpoint):
+            if label.startswith("Holdings ") and label != "Holdings members":
+                return 5
+            if label in ("slot grid","shelf grid"):
+                return 24
+            return 25 if endpoint.startswith("/setup-options/") or endpoint.endswith("-options") else 50
         current_boxes = ids("SELECT id FROM physical_boxes WHERE site_id=%s AND replaced_by_id IS NULL ORDER BY code,id",(sites[0],))
         current_boxes = sorted(current_boxes + staged)
         shelf_boxes = ids("SELECT id FROM physical_boxes WHERE current_space_id=%s ORDER BY code,id",(shelves[0],))
@@ -147,6 +176,8 @@ def exercise(url, output, repeats):
                 ("scan inventory",f"/scan-sessions/{survey}",{},sorted(packed)+sorted(placed),200 if identity=="reader" else 404),
                 ("root", "/nodes", {}, sites if identity=="reader" else [], 200),
                 ("children", "/nodes", {"parent_id":sites[0]}, rooms, 200 if identity=="reader" else 404),
+                ("slot grid", "/nodes", {"parent_id":slot_parent}, slots, 200 if identity=="reader" else 404),
+                ("shelf grid", "/nodes", {"parent_id":rooms[0]}, shelves, 200 if identity=="reader" else 404),
                 ("last_child", "/nodes", {"parent_id":sites[0],"anchor_id":rooms[-1]}, rooms[50:], 200 if identity=="reader" else 404),
                 ("last_root", "/nodes", {"anchor_id":sites[-1]}, sites[100:], 200 if identity=="reader" else 404),
                 ("leaf", "/nodes", {"parent_id":rooms[1]}, [], 200 if identity=="reader" else 404),
@@ -176,6 +207,8 @@ def exercise(url, output, repeats):
                 ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0],"aggregation_id":packed[0]},shelf_boxes if identity=="reader" else [],200 if identity=="reader" else 404),
                 ("selected box","/box-options",{"side":"current","selected_id":placed[-1]},placed[-1:] if identity=="reader" else [],200),
                 ("Site holdings",f"/nodes/{sites[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
+                *((name,path,params,want,200 if identity=="reader" else 404)
+                  for name,path,params,want in group_cases),
                 ("empty holdings",f"/nodes/{rooms[1]}/holdings",{},[],200 if identity=="reader" else 404),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
                 ("members",f"/boxes/{placed[0]}/members",{},packed,200 if identity=="reader" else 404),
@@ -190,7 +223,7 @@ def exercise(url, output, repeats):
                      "physical_requests.fulfil","physical_requests.view_all")),200 if identity=="reader" else 404),
             ):
                 expectations[identity+"/"+label]=expected if status==200 else []
-                page_size = 25 if endpoint.startswith("/setup-options/") or endpoint.endswith("-options") else 50
+                page_size = page_limit(label, endpoint)
                 for page in range(max(1,ceil(len(expected)/page_size)) if status==200 else 1):
                     for repeat in range(repeats):
                         started=perf_counter()
@@ -206,10 +239,24 @@ def exercise(url, output, repeats):
                             if endpoint.endswith(("/history", "/holdings")):
                                 assert data["space"]["id"] == int(endpoint.split("/")[2])
                                 assert "occupied" not in data["space"]
+                            if label in ("Holdings boxes","Holdings by location","Holdings aggregations","Holdings totals"):
+                                assert data["totals"] == {"boxes":52,"aggregations":56}
+                                assert all(r["current"]["address"] for r in data["items"])
+                            if label == "Holdings empty":
+                                assert data["totals"] == {"boxes":0,"aggregations":0}
+                            if label in ("Holdings waiting","Holdings waiting total"):
+                                assert data["total"] == 105
+                                assert all(not r["restricted"] and r["member_count"] == 0 for r in data["items"])
+                            if label == "Holdings members":
+                                assert data["total"] == 56 and not data["restricted"]
+                            if label in ("slot grid","shelf grid"):
+                                assert data["total"] == len(expected)
+                            if label == "slot grid":
+                                assert all(r["occupied"] is False and r["reserved"] is False for r in data["items"])
                             if endpoint == "/find":
                                 assert data["total"] == len(expected)
                             assert actual == wanted, (identity, label, page, actual, wanted)
-                            assert data["has_more"]==((page+1)*page_size<len(expected))
+                            assert data["has_more"]==((page+1)*page_size<len(expected)), (identity,label,page,len(expected))
             for repeat in range(repeats):
                 started=perf_counter()
                 response=client.get(f"{base}/nodes/{sites[0]}")
@@ -283,6 +330,7 @@ def exercise(url, output, repeats):
 
             def capture(connection, query, params=None, **kwargs):
                 if isinstance(query,str) and any(marker in query for marker in (
+                        "WITH RECURSIVE allowed AS MATERIALIZED","sides AS MATERIALIZED","visible_boxes AS MATERIALIZED",
                         "box_roles AS MATERIALIZED","eligible AS MATERIALIZED","packing_roles AS MATERIALIZED","FROM physical_scan_sessions","FROM space_sites site LEFT JOIN LATERAL","JOIN space_sites site","SELECT role_id,permission_code","array_agg(g.permission_code","FROM event_history WHERE (entity_type",
                         "SELECT id,name,code FROM (","WITH RECURSIVE ancestors AS","WITH RECURSIVE tree AS","WITH RECURSIVE tree(id) AS","WITH RECURSIVE permitted AS","WITH RECURSIVE subtree","WITH allowed AS MATERIALIZED","WITH RECURSIVE candidate_ids AS MATERIALIZED","WITH RECURSIVE children(id) AS")):
                     queries.append((query,params))
@@ -322,11 +370,14 @@ def exercise(url, output, repeats):
                 ("picker Sites","/placement-options",{"side":"current","browse":True}),
                 ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0]}),
                 ("Site holdings",f"/nodes/{sites[0]}/holdings",{}),
+                *((label,path,params) for label,path,params,_ in group_cases),
                 ("empty holdings",f"/nodes/{rooms[1]}/holdings",{}),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),
                 ("members",f"/boxes/{placed[0]}/members",{}),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{}),
                 ("root","/nodes",{}), ("children","/nodes",{"parent_id":sites[0]}),
+                ("slot grid","/nodes",{"parent_id":slot_parent}),
+                ("shelf grid","/nodes",{"parent_id":rooms[0]}),
                 ("last_child","/nodes",{"parent_id":sites[0],"anchor_id":rooms[-1]}),
                 ("grant roles",f"/sites/{sites[0]}/grants",{"by_role":True}),
                 ("grants",f"/sites/{sites[0]}/grants",{}),
@@ -340,7 +391,7 @@ def exercise(url, output, repeats):
             ):
                 queries.clear()
                 with patch.object(psycopg.Connection, "execute", capture):
-                    client.get(base+endpoint,params={**params,"limit":25 if endpoint.startswith("/setup-options/") else 50})
+                    client.get(base+endpoint,params={**params,"limit":page_limit(name, endpoint)})
                 plans[identity+"/"+name] = [db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+query,
                                                       args).fetchone()["QUERY PLAN"] for query,args in queries]
         from tools.site_transfer_performance import review_pages
@@ -354,7 +405,8 @@ def exercise(url, output, repeats):
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
-        profile="Representative, one client, 50 rows per tree or history page, 25 per selector",sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
+        profile="Representative, one client, 5 rows per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per selector",
+        sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
         plans=plans),indent=2))

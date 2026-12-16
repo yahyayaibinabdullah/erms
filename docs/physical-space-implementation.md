@@ -13,7 +13,7 @@ for the acceptance conditions for each phase.
 | SPM-10 | Each Site stores the default loan duration, days for advance notices, overdue reminder interval, and escalation interval. An authorized Site administrator can edit these values. | Foundation tests create two Sites with different schedules, change one, reject a stale edit, and check both Sites again. Actual dispatch, time zone display, scheduling, extensions, and receipt belong to Phase 7. |
 | SPM-11 | [Space API](../backend/services/api/physical_spaces.py), [security catalogue](../security/catalogue-seed.json), and [location route declarations](../backend/services/api/main.py). | Foundation tests check global and Site authority, the creating role, duplicate grants, prevention of administrator lockout, and resource access. |
 | SPM-12 | Database triggers record each change to a hierarchy, space, Site, and Site grant. | Foundation tests check rollback, a deleted space's address, event access, and a repeated confirmation. |
-| SPM-13 | [Space browsing performance check](../tools/physical_space_performance.py). | Run the search performance tool with `--space-tree-only`. It checks order, authorization, and every 50-row page against the database. |
+| SPM-13 | [Space performance check](../tools/check_space_performance.py) and [compact grid](../frontend/webui/physical_space_grid.py). | Check permissions, order, 24-child pages, 50-Site pages and the three detail tabs. See the [test procedure and measurements](physical-space-release.md#space-performance-check-after-each-change). |
 
 Phase 2 implements the Site wizard (SPM-14). SPM-01, SPM-05 through SPM-09,
 SPM-16, and SPM-18 belong to later phases.
@@ -49,7 +49,7 @@ test confirmed that a child added after preview prevented generation.
 
 Open **Physical spaces** in the Records Management menu. Expand each branch to browse
 its immediate children. Select a space to see its address, capacity, and eligibility.
-**Open detail page** shows Properties, Holdings, and Event history. Each tab uses the
+Select the name or **Details** to open Properties, Holdings, and Event history. Each tab uses the
 full width. When you select a tab, its button changes color immediately. The heading
 stays in place. A progress indicator shows while the tab loads. The tree appears
 only in the hierarchy browser. **Back to hierarchy**
@@ -69,6 +69,28 @@ keeps the visible branch pages for the current browser view and user. Each new v
 reads current data. An edit refreshes the visible branches. The navigation history
 stores IDs, page positions, and the open tab. It reloads the data and checks current
 access. Late replies from a prior view cannot change the current page.
+
+The [compact grid](../frontend/webui/physical_space_grid.py) uses the branch
+API. A branch page contains at most 24 children. The root page contains at most
+50 Sites. The terminal preview requests up to 12 holdings. The separate Holdings
+tab requests five rows per page. The API checks the parent and Site before it counts
+children. For a page of slots, one query checks the current and home claims on
+that page. It withholds both flags for each slot with a restricted aggregation.
+Paging updates the grid in place. Selecting a child uses this branch page in
+the tree. The browser discards replies for a previous selection.
+
+The [capacity panel](../frontend/webui/physical_space_capacity.py) shows the
+placement condition separately from available capacity. A Site uses the same
+campus drawing while the counts load and after they arrive.
+Building and Floor use the [wizard drawings](../frontend/webui/static/physical-spaces/wizard.svg).
+Site and Room through Slot use the [capacity drawings](../frontend/webui/static/physical-spaces/capacity.svg).
+The preview and **Properties** use the same selection rule. The drawing shows
+contents only for a positive occupied count. The bar shows the proportions.
+The three figures give exact counts. The occupied segment includes
+places that also have a home claim. The amber segment shows the other home claims.
+The API supplies the full status. A reservation can prevent placement even when
+the space is not full. The action panel uses the record metadata layout.
+The same controls move into a dialog on narrow screens.
 
 The [Holdings](../backend/services/api/physical_placement.py) and
 [Event history](../backend/services/api/physical_spaces.py) responses include the
@@ -153,6 +175,13 @@ checks, individual timings, and query plans under
 
 ### Translation checks
 
+The Holdings controls add 29 English keys and 29 Arabic drafts. The catalogue
+now has 5,017 entries. The previous publication request accepted only 5,000
+entries. The [publication model](../backend/services/api/localization.py)
+now accepts up to 10,000 entries so administrators can review the complete
+catalogue in one transaction. The [publication tests](../backend/services/api/tests/test_localization_catalogue.py)
+check the complete selection, version conflicts and denied access.
+
 Phase 1 added 18 English and Arabic keys. These consist of the names and
 descriptions of seven privileges, two aggregation permission labels, and the name and
 description of the Space Manager profile. The Arabic values are drafts for review.
@@ -172,8 +201,8 @@ under `spaces.ui`. The new Arabic text is ready for human review.
 
 ### Register an empty box
 
-Open a Site, select **Open detail page**, then select **Holdings** and **Register empty
-box**. The new code appears under **Boxes awaiting placement**. An administrator can
+Open a Site, select **Details**, then select **Holdings** and **Register box**.
+The new code appears under **Awaiting placement**. An administrator can
 prepare boxes before the Site has a shelf or slot. Registration uses no space and
 creates no home reservation. Select the box code to see its Site of registration,
 registration time, and empty current and assigned locations. An administrator can
@@ -284,7 +313,7 @@ effective address. A box code identifies a container. A full address identifies 
 | SPM-01, SPM-03 and SPM-04 | [Placement commands](../backend/services/api/physical_placement.py), [box checks](../database/migrations/137_physical_box_placement.sql) and [aggregation checks](../database/migrations/138_physical_aggregation_locations.sql) | [Storage tests](../backend/services/api/tests/test_physical_placement.py) cover home reservations, competing placements, packing, inherited locations, separate children, Site access and protected counts. |
 | SPM-04 and SPM-06 | [Migration procedure](../database/README.md) and [generator location resolution](../backend/services/api/code_generation_creation.py) | [Upgrade rehearsal](../backend/services/api/tests/test_physical_location_upgrade_review.py) and [generator tests](../backend/services/api/tests/test_code_generator_text_sources.py) cover ambiguous text, missing values, different addresses, changed addresses and issued codes. |
 | SPM-11 to SPM-13 | [Holdings and Site history](../backend/services/api/physical_spaces.py) and the destruction confirmation trigger in migration 138 | [Physical confirmation](../backend/services/api/tests/test_disposition_physical.py) and [collection report](../backend/services/api/tests/test_disposition_physical_presentation.py) cover released capacity, surviving holdings and frozen reports. |
-| Bilingual selectors and Holdings | [Location controls](../frontend/webui/physical_location_controls.py) and [space browser](../frontend/webui/physical_space_browser.py) | [Browser scenarios](../tools/webui_browser_spaces.py) exercise placement and packing in English and Arabic. The [large fixture](../tools/physical_space_performance.py) checks authorized pages and their response times. |
+| SPM-03, sections 4.3 and 11.1 | [Box capacity](../backend/services/api/physical_spaces.py), [authorized groups](../backend/services/api/physical_holdings.py), [box contents](../backend/services/api/physical_placement.py) and [Holdings controls](../frontend/webui/physical_holdings.py) | [Placement tests](../backend/services/api/tests/test_physical_placement.py) check empty, restricted and full boxes. [UI tests](../frontend/webui/interaction/tests/test_physical_space_editors.py) check group paging and access messages. [Browser scenarios](../tools/webui_browser_spaces.py) exercise placement and packing in English and Arabic. The [large fixture](../tools/physical_space_performance.py) checks authorized pages and their response times. |
 
 ### Phase 3 verification on 10 December 2026
 
@@ -336,7 +365,8 @@ published none. No storage migration was applied to the demo.
 ## Phase 4
 
 Open **Physical spaces**, select a published space, and open **Holdings**. Select
-**Assign or move a group**. Select a source and its location criterion, or select the
+**Bulk assignment**. If the Site has boxes that await placement, select **More
+assignment options** for the complete form. Select a source and its location criterion, or select the
 individual boxes and aggregations. **Both locations** selects items whose current and assigned locations are both in the source. Choose **Move now**, **Reassign home**, or
 **Relocate permanently**. Permanent relocation requires physical confirmation.
 

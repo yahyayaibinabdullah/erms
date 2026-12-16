@@ -125,7 +125,8 @@ class BulkTranslationItem(StrictModel):
 
 
 class BulkTranslationPublication(StrictModel):
-    items: list[BulkTranslationItem] = Field(min_length=1, max_length=5_000)
+    # The full catalogue must fit in one transaction.
+    items: list[BulkTranslationItem] = Field(min_length=1, max_length=10_000)
 
 
 class GeneratedTranslationCandidate(StrictModel):

@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "920288f833b843f3c52eb416d1f1d419a305fcadde721cffe4e95e092df28436",
-  "catalogue_sha256": "705082877c0802d0e70a5f82dc21266192cb94e639a90cd091c5cc8c5b72f817",
+  "catalogue_sha256": "323aa486a91c1f497846652586961f839a83e7a7c4099af0f2295af68f798ccb",
   "terminology_sha256": "a550998d2234786f43a388d19750520ab010e40f0c8fd189afa853bb64b3a268",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -31592,6 +31592,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.capacity_unavailable",
+      "translated_text": "لا تتوفر معلومات عن إمكانية التخزين.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.ceiling_conflict",
       "translated_text": "اختر درجة سرية ضمن حدود المساحة الأم والمساحات الفرعية.",
       "quality_flags": [],
@@ -31930,6 +31946,38 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.draft_slots",
+      "translated_text": "هذا الموقع مسودة. انشره قبل وضع الصناديق في مواضعه.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.draft_storage",
+      "translated_text": "هذا الموقع مسودة. انشره قبل استخدامه للتخزين.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -32312,6 +32360,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.free_slot_hint",
+      "translated_text": "المواضع الشاغرة لا تحتوي على صناديق وليست محجوزة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.full",
       "translated_text": "ممتلئ",
       "quality_flags": [],
@@ -32364,6 +32428,22 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.grid_range",
+      "translated_text": "{start}–{end} من {total}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -32441,6 +32521,470 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_actions",
+      "translated_text": "إجراءات المقتنيات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_advanced",
+      "translated_text": "المزيد من خيارات التخصيص",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_aggregation",
+      "translated_text": "الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_aggregation_details",
+      "translated_text": "تفاصيل الملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_aggregations",
+      "translated_text": "الملفات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_box",
+      "translated_text": "الصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_box_details",
+      "translated_text": "تفاصيل الصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_bulk",
+      "translated_text": "التخصيص الجماعي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_container",
+      "translated_text": "الصندوق الحاوي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_contents",
+      "translated_text": "المحتويات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_empty_aggregations",
+      "translated_text": "لا توجد ملفات هنا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_empty_boxes",
+      "translated_text": "لا توجد صناديق هنا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_empty_contents",
+      "translated_text": "صندوق فارغ",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_empty_waiting",
+      "translated_text": "تظهر الصناديق الجديدة هنا إلى أن تحدد لها موقعًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_menu",
+      "translated_text": "الإجراءات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_partial",
+      "translated_text": "بعض المحتويات مقيّدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_proposed",
+      "translated_text": "المواقع المقترحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_reference",
+      "translated_text": "المرجع الخارجي للصندوق (اختياري)",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_register",
+      "translated_text": "تسجيل صندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_register_hint",
+      "translated_text": "سيحصل الصندوق على رمز وسيظهر ضمن «بانتظار تحديد الموقع».",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_registered",
+      "translated_text": "تم تسجيل الصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_restricted",
+      "translated_text": "المحتويات مقيّدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_review",
+      "translated_text": "مراجعة التخصيص",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_same",
+      "translated_text": "نفس الموقع الحالي",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_scope",
+      "translated_text": "الموجودة هنا حاليًا أو المخصصة لهذا المكان.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_sort",
+      "translated_text": "الترتيب حسب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_unassigned",
+      "translated_text": "غير مخصص",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_waiting",
+      "translated_text": "بانتظار تحديد الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.holdings_waiting_hint",
+      "translated_text": "صناديق مسجلة في هذا الموقع لم يُحدّد لها مكان بعد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-holdings-v1",
+        "batch_id": "space-holdings-20261216081215",
+        "generated_at": "2026-12-16T08:12:15+00:00"
       }
     },
     {
@@ -32661,6 +33205,22 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loan_settings",
+      "translated_text": "إعدادات الإعارة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -32972,6 +33532,54 @@
       }
     },
     {
+      "message_key": "spaces.ui.no_storage_left",
+      "translated_text": "كل أماكن التخزين مشغولة أو محجوزة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.no_storage_limit",
+      "translated_text": "لم يُحدّد حد للسعة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.not_full",
+      "translated_text": "غير ممتلئ",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.not_recorded",
       "translated_text": "الموقع غير مسجل",
       "quality_flags": [],
@@ -33079,6 +33687,22 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.parent_space",
+      "translated_text": "المساحة الأم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -33200,6 +33824,22 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.placement_level",
+      "translated_text": "اختر مساحة في أدنى مستوى للتخزين.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -35507,6 +36147,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.select_free_slot",
+      "translated_text": "اختر موضعًا شاغرًا لوضع صندوق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.select_item_box",
       "translated_text": "اختر ملفًا وصندوقًا.",
       "quality_flags": [],
@@ -35559,6 +36215,22 @@
         "generator": "Codex",
         "source_origin": "generated",
         "source_status": "draft"
+      }
+    },
+    {
+      "message_key": "spaces.ui.shared_capacity",
+      "translated_text": "قد يكون المكان المشغول محجوزًا أيضًا. يحسب الشريط كل مكان مرة واحدة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -35622,6 +36294,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.site_management",
+      "translated_text": "إدارة الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.site_settings",
       "translated_text": "إعدادات الموقع",
       "quality_flags": [],
@@ -35654,6 +36342,54 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.slot_capacity",
+      "translated_text": "يمكن وضع صندوق واحد في هذا الموضع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.slot_in_use",
+      "translated_text": "يوجد صندوق في هذا الموضع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.slot_on_hold",
+      "translated_text": "هذا الموضع محجوز لصندوق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -35692,6 +36428,38 @@
       }
     },
     {
+      "message_key": "spaces.ui.slots_in_use",
+      "translated_text": "كل المواضع مشغولة أو محجوزة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.slots_only",
+      "translated_text": "التخزين في المواضع فقط",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.slots_require_boxes",
       "translated_text": "يحتوي هذا التسلسل الهرمي على مواضع. اختر الاستخدام الاختياري أو الإلزامي للصناديق.",
       "quality_flags": [
@@ -35713,6 +36481,38 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.space_actions",
+      "translated_text": "إجراءات المساحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.space_information",
+      "translated_text": "معلومات المساحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -35878,6 +36678,38 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.total_places",
+      "translated_text": "إجمالي أماكن الملفات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.total_slots",
+      "translated_text": "إجمالي المواضع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-space-summary-v1",
+        "batch_id": "space-summary-20261216072207",
+        "generated_at": "2026-12-16T07:22:07+00:00"
       }
     },
     {
@@ -36812,7 +37644,7 @@
     },
     {
       "message_key": "spaces.ui.wizard_error_settings",
-      "translated_text": "تحقق من مستويات الموقع والحد الأقصى للمستوى الأمني قبل إعادة المحاولة.",
+      "translated_text": "تحقق من مستويات الموقع والحد الأقصى لدرجة السرية قبل إعادة المحاولة.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",

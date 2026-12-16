@@ -479,13 +479,15 @@ async def test_space_tab_selection_precedes_data_and_ignores_late_responses(user
         if path.endswith("/7"):
             assert method == "GET" and params["part"] in ("properties", "capacity")
             return node if params["part"] == "properties" else {"slot_count": 12}
-        assert method == "GET" and params == {"limit": 50, "offset": 0}
+        assert method == "GET"
         if path.endswith("/history"):
+            assert params == {"limit": 50, "offset": 0}
             started.set()
             await release.wait()
             return {"space": node, "items": [], "total": 0, "has_more": False}
         assert path.endswith("/7/holdings")
-        return {"space": dict(node, name="Renamed room"), "items": [], "has_more": False}
+        assert params == dict(limit=5,offset=0,view="boxes",sort="code",descending=False)
+        return {"space": dict(node, name="Renamed room"), "totals": {"boxes":0,"aggregations":0}, "items": [], "has_more": False}
 
     api.request.side_effect = read
 
@@ -540,7 +542,7 @@ async def test_space_properties_are_usable_while_capacity_loads(user, result):
 
     async def read(method, path, *, params):
         if path.endswith("/holdings"):
-            return {"space": node, "items": [], "has_more": False}
+            return {"space": node, "totals": {"boxes":0,"aggregations":0}, "items": [], "has_more": False}
         assert method == "GET" and path == "/api/v1/physical-spaces/nodes/7"
         if params == {"part": "properties"}:
             return node
@@ -567,24 +569,29 @@ async def test_space_properties_are_usable_while_capacity_loads(user, result):
         browser.actions.assert_called_once_with(node)
         await user.should_see("Review this room")
         await user.should_see(ui.skeleton)
-        await user.should_not_see("76800")
+        await user.should_not_see("76,800")
+        picture, = [e for e in user.find(ui.icon).elements if "data-space-illustration" in e.props]
+        assert "capacity.svg#room-empty|" in picture.name
         if result == "leave":
             await browser.details("holdings")
         release.set()
         await load
     await user.should_not_see(ui.skeleton)
     if result == "success":
-        await user.should_see("76800")
-        await user.should_see("76790")
+        await user.should_see("76,800")
+        await user.should_see("76,790")
+        assert "capacity.svg#room|" in picture.name
     elif result == "leave":
+        assert picture.is_deleted
         await user.should_see(space_text("no_holdings"))
-        await user.should_not_see("76800")
+        await user.should_not_see("76,800")
     elif result == "revoked":
         await user.should_not_see("Review this room")
         await user.should_not_see("West room")
     else:
         await user.should_see("Review this room")
         await user.should_see(space_text("unknown"))
+        assert "capacity.svg#room-empty|" in picture.name
 
 
 @pytest.mark.parametrize("tab", ["history", "holdings"])
@@ -593,7 +600,7 @@ async def test_restore_space_tab_without_a_properties_request(user, tab):
     site = dict(id=1, code="ST", name="Store", space_type="site", levels=["site", "room"])
     room = dict(id=7, code="R1", name="West room", space_type="room", levels=site["levels"],
                 publication="draft", inactive_reason=None, full_address="ST/R1")
-    api.request.return_value = {"space": room, "items": [], "total": 0, "has_more": False}
+    api.request.return_value = {"space": room, "totals": {"boxes":0,"aggregations":0}, "items": [], "total": 0, "has_more": False}
     remember = Mock()
 
     @ui.page("/restore-space-tab")
@@ -609,7 +616,8 @@ async def test_restore_space_tab_without_a_properties_request(user, tab):
     await user.should_see("West room")
     api.get.assert_not_awaited()
     api.request.assert_awaited_once_with("GET", f"/api/v1/physical-spaces/nodes/7/{tab}",
-                                         params={"limit": 50, "offset": 0})
+                                         params={"limit": 50, "offset": 0} if tab == "history" else
+                                         dict(limit=5,offset=0,view="boxes",sort="code",descending=False))
     saved = remember.call_args.args[0]
     assert saved["branches"] == {"1": 0} and saved["page"] == 2 and saved["tab"] == tab
 
@@ -652,6 +660,62 @@ async def test_empty_site_view_without_administration(user):
     await user.should_see(space_text("boxes"))
     for key in ("create_site", "transfer_import", "empty_site_setup", "select_space"):
         await user.should_not_see(space_text(key))
+
+
+@pytest.mark.parametrize("language", ["en","ar"])
+async def test_holdings_pages_and_box_visibility(user, language):
+    api = AsyncMock()
+    view = {}
+    site = dict(id=1, site_id=1, code="ST", name="Store", space_type="site", full_address="ST",
+                publication="published", inactive_reason=None)
+    requests = []
+
+    async def read(method, path, *, params):
+        assert method == "GET"
+        if path.endswith("/holdings"):
+            return dict(space=site, totals={"boxes":0, "aggregations":0}, items=[], has_more=False)
+        assert path.endswith("/sites/1/boxes")
+        if params["view"] == "counts":
+            return {"total":6, "items":[]}
+        requests.append(params)
+        rows = [dict(id=i,code=f"BX{i:06}",date_created="16 Dec 2026",member_count=0,
+                     restricted=False,full=False) for i in range(1,7)]
+        rows[1].update(full=True,restricted=True)
+        rows[2].update(full=True,restricted=True,member_count=1)
+        start = params["offset"]
+        return dict(total=6, items=rows[start:start+5], has_more=not start)
+
+    api.request.side_effect = read
+
+    @ui.page("/holdings")
+    async def page():
+        if language == "ar":
+            catalogue = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+            set_active_messages({row["message_key"]: row["translated_text"]
+                                 for row in json.loads(catalogue.read_text())["items"]})
+        browser = SpaceBrowser(api, ui.column(), lambda: True, None, str, str, False, Mock())
+        view["browser"] = browser
+        await browser.details("holdings", space_id=1)
+
+    await user.open("/holdings")
+    browser = view["browser"]
+    with user:
+        await browser.holdings.switch("waiting")
+        rows = [r for r in browser.detail_panel.descendants() if "data-holding-row" in r.props]
+        assert len(rows) == 5
+        for index, key in enumerate(("holdings_empty_contents","holdings_restricted","holdings_partial")):
+            labels = [e.text for e in rows[index].descendants() if isinstance(e, (ui.label, ui.badge))]
+            assert space_text(key) in labels
+            assert (space_text("full") in labels) == (index != 0)
+            assert (space_text("holdings_empty_contents") in labels) == (index == 0)
+        await browser.holdings.go_page(1)
+        await browser.holdings.switch("aggregations")
+        await browser.holdings.switch("waiting")
+    await user.should_see("BX000006")
+    with user:
+        await browser.holdings.switch("waiting", order=("contents",True))
+    assert [params["offset"] for params in requests] == [0,5,5,0]
+    assert requests[-1] == dict(view="waiting",limit=5,offset=0,sort="contents",descending=True)
 
 
 async def test_box_directory_keeps_submitted_filter_and_read_only_box_members(user):
@@ -784,7 +848,7 @@ async def test_terminal_summary_shows_the_paged_holdings(user):
     await user.open("/slot-contents")
     await user.should_see("BX000005")
     await user.should_see("FILE-12")
-    api.request.assert_awaited_once_with("GET","/api/v1/physical-spaces/nodes/7/holdings",params={"offset":0,"limit":50})
+    api.request.assert_awaited_once_with("GET","/api/v1/physical-spaces/nodes/7/holdings",params={"offset":0,"limit":12})
 
 
 async def test_permissions_stage_multiple_roles_and_cancel(user):
@@ -836,3 +900,82 @@ async def test_permissions_stage_multiple_roles_and_cancel(user):
     user.find(kind=ui.button,content=render_message("common.action.cancel")).click()
     assert not any(isinstance(e,ui.dialog) and e.value for e in user.client.elements.values())
     assert sum(call.args[0]=="PATCH" for call in api.request.await_args_list)==1
+
+
+async def test_grid_uses_one_page_and_displays_both_claims(user):
+    from frontend.webui.physical_space_capacity import proportions
+    from frontend.webui.physical_space_grid import GRID_SIZE, _states
+
+    api = AsyncMock()
+    node = dict(id=5, name="Shelf 05", full_address="AW/SH05", space_type="shelf", can_administer=False,
+                publication="published", inactive_reason=None, levels=["site", "shelf", "slot"],
+                slot_count=25, terminal_count=25, occupied=8, reserved=6, available=13, full=False)
+    assert proportions(node, node) == (25, (8, 4, 13))
+    assert proportions(node, dict(slot_count=25, occupied=None, reserved=None, available=None)) == (25, None)
+    assert _states(dict(space_type="slot", occupied=True, reserved=True)) == ("occupied", "reserved")
+    assert _states(dict(space_type="slot", occupied=None, reserved=None)) == ("unknown",)
+    api.get.return_value = node
+    slots = [dict(id=i+10, space_type="slot", name=f"Slot {i}", code=f"SL{i:02d}", levels=node["levels"],
+                  occupied=i <= 8, reserved=7 <= i <= 12) for i in range(1, 26)]
+    api.request.side_effect = [dict(items=slots[:24], total=25, has_more=True),
+                               dict(items=slots[24:], total=25, has_more=False)]
+
+    @ui.page("/space-grid")
+    async def page():
+        pane = ui.column()
+        browser = SpaceBrowser(api, pane, lambda: True, None, str, str, False, lambda _: None)
+        browser.pane = pane
+        await browser.select(5)
+
+    await user.open("/space-grid")
+    await user.should_see("SL24")
+    await user.should_not_see("SL25")
+    following, = [b for b in user.find(ui.button).elements if "data-space-next" in b.props]
+    following.mark("next-slot-page")
+    user.find(marker="next-slot-page").click()
+    await user.should_see("SL25")
+    await user.should_not_see("SL24")
+    api.get.assert_awaited_once_with("physical-spaces/nodes", 5)
+    assert [c.kwargs["params"] for c in api.request.await_args_list] == [
+        dict(offset=start, limit=GRID_SIZE, parent_id=5) for start in (0, 24)]
+
+
+async def test_capacity_distinguishes_free_places_from_placement_status():
+    from frontend.webui.physical_space_capacity import placement, proportions
+
+    node = dict(space_type="room", levels=["site", "room", "slot"], publication="draft")
+    empty = dict(terminal_count=10, slot_count=10, occupied=0, reserved=0, available=10)
+    assert placement(node, empty)[1] == space_text("ineligible")
+    node.update(publication="published")
+    assert placement(node, empty)[1] == space_text("slots_only")
+    assert placement(node, {})[1] == space_text("unknown")
+    assert placement(node, dict(empty, reserved=10, available=0))[2] == space_text("slots_in_use")
+    node.update(space_type="slot")
+    assert placement(node, dict(empty, slot_count=1, terminal_count=1, available=1))[1] == space_text("eligible")
+    node.update(space_type="room", levels=["site", "room"], terminal_limit=4)
+    assert proportions(node, dict(terminal_count=2, occupied=2, reserved=1, available=6)) == (8, (2, 0, 6))
+
+
+@pytest.mark.parametrize("level", LEVELS)
+async def test_capacity_illustrates_the_selected_level_and_only_visible_occupancy(user, level):
+    from frontend.webui.physical_space_capacity import capacity
+
+    view = {}
+    counts = dict(terminal_count=1, slot_count=1, occupied=0, reserved=1, available=0, full=False)
+
+    @ui.page("/capacity-picture")
+    def page():
+        view["show"] = capacity(dict(counts, space_type=level, levels=LEVELS, publication="published"))
+
+    await user.open("/capacity-picture")
+    picture, = [e for e in user.find(ui.icon).elements if "data-space-illustration" in e.props]
+    fixed = level in ("site", "building", "floor")
+    path = "/static/physical-spaces/" + ("wizard.svg" if level in ("building", "floor") else "capacity.svg")
+    base = f"svguse:{path}#{level}"
+    unoccupied = base if fixed else base + "-empty"
+    assert picture.name == unoccupied + "|0 0 116 94"
+    with user:
+        view["show"](dict(counts, occupied=1, full=True))
+        assert picture.name == base + "|0 0 116 94"
+        view["show"](dict(counts, occupied=None, reserved=None, available=None, full=None))
+        assert picture.name == unoccupied + "|0 0 116 94"

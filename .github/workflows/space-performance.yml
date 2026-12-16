@@ -1,0 +1,85 @@
+name: Physical space performance
+on:
+  pull_request:
+    paths: &space_paths
+      - 'frontend/webui/**'
+      - 'backend/services/api/**'
+      - 'database/**'
+      - 'tools/*space*.py'
+      - 'tools/*physical*.py'
+      - 'tools/site_transfer_performance.py'
+      - 'tools/tests/test_check_space_performance.py'
+      - 'docs/verification/space-compact-grid-2026-12-16.json'
+      - 'tools/check_search_performance.py'
+      - 'tools/run_webui_integration.py'
+      - 'tools/check_webui_browser.py'
+      - '.github/workflows/space-performance.yml'
+  push:
+    paths: *space_paths
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres:disposable-ci-only@127.0.0.1:5432/postgres
+      PYTHONPATH: .
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: candidate
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: reference
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.base.sha || (github.event.before != '0000000000000000000000000000000000000000' && github.event.before) || github.event.repository.default_branch }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the same clients for both runs
+        run: |
+          python -m pip install -r candidate/backend/services/api/requirements-test.txt -r candidate/frontend/webui/requirements-test.txt
+          python -m venv browser
+          browser/bin/python -m pip install -r candidate/frontend/webui/requirements-browser-test.txt
+          for source in reference candidate
+          do
+            mkdir -p "$source/.runtime"
+            ln -s "$PWD/browser" "$source/.runtime/webui-browser-venv"
+          done
+          # The earlier driver had a fixed macOS path. Use the same Chrome launcher for both runs.
+          cp candidate/tools/check_webui_browser.py reference/tools/check_webui_browser.py
+      - name: Test the comparison rules
+        working-directory: candidate
+        run: python -m pytest -q tools/tests/test_check_space_performance.py
+      - name: Measure the reference revision
+        id: reference
+        run: python candidate/tools/check_space_performance.py --reference --root reference --output results/reference
+      - name: Compare the change on the same runner
+        if: ${{ !cancelled() && (steps.reference.outcome == 'success' || steps.reference.outcome == 'failure') }}
+        run: python candidate/tools/check_space_performance.py --baseline results/reference/summary.json --output results/candidate
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: physical-space-performance
+          path: |
+            results/*/summary.json
+            results/*/api/*.json
+            results/*/tabs-*/*-environment.json
+            results/*/tabs-*/browser-results.json
+            results/*/tabs-*/tab-clicks.jsonl
+            results/*/tabs-*/lifecycle.json

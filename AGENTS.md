@@ -226,6 +226,17 @@ documentation, and code comments.
   and maintenance, and compare complete API timings before adopting new indexes
   or memory allowances. Less spill alone is not a performance pass.
 
+## Physical space performance
+
+- After any change to space management, run the
+  [large space benchmark](docs/physical-space-release.md#space-performance-check-after-each-change).
+  Use `PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_space_performance.py`.
+  Keep the 78,524-space Site and the separate populated API fixture.
+- Run the browser measurements without other test suites on the same host.
+  Compare equivalent runs. Keep the original baseline and the new report.
+  Report each regression, each sample above three seconds, and database cleanup.
+  Do not replace the baseline or change a threshold to make a run pass.
+
 ## Canonical database SQL
 
 - SQL files must contain portable PostgreSQL SQL only. Never put `psql`

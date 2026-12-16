@@ -608,6 +608,18 @@ def test_filters_publication_review_and_new_language_source_copies(client):
     assert deliberate_publication.json()["origin"] == "manual"
 
 
+def test_bulk_publication_accepts_the_complete_catalogue(client):
+    assert synchronize_generated_arabic_drafts()["failed"] == 0
+    path = "/api/v1/admin/i18n/translations/ar/"
+    preview = client.get(path + "bulk-publication-preview").json()
+    assert not preview["invalid"]
+    published = client.post(path + "bulk-review-publish", json={"items": preview["items"]},
+                            headers={"X-Change-Reason": "Review the full test catalogue"})
+    assert published.status_code == 200, published.text
+    assert published.json()["published"] == preview["count"]
+    assert published.json()["catalogue_revision"] == 2
+
+
 def test_bulk_generated_review_publication_is_atomic_audited_and_revision_bounded(client):
     seeded = synchronize_generated_arabic_drafts()
     assert seeded["failed"] == 0
@@ -925,6 +937,8 @@ def test_catalogue_administration_requires_localization_privilege(client):
         assert client.get("/api/v1/admin/i18n/languages").status_code == 403
         assert client.get("/api/v1/admin/i18n/translations/ar/export-preview").status_code == 403
         assert client.get("/api/v1/admin/i18n/translations/ar/export").status_code == 403
+        assert client.post("/api/v1/admin/i18n/translations/ar/bulk-review-publish",
+                           json={"items":[{"message_key":"spaces.ui.holdings_partial","version":1}]}).status_code == 403
         assert client.post("/api/v1/admin/i18n/translations/ar/import-preview", json={"artifact": {}}).status_code == 403
         assert client.post("/api/v1/admin/i18n/translations/ar/import", json={"artifact": {}}).status_code == 403
         assert client.get("/api/v1/i18n/catalogues/en").status_code == 200

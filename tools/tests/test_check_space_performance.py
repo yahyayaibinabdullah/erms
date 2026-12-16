@@ -1,0 +1,93 @@
+"""Check the space benchmark with saved and synthetic measurements."""
+
+import json
+
+import pytest
+
+from tools import check_space_performance as gate
+
+
+def clicks():
+    return gate.read(gate.DEFAULT_BASELINE)["clicks"]
+
+
+def test_compare_each_tab_and_each_stage():
+    previous, _ = gate.measure(clicks(), [])
+    slower = clicks()
+    for sample in slower:
+        if sample["selection"] == "Site" and sample["tab"] == "properties":
+            sample["complete"] += 80
+    current, _ = gate.measure(slower, [])
+    changes, failures = gate.compare(previous, current)
+    assert failures == ["Site/properties/complete median increased by 80.0 ms"]
+    assert changes["Site/properties/paint"]["delta_ms"] == 0
+
+
+def test_report_every_slow_sample_without_averaging_it_away():
+    actions = clicks()
+    actions[0]["paint"] = 3031
+    actions[0]["complete"] = 3040
+    requests = [dict(identity="reader", query="shelf grid", seconds=s) for s in (.001, 3, 3.1)]
+    stats, slow = gate.measure(actions, requests)
+    assert stats["API/reader/shelf grid"] == dict(count=3, median=3000, p95=3100, maximum=3100)
+    assert [s["milliseconds"] for s in slow] == [3031, 3040, 3100]
+
+
+def test_reject_missing_clicks_and_mismatched_profiles(tmp_path):
+    with pytest.raises(ValueError, match="six clicks"):
+        gate.measure(clicks()[:-1], [])
+    baseline = tmp_path / "reference.json"
+    baseline.write_text(json.dumps({"profile": {"host": "other"}}))
+    with pytest.raises(ValueError, match="same system"):
+        gate.baseline(baseline, {"host": "local"})
+
+
+def test_reject_a_failed_request():
+    actions = clicks()
+    actions[0]["api"][0][2] = 503
+    with pytest.raises(ValueError, match="request failed"):
+        gate.measure(actions, [])
+
+
+def test_require_both_a_relative_and_an_absolute_increase():
+    for old, new in ((400, 451), (10, 45)):
+        _, failures = gate.compare({"tab": gate.stats([old])}, {"tab": gate.stats([new])})
+        assert not failures
+
+
+def test_saved_reference_requires_each_sample_group():
+    reference = gate.read(gate.DEFAULT_BASELINE)
+    previous = gate.baseline(gate.DEFAULT_BASELINE, reference["profile"])
+    changes, failures = gate.compare(previous, reference["metrics"])
+    assert not failures
+    assert changes.keys() == previous.keys()
+    for key in ("API/reader/slot grid", "Site/properties/complete"):
+        current = reference["metrics"].copy()
+        current[key] = {**current[key], "count": current[key]["count"] - 1}
+        assert gate.compare(previous, current)[1] == [f"Missing or changed sample group {key}"]
+        del current[key]
+        assert gate.compare(previous, current)[1] == [f"Missing or changed sample group {key}"]
+
+
+def test_command_fails_and_keeps_evidence_for_a_regression(tmp_path, monkeypatch):
+    from subprocess import CompletedProcess
+
+    calls = []
+    report = gate.read(gate.DEFAULT_BASELINE)
+    report["metrics"]["Site/holdings/complete"]["median"] += 100
+    output = tmp_path / "evidence"
+
+    def run(command, cwd):
+        calls.append(command)
+        return CompletedProcess(command, 0)
+
+    monkeypatch.setattr(gate.subprocess, "run", run)
+    monkeypatch.setattr(gate, "collect", lambda path: report)
+    monkeypatch.setattr(gate.sys, "argv", ["benchmark", "--output", str(output)])
+    assert gate.main() == 1
+    assert len(calls) == 3
+    assert "--space-tree-only" in calls[0]
+    assert all("physical-tabs" in c for c in calls[1:])
+    saved = gate.read(output / "summary.json")
+    assert saved["failures"] == ["Site/holdings/complete median increased by 100.0 ms"]
+    assert saved["comparison"]["Site/holdings/complete"]["delta_ms"] == 100

@@ -72,6 +72,22 @@ can view. When you return to a saved selection, Wathiq opens that space.
 Select another Site or space to see its full address, status, capacity, and
 immediate contents. Use the arrow beside a space to expand or collapse its branch.
 
+Select a room, shelf, or slot under **Immediate contents** to open its preview.
+Use the page controls below the grid to see the next group of spaces.
+A blue square means occupied. An amber diamond means reserved. A green circle
+means available. A slot can show both the square and the diamond. The bar counts
+that slot once. A question mark means that the status is unavailable.
+
+Read the placement message above **Storage capacity**. For example, empty slots
+in a draft Site count as available capacity. You must publish the Site before placement.
+The drawing identifies the selected level. The campus with an amber location
+pin identifies a Site. It stays the same when occupancy changes.
+A horizontal band marks one row.
+An arrow marks one slot on a shelf. Use the figures to check the exact counts.
+Use **Space actions** beside the preview or on **Properties**. On a narrow screen,
+select **Space actions** in the heading. Expand **Advanced** for the hierarchy
+and Site management commands.
+
 1. Give the operator an effective role with the `SPACE_MANAGER` Profile or the applicable
    global privileges. In **Physical spaces**, create a Site and select its creating role.
    The Site starts as Draft. That role receives the Site permissions it can exercise.
@@ -126,7 +142,7 @@ of hours. The minimum is 1 and the default is 24. The period starts when the fil
 Completed exports keep their original deadlines. When the deadline passes,
 Wathiq stops new downloads and removes the file. You can still see the transfer history.
 
-Select **Open detail page** on a Site or a space. **Properties**, **Holdings**, and
+Select the space name or **Details**. **Properties**, **Holdings**, and
 **Event history** use the full page width. **Event history** shows the newest events first.
 Choose 5, 10, 25, or 50 events per page. Select **Back to hierarchy** to return to
 the selected space and its open branches.
@@ -207,6 +223,33 @@ the full address to choose one. A box without a current space shows **Awaiting
 box placement**. Close the box details or select **Back to results** on the space
 page to return to the matches. **Clear search** restores the current list.
 
+### Review holdings
+
+Open the space and select **Details → Holdings**. Select **Boxes** or
+**Aggregations** to see items in this space or its sub-spaces. The list
+includes items that have their assigned home here. Select a column heading
+to change the order. Each group keeps its own page and order.
+
+Select a row to compare locations. From a box, select an aggregation to see
+its details. From an aggregation, select the box to see its contents.
+
+| Indication | Meaning |
+| --- | --- |
+| **Empty box** | No aggregation is in this box or has a place reserved in it. |
+| **Contents restricted** | The box has members. You cannot view their details. |
+| **Some contents are restricted** | You can view only the listed members. |
+| **Full** | All places are in use or reserved. This includes places for restricted aggregations. |
+
+For example, a box has four places. Three aggregations are in the box. A
+fourth is on loan and has a reserved place. The box shows **Full** even
+if you can view only one aggregation. A box without a Site has no limit yet.
+
+For a Site, select **Awaiting placement** to see boxes with no location.
+To place several boxes, select **Bulk assignment**. Select the boxes and
+then **Review assignment**. Check the proposed locations. Enter a reason,
+review the movement and confirm it. Use **More assignment options** for
+other moves.
+
 ### Register and pack a box
 
 Open **Physical spaces → Boxes** to find a box by code. Each row shows the box code
@@ -238,8 +281,12 @@ The number and scan identifier stay with the box when it moves.
 If the packed contents exceed the receiving Site’s limit or security ceiling,
 Wathiq rejects the placement. The box and its contents stay together.
 
-If the Site is already known, you can register the box under that Site. Open the
-aggregation’s **Current location**, select **Change**, then **By box**. Enter the
+If the Site is known, open its **Holdings** tab and select **Register box**.
+Enter the external reference if you have one. Select **Register box** to get
+the new code. The list opens at the new box under **Awaiting placement**.
+
+To pack the box, open the aggregation’s **Current location**, select **Change**,
+then **By box**. Enter the
 box code or scan its label. Select the box, enter a reason, review the change, and
 save. Wathiq shows the box code and **Awaiting box placement**. The assigned home
 keeps its reservation. You can also open the box from **Holdings**, select **Pack

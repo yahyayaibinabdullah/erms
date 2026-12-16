@@ -93,7 +93,7 @@ def check_capacity(client, *ids):
 
 
 def test_slot_counts_distinguish_overlapping_current_and_home_locations(client):
-    site, _, (a, b, c, _) = setup_storage(client, count=4)
+    site, _, (a, b, c, d) = setup_storage(client, count=4)
     path = f"{BASE}/nodes/{site['id']}"
     assert client.get(path, params={"part": "capacity"}).json()["available"] == 4
     assert move_box(client, register(client, site), current_space_id=a, assigned_space_id=a).status_code == 200
@@ -101,6 +101,47 @@ def test_slot_counts_distinguish_overlapping_current_and_home_locations(client):
     assert client.get(path, params={"part": "capacity"}).json() == dict(
         terminal_count=4, slot_count=4, occupied=2, reserved=2, available=1, full=False)
     check_capacity(client, site["id"], a, b, c)
+
+    for offset, wanted in ((0, [(a, True, True), (b, True, False)]),
+                           (2, [(c, False, True), (d, False, False)])):
+        result = client.get(BASE + "/nodes", params={"parent_id": site["id"], "offset": offset, "limit": 2})
+        assert result.status_code == 200
+        data = result.json()
+        assert data["has_more"] == (offset == 0)
+        assert data["total"] == 4
+        assert [(r["id"], r["occupied"], r["reserved"]) for r in data["items"]] == wanted
+    from .test_physical_space_foundation import sign_in_space_viewer
+    sign_in_space_viewer(client)
+    assert client.get(BASE + "/nodes", params={"parent_id": site["id"]}).status_code == 404
+
+
+def test_holdings_groups_and_registration_pages(client):
+    from .test_physical_space_foundation import sign_in_space_viewer
+    site, _, (a,b,c,d) = setup_storage(client, count=4)
+    path = f"{BASE}/nodes/{site['id']}/holdings"
+    waiting = f"{BASE}/sites/{site['id']}/boxes"
+    boxes = [register(client,site) for _ in range(9)]
+    for item, here, home in ((boxes[0],b,a), (boxes[1],c,d)):
+        assert move_box(client,item,current_space_id=here,assigned_space_id=home).status_code == 200
+    for sort, desc, expected in (("code", False, 0), ("current", True, 1), ("assigned", True, 1)):
+        result = client.get(path,params=dict(view="boxes",sort=sort,descending=desc,limit=1)).json()
+        assert result["totals"] == {"boxes":2,"aggregations":0} and result["has_more"]
+        row, = result["items"]
+        assert row["id"] == boxes[expected]["id"]
+        assert row["current"]["address"] != row["assigned"]["address"]
+        assert row["current"]["name"] == "slot"
+    assert client.get(path,params=dict(view="counts")).json()["items"] == []
+    summary = client.get(waiting,params=dict(view="counts",limit=5)).json()
+    assert summary == dict(total=7, items=[], has_more=False)
+    for sort in ("code","contents","registered"):
+        pages = [client.get(waiting,params=dict(view="waiting",sort=sort,limit=5,offset=n)).json()
+                 for n in (0,5,10)]
+        assert [p["total"] for p in pages] == [7]*3
+        assert [p["has_more"] for p in pages] == [True,False,False]
+        assert [b["id"] for p in pages for b in p["items"]] == [b["id"] for b in boxes[2:]]
+    sign_in_space_viewer(client)
+    for url,view in ((path,"boxes"),(path,"aggregations"),(path,"counts"),(waiting,"waiting"),(waiting,"counts")):
+        assert client.get(url,params=dict(view=view)).status_code == 404
 
 
 def test_pack_rehome_and_retain_slot_during_absence(client,aggregation):
@@ -274,12 +315,25 @@ def test_box_contents_and_history_do_not_reveal_protected_items(client,aggregati
         assert reasons==[(None,"Move in archive"),(None,None)]
     members=f"{BASE}/boxes/{box['id']}/members"
     assert [v["id"] for v in client.get(members).json()["items"]]==[aggregation["id"]]
+    route = f"{BASE}/nodes/{b}/holdings"
+    data = client.get(route, params={"view":"aggregations","sort":"assigned"}).json()
+    assert data["totals"] == {"boxes":1,"aggregations":1}
+    row, = data["items"]
+    assert row["current"]["box_code"] == box["code"] and row["title"] == aggregation["title"]
+    assert row["current"]["address"] != row["assigned"]["address"]
+    member, = client.get(members, params={"locations":True}).json()["items"]
+    assert member["current"] == row["current"]
     assert any(e["operation"]=="UPDATE" and e["entity_type"]=="physical_box" for e in client.get(f"{BASE}/nodes/{b}/history").json()["items"])
     _set_aggregation_acl(aggregation["id"],role,set())
     assert not client.get(members).json()["items"]
+    assert not client.get(members,params={"locations":True}).json()["items"]
+    hidden = client.get(route, params={"view":"aggregations"}).json()
+    assert hidden["items"] == [] and hidden["totals"] == {"boxes":1,"aggregations":0}
     assert client.get(f"{BASE}/nodes/{b}").json()["occupied"] is None
     capacity = client.get(f"{BASE}/nodes/{b}", params={"part": "capacity"}).json()
     assert capacity == dict(terminal_count=1, slot_count=1, occupied=None, reserved=None, available=None, full=None)
+    slots = client.get(BASE + "/nodes", params={"parent_id": site["id"]}).json()["items"]
+    assert [(r["id"], r["occupied"], r["reserved"]) for r in slots] == [(a, None, None), (b, None, None)]
     assert all(r["kind"]=="box" for r in client.get(f"{BASE}/nodes/{b}/holdings").json()["items"])
     assert client.post(f"{BASE}/boxes/{box['id']}/placement-preview",json={"current_space_id":a,"reason":"Return"}).status_code in (403,404)
 
@@ -564,6 +618,68 @@ def test_registration_sites_for_picker(client, aggregation):
     assert client.get(path, params={"aggregation_id":aggregation["id"]}).status_code in (403,404)
 
 
+def test_box_full_status_does_not_depend_on_content_access(client, aggregation):
+    other = client.post("/api/v1/aggregations", json={"classification_id":1,
+        "aggregation_number":"PRIVATE-BOX-ITEM","title":"Confidential minutes"}).json()
+    site, role, (shelf,) = setup_storage(client, slots=False, count=1)
+    box = register(client, site)
+    url = f"{BASE}/boxes/{box['id']}"
+    awaiting = f"{BASE}/sites/{site['id']}/boxes"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=2 WHERE id=%s",(site["id"],))
+
+    def check(visible, restricted, full, *, placed=False):
+        details = client.get(url).json()
+        assert details["full"] is full
+        assert details["registration_name"] == (site.get("localized") or site)["name"]
+        members = client.get(url+"/members",params=dict(locations=True,limit=1)).json()
+        assert members["total"] == visible and members["restricted"] is restricted
+        assert members["has_more"] == (visible > 1)
+        if restricted:
+            assert "PRIVATE-BOX-ITEM" not in str(members) and "Confidential minutes" not in str(members)
+        if placed:
+            path = f"{BASE}/nodes/{site['id']}/holdings"
+            row, = client.get(path,params={"view":"boxes"}).json()["items"]
+            preview = client.get(path).json()["items"]
+            assert next(r for r in preview if r["kind"]=="box")["full"] is full
+            assert details["current_name"] == row["current"]["name"]
+        else:
+            row, = client.get(awaiting,params={"view":"waiting","sort":"contents"}).json()["items"]
+            assert row["member_count"] == visible and row["restricted"] is restricted
+        assert row["full"] is full
+        assert client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"][0]["full"] is full
+
+    check(0, False, False)
+    for item in (aggregation,other):
+        _set_aggregation_acl(item["id"],role,{"aggregation.view","aggregation.location.change"})
+        path = f"/api/v1/aggregations/{item['id']}"
+        result = client.post(path+"/location",headers={"If-Match":str(client.get(path).json()["version"])},
+                             json={"current_box_id":box["id"],"reason":"Pack for storage"})
+        assert result.status_code == 200, result.text
+    check(2, False, True)
+    _set_aggregation_acl(other["id"],role,set())
+    check(1, True, True)
+    _set_aggregation_acl(aggregation["id"],role,set())
+    check(0, True, True)
+    for item in (aggregation,other):
+        _set_aggregation_acl(item["id"],role,{"aggregation.view","aggregation.location.change"})
+    result = move_box(client,box,current_space_id=shelf,assigned_space_id=shelf)
+    assert result.status_code == 200, result.text
+    _set_aggregation_acl(other["id"],role,set())
+    check(1, True, True, placed=True)
+    _set_aggregation_acl(other["id"],role,{"aggregation.view","aggregation.location.change"})
+    for item, current in ((aggregation,box["id"]), (other,None)):
+        path = f"/api/v1/aggregations/{item['id']}"
+        changed = client.post(path+"/location",headers={"If-Match":str(client.get(path).json()["version"])},
+                              json={"current_box_id":current,"assigned_box_id":box["id"],"reason":"Reserve home"})
+        assert changed.status_code == 200, changed.text
+    _set_aggregation_acl(other["id"],role,set())
+    check(1, True, True, placed=True)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=3 WHERE id=%s",(site["id"],))
+    check(1, True, False, placed=True)
+
+
 def test_concurrent_packing_before_placement_respects_site_limit(client,aggregation):
     second = client.post("/api/v1/aggregations",json={"classification_id":1,"aggregation_number":"LAST-PLACE","title":"Other unit"}).json()
     site, role, _ = setup_storage(client,slots=False,count=1)
@@ -612,6 +728,7 @@ def test_register_pack_and_receive_before_site_exists(client, aggregation):
                          headers={"If-Match":str(client.get(unit).json()["version"])})
     assert packed.status_code == 200, packed.text
     assert packed.json()["effective_current_location"] == "Awaiting box placement"
+    assert client.get(path).json()["full"] is None
     assert client.get(path+"/members").json()["items"][0]["id"] == aggregation["id"]
     assert client.delete(path,headers=request_id()).status_code != 204
     site,_,(shelf,) = setup_storage(client, slots=False, count=1,role=role)
@@ -624,6 +741,7 @@ def test_register_pack_and_receive_before_site_exists(client, aggregation):
     placed = move_box(client,box,current_space_id=shelf)
     assert placed.status_code == 200, placed.text
     assert client.get(path).json()["site_id"] == site["id"]
+    assert client.get(path).json()["full"] is False
     assert client.get(unit).json()["current_space_id"] == shelf
     assert client.post(label_path).json()["payload"] == label["payload"]
 

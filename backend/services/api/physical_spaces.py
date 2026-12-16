@@ -91,6 +91,13 @@ _VISIBLE = """
         (site.publication='published' AND space_site_access(site.id,'spaces.view')))
 """
 
+# Use the same distinct membership and the same Site limit as the admission check.
+# Do not expose the count of members that the user cannot view.
+BOX_FULL = """(SELECT count(*) FROM aggregations
+                     WHERE current_box_id=b.id OR assigned_box_id=b.id) >=
+              (SELECT min(c.box_limit) FROM spaces s JOIN space_sites c ON c.id=s.site_id
+                    WHERE s.id IN (coalesce(b.current_space_id,b.site_id),b.assigned_space_id))"""
+
 
 def _check_wizard_idle(connection, site_id):
     if connection.execute(
@@ -186,8 +193,9 @@ def update_box_reference(box_id: int, payload: BoxReference, connection: Databas
 @operation_policy("relationship_scoped")
 def list_boxes(connection: Database, q: str = Query("", max_length=200), offset: int = Query(0, ge=0),
                limit: int = Query(25, ge=1, le=100)):
-    rows = connection.execute(READABLE_STORAGE + """
-    SELECT b.id,b.code,space_full_address(b.current_space_id) AS current_address FROM physical_boxes b
+    rows = connection.execute(READABLE_STORAGE + f"""
+    SELECT b.id,b.code,space_full_address(b.current_space_id) AS current_address,
+           {BOX_FULL} AS full FROM physical_boxes b
     """ + READABLE_BOX_SCOPE + """ AND starts_with(b.code, upper(%s))
     ORDER BY b.code,b.id LIMIT %s OFFSET %s""", (q.strip(),limit+1,offset)).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
@@ -210,7 +218,13 @@ def remove_box_before_site(box_id: int, connection: Database,
 @router.get("/sites/{site_id}/boxes")
 @operation_policy("relationship_scoped")
 def site_boxes(site_id: int, connection: Database, offset: int = Query(0, ge=0),
+               view: Literal["registered", "waiting", "counts"] = "registered",
+               sort: Literal["code", "registered", "contents"] = "code", descending: bool = False,
                limit: int = Query(50, ge=1, le=100)):
+    if view != "registered":
+        from .physical_holdings import waiting_page
+        return waiting_page(connection, site_id, sort, descending, offset, limit,
+                            count_only=view == "counts")
     rows = connection.execute(
         f"""SELECT b.* FROM space_sites site LEFT JOIN LATERAL (
                 SELECT * FROM physical_boxes WHERE site_id=site.id AND replaced_by_id IS NULL
@@ -428,7 +442,7 @@ def delete_space(space_id: int, connection: Database, version: int = Depends(exp
     return Response(status_code=204)
 
 
-def _tab_header(connection, node, request):
+def _tab_header(connection, node, request, language=None):
     """Return the current heading and actions without scanning the descendants."""
     flags = connection.execute(
         """WITH RECURSIVE ancestors AS (
@@ -442,7 +456,7 @@ def _tab_header(connection, node, request):
         {"id": node["id"], "site": node["site_id"]},
     ).fetchone()
     header = {key: node[key] for key in ("id", "site_id", "space_type", "name", "full_address", "publication")}
-    header["localized"] = localized_projection(node, preferred_language(connection, request), "name")
+    header["localized"] = localized_projection(node, language or preferred_language(connection, request), "name")
     return {**header, **flags}
 
 
@@ -462,17 +476,24 @@ def space_detail(space_id: int, connection: Database, request: Request,
         return visible_measures(connection, scope, scope["terminal_limit"])
 
     node = _detail(connection, space_id)
-    node.update(_tab_header(connection, node, request))
+    language = preferred_language(connection, request)
+    node.update(_tab_header(connection, node, request, language))
     details = connection.execute(
         """SELECT h.version AS hierarchy_version, sec.name AS security_name,contact.name AS contact_name,
                   (SELECT max(completed_at) FROM physical_scan_sessions inv WHERE inv.space_id=%(id)s AND inv.action='inventory'
                       AND inv.step='done' AND NOT (inv.incomplete OR inv.limited OR inv.manifest_changed)) AS last_inventory,
-                  cfg.terminal_limit,EXISTS(SELECT FROM spaces WHERE parent_id=%(id)s) AS has_children
+                  cfg.terminal_limit,cfg.box_usage,cfg.box_limit,p.name AS parent_name,
+                  p.translations AS parent_translations,EXISTS(SELECT FROM spaces WHERE parent_id=%(id)s) AS has_children
            FROM space_sites cfg JOIN space_hierarchies h ON h.id=%(hierarchy)s
            JOIN security_levels sec ON sec.id=%(security)s JOIN users contact ON contact.id=cfg.contact_user_id
+           LEFT JOIN spaces p ON p.id=%(parent)s AND p.site_id=cfg.id
            WHERE cfg.id=%(site)s""",
-        {"id":space_id,"site":node["site_id"],"hierarchy":node["hierarchy_id"],"security":node["security_level_id"]},
+        {"id":space_id,"site":node["site_id"],"hierarchy":node["hierarchy_id"],"security":node["security_level_id"],
+         "parent":node["parent_id"]},
     ).fetchone()
+    parent = {"name": details["parent_name"], "translations": details.pop("parent_translations")}
+    if node["parent_id"]:
+        details["parent_name"] = localized_projection(parent, language, "name")["name"]
     if part == "all":
         details.update(visible_measures(connection, node, details["terminal_limit"]))
     if node["space_type"] == "site" and node["can_administer"]:
@@ -636,7 +657,17 @@ def space_branch(
             ORDER BY s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s""",params,
     ).fetchall()
     page = localize_rows(rows[:limit], preferred_language(connection, request), "name")
-    return {"items": page, "has_more": len(rows) > limit, "offset":params["offset"]}
+    if parent_id is not None and page and page[0]["space_type"] == "slot":
+        from .physical_placement import add_slot_states
+        add_slot_states(connection, parent, page)
+    result = {"items": page, "has_more": len(rows) > limit, "offset":params["offset"]}
+    if parent_id is not None:
+        # All children belong to the same authorized Site.
+        result["total"] = (connection.execute(
+            f"{cte} SELECT count(*) AS n FROM spaces s {scope}", params
+        ).fetchone()["n"] if result["has_more"] or not page and params["offset"]
+            else params["offset"] + len(page))
+    return result
 
 
 @router.get("/sites/{site_id}/grants")

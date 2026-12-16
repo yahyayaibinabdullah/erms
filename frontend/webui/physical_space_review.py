@@ -17,7 +17,7 @@ def _plural(level):
     return "shelves" if level == "shelf" else level + "s"
 
 
-def _aggregations(count, *, per_box=False):
+def aggregation_count(count, *, per_box=False):
     if count is None:
         return t("unknown")
     key = "wizard_per_box" if per_box else "wizard_aggregations"
@@ -33,16 +33,16 @@ def _contents(plan, index):
     level = levels[index]
     settings = plan["settings"]
     if level == "slot":
-        return t("wizard_one_box"), _aggregations(settings["box_limit"], per_box=True)
+        return t("wizard_one_box"), aggregation_count(settings["box_limit"], per_box=True)
     capacity = plan["aggregation_capacity"]
     limit = capacity // plan["totals"][level] if capacity is not None else None
     if level == levels[-1]:
-        return t("wizard_capacity"), _aggregations(limit)
+        return t("wizard_capacity"), aggregation_count(limit)
     child = levels[index + 1]
     count = plan["children_per_parent"][child]
     description = (t(f"wizard_one_{child}") if count == 1 else
                    t("wizard_children", number=f"{count:,}", kind=_level_name(_plural(child))))
-    return description, _aggregations(limit)
+    return description, aggregation_count(limit)
 
 
 def _site_summary(site, levels, settings, security=None):
@@ -54,7 +54,7 @@ def _site_summary(site, levels, settings, security=None):
         box_title, box_value = t("box_usage"), t(usage)
     else:
         box_title = t("wizard_boxes_required" if usage == "required" else "wizard_boxes_optional")
-        box_value = _aggregations(settings["box_limit"], per_box=True)
+        box_value = aggregation_count(settings["box_limit"], per_box=True)
 
     with ui.grid().props("data-space-identity").classes(
         "w-full grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] items-center gap-3 "

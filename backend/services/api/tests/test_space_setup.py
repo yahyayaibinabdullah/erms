@@ -28,6 +28,7 @@ def test_site_names_follow_the_viewer_language(client):
                            json={**child_fields,"translations":shelf_translations}))
     shelf_path = f"{BASE}/nodes/{shelf['id']}"
     assert ok(client.get(shelf_path))["localized"]["description"] == "File shelf"
+    assert ok(client.get(shelf_path, params={"part": "properties"}))["parent_name"] == site["name"]
     ok(client.post(f"{BASE}/sites/{site['id']}/publish", headers={"If-Match":str(ok(client.get(path))["version"])}))
     preferences = ok(client.get("/api/v1/preferences"))
     ok(client.put("/api/v1/preferences", headers={"If-Match":str(preferences["version"])},
@@ -62,6 +63,7 @@ def test_site_names_follow_the_viewer_language(client):
     assert ok(client.put(shelf_path,headers=shelf_headers,json=child_fields))["translations"] == shelf_translations
     edited = ok(client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":{"ar":{"name":"رف جديد"}}}))
     assert ok(client.get(shelf_path))["localized"]["description"] == "File shelf"
+    assert ok(client.get(shelf_path, params={"part": "properties"}))["parent_name"] == arabic
     assert client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":{}}).status_code == 412
     assert not ok(client.put(shelf_path,headers={"If-Match":str(edited["version"])},json={**child_fields,"translations":{}}))["translations"]
     headers = {"If-Match":str(detail["version"])}

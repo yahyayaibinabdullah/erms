@@ -26,12 +26,12 @@ All changes remain local and uncommitted; no deployment/publication is authorize
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.30
+**Revision:** 0.32
 
-**Updated:** 4 December 2026
+**Updated:** 16 December 2026
 
 **Authority:** [Custom Code Generators](custom-code-generators.md), approved
-specification revision 0.20, requirements CG-01–15. The specification was initially
+specification revision 0.22, requirements CG-01–15. The specification was initially
 approved on 26 November 2026; its ICU clarification and applicability extension
 were approved on 27 November 2026. This plan records implementation and verification.
 
@@ -689,3 +689,5 @@ revision and is aligned with specification revision 0.2.
 | 0.28 | 30 November 2026 | Verify the single-target wording for a creator with See-only access to Salary Certificate. |
 | 0.29 | 30 November 2026 | Implement and test the named single-type drop target and preserve the quick untyped and multiple-type flows. |
 | 0.30 | 4 December 2026 | Restrict primary targets to the number, Title and Description. Cover editor, API, database and populated-upgrade behavior and retain aggregation location placeholders. |
+| 0.31 | 16 December 2026 | Updated the reference to specification revision 0.21. The advisory guidance requires no changes to implementation or verification. |
+| 0.32 | 16 December 2026 | Updated the reference to specification revision 0.22. The additional explanation changes no requirements or verification steps. |

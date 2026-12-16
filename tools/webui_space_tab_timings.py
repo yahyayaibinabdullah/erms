@@ -53,7 +53,7 @@ def _measure(page, tab, selection, empty):
             }
             const complete = tab !== 'properties' ||
                 panel?.querySelector('[data-space-capacity][aria-busy=false] [data-space-measure=slots]')
-                    ?.innerText.trim() === String(expectedSlots);
+                    ?.querySelector('[dir="ltr"]')?.innerText.trim() === expectedSlots.toLocaleString('en-US');
             if (ready && complete) {
                 requestAnimationFrame(() => done({
                     selected, dom, paint, complete: Math.round(performance.now() - start),
@@ -99,7 +99,7 @@ def measure_tabs(page, role, level, contact, wording):
                     (b for b in page.visible(tree) if code + " ·" in b.text), False)))
                 name = "Archive ST" if code == "ST" else "Room 1"
                 page.wait.until(lambda _: name in page.one(summary).text)
-            page.click(wording("open_details"))
+            page.activate(page.one("button[data-space-open]"))
             page.one("[data-space-tab=properties]")
             page.one("[data-space-capacity][aria-busy=false]")
             for _ in range(3):

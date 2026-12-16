@@ -294,3 +294,112 @@ def bulk_dialog(browser,node,revision):
                     "physical_confirmed":physical.value}
         confirmation(browser,dialog,BASE+"/bulk","/preview","/confirm",body,revision)
     dialog.open()
+
+
+def assign_waiting(browser, node, revision):
+    """Select registered boxes and review a run in the selected Site."""
+    from .physical_space_context import dialog_footer, dialog_title, space_identity
+    from .physical_space_grid import page_controls
+
+    selected = set()
+    sequence = 0
+    site = node["id"]
+
+    def choose(identity, checked):
+        if checked:
+            selected.add(identity)
+        else:
+            selected.discard(identity)
+        review.set_enabled(bool(selected))
+
+    async def load(page=0):
+        nonlocal sequence
+        sequence += 1
+        request = sequence
+        try:
+            data = await browser.api.request("GET", f"{BASE}/sites/{site}/boxes",
+                params={"view": "waiting", "limit": 5, "offset": page*5})
+        except ApiError as error:
+            if browser.current(revision) and dialog.value and request == sequence:
+                feedback.set_text(browser.error_text(error))
+            return
+        if not browser.current(revision) or not dialog.value or request != sequence:
+            return
+        listing.clear()
+        with listing:
+            for row in data["items"]:
+                with ui.grid(columns="auto minmax(0,1fr)").classes("w-full items-center gap-3 py-1"):
+                    ui.checkbox(row["code"], value=row["id"] in selected,
+                        on_change=lambda e, key=row["id"]: choose(key, e.value)).props("data-waiting-choice")
+                    ui.label(row["external_reference"] or "").props("dir=auto").classes(
+                        "text-xs text-slate-600 break-all")
+            if not data["items"]:
+                ui.label(t("no_registered_boxes"))
+            page_controls(page, data["total"], load, 5)
+
+    def advanced():
+        dialog.close()
+        bulk_dialog(browser, node, revision)
+
+    async def propose():
+        if not selected or not browser.current(revision) or not review.enabled:
+            return
+        keys = selected.copy()
+        group = dict(items=[dict(kind="box", id=i) for i in sorted(keys)], mode="move")
+        feedback.set_text("")
+        review.disable()
+        spinner.visible = True
+        try:
+            data = await browser.api.request("POST", f"{BASE}/nodes/{site}/recommendations",
+                                             json=group, params={"limit": 1})
+        except ApiError as error:
+            if browser.current(revision) and dialog.value:
+                feedback.set_text(browser.error_text(error))
+            return
+        finally:
+            if browser.current(revision) and dialog.value:
+                spinner.visible = False
+                review.set_enabled(bool(selected))
+        if not browser.current(revision) or not dialog.value or selected != keys:
+            return
+        if not data["items"]:
+            feedback.set_text(t("no_run"))
+            return
+        mappings = data["items"][0]["mappings"]
+        proposal = dict(**group, recommendation_scope=site, mappings=[
+            {key: m[key] for key in ("kind", "id", "destination_id")} for m in mappings])
+
+        def done():
+            dialog.close()
+            browser.holdings.group = "boxes"
+
+        with ui.dialog() as check, ui.card().props("data-proposed-locations").classes("w-[32rem] max-w-full"):
+            dialog_title(check, t("holdings_review"), "drive_file_move")
+            space_identity(node)
+            ui.label(t("holdings_proposed")).classes("font-semibold")
+            with ui.column().classes("w-full gap-0 divide-y divide-slate-200"):
+                for item in mappings:
+                    with ui.grid(columns="auto minmax(0,1fr)").classes("w-full items-center gap-2 py-2"):
+                        ui.icon("inventory_2", color="primary")
+                        with ui.column().classes("gap-0 items-start"):
+                            ui.label(item["code"]).props("dir=ltr").classes("font-semibold")
+                            ui.label(item["address"]).props("dir=ltr").classes("text-xs text-slate-600 break-all")
+            ui.button(t("previous"), on_click=check.close).props("flat dense no-caps")
+            confirmation(browser, check, BASE+"/bulk", "/preview", "/confirm", lambda: proposal, revision, done)
+        check.open()
+
+    with ui.dialog() as dialog, ui.card().props("data-holdings-bulk").classes("w-[32rem] max-w-full gap-3"):
+        dialog_title(dialog, t("holdings_bulk"), "drive_file_move")
+        space_identity(node)
+        ui.label(t("boxes_awaiting_placement")).classes("font-semibold")
+        listing = ui.column().classes("w-full gap-1 divide-y divide-slate-200")
+        feedback = ui.label().classes("text-negative empty:hidden").props("role=alert")
+        ui.button(t("holdings_advanced"), on_click=advanced).props("flat dense no-caps")
+        with dialog_footer():
+            spinner = ui.spinner(size="20px").props("role=status")
+            spinner.visible = False
+            ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
+            review = ui.button(t("holdings_review"), on_click=propose).props("unelevated no-caps")
+            review.disable()
+    dialog.on("show", load)
+    dialog.open()

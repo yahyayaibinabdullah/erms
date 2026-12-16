@@ -414,3 +414,218 @@ For Event history, the median was 59.5 ms. One room history request took
 tabs used the same requests as before. Across all 54 clicks the median time
 to show all content was 62.5 ms, the 95th percentile was 116 ms and the
 maximum was 966 ms. No click exceeded three seconds.
+
+## Space performance check after each change
+
+Run this command from the repository root after each change to space management.
+Use the API, WebUI, and Chrome test environments from the browser checks.
+Keep other test suites idle during the browser measurements.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_space_performance.py
+```
+
+The [runner](../tools/check_space_performance.py) makes a new directory under
+`.runtime/space-performance/`. It runs each test in a separate disposable
+database. Check the three cleanup records in `summary.json`. Keep the report
+and the data in its directory. Do not change a baseline to clear a failure.
+
+1. The API check uses 105 Sites, 100 rooms per Site, 51,003 aggregations,
+   and 153,009 records. It checks authorization, counts, order and complete
+   paging. It includes 105 shelves and 49 slots in two different branches.
+   The grid requests 24 children per page. The Holdings check reads five rows
+   per page for 52 boxes, 56 aggregations and 105 boxes that await placement.
+   It also checks 50 members per page, location details and denied access.
+   The API report keeps the queries,
+   expected IDs, measurements, and database plans. The environment report
+   includes the PostgreSQL version and JIT availability.
+2. Two Chrome runs each create 78,524 spaces under the large Site. This
+   includes 76,800 slots. Each run uses one English session. It opens
+   Properties, Holdings and Event history three times on the Site, a room
+   and a small control Site. The six clicks per tab and location measure
+   selection, visible content, completion and the applicable API requests.
+   The Properties test waits for the correct slot count before it records
+   completion. It measures the time to usable fields separately.
+3. The report gives the sample count, median, 95th percentile and maximum in
+   milliseconds. Review each group. A median increase of at least 50 ms and
+   at least 30 percent fails the comparison. This check limits false alarms
+   from small variations in short requests. A single interactive sample above
+   three seconds fails the check, regardless of the median. Keep each such
+   sample. Report correctness failures separately from timing failures.
+
+The default comparison uses the [compact grid reference](verification/space-compact-grid-2026-12-16.json).
+This reference covers the browser and the separate API test on the original Mac.
+To measure a different system, run the same command with `--reference` on
+the unchanged version. After the change, use `--baseline PATH` with that
+run's `summary.json`. Use the same
+host, client versions, data sizes, and concurrency. The runner rejects an
+incompatible reference. A reference run alone cannot verify a change.
+
+The [workflow](../.github/workflows/space-performance.yml) measures the
+reference and the change in sequence on the same runner. It runs for
+applicable pushes and pull requests. The reference uses the prior revision
+for a push and the base revision for a pull request. A new branch uses the
+default branch. The job retains both sets of results, including failed checks.
+
+For the visual checks, run the separate `physical-grid` browser scope. It
+checks the action panel, title, capacity bar, shelf grid, both slot pages,
+and selection of the last slot. It checks an empty draft and a published Site
+with one box. Verify that each level from Site to Slot has its own
+illustration in English and Arabic. Check the campus in the preview and on
+**Properties**. Check the Site and the slot on a narrow screen.
+Run `physical-spaces` for the complete administration and placement workflow.
+
+### Compact grid measurements on 16 December 2026
+
+The [local report](verification/space-compact-grid-2026-12-16.json) includes
+all 54 tab clicks. Compare the large Site with the two progressive runs in
+the [previous report](verification/space-detail-tabs-2026-12-16.json).
+All times are in milliseconds. Each Site row has six samples. With six
+samples, the 95th percentile is the maximum.
+
+| Large Site with 76,800 slots | Previous median | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Properties fields visible | 53.5 | 52.5 | 65 | 65 |
+| Properties with capacity | 89 | 98.5 | 105 | 105 |
+| Holdings | 90 | 104 | 144 | 144 |
+| Event history | 60.5 | 56 | 96 | 96 |
+
+One client ran on an 8-core Mac with macOS 15.6.1, Chrome 159 and
+PostgreSQL 18.4. PostgreSQL JIT was unavailable. No other test suite ran
+during the tab measurements. For all 54 clicks, the median time to completion
+was 66.5 ms. The 95th percentile was 114 ms. The maximum was 145 ms.
+
+Other checks ran during the separate API test. Its 859 samples had a median
+of 7.29 ms, a 95th percentile of 140.08 ms, and a maximum of 924.41 ms.
+This run supplies the first reference for the new grid requests.
+No sample exceeded three seconds. The runners removed all three databases.
+
+### Holdings checks on 16 December 2026
+
+The placement checks passed 16 browser scenarios in English and Arabic.
+They include registration, review of waiting boxes, packing, bulk movement,
+replacement and the links between aggregations and boxes. The separate API
+and UI tests cover full boxes with visible, partly restricted and restricted
+contents. They also cover boxes without a Site limit.
+
+The first API run detected a paging error. A response for the waiting count
+alone indicated that more pages were available. The regression test uses
+seven waiting boxes and a page size of five. The corrected response contains
+the count and no page link. The large test verifies this with 105 boxes.
+
+The repeat run used one client on the same Mac as the compact grid reference.
+All 1,063 API samples met the three-second target. The median was 8.24 ms.
+The 95th percentile was 88.23 ms. The maximum was 739.91 ms.
+The table gives the authorized Holdings measurements in milliseconds.
+
+| Request | Samples | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Boxes by code | 33 | 26.36 | 32.57 | 35.66 |
+| Boxes by current location | 33 | 26.81 | 32.03 | 32.75 |
+| Aggregations by assigned location | 36 | 30.46 | 33.79 | 36.59 |
+| Waiting boxes by visible contents | 63 | 3.85 | 9.20 | 13.52 |
+| Box members | 6 | 43.80 | 77.02 | 77.02 |
+| Empty group | 3 | 9.86 | 10.08 | 10.08 |
+| Box and aggregation totals | 3 | 22.70 | 23.78 | 23.78 |
+| Waiting box total | 3 | 3.77 | 6.79 | 6.79 |
+
+The [Holdings report](verification/space-holdings-2026-12-16.json) contains
+54 clicks in two Chrome runs with no other test suite on the host. Across
+all tabs, the median time to completion was 75.5 ms. The 95th percentile
+was 130 ms. The maximum was 181 ms. The browser Sites had no holdings.
+The populated API tests above measure the list queries separately.
+No comparison exceeded the regression threshold. The runner removed all
+three disposable databases in each run.
+
+| Holdings view | Clicks | Reference median (ms) | New median (ms) | 95th percentile and maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Site with 76,800 slots | 6 | 104 | 106.5 | 181 |
+| Room with 19,200 slots | 6 | 47.5 | 64 | 70 |
+| Small Site | 6 | 66.5 | 72.5 | 82 |
+
+The separate general search test failed the three-second limit once.
+The third initial Global Search request for 25 results for `common OR universal`
+took 3,149.4 ms. The other two took 2,772.4 ms and 2,292.3 ms.
+The median was 2,772.4 ms. The 95th percentile and maximum were 3,149.4 ms.
+Across 1,566 search samples, the median was 127.5 ms and the 95th percentile
+was 371.2 ms. The test used one client, 51,003 aggregations and 153,009 records.
+Other checks ran on the same host. PostgreSQL JIT was unavailable.
+The runner removed the database. The timings, expected results, plans and
+cleanup record are in `.runtime/search-performance/holdings-ui-1216/`.
+
+### Storage capacity illustrations on 16 December 2026
+
+All 52 space editor interaction checks and 10 Chrome checks passed. The
+`physical-grid` run checked the drawings for all seven levels below a Site in
+English and Arabic. It included an empty draft, a published Site with one
+occupied slot, the preview, Properties and the narrow layout. The runner removed
+the test database.
+
+The [performance report](verification/space-capacity-illustrations-2026-12-16.json)
+compares the same host and data profile with the compact grid reference.
+One client used Chrome 159 on an 8-core Mac with macOS 15.6.1 and PostgreSQL
+18.4 without JIT. No other test suite ran during the measurements. Each row
+for the large Site includes six samples. All times are in milliseconds.
+
+| Site with 76,800 slots | Reference median | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Properties fields visible | 52.5 | 53.5 | 66 | 66 |
+| Properties with capacity | 98.5 | 93 | 99 | 99 |
+| Holdings | 104 | 105.5 | 114 | 114 |
+| Event history | 56 | 69.5 | 95 | 95 |
+
+Across 54 tab selections, the median time to completion was 66 ms. The 95th
+percentile was 110 ms and the maximum was 115 ms. The separate API test with
+105 Sites, 51,003 aggregations and 153,009 records returned 1,063 samples.
+The median was 8.31 ms, the 95th percentile was 119.37 ms and the maximum
+was 877.59 ms. No sample exceeded three seconds. No comparison reached the
+regression threshold. The runners removed all three benchmark databases.
+
+### Site campus on 16 December 2026
+
+All 53 interaction checks passed. The first Chrome run tried to select the
+Site while the tree loaded again after the language change. The test now
+waits for the saved selection. All 10 checks passed on the next run.
+The campus appeared in the preview and on **Properties** in English and
+Arabic. The checks included a 375-pixel screen, an empty Site and a Site
+with one occupied slot. Both runs removed their temporary databases.
+
+The [first benchmark](verification/space-site-campus-2026-12-16.json) used
+the compact grid reference. One client used Chrome 159 on an 8-core Mac
+with macOS 15.6.1 and PostgreSQL 18.4 without JIT. No other test suite ran
+during the measurements. The large Site had 78,524 spaces and 76,800 slots.
+Each tab had six samples per location. The separate API test used 105 Sites,
+51,003 aggregations and 153,009 records. All times are in milliseconds.
+
+| First run | Samples | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 51.5 | 77 | 77 |
+| Large Site, Properties with capacity | 6 | 93 | 102 | 102 |
+| Large Site, Holdings | 6 | 94 | 101 | 101 |
+| Large Site, Event history | 6 | 55.5 | 91 | 91 |
+| All tab selections | 54 | 65.5 | 101 | 103 |
+| All API requests | 1,063 | 8.20 | 104.86 | 921.29 |
+| Six-box placement preview | 3 | 148.95 | 149.33 | 149.33 |
+
+The first run failed one comparison. The median for the six-box placement
+preview increased by 77.84 ms from the reference of 71.11 ms. The three
+samples were 138.29, 149.33 and 148.95 ms. This API test runs separately
+from the browser. It does not render the campus. No browser comparison
+failed. No sample exceeded three seconds. The runner removed all three
+benchmark databases.
+
+The [repeat benchmark](verification/space-site-campus-repeat-2026-12-16.json)
+used the same reference, host and data profile. The six-box preview took
+74.43, 69.08 and 82.47 ms. The increase from the first run did not recur.
+No comparison failed and no sample exceeded three seconds. The runner
+removed all three temporary databases.
+
+| Repeat run | Samples | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 51 | 67 | 67 |
+| Large Site, Properties with capacity | 6 | 101 | 131 | 131 |
+| Large Site, Holdings | 6 | 108 | 115 | 115 |
+| Large Site, Event history | 6 | 69.5 | 105 | 105 |
+| All tab selections | 54 | 67 | 115 | 131 |
+| All API requests | 1,063 | 8.45 | 86.11 | 940.99 |
+| Six-box placement preview | 3 | 74.43 | 82.47 | 82.47 |

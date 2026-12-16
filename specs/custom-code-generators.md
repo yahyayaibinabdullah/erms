@@ -6,11 +6,11 @@
 
 **Prepared:** 26 November 2026
 
-**Revision:** 0.20
+**Revision:** 0.22
 
-**Updated:** 4 December 2026
+**Updated:** 16 December 2026
 
-**Approved:** 4 December 2026
+**Approved:** 16 December 2026
 
 **Implementation planning:** [Phased implementation plan](custom-code-generators-implementation-plan.md).
 
@@ -124,6 +124,48 @@ classification scope requires both `{CLASSIFICATION_SCHEME_CODE}` and
 `{CLASSIFICATION_CODE}`. Flag obvious conflicts between independent generators
 targeting the same globally unique number field. Runtime collision handling
 remains mandatory; valid placeholders alone do not prove uniqueness.
+
+### Choosing whether to disable, edit or retire a generator
+
+**Advisory only.** These recommendations add no requirements. An administrator
+can still edit an enabled or disabled generator after it has issued codes.
+
+| Administrator's intent | Recommended action | Reason |
+| --- | --- | --- |
+| Pause a series that you may need again | Disable the generator. | It keeps its field references and counters so you can resume the series. |
+| Continue the same series with a corrected name or a higher maximum code length | Edit the generator. | The generator keeps its identity. Previously issued codes stay the same. |
+| Advance the next number after an import | Use the next-number adjustment in CG-14. | A change to the starting number has no effect on a counter that has already issued a serial. |
+| End a series permanently | Retire the generator. | Retirement releases its field references and preserves its final settings, counters and history for inspection. |
+| Start a different series when the old one ends | Retire the old generator and create a replacement. | Each series has its own generator ID and independent counters. |
+
+#### Why retirement and replacement can be preferable to an edit
+
+The main consideration is whether the codes still belong to the same business
+series. An edit is appropriate if the series continues. If the old series ends
+and a new one serves a different purpose, we recommend retirement and replacement.
+A change to the target field, format or meaning of a prefix can indicate a new
+series.
+
+For example, the last contract number was `CON-500`. The organization ends
+the contract series and starts a separate series for purchase orders. If you
+change only the prefix to `PO-`, the generator keeps the contract counter.
+With an increment of 1 and no reset, it first tries `PO-501` (CG-07).
+This can give the false impression that
+the organization already issued 500 purchase order numbers. A replacement
+generator with a starting number of 1 first tries `PO-1`. The usual uniqueness
+rules apply in both cases.
+
+An edit also leaves both series under one generator ID. The current settings
+describe purchase orders. An administrator who needs to explain a contract
+number may have to reconstruct the earlier settings from the audit history.
+The audit history shows the edit and its reason (CG-12). There is no
+separate retirement event to mark the end of the contract series.
+
+Retirement records who ended the series, when and why. Administrators can
+inspect the final contract settings, counters and history in a read-only
+entry. The replacement has its own ID, counters and history. This separation
+helps administrators identify which rules applied to each series, even years
+after the change.
 
 ## 3 Pattern placeholders
 
@@ -675,3 +717,5 @@ releases.
 | 0.18 | 1 December 2026 | Approved per-field generator precedence for named types and untyped items, including examples in the configuration dialog. |
 | 0.19 | 1 December 2026 | Approved field-level generator explanations and a read-only effective generator checker for administrators. |
 | 0.20 | 4 December 2026 | Excluded Assigned location and Current location from primary targets in preparation for physical space management. Both aggregation fields can still supply text to patterns. |
+| 0.21 | 16 December 2026 | Added advisory guidance on when to disable, edit, retire or replace a generator. Explained how each choice affects series identity and counters. All requirements remain unchanged. |
+| 0.22 | 16 December 2026 | Explained why retirement and replacement can preserve the identity and history of separate business series. This guidance is advisory only. |

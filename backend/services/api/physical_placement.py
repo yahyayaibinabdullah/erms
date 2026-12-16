@@ -1,7 +1,7 @@
 """Place a box or a physical aggregation and record its movement."""
 import hashlib
 import json
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
@@ -11,10 +11,10 @@ from psycopg.types.json import Jsonb
 from .concurrency import expected_version
 from .continuity_lock import acquire_continuity_shared_lock
 from .dashboard_visibility import visibility_ctes
-from .entity_localization import preferred_language
+from .entity_localization import localized_projection, preferred_language
 from .crud import get_or_404, update_row
 from .operation_policy import operation_policy
-from .physical_spaces import Database
+from .physical_spaces import BOX_FULL, Database
 from .resource_authorization import require_resource_operation
 from .schemas import ApiModel, NonBlankString
 from .space_commands import SpaceCommand
@@ -535,12 +535,17 @@ def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
-def storage_candidates(node):
+def storage_candidates(node, *, slot_page=False):
     # Each inherited claim starts at an explicit current or assigned space.
     # Check each such space once. An empty slot needs no inheritance walk.
-    scope = "SELECT id,space_type FROM spaces WHERE site_id=%(space)s" if node["space_type"] == "site" else """
-        SELECT id,space_type FROM spaces WHERE id=%(space)s
-        UNION ALL SELECT s.id,s.space_type FROM spaces s JOIN subtree p ON s.parent_id=p.id"""
+    if slot_page:
+        scope = "SELECT id,space_type FROM spaces WHERE id=ANY(%(slots)s) AND parent_id=%(space)s AND space_type='slot'"
+    elif node["space_type"] == "site":
+        scope = "SELECT id,space_type FROM spaces WHERE site_id=%(space)s"
+    else:
+        scope = """
+            SELECT id,space_type FROM spaces WHERE id=%(space)s
+            UNION ALL SELECT s.id,s.space_type FROM spaces s JOIN subtree p ON s.parent_id=p.id"""
     return f"""WITH RECURSIVE subtree(id,space_type) AS ({scope}),
         locations AS MATERIALIZED (
             SELECT a.current_space_id AS id FROM aggregations a JOIN subtree s ON s.id=a.current_space_id
@@ -556,14 +561,36 @@ def storage_candidates(node):
 
 # Count actual box positions and aggregation homes. A slot can be in both
 # counts, but it reduces the available count only once.
-_SLOT_TOTALS = """
+_SLOT_POSITIONS = """
     positions AS (
         SELECT current_space_id AS space_id,true AS here FROM physical_boxes WHERE current_space_id IS NOT NULL
         UNION ALL
         SELECT assigned_space_id,false FROM physical_boxes WHERE assigned_space_id IS NOT NULL
         UNION ALL
         SELECT space_id,false FROM by_space WHERE home
-    ), used AS (
+    )"""
+
+
+def add_slot_states(connection, parent, page):
+    """Check all claims on the authorized page together. Hide both flags for a restricted slot."""
+    rows = connection.execute(storage_candidates(parent, slot_page=True) + ", " + _SLOT_POSITIONS + """,
+        restricted AS (
+            SELECT DISTINCT b.space_id FROM by_space b LEFT JOIN authorized_aggregations a
+                ON a.id=b.aggregation_id WHERE a.id IS NULL
+        )
+        SELECT s.id,coalesce(bool_or(p.here),false) AS occupied,
+               coalesce(bool_or(NOT p.here),false) AS reserved
+        FROM subtree s LEFT JOIN positions p ON p.space_id=s.id
+        LEFT JOIN restricted r ON r.space_id=s.id
+        WHERE r.space_id IS NULL GROUP BY s.id""",
+        {"space": parent["id"], "slots": [item["id"] for item in page]}).fetchall()
+    visible = {r["id"]: r for r in rows}
+    for item in page:
+        flags = visible.get(item["id"], {})
+        item.update(occupied=flags.get("occupied"), reserved=flags.get("reserved"))
+
+
+_SLOT_TOTALS = _SLOT_POSITIONS + """, used AS (
         SELECT count(DISTINCT p.space_id) FILTER (WHERE p.here) AS occupied,
                count(DISTINCT p.space_id) FILTER (WHERE NOT p.here) AS reserved,
                count(DISTINCT p.space_id) AS taken
@@ -607,10 +634,17 @@ def visible_measures(connection, node, terminal_limit):
 @router.get("/nodes/{space_id}/holdings")
 @operation_policy("relationship_scoped")
 def holdings(space_id: int, connection: Database, request: Request,
+             view: Literal["combined", "boxes", "aggregations", "counts"] = "combined",
+             sort: Literal["code", "current", "assigned"] = "code", descending: bool = False,
              offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100)):
     from .physical_spaces import _detail, _tab_header
     node = _detail(connection, space_id)
-    header = _tab_header(connection, node, request)
+    language = preferred_language(connection, request)
+    header = _tab_header(connection, node, request, language)
+    if view != "combined":
+        from .physical_holdings import holdings_page
+        return holdings_page(connection, storage_candidates(node), header, language, view,
+                             sort, descending, offset, limit)
     rows=connection.execute(storage_candidates(node)+""", items AS (
         SELECT 'box' AS kind,b.id,b.code,b.current_space_id IN (SELECT id FROM subtree) AS present,
            b.assigned_space_id IN (SELECT id FROM subtree) AS home FROM physical_boxes b
@@ -619,21 +653,24 @@ def holdings(space_id: int, connection: Database, request: Request,
              AND (b.assigned_space_id IS NULL OR physical_readable_space(b.assigned_space_id) IS NOT NULL)
         UNION ALL SELECT 'aggregation',a.id,a.aggregation_number,claim.present,claim.home
            FROM claims claim JOIN authorized_aggregations access USING(id) JOIN aggregations a USING(id)
-        ) SELECT * FROM items ORDER BY kind,code,id LIMIT %(limit)s OFFSET %(offset)s""",
+        ), page AS (SELECT * FROM items ORDER BY kind,code,id LIMIT %(limit)s OFFSET %(offset)s)
+        """+f"""SELECT p.*,CASE WHEN p.kind='box' THEN {BOX_FULL} END AS full
+        FROM page p LEFT JOIN physical_boxes b ON p.kind='box' AND b.id=p.id
+        ORDER BY p.kind,p.code,p.id""",
         {"space":space_id,"limit":limit+1,"offset":offset}).fetchall()
     return {"space": header, "items":rows[:limit],"has_more":len(rows)>limit}
 
 
 @router.get("/boxes/{box_id}")
 @operation_policy("relationship_scoped")
-def box_detail(box_id:int,connection:Database):
-    row=connection.execute("""WITH allowed AS MATERIALIZED (
+def box_detail(box_id:int,connection:Database,request:Request=None):
+    row=connection.execute(f"""WITH allowed AS MATERIALIZED (
         SELECT id,space_site_access(id,'spaces.administer') AS admin,space_site_access(id,'aggregation.location.change') AS mover,
           publication='published' AND space_site_access(id,'spaces.view') AS viewer FROM space_sites WHERE id IN (
             SELECT b.site_id FROM physical_boxes b WHERE b.id=%(id)s
             UNION SELECT s.site_id FROM physical_boxes b JOIN spaces s ON s.id IN (b.current_space_id,b.assigned_space_id)
               WHERE b.id=%(id)s)
-    ) SELECT b.*,physical_box_reference_editable(b) AS can_edit_reference,
+    ) SELECT b.*,{BOX_FULL} AS full,physical_box_reference_editable(b) AS can_edit_reference,
         (SELECT name FROM roles WHERE id=b.registering_role_id AND b.site_id IS NULL) AS registering_role_name,
         CASE WHEN reg.admin OR reg.viewer THEN space_full_address(b.site_id) END AS registration_address,
         physical_location_address(b.current_space_id) AS current_address,physical_location_address(b.assigned_space_id) AS assigned_address,
@@ -657,6 +694,13 @@ def box_detail(box_id:int,connection:Database):
         raise HTTPException(404,detail="Box not found")
     if row["registration_address"] is None:
         row["site_id"]=None
+    if request is not None:
+        language = preferred_language(connection,request)
+        places = {"registration_name":row["site_id"],"current_name":row["current_space_id"],
+                  "assigned_name":row["assigned_space_id"]}
+        names = {s["id"]:localized_projection(s,language,"name")["name"] for s in connection.execute(
+            "SELECT id,name,translations FROM spaces WHERE id=ANY(%s)",(list(places.values()),))}
+        row.update({key:names.get(identity) for key,identity in places.items()})
     links=connection.execute("""WITH linked AS (
         SELECT b.id,b.code,b.site_id,b.registering_role_id,curr.site_id AS current_site,home.site_id AS home_site
         FROM physical_boxes b LEFT JOIN spaces curr ON curr.id=b.current_space_id
@@ -681,13 +725,30 @@ def box_detail(box_id:int,connection:Database):
 
 @router.get("/boxes/{box_id}/members")
 @operation_policy("relationship_scoped")
-def box_contents(box_id:int,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100)):
+def box_contents(box_id:int,connection:Database,request:Request,offset:int=Query(0,ge=0),
+                 limit:int=Query(50,ge=1,le=100), locations:bool=False):
     box_detail(box_id,connection)
     rows=connection.execute("""WITH RECURSIVE candidate_ids AS MATERIALIZED (
         SELECT id FROM aggregations WHERE current_box_id=%(box)s OR assigned_box_id=%(box)s), """+
         visibility_ctes(candidate_resource="aggregations",ordinary_access=True)+"""
+        , page AS (
         SELECT a.id,a.aggregation_number AS code,a.title,a.current_box_id=%(box)s AS present,
             a.assigned_box_id=%(box)s AS home FROM authorized_aggregations v JOIN aggregations a USING(id)
-        ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s""",
-        {"box":box_id,"limit":limit+1,"offset":offset}).fetchall()
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+        ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
+        SELECT page.*,summary.* FROM (
+            SELECT count(*) AS total, EXISTS(
+                SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
+            ) AS restricted FROM authorized_aggregations
+        ) summary LEFT JOIN page ON true ORDER BY page.code,page.id""",
+        {"box":box_id,"limit":limit,"offset":offset}).fetchall()
+    total, restricted = rows[0]["total"], rows[0]["restricted"]
+    rows = [row for row in rows if row["id"] is not None]
+    for row in rows:
+        row.pop("total")
+        row.pop("restricted")
+    if locations:
+        from .physical_holdings import _locations
+        for item in rows:
+            item["kind"] = "aggregation"
+        _locations(connection, rows, preferred_language(connection,request))
+    return {"items":rows,"total":total,"restricted":restricted,"has_more":offset+limit<total}
