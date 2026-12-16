@@ -80,6 +80,29 @@ def move_box(client,box,**changes):
         headers={"If-Match":str(box["version"]),**request_id()})
 
 
+def check_capacity(client, *ids):
+    from psycopg.rows import dict_row
+
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as c:
+        for key in ids:
+            expected = c.execute("SELECT * FROM physical_space_measures(%s)", (key,)).fetchone()
+            actual = client.get(f"{BASE}/nodes/{key}").json()
+            assert {k: actual[k] for k in expected} == expected
+            capacity = client.get(f"{BASE}/nodes/{key}", params={"part": "capacity"}).json()
+            assert capacity == {k: actual[k] for k in (*expected, "slot_count", "terminal_count")}
+
+
+def test_slot_counts_distinguish_overlapping_current_and_home_locations(client):
+    site, _, (a, b, c, _) = setup_storage(client, count=4)
+    path = f"{BASE}/nodes/{site['id']}"
+    assert client.get(path, params={"part": "capacity"}).json()["available"] == 4
+    assert move_box(client, register(client, site), current_space_id=a, assigned_space_id=a).status_code == 200
+    assert move_box(client, register(client, site), current_space_id=b, assigned_space_id=c).status_code == 200
+    assert client.get(path, params={"part": "capacity"}).json() == dict(
+        terminal_count=4, slot_count=4, occupied=2, reserved=2, available=1, full=False)
+    check_capacity(client, site["id"], a, b, c)
+
+
 def test_pack_rehome_and_retain_slot_during_absence(client,aggregation):
     site,role,(a,b)=setup_storage(client)
     _set_aggregation_acl(aggregation["id"],role,{"aggregation.view","aggregation.location.change"})
@@ -100,6 +123,7 @@ def test_pack_rehome_and_retain_slot_during_absence(client,aggregation):
     row=client.get(item).json()
     assert row["current_space_id"]==b and row["assigned_space_id"]==a
     assert row["effective_current_location"].endswith("/SL2")
+    check_capacity(client, site["id"], a, b)
     other=register(client,site)
     assert move_box(client,other,current_space_id=a).status_code in (409,422)
     result=client.post(item+"/location",headers={"If-Match":str(row["version"])},
@@ -151,6 +175,7 @@ def test_missing_and_inheritance_remain_independent(client,aggregation):
     assert client.post(path+"/location",json={"current_space_id":-2,"reason":" "},headers={"If-Match":"1"}).status_code==422
     measures=client.get(f"{BASE}/nodes/{shelf}").json()
     assert measures["occupied"]==2 and measures["reserved"]==1 and measures["full"] is None
+    check_capacity(client, site["id"], shelf)
     assert change(path,assigned_space_id=None).status_code==200
     assert client.get(f"{BASE}/nodes/{shelf}").json()["occupied"]==1
 
@@ -172,6 +197,7 @@ def test_capacity_packing_and_deactivated_return(client,aggregation):
     assert pack(extra,current_box_id=box["id"]).status_code in (409,422)
     node=client.get(f"{BASE}/nodes/{slot}").json()
     assert node["occupied"]==node["reserved"]==1 and node["full"]
+    check_capacity(client, site["id"], slot, away)
     assert move_box(client,box,current_space_id=away).status_code==200
     node=client.get(f"{BASE}/nodes/{slot}").json()
     assert node["reserved"]==1 and node["occupied"]==node["available"]==0 and not node["full"]
@@ -252,6 +278,8 @@ def test_box_contents_and_history_do_not_reveal_protected_items(client,aggregati
     _set_aggregation_acl(aggregation["id"],role,set())
     assert not client.get(members).json()["items"]
     assert client.get(f"{BASE}/nodes/{b}").json()["occupied"] is None
+    capacity = client.get(f"{BASE}/nodes/{b}", params={"part": "capacity"}).json()
+    assert capacity == dict(terminal_count=1, slot_count=1, occupied=None, reserved=None, available=None, full=None)
     assert all(r["kind"]=="box" for r in client.get(f"{BASE}/nodes/{b}/holdings").json()["items"])
     assert client.post(f"{BASE}/boxes/{box['id']}/placement-preview",json={"current_space_id":a,"reason":"Return"}).status_code in (403,404)
 
@@ -333,6 +361,7 @@ def test_loose_storage_capacity_and_site_box_policy(client,aggregation):
     assert move_box(client,box,current_space_id=shelf).status_code in (409,422)
     assert move(aggregation,current_space_id=shelf,assigned_space_id=shelf).status_code==200
     assert client.get(f"{BASE}/nodes/{shelf}").json()["full"] is True
+    check_capacity(client, site["id"], shelf)
     assert move(aggregation,current_space_id=-2).status_code==200
     assert move(extra,current_space_id=shelf).status_code in (409,422)
     with psycopg.connect(os.environ["DATABASE_URL"]) as c:

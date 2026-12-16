@@ -33,8 +33,10 @@ class ObservedAPI:
         status = None
         control = self.directory / 'control.json'
         instruction = json.loads(control.read_text()) if control.exists() else {}
-        matched = instruction.get('path') == scope['path'] and instruction.get('method', 'GET') == scope['method']
-        entry = dict(method=scope['method'], path=scope['path'], query=scope['query_string'].decode(),
+        query = scope['query_string'].decode()
+        matched = (instruction.get('path') == scope['path'] and instruction.get('method', 'GET') == scope['method']
+                   and instruction.get('query', query) == query)
+        entry = dict(method=scope['method'], path=scope['path'], query=query,
                      controlled=matched)
         self.started_events.append(entry)
 

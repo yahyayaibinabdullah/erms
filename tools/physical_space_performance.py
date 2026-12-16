@@ -175,6 +175,8 @@ def exercise(url, output, repeats):
                 ("all current boxes","/box-options",{"side":"current","security_level_id":1},current_boxes if identity=="reader" else [],200),
                 ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0],"aggregation_id":packed[0]},shelf_boxes if identity=="reader" else [],200 if identity=="reader" else 404),
                 ("selected box","/box-options",{"side":"current","selected_id":placed[-1]},placed[-1:] if identity=="reader" else [],200),
+                ("Site holdings",f"/nodes/{sites[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
+                ("empty holdings",f"/nodes/{rooms[1]}/holdings",{},[],200 if identity=="reader" else 404),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
                 ("members",f"/boxes/{placed[0]}/members",{},packed,200 if identity=="reader" else 404),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{},packed[1:],200 if identity=="reader" else 404),
@@ -201,6 +203,9 @@ def exercise(url, output, repeats):
                             key={"grants":"permission_code","grant roles":"role_id"}.get(label,"id")
                             actual = [r[key] for r in data["items"]]
                             wanted = expected[page*page_size:(page+1)*page_size]
+                            if endpoint.endswith(("/history", "/holdings")):
+                                assert data["space"]["id"] == int(endpoint.split("/")[2])
+                                assert "occupied" not in data["space"]
                             if endpoint == "/find":
                                 assert data["total"] == len(expected)
                             assert actual == wanted, (identity, label, page, actual, wanted)
@@ -213,6 +218,16 @@ def exercise(url, output, repeats):
                 if identity=="reader":
                     detail=response.json()
                     assert detail["has_children"] and detail["slot_count"]==0 and detail["terminal_count"]==len(shelves)
+                for part in ("properties", "capacity"):
+                    started = perf_counter()
+                    response = client.get(f"{base}/nodes/{sites[0]}", params={"part": part})
+                    samples.append(dict(identity=identity, query="Site " + part, page=0,
+                                        seconds=perf_counter()-started, repeat=repeat))
+                    assert response.status_code == (200 if identity=="reader" else 404)
+                    if identity == "reader":
+                        counts = {"slot_count", "terminal_count", "occupied", "reserved", "available", "full"}
+                        assert response.json() == {k: v for k, v in detail.items()
+                                                   if (k in counts) == (part == "capacity")}
             for repeat in range(repeats):
                 started = perf_counter()
                 response = client.get(f"{base}/sites/{sites[0]}/boxes/{box_ids[-1]}")
@@ -306,6 +321,8 @@ def exercise(url, output, repeats):
                 ("all current boxes","/box-options",{"side":"current","security_level_id":1}),
                 ("picker Sites","/placement-options",{"side":"current","browse":True}),
                 ("current boxes at shelf","/box-options",{"side":"current","space_id":shelves[0]}),
+                ("Site holdings",f"/nodes/{sites[0]}/holdings",{}),
+                ("empty holdings",f"/nodes/{rooms[1]}/holdings",{}),
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),
                 ("members",f"/boxes/{placed[0]}/members",{}),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{}),
@@ -317,6 +334,8 @@ def exercise(url, output, repeats):
                 ("boxes",f"/sites/{sites[0]}/boxes",{}),
                 ("box details",f"/sites/{sites[0]}/boxes/{box_ids[-1]}",{}),
                 ("summary",f"/nodes/{sites[0]}",{}),
+                ("Site properties",f"/nodes/{sites[0]}",{"part":"properties"}),
+                ("Site capacity",f"/nodes/{sites[0]}",{"part":"capacity"}),
                 *((kind+" "+params.get("q",""),"/setup-options/"+kind,params) for kind,params,_ in options),
             ):
                 queries.clear()

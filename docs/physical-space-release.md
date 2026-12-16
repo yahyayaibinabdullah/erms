@@ -263,3 +263,154 @@ subsets of the first row. All times are in seconds.
 
 See `.runtime/expiry-pages-1/` for the expected results, individual times and plans.
 The runner removed the test database. See `.runtime/expiry-pages-1.log`.
+
+## Space detail tabs, 16 December 2026
+
+The first change kept the controls in place and removed the capacity request
+from Holdings and Event history. The [second change](#progressive-loading-of-properties)
+separated Properties from capacity and changed the slot calculation.
+
+The [Chrome test](../tools/webui_space_tab_timings.py) used one English session
+per run. The local stack shared the Mac with the test services. Both runs used
+Chrome 159.0.8154.59, macOS 15.6.1 on Apple silicon, and PostgreSQL 18.4 without
+JIT. Each run used a fresh database. Both runners removed their databases.
+
+The large Site had 4 rooms, 10 bays per room, 2 rows per bay, 20 shelves per row
+and 48 slots per shelf. This gives 78,524 spaces below the Site. The room test
+used the first room. The small Site had 1 room, 2 shelves and 4 slots. Both
+Sites had empty Holdings. The test opened Event history, Holdings and Properties
+in that order, three times per location. It waited 240 ms before each click.
+
+The browser clock started at the click. It stopped one animation frame after the
+requested content appeared. This estimates the time to render the tab. The old
+controls appeared with the content. The new test also checks that the panel has
+finished loading. The progress indicator alone cannot complete the measurement.
+See the [individual clicks and API times](verification/space-detail-tabs-2026-12-16.json).
+
+Each row has three samples per run. All times are in milliseconds. For three
+samples, the nearest-rank 95th percentile is the maximum. The small Site had
+more variation in the first run. Treat these figures as local measurements.
+
+| Selection | Tab | Median before | Median after | Time saved | p95 and max before | p95 and max after |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Large Site | Properties | 698 | 215 | 69.2% | 735 | 218 |
+| Large Site | Holdings | 700 | 81 | 88.4% | 767 | 88 |
+| Large Site | Event history | 698 | 51 | 92.7% | 717 | 56 |
+| Room | Properties | 280 | 100 | 64.3% | 282 | 103 |
+| Room | Holdings | 268 | 51 | 81.0% | 321 | 52 |
+| Room | Event history | 278 | 37 | 86.7% | 285 | 38 |
+| Small Site | Properties | 144 | 53 | 63.2% | 538 | 65 |
+| Small Site | Holdings | 132 | 51 | 61.4% | 159 | 54 |
+| Small Site | Event history | 322 | 52 | 83.9% | 1,051 | 87 |
+
+Across 27 clicks, the median fell from 285 to 53 ms. The 95th percentile fell
+from 767 to 215 ms. The maximum fell from 1,051 to 218 ms. No click exceeded
+three seconds. The new buttons showed selection in a median of 16 ms
+(p95 of 21 ms, maximum of 29 ms). All 27 clicks kept the heading and controls.
+The number of Spaces API requests fell from 51 to 33.
+
+The large Site query plans show why the work decreased. The old capacity query
+checked inheritance for each space and again for each terminal space. The new
+query read the Site once. No aggregation had a location, so the inheritance
+query ran zero times. See `.runtime/space-tabs-plans.json` and
+`.runtime/tabs-after-plans.json`.
+
+The separate [Spaces API test](../tools/physical_space_performance.py) used one
+client on the same Mac with other tests running. The database had 105 Sites,
+100 rooms per Site, 51,003 aggregations and 153,009 records. The test checked
+all pages of 56 packed aggregations and 52 boxes, and 222 Site events. It also
+checked empty results and denied access. No request exceeded three seconds.
+The figures below measure requests only. The last two rows are subsets of the first.
+
+| Request | Samples | Median (ms) | p95 (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| All Spaces checks | 817 | 7.52 | 130.54 | 1,389.26 |
+| Site holdings, 50 per page | 9 | 44.53 | 94.83 | 94.83 |
+| Site history, 50 per page | 15 | 54.75 | 801.36 | 801.36 |
+
+See `.runtime/tabs-pages-1/space-tree.json` for results and plans. The [API
+tests](../backend/services/api/tests/test_physical_placement.py) compared counts
+with the database function. The [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+checked tab changes, late replies, changed names and loss of access. The
+[browser checks](../tools/webui_browser_spaces.py) covered navigation, changes
+to Site settings and scans in English and Arabic. See `.runtime/tabs-chrome-1/`
+and `.runtime/tabs-finder-2/`.
+
+To repeat the current browser measurement, use an empty output directory.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/run_webui_integration.py \
+  --fixed-fixture --browser chrome --browser-scope physical-tabs \
+  --output .runtime/space-tabs-repeat
+```
+
+### Progressive loading of Properties
+
+The first change removed the inheritance checks on empty slots. On a new Site,
+PostgreSQL still checked two box indexes for each of 76,800 slots. All 153,600
+checks occurred inside one SQL statement. The revised statement counts the slots
+in scope. It uses current box positions, assigned box positions and effective
+aggregation homes to count distinct slots in use.
+
+The two plans used separate copies of the large test hierarchy immediately
+after generation. No manual database analysis ran before either measurement.
+With no boxes, each index check ran 76,800 times in the first plan. The second
+plan read the empty box table once for each type of position. The execution
+time in the two plans fell from 151.75 to 19.22 ms. These are individual
+database measurements. See `.runtime/properties-first-baseline.json` and
+`.runtime/properties-first-plan1.json`.
+
+The separate API test used the populated Spaces fixture described above.
+It checked the two responses against the combined response. It also checked
+denied access to each part. Other tests ran on the same Mac. No request
+exceeded three seconds. The last two rows are subsets of the first.
+
+| Request | Samples | Median (ms) | p95 (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| All Spaces checks | 829 | 7.21 | 84.46 | 1,022.75 |
+| Site properties | 3 | 5.49 | 6.05 | 6.05 |
+| Site capacity | 3 | 27.57 | 29.42 | 29.42 |
+
+See `.runtime/properties-first-pages1/space-tree.json` for the plans and all
+samples. The runner recorded database removal in `cleanup.json`.
+
+In [Chrome](../tools/webui_browser_spaces.py), the test held the capacity request
+open in English and Arabic. The fields, action controls and five placeholders
+appeared before the test released the response. The field positions and column
+positions stayed the same when the values appeared. See the screenshots in
+`.runtime/properties-first-chrome2/`. All 45 API tests and 125 WebUI tests
+passed. The tests include a slot with two claims, a change of tab during a read,
+a failed capacity request, and a loss of access.
+
+The [timing test](../tools/webui_space_tab_timings.py) used the same local
+Chrome version, hierarchy sizes and click order as the first comparison.
+The two requests start in parallel. Each opening of Properties uses one more
+request. The test checks that no request occurs twice. The click starts both
+clocks. The first stops when the actions and populated fields appear. The
+second also requires the correct slot count. Each clock includes the next
+animation frame. See the [click records](verification/space-detail-tabs-2026-12-16.json).
+
+The previous run had three clicks per tab at each location. The next two runs
+had six clicks per tab at each location in total. No other test suite ran
+during the timed clicks. Each of the two runs used a separate database and
+removed it. Each time is in milliseconds. The 95th percentile equals the
+maximum for each group of six clicks.
+
+| Properties | Previous median | Fields median | Fields p95 and max | Including counts median | Including counts p95 and max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Large Site | 215 | 53.5 | 62 | 89 | 100 |
+| Room | 100 | 47 | 73 | 88 | 116 |
+| Small Site | 53 | 49.5 | 93 | 65 | 93 |
+
+The median time to show the fields fell at all three locations. On the small
+Site the median time to show all counts increased by 12 ms. The large Site
+field medians were 55 and 52 ms in the two runs. Its medians including counts
+were 95 and 81 ms.
+
+The 54 clicks included 18 clicks each for Holdings and Event history. For
+Holdings, the median was 58 ms and the 95th percentile and maximum were 160 ms.
+For Event history, the median was 59.5 ms. One room history request took
+886.11 ms. That click took 966 ms, the 95th percentile and maximum. These
+tabs used the same requests as before. Across all 54 clicks the median time
+to show all content was 62.5 ms, the 95th percentile was 116 ms and the
+maximum was 966 ms. No click exceeded three seconds.

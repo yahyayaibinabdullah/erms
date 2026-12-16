@@ -1,0 +1,1970 @@
+{
+  "date": "2026-12-16",
+  "units": "milliseconds",
+  "host": "macOS-15.6.1-arm64-arm-64bit",
+  "postgres": "PostgreSQL 18.4, JIT unavailable",
+  "browser": "Chrome 159.0.8154.59",
+  "profile": "One English browser session per run. The WebUI, API and PostgreSQL ran on the same Mac as the local stack.",
+  "sites": {
+    "Site": "4 rooms, 10 bays per room, 2 rows per bay, 20 shelves per row, 48 slots per shelf. No holdings.",
+    "Room": "First room under the large Site.",
+    "Small Site": "1 room, 2 shelves, 4 slots. No holdings."
+  },
+  "method": {
+    "paint": "Time from the click to the first animation frame after the browser found the requested content. This estimates the render time.",
+    "dom": "Time from the click to the frame that detected the content. The old controls appeared with the content. The new check also requires the panel to finish loading.",
+    "selected": "Time from the click to the first frame with the button pressed. Only the new run measured this separately.",
+    "retained": "The original heading and selected button stayed on the page.",
+    "api": "Each entry gives the path, elapsed time and HTTP status. Concurrent times can overlap.",
+    "wait": "The test waits 240 ms before each click. This interval is outside the measurement.",
+    "progressive": "For Properties, paint requires the controls and the populated fields. The complete time also requires the expected slot total in the capacity row. All times start at the click."
+  },
+  "before": {
+    "database": "erms_webui_test_d39dd3d6402b4bdeb229beda62804ed7",
+    "database_dropped": true,
+    "fixture": "fixed-v1",
+    "samples": [
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            39.27,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            648.83,
+            200
+          ]
+        ],
+        "dom": 684,
+        "paint": 689
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            9.46,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            223.04,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            632.09,
+            200
+          ]
+        ],
+        "dom": 657,
+        "paint": 668
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            623.41,
+            200
+          ]
+        ],
+        "dom": 658,
+        "paint": 664
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            13.38,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            654.55,
+            200
+          ]
+        ],
+        "dom": 682,
+        "paint": 698
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            6.35,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            211.14,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            735.28,
+            200
+          ]
+        ],
+        "dom": 751,
+        "paint": 767
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            644.7,
+            200
+          ]
+        ],
+        "dom": 683,
+        "paint": 698
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            19.24,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            671.85,
+            200
+          ]
+        ],
+        "dom": 702,
+        "paint": 717
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            19.82,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            218.85,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            652.2,
+            200
+          ]
+        ],
+        "dom": 683,
+        "paint": 700
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            684.2,
+            200
+          ]
+        ],
+        "dom": 720,
+        "paint": 735
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            28.88,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            209.91,
+            200
+          ]
+        ],
+        "dom": 230,
+        "paint": 239
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            120.33,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            282.91,
+            200
+          ]
+        ],
+        "dom": 305,
+        "paint": 321
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            256.42,
+            200
+          ]
+        ],
+        "dom": 271,
+        "paint": 282
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            35.3,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            236.62,
+            200
+          ]
+        ],
+        "dom": 262,
+        "paint": 278
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            73.47,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            215.33,
+            200
+          ]
+        ],
+        "dom": 234,
+        "paint": 250
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            223.32,
+            200
+          ]
+        ],
+        "dom": 247,
+        "paint": 263
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            30.22,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            237.83,
+            200
+          ]
+        ],
+        "dom": 269,
+        "paint": 285
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            91.18,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            232.06,
+            200
+          ]
+        ],
+        "dom": 252,
+        "paint": 268
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            234.63,
+            200
+          ]
+        ],
+        "dom": 263,
+        "paint": 280
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            222.07,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            396.3,
+            200
+          ]
+        ],
+        "dom": 1035,
+        "paint": 1051
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            14.89,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            51.87,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            133.7,
+            200
+          ]
+        ],
+        "dom": 147,
+        "paint": 159
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            105.85,
+            200
+          ]
+        ],
+        "dom": 133,
+        "paint": 144
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            17.61,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            273.55,
+            200
+          ]
+        ],
+        "dom": 306,
+        "paint": 322
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            31.68,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            54.63,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            92.13,
+            200
+          ]
+        ],
+        "dom": 115,
+        "paint": 132
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            100.1,
+            200
+          ]
+        ],
+        "dom": 119,
+        "paint": 135
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            33.81,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            107.86,
+            200
+          ]
+        ],
+        "dom": 141,
+        "paint": 148
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            14.86,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            46.58,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            81.09,
+            200
+          ]
+        ],
+        "dom": 98,
+        "paint": 114
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            493.44,
+            200
+          ]
+        ],
+        "dom": 532,
+        "paint": 538
+      }
+    ]
+  },
+  "after": {
+    "database": "erms_webui_test_360f179e86d64d618e90eff6489d2fc7",
+    "database_dropped": true,
+    "fixture": "fixed-v1",
+    "samples": [
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            19.8,
+            200
+          ]
+        ],
+        "dom": 53,
+        "paint": 56,
+        "retained": true,
+        "selected": 19
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            8.88,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            56.37,
+            200
+          ]
+        ],
+        "dom": 67,
+        "paint": 81,
+        "retained": true,
+        "selected": 14
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            181.86,
+            200
+          ]
+        ],
+        "dom": 202,
+        "paint": 218,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            12.78,
+            200
+          ]
+        ],
+        "dom": 34,
+        "paint": 48,
+        "retained": true,
+        "selected": 15
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            12.41,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            53.48,
+            200
+          ]
+        ],
+        "dom": 71,
+        "paint": 88,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            175.29,
+            200
+          ]
+        ],
+        "dom": 192,
+        "paint": 205,
+        "retained": true,
+        "selected": 5
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            15.13,
+            200
+          ]
+        ],
+        "dom": 37,
+        "paint": 51,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            12.02,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            46.51,
+            200
+          ]
+        ],
+        "dom": 66,
+        "paint": 81,
+        "retained": true,
+        "selected": 15
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1",
+            180.34,
+            200
+          ]
+        ],
+        "dom": 199,
+        "paint": 215,
+        "retained": true,
+        "selected": 15
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            12.11,
+            200
+          ]
+        ],
+        "dom": 23,
+        "paint": 38,
+        "retained": true,
+        "selected": 5
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            19.85,
+            200
+          ]
+        ],
+        "dom": 35,
+        "paint": 52,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            67.01,
+            200
+          ]
+        ],
+        "dom": 88,
+        "paint": 103,
+        "retained": true,
+        "selected": 5
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            9.19,
+            200
+          ]
+        ],
+        "dom": 21,
+        "paint": 37,
+        "retained": true,
+        "selected": 21
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            18.41,
+            200
+          ]
+        ],
+        "dom": 34,
+        "paint": 51,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            45.25,
+            200
+          ]
+        ],
+        "dom": 64,
+        "paint": 79,
+        "retained": true,
+        "selected": 14
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            9.59,
+            200
+          ]
+        ],
+        "dom": 19,
+        "paint": 35,
+        "retained": true,
+        "selected": 19
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            16.16,
+            200
+          ]
+        ],
+        "dom": 22,
+        "paint": 38,
+        "retained": true,
+        "selected": 5
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2",
+            62.85,
+            200
+          ]
+        ],
+        "dom": 84,
+        "paint": 100,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            9.43,
+            200
+          ]
+        ],
+        "dom": 72,
+        "paint": 87,
+        "retained": true,
+        "selected": 6
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            6.3,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            23.62,
+            200
+          ]
+        ],
+        "dom": 36,
+        "paint": 51,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            26.72,
+            200
+          ]
+        ],
+        "dom": 40,
+        "paint": 52,
+        "retained": true,
+        "selected": 19
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            12.51,
+            200
+          ]
+        ],
+        "dom": 36,
+        "paint": 52,
+        "retained": true,
+        "selected": 19
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            6.96,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            23.88,
+            200
+          ]
+        ],
+        "dom": 38,
+        "paint": 54,
+        "retained": true,
+        "selected": 21
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            27.6,
+            200
+          ]
+        ],
+        "dom": 49,
+        "paint": 65,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            6.86,
+            200
+          ]
+        ],
+        "dom": 29,
+        "paint": 34,
+        "retained": true,
+        "selected": 29
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            8.17,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            26.1,
+            200
+          ]
+        ],
+        "dom": 34,
+        "paint": 50,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526",
+            25.2,
+            200
+          ]
+        ],
+        "dom": 39,
+        "paint": 53,
+        "retained": true,
+        "selected": 5
+      }
+    ]
+  },
+  "progressive": {
+    "database": "erms_webui_test_689bdea65fa34709a8e7cad882e9bbb6",
+    "database_dropped": true,
+    "fixture": "fixed-v1",
+    "samples": [
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            15.91,
+            200
+          ]
+        ],
+        "complete": 59,
+        "dom": 51,
+        "paint": 59,
+        "retained": true,
+        "selected": 10
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            13.18,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            55.99,
+            200
+          ]
+        ],
+        "complete": 97,
+        "dom": 82,
+        "paint": 97,
+        "retained": true,
+        "selected": 14
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            19.14,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            60.62,
+            200
+          ]
+        ],
+        "complete": 95,
+        "dom": 47,
+        "paint": 62,
+        "retained": true,
+        "selected": 12
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            19.52,
+            200
+          ]
+        ],
+        "complete": 63,
+        "dom": 48,
+        "paint": 63,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            10.38,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            65.63,
+            200
+          ]
+        ],
+        "complete": 98,
+        "dom": 82,
+        "paint": 98,
+        "retained": true,
+        "selected": 15
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            16.64,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            65.36,
+            200
+          ]
+        ],
+        "complete": 100,
+        "dom": 39,
+        "paint": 55,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            13.81,
+            200
+          ]
+        ],
+        "complete": 51,
+        "dom": 41,
+        "paint": 51,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            11.95,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            52.81,
+            200
+          ]
+        ],
+        "complete": 84,
+        "dom": 69,
+        "paint": 84,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            16.31,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            56.78,
+            200
+          ]
+        ],
+        "complete": 83,
+        "dom": 38,
+        "paint": 50,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            10.1,
+            200
+          ]
+        ],
+        "complete": 42,
+        "dom": 26,
+        "paint": 42,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            18.22,
+            200
+          ]
+        ],
+        "complete": 49,
+        "dom": 32,
+        "paint": 49,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            9.32,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            62.98,
+            200
+          ]
+        ],
+        "complete": 93,
+        "dom": 27,
+        "paint": 43,
+        "retained": true,
+        "selected": 11
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            11.31,
+            200
+          ]
+        ],
+        "complete": 50,
+        "dom": 34,
+        "paint": 50,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            21.27,
+            200
+          ]
+        ],
+        "complete": 50,
+        "dom": 33,
+        "paint": 50,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            9.35,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            70.5,
+            200
+          ]
+        ],
+        "complete": 101,
+        "dom": 22,
+        "paint": 33,
+        "retained": true,
+        "selected": 22
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            11.25,
+            200
+          ]
+        ],
+        "complete": 51,
+        "dom": 36,
+        "paint": 51,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            18.45,
+            200
+          ]
+        ],
+        "complete": 54,
+        "dom": 37,
+        "paint": 54,
+        "retained": true,
+        "selected": 20
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            25.34,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            79.29,
+            200
+          ]
+        ],
+        "complete": 116,
+        "dom": 40,
+        "paint": 49,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            12.37,
+            200
+          ]
+        ],
+        "complete": 92,
+        "dom": 85,
+        "paint": 92,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            8.23,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            27.8,
+            200
+          ]
+        ],
+        "complete": 68,
+        "dom": 51,
+        "paint": 68,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            9.08,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            26.54,
+            200
+          ]
+        ],
+        "complete": 62,
+        "dom": 29,
+        "paint": 45,
+        "retained": true,
+        "selected": 12
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            10.81,
+            200
+          ]
+        ],
+        "complete": 50,
+        "dom": 40,
+        "paint": 50,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            11.35,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            27.25,
+            200
+          ]
+        ],
+        "complete": 50,
+        "dom": 37,
+        "paint": 50,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            15.58,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            23.9,
+            200
+          ]
+        ],
+        "complete": 62,
+        "dom": 39,
+        "paint": 45,
+        "retained": true,
+        "selected": 12
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            15.65,
+            200
+          ]
+        ],
+        "complete": 61,
+        "dom": 41,
+        "paint": 61,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            13.38,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            27.32,
+            200
+          ]
+        ],
+        "complete": 56,
+        "dom": 42,
+        "paint": 56,
+        "retained": true,
+        "selected": 23
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            10.47,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            31.07,
+            200
+          ]
+        ],
+        "complete": 68,
+        "dom": 35,
+        "paint": 51,
+        "retained": true,
+        "selected": 17
+      }
+    ]
+  },
+  "progressive_repeat": {
+    "database": "erms_webui_test_28ba59f1be814ab5851b9ec02df43bc1",
+    "database_dropped": true,
+    "fixture": "fixed-v1",
+    "samples": [
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            59.26,
+            200
+          ]
+        ],
+        "complete": 114,
+        "dom": 111,
+        "paint": 114,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            12.71,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            59.27,
+            200
+          ]
+        ],
+        "complete": 96,
+        "dom": 80,
+        "paint": 96,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            12.21,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            40.84,
+            200
+          ]
+        ],
+        "complete": 81,
+        "dom": 33,
+        "paint": 47,
+        "retained": true,
+        "selected": 14
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            29.24,
+            200
+          ]
+        ],
+        "complete": 62,
+        "dom": 57,
+        "paint": 62,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            10.1,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            18.48,
+            200
+          ]
+        ],
+        "complete": 46,
+        "dom": 30,
+        "paint": 46,
+        "retained": true,
+        "selected": 12
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            21.18,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            62.05,
+            200
+          ]
+        ],
+        "complete": 96,
+        "dom": 48,
+        "paint": 62,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "history",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1/history",
+            10.55,
+            200
+          ]
+        ],
+        "complete": 53,
+        "dom": 38,
+        "paint": 53,
+        "retained": true,
+        "selected": 20
+      },
+      {
+        "tab": "holdings",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/1/boxes",
+            9.53,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1/holdings",
+            17.4,
+            200
+          ]
+        ],
+        "complete": 51,
+        "dom": 35,
+        "paint": 51,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "properties",
+        "selection": "Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/1?part=properties",
+            12.08,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/1?part=capacity",
+            42.1,
+            200
+          ]
+        ],
+        "complete": 68,
+        "dom": 36,
+        "paint": 52,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            886.11,
+            200
+          ]
+        ],
+        "complete": 966,
+        "dom": 951,
+        "paint": 966,
+        "retained": true,
+        "selected": 67
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            29.88,
+            200
+          ]
+        ],
+        "complete": 60,
+        "dom": 44,
+        "paint": 60,
+        "retained": true,
+        "selected": 11
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            21.67,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            44.75,
+            200
+          ]
+        ],
+        "complete": 79,
+        "dom": 34,
+        "paint": 45,
+        "retained": true,
+        "selected": 12
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            13.12,
+            200
+          ]
+        ],
+        "complete": 42,
+        "dom": 27,
+        "paint": 42,
+        "retained": true,
+        "selected": 8
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            21.9,
+            200
+          ]
+        ],
+        "complete": 46,
+        "dom": 29,
+        "paint": 46,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            44.25,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            45.9,
+            200
+          ]
+        ],
+        "complete": 73,
+        "dom": 60,
+        "paint": 73,
+        "retained": true,
+        "selected": 7
+      },
+      {
+        "tab": "history",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/history",
+            21.17,
+            200
+          ]
+        ],
+        "complete": 50,
+        "dom": 34,
+        "paint": 50,
+        "retained": true,
+        "selected": 17
+      },
+      {
+        "tab": "holdings",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2/holdings",
+            126.14,
+            200
+          ]
+        ],
+        "complete": 160,
+        "dom": 143,
+        "paint": 160,
+        "retained": true,
+        "selected": 9
+      },
+      {
+        "tab": "properties",
+        "selection": "Room",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/2?part=properties",
+            20.42,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/2?part=capacity",
+            59.72,
+            200
+          ]
+        ],
+        "complete": 83,
+        "dom": 35,
+        "paint": 50,
+        "retained": true,
+        "selected": 16
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            17.61,
+            200
+          ]
+        ],
+        "complete": 60,
+        "dom": 45,
+        "paint": 60,
+        "retained": true,
+        "selected": 11
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            12.16,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            29.78,
+            200
+          ]
+        ],
+        "complete": 64,
+        "dom": 48,
+        "paint": 64,
+        "retained": true,
+        "selected": 14
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            33.98,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            34.98,
+            200
+          ]
+        ],
+        "complete": 93,
+        "dom": 78,
+        "paint": 93,
+        "retained": true,
+        "selected": 9
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            22.18,
+            200
+          ]
+        ],
+        "complete": 61,
+        "dom": 48,
+        "paint": 61,
+        "retained": true,
+        "selected": 10
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            14.23,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            27.54,
+            200
+          ]
+        ],
+        "complete": 61,
+        "dom": 46,
+        "paint": 61,
+        "retained": true,
+        "selected": 11
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            23.8,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            28.73,
+            200
+          ]
+        ],
+        "complete": 77,
+        "dom": 46,
+        "paint": 60,
+        "retained": true,
+        "selected": 10
+      },
+      {
+        "tab": "history",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526/history",
+            16.96,
+            200
+          ]
+        ],
+        "complete": 63,
+        "dom": 48,
+        "paint": 63,
+        "retained": true,
+        "selected": 13
+      },
+      {
+        "tab": "holdings",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/sites/78526/boxes",
+            10.58,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526/holdings",
+            25.58,
+            200
+          ]
+        ],
+        "complete": 51,
+        "dom": 36,
+        "paint": 51,
+        "retained": true,
+        "selected": 18
+      },
+      {
+        "tab": "properties",
+        "selection": "Small Site",
+        "api": [
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=properties",
+            14.37,
+            200
+          ],
+          [
+            "/api/v1/physical-spaces/nodes/78526?part=capacity",
+            23.89,
+            200
+          ]
+        ],
+        "complete": 48,
+        "dom": 35,
+        "paint": 48,
+        "retained": true,
+        "selected": 14
+      }
+    ]
+  }
+}

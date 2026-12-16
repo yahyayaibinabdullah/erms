@@ -535,29 +535,83 @@ def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
-def storage_candidates():
-    return """WITH RECURSIVE subtree(id) AS (SELECT %(space)s::bigint UNION ALL
-        SELECT s.id FROM spaces s JOIN subtree p ON s.parent_id=p.id),
-        claims AS MATERIALIZED (
-            SELECT c.aggregation_id AS id,bool_or(c.present) AS present,bool_or(c.home) AS home
-            FROM subtree t CROSS JOIN LATERAL physical_space_claims(t.id) c GROUP BY c.aggregation_id
+def storage_candidates(node):
+    # Each inherited claim starts at an explicit current or assigned space.
+    # Check each such space once. An empty slot needs no inheritance walk.
+    scope = "SELECT id,space_type FROM spaces WHERE site_id=%(space)s" if node["space_type"] == "site" else """
+        SELECT id,space_type FROM spaces WHERE id=%(space)s
+        UNION ALL SELECT s.id,s.space_type FROM spaces s JOIN subtree p ON s.parent_id=p.id"""
+    return f"""WITH RECURSIVE subtree(id,space_type) AS ({scope}),
+        locations AS MATERIALIZED (
+            SELECT a.current_space_id AS id FROM aggregations a JOIN subtree s ON s.id=a.current_space_id
+            UNION SELECT a.assigned_space_id FROM aggregations a JOIN subtree s ON s.id=a.assigned_space_id
+        ), by_space AS MATERIALIZED (
+            SELECT l.id AS space_id,c.* FROM locations l CROSS JOIN LATERAL physical_space_claims(l.id) c
+        ), claims AS MATERIALIZED (
+            SELECT aggregation_id AS id,bool_or(present) AS present,bool_or(home) AS home
+            FROM by_space GROUP BY aggregation_id
         ), candidate_ids AS MATERIALIZED (SELECT id FROM claims), """ + visibility_ctes(
             candidate_resource="aggregations", ordinary_access=True)
 
 
-def visible_measures(connection,space_id):
-    return connection.execute(storage_candidates()+"""
-        SELECT m.* FROM physical_space_measures(%(space)s) m WHERE NOT EXISTS (
-            SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations)
-        """,{"space":space_id}).fetchone() or dict.fromkeys(("occupied","reserved","available","full"))
+# Count actual box positions and aggregation homes. A slot can be in both
+# counts, but it reduces the available count only once.
+_SLOT_TOTALS = """
+    positions AS (
+        SELECT current_space_id AS space_id,true AS here FROM physical_boxes WHERE current_space_id IS NOT NULL
+        UNION ALL
+        SELECT assigned_space_id,false FROM physical_boxes WHERE assigned_space_id IS NOT NULL
+        UNION ALL
+        SELECT space_id,false FROM by_space WHERE home
+    ), used AS (
+        SELECT count(DISTINCT p.space_id) FILTER (WHERE p.here) AS occupied,
+               count(DISTINCT p.space_id) FILTER (WHERE NOT p.here) AS reserved,
+               count(DISTINCT p.space_id) AS taken
+        FROM positions p JOIN subtree s ON s.id=p.space_id WHERE s.space_type='slot'
+    ), slots AS (
+        SELECT count(*) AS terminal_count FROM subtree WHERE space_type='slot'
+    )
+    SELECT terminal_count,terminal_count AS slot_count,occupied,reserved,
+           CASE WHEN terminal_count>0 THEN terminal_count-taken END AS available,
+           CASE WHEN terminal_count>0 THEN terminal_count=occupied END AS full
+    FROM slots CROSS JOIN used"""
+
+
+_DIRECT_TOTALS = """
+    units AS (
+        SELECT space_id,count(*) FILTER (WHERE present) AS here,
+               count(*) FILTER (WHERE home) AS homes,count(*) AS claimed
+        FROM by_space GROUP BY space_id
+    )
+    SELECT count(*) AS terminal_count,0 AS slot_count,
+           coalesce(sum(u.here),0)::bigint AS occupied,coalesce(sum(u.homes),0)::bigint AS reserved,
+           sum(%(capacity)s::bigint-coalesce(u.claimed,0))::bigint AS available,
+           bool_and(coalesce(u.here,0)>=%(capacity)s::bigint) AS full
+    FROM subtree s LEFT JOIN units u ON u.space_id=s.id WHERE s.space_type=%(terminal)s"""
+
+
+def visible_measures(connection, node, terminal_limit):
+    terminal = node["levels"][-1]
+    totals = _SLOT_TOTALS if terminal == "slot" else _DIRECT_TOTALS
+    row = connection.execute(storage_candidates(node) + f""",
+        measures AS (WITH {totals})
+        SELECT measures.*,NOT EXISTS (
+            SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
+        ) AS visible FROM measures""",
+        {"space": node["id"], "terminal": terminal, "capacity": terminal_limit}).fetchone()
+    if not row.pop("visible"):
+        row.update(dict.fromkeys(("occupied", "reserved", "available", "full")))
+    return row
 
 
 @router.get("/nodes/{space_id}/holdings")
 @operation_policy("relationship_scoped")
-def holdings(space_id:int,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(50,ge=1,le=100)):
-    from .physical_spaces import _detail
-    _detail(connection,space_id)
-    rows=connection.execute(storage_candidates()+""", items AS (
+def holdings(space_id: int, connection: Database, request: Request,
+             offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=100)):
+    from .physical_spaces import _detail, _tab_header
+    node = _detail(connection, space_id)
+    header = _tab_header(connection, node, request)
+    rows=connection.execute(storage_candidates(node)+""", items AS (
         SELECT 'box' AS kind,b.id,b.code,b.current_space_id IN (SELECT id FROM subtree) AS present,
            b.assigned_space_id IN (SELECT id FROM subtree) AS home FROM physical_boxes b
            WHERE (b.current_space_id IN (SELECT id FROM subtree) OR b.assigned_space_id IN (SELECT id FROM subtree))
@@ -567,7 +621,7 @@ def holdings(space_id:int,connection:Database,offset:int=Query(0,ge=0),limit:int
            FROM claims claim JOIN authorized_aggregations access USING(id) JOIN aggregations a USING(id)
         ) SELECT * FROM items ORDER BY kind,code,id LIMIT %(limit)s OFFSET %(offset)s""",
         {"space":space_id,"limit":limit+1,"offset":offset}).fetchall()
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+    return {"space": header, "items":rows[:limit],"has_more":len(rows)>limit}
 
 
 @router.get("/boxes/{box_id}")

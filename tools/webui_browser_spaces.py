@@ -58,6 +58,10 @@ def check_spaces(page):
     contact = choose("contacts","admin@test.invalid")
     def wording(key):
         return page.t("spaces.ui."+key)
+    if page.args.scope == "physical-tabs":
+        from tools.webui_space_tab_timings import measure_tabs
+        measure_tabs(page, role, level, contact, wording)
+        return
     if page.args.scope == "physical-finder":
         check_storage_finder(page, role, level, contact, wording)
         return
@@ -110,6 +114,7 @@ def check_spaces(page):
         if key in ("properties","holdings","history","open_details"):
             target="properties" if key=="open_details" else key
             page.one(f'[data-space-tab="{target}"][aria-pressed="true"]')
+            page.one(f'[data-space-panel="{target}"][aria-busy=false]')
             assert not page.visible("[data-space-tree]")
         if key=="close" and scope is not None:
             page.wait.until(lambda _:staleness_of(scope)(page.driver) or not scope.is_displayed())
@@ -332,7 +337,10 @@ def check_spaces(page):
         if page.args.scope in ("physical-spaces", "site-administration"):
             with page.check("review Site history, permissions, export, and label"):
                 button("open_details")
+                heading = page.one("[data-space-heading]")
+                controls = [b.id for b in page.visible("[data-space-tab]")]
                 button("history")
+                assert page.one("[data-space-heading]").id == heading.id
                 assert not page.visible("[data-space-actions]")
                 assert not page.visible("[data-space-tree]")
                 assert not page.visible("[data-space-summary]")
@@ -370,7 +378,27 @@ def check_spaces(page):
                 page.wait.until(lambda _:not page.visible(".q-dialog"))
                 button("holdings")
                 assert not page.visible("[data-space-actions]")
-                button("properties")
+                page.see(wording("no_holdings"))
+                page.control(path=f"{base}/nodes/{site['id']}", query="part=capacity", hold=True)
+                try:
+                    button("properties")
+                    fields = page.one("[data-space-properties]")
+                    assert wording("reminder_schedule") in fields.text
+                    page.one("[data-space-actions]")
+                    pending = page.one("[data-space-capacity][aria-busy=true]")
+                    assert len(page.visible(".q-skeleton", pending)) == 5
+                    top = fields.rect["y"]
+                    columns = [cell.rect["x"] for cell in page.visible("[data-space-measure]", pending)]
+                    page.capture("properties-loading-" + language)
+                finally:
+                    page.control()
+                page.one("[data-space-capacity][aria-busy=false]")
+                assert page.one("[data-space-properties]").id == fields.id
+                assert fields.rect["y"] == top
+                assert [cell.rect["x"] for cell in page.visible("[data-space-measure]")] == columns
+                page.capture("properties-ready-" + language)
+                assert [b.id for b in page.visible("[data-space-tab]")] == controls
+                assert page.one("[data-space-heading]").id == heading.id
                 page.one("[data-space-actions]")
                 button("permissions")
                 grants = page.one("[data-site-grants]")
@@ -1413,20 +1441,30 @@ def check_storage_finder(page, role, level, contact, wording):
         page.select_field_text(control)
         control.send_keys(term, Keys.ENTER)
 
+    def find_shelves():
+        # A language change can restore the previous search before the next submission.
+        previous = {pane.id for pane in page.visible("[data-finder-results]")}
+        enter("SH04")
+        return page.wait.until(lambda _: next((
+            pane for pane in page.visible("[data-finder-results]")
+            if pane.id not in previous and len(page.visible("[data-finder-row]", pane)) == 2
+        ), False))
+
     page.activate(page.one("button.erms-nav-link",wording("title")))
     for language in ("en","ar"):
         if language != page.language:
             page.language_change(language, on_settings=False)
         with page.check("find repeated shelf codes and scan both label types"):
-            enter("SH04")
-            results = page.one("[data-finder-results]")
-            page.wait.until(lambda _: len(page.visible("[data-finder-row]", results)) == 2)
+            results = find_shelves()
             assert all(address in results.text for address in ("AW/SH04","RS/SH04"))
             assert ("رف المراسلات" if language == "ar" else "Correspondence shelf") in results.text
             page.check_dialog_field_layout(page.one("[data-space-finder]"))
             page.capture("storage-finder-"+language, target=page.one("[data-space-workspace]"))
             page.activate(page.visible("[data-finder-row]", results)[1])
             page.one('[data-space-tab="properties"][aria-pressed=true]')
+            page.see("RS/SH04")
+            page.activate(page.one("[data-space-tab=history]"))
+            page.one("[data-space-panel=history][aria-busy=false]")
             page.see("RS/SH04")
             page.click(wording("finder_back"))
             page.one("[data-finder-results]")
@@ -1454,9 +1492,7 @@ def check_storage_finder(page, role, level, contact, wording):
                 if page.visible(".q-drawer__backdrop"):
                     dismiss_drawer(page)
                 page.wait.until(lambda _: not page.visible(".q-drawer__backdrop"))
-                enter("SH04")
-                results = page.one("[data-finder-results]")
-                page.wait.until(lambda _:len(page.visible("[data-finder-row]", results)) == 2)
+                results = find_shelves()
                 page.check_dialog_field_layout(page.one("[data-space-finder]"))
                 widths = page.driver.execute_script(
                     "return [arguments[0].scrollWidth, arguments[0].clientWidth]", results)

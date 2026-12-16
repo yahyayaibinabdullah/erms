@@ -47,6 +47,10 @@ class SpaceBrowser:
         self.selected_button = None
         self.wizard_host = None
         self.wizard_controls = []
+        self.detail_panel = None
+        self.detail_buttons = {}
+        self.detail_heading = None
+        self.heading_values = None
 
     def current(self, revision):
         return self.active() and self.revision == revision
@@ -94,7 +98,8 @@ class SpaceBrowser:
                 self.workspace_view = saved.get("workspace", "sites")
                 await self.finder.resume()
                 return
-            if self.finder.query and saved.get("selected") and saved.get("tab") in ("properties", "history", "holdings"):
+            if saved.get("selected") and saved.get("tab") in ("properties", "history", "holdings"):
+                self.contents_page = saved.get("page", 0)
                 await self.details(saved["tab"], space_id=saved["selected"])
                 return
             if saved.get("tab") == "boxes":
@@ -102,8 +107,6 @@ class SpaceBrowser:
                 return
             if saved.get("selected") and self.tree is not None:
                 await self.select(saved["selected"],saved.get("page",0))
-                if self.active() and self.selected and saved.get("tab") in ("properties","history","holdings"):
-                    await self.details(saved["tab"])
             elif roots["items"]:
                 await self.select(roots["items"][0]["id"])
 
@@ -392,12 +395,30 @@ class SpaceBrowser:
         eligible = (node["space_type"] == terminal and node["publication"] == "published"
                     and not node["inactive_reason"])
         ui.label(t("eligible" if eligible else "ineligible")).classes("text-sm text-slate-600")
-        with ui.row().classes("detail-action-row w-full gap-x-6 gap-y-2"):
-            for label, value in (("slots",node["slot_count"]),("occupied",node.get("occupied")),("reserved",node.get("reserved")),
-                                 ("available",node.get("available")),("full",None if node.get("full") is None else t("yes" if node["full"] else "no"))):
-                with ui.column().classes("gap-0"):
-                    ui.label(t(label)).classes("text-xs text-slate-600")
+        with ui.row().classes("detail-action-row w-full gap-x-6 gap-y-2").props(
+                "data-space-capacity aria-live=polite aria-busy=true") as row:
+            cells = {}
+            for key in ("slots", "occupied", "reserved", "available", "full"):
+                with ui.column().classes("gap-0 min-w-20"):
+                    ui.label(t(key)).classes("text-xs text-slate-600")
+                    cells[key] = ui.column().classes("w-full gap-0 min-h-6").props(f"data-space-measure={key}")
+                    if "slot_count" not in node:
+                        with cells[key]:
+                            ui.skeleton(type="text", width="3rem", height="1.5rem").props("aria-hidden=true")
+
+        def show(counts):
+            for key, cell in cells.items():
+                value = counts.get("slot_count" if key == "slots" else key)
+                if key == "full" and value is not None:
+                    value = t("yes" if value else "no")
+                cell.clear()
+                with cell:
                     ui.label(t("unknown") if value is None else str(value)).classes("font-semibold tabular-nums")
+            row.props("aria-busy=false")
+
+        if "slot_count" in node:
+            show(node)
+        return show
 
     def mark_wizard(self, node):
         if node["space_type"] != "site":
@@ -436,6 +457,90 @@ class SpaceBrowser:
         if node.get("wizard") and node["wizard"]["state"] != "succeeded":
             show_operation(self, node, node["wizard"])
 
+    def _mount_details(self):
+        self.tree = None
+        if self.finder.query:
+            self.workspace("sites")
+            host = self.body
+        else:
+            self.host.clear()
+            host = self.host
+        with host, ui.column().classes("w-full min-w-0 gap-4 p-4"):
+            if self.finder.query:
+                ui.button(t("finder_back"), icon="search", on_click=self.finder.resume).props("flat dense no-caps")
+            else:
+                ui.button(t("back_tree"), icon="account_tree", on_click=self.back).props(
+                    "flat dense no-caps").classes("detail-action-row")
+            self.detail_heading = ui.column().classes("w-full min-w-0 gap-0")
+            self.heading_values = None
+            with ui.row().classes("detail-action-row w-full gap-2 border-b border-slate-200 pb-2"):
+                self.detail_buttons = {
+                    section: ui.button(t(section), on_click=partial(self.details, section)).props(
+                        f"no-caps data-space-tab={section}")
+                    for section in ("properties", "holdings", "history")
+                }
+            self.detail_panel = ui.column().classes("w-full min-w-0 gap-4").props("role=region")
+
+    def _select_tab(self, tab, *, loading):
+        self.tab = tab
+        for section, button in self.detail_buttons.items():
+            active = section == tab
+            button.props(("unelevated" if active else "flat") + f" aria-pressed={str(active).lower()}",
+                         remove="flat" if active else "unelevated")
+        self.detail_panel.clear()
+        self.detail_panel.props(f"aria-labelledby=c{self.detail_buttons[tab].id} "
+                                f"data-space-panel={tab} aria-busy={str(loading).lower()}")
+        if loading:
+            with self.detail_panel:
+                ui.spinner(size="24px").props("role=status")
+
+    def _update_heading(self, node):
+        values = (node["space_type"], (node.get("localized") or node)["name"], node["full_address"],
+                  node["publication"], node["inactive_reason"])
+        if values != self.heading_values:
+            self.detail_heading.clear()
+            with self.detail_heading:
+                self.heading(node)
+            self.heading_values = values
+
+    def _show_tab(self, node, tab, mounted):
+        if not mounted:
+            self._mount_details()
+        self.selected = node
+        self._update_heading(node)
+        self._select_tab(tab, loading=False)
+
+    async def _load_properties(self, key, revision, mounted):
+        """Show the fields as soon as they arrive. Update only the counts later."""
+        path = f"{BASE}/nodes/{key}"
+        capacity = asyncio.create_task(self.api.request("GET", path, params={"part": "capacity"}))
+        try:
+            node = await self.api.request("GET", path, params={"part": "properties"})
+            if not self.current(revision):
+                return
+            self._show_tab(node, "properties", mounted)
+            with self.detail_panel:
+                self.actions(node)
+                show_counts = self.measures(node)
+                self.properties(node)
+            self.save_view()
+            try:
+                counts = await capacity
+            except ApiError as error:
+                if error.status_code in (401, 403, 404):
+                    raise
+                if self.current(revision):
+                    show_counts({})
+                    ui.notify(self.error_text(error), color="negative")
+                return
+            if self.current(revision):
+                show_counts(counts)
+        finally:
+            # A failed or abandoned properties request can leave the other read pending.
+            if not capacity.done():
+                capacity.cancel()
+            await asyncio.gather(capacity, return_exceptions=True)
+
     async def details(self, tab, page=0, *, space_id=None):
         if self.tab == "find" and tab == "holdings" and space_id is None:
             await self.finder.resume()
@@ -446,60 +551,54 @@ class SpaceBrowser:
         self.revision += 1
         revision = self.revision
         key = space_id if space_id is not None else self.selected["id"]
+        mounted = (self.detail_panel is not None and not self.detail_panel.is_deleted
+                   and self.selected is not None and self.selected["id"] == key)
+        if mounted:
+            self._select_tab(tab, loading=True)
+        boxes = None
         try:
-            history = None
-            boxes = None
-            node_request = self.api.get("physical-spaces/nodes",key)
             if tab == "history":
-                node, history = await asyncio.gather(node_request, self.api.request(
-                    "GET",f"{BASE}/nodes/{key}/history",params={"limit":self.history_size,"offset":page*self.history_size}))
+                history = await self.api.request(
+                    "GET", f"{BASE}/nodes/{key}/history",
+                    params={"limit": self.history_size, "offset": page * self.history_size})
+                node = history["space"]
             elif tab == "holdings":
-                params={"limit":PAGE_SIZE,"offset":page*PAGE_SIZE}
-                calls=[node_request,self.api.request("GET",f"{BASE}/nodes/{key}/holdings",params=params)]
-                if self.selected and self.selected["id"] == key:
-                    if self.selected["space_type"] == "site":
-                        calls.append(self.api.request("GET",f"{BASE}/sites/{key}/boxes",params=params))
-                    node,placed,*unplaced=await asyncio.gather(*calls)
-                    boxes=unplaced[0] if unplaced else None
+                params = {"limit": PAGE_SIZE, "offset": page * PAGE_SIZE}
+                request = self.api.request("GET", f"{BASE}/nodes/{key}/holdings", params=params)
+                known = self.selected if self.selected and self.selected["id"] == key else None
+                if known and known["space_type"] == "site":
+                    placed, boxes = await asyncio.gather(
+                        request, self.api.request("GET", f"{BASE}/sites/{key}/boxes", params=params))
                 else:
-                    node,placed = await asyncio.gather(*calls)
-                    if node["space_type"] == "site":
-                        boxes = await self.api.request("GET",f"{BASE}/sites/{key}/boxes",params=params)
+                    placed = await request
+                    if self.current(revision) and placed["space"]["space_type"] == "site":
+                        boxes = await self.api.request("GET", f"{BASE}/sites/{key}/boxes", params=params)
+                node = placed["space"]
             else:
-                node = await node_request
+                await self._load_properties(key, revision, mounted)
+                return
         except ApiError as error:
-            if self.current(revision):
-                ui.notify(self.error_text(error),color="negative")
+            if not self.current(revision):
+                return
+            if self.detail_panel is not None and not self.detail_panel.is_deleted:
+                self.detail_panel.clear()
+                self.detail_panel.props("aria-busy=false")
+                if error.status_code in (401, 403, 404):
+                    self.detail_heading.clear()
+                    self.heading_values = None
+                with self.detail_panel:
+                    ui.label(self.error_text(error)).props("role=alert").classes("text-negative")
+            else:
+                ui.notify(self.error_text(error), color="negative")
             return
         if not self.current(revision):
             return
-        if tab=="history" and page and not history["items"]:
-            await self.details("history",0)
+        if tab == "history" and page and not history["items"]:
+            await self.details("history", 0, space_id=key)
             return
-        self.tab = tab
-        self.selected = node
-        self.tree = None
-        detail_host = self.host
-        if self.finder.query:
-            self.workspace("sites")
-            detail_host = self.body
-        else:
-            self.host.clear()
-        with detail_host, ui.column().classes("w-full min-w-0 gap-4 p-4"):
-            if self.finder.query:
-                ui.button(t("finder_back"), icon="search", on_click=self.finder.resume).props("flat dense no-caps")
-            else:
-                ui.button(t("back_tree"),icon="account_tree",on_click=self.back).props("flat dense no-caps").classes("detail-action-row")
-            self.heading(node)
-            with ui.row().classes("detail-action-row w-full gap-2 border-b border-slate-200 pb-2"):
-                for section in ("properties","holdings","history"):
-                    ui.button(t(section),on_click=partial(self.details,section)).props(
-                        ("unelevated" if tab==section else "flat")+f" no-caps data-space-tab={section} aria-pressed={str(tab==section).lower()}")
-            if tab == "properties":
-                self.actions(node)
-                self.measures(node)
-                self.properties(node)
-            elif tab == "holdings":
+        self._show_tab(node, tab, mounted)
+        with self.detail_panel:
+            if tab == "holdings":
                 if node.get("can_move") and node["publication"]=="published":
                     from .physical_bulk_dialogs import bulk_dialog
                     ui.button(t("bulk_assignment"),icon="drive_file_move",on_click=partial(bulk_dialog,self,node,revision)).props("outline")
@@ -826,7 +925,7 @@ class SpaceBrowser:
                                                    "overdue_reminder_days","escalation_days")})
             values.update(contact=node["contact_name"],box_usage=t(settings["box_usage"]),
                           reminder_schedule=reminder_schedule(settings["reminder_days_before"]))
-        with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4"):
+        with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-4").props("data-space-properties"):
             for name, value in values.items():
                 with ui.column().classes("gap-0"):
                     ui.label(t(name)).classes("text-xs text-slate-600")

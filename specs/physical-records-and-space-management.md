@@ -947,6 +947,14 @@ transaction. These events share a correlation ID and a transaction ID. Show the 
 request, correlation, and transaction IDs in **Technical details** to audit viewers.
 Keep the Site and space action toolbar on the **Properties** tab of the detail page.
 Use **Holdings** for stored items and **Event history** to review events.
+Keep the heading and tab controls in place when the user changes tabs. Show the
+selected tab immediately and show a progress indicator while its data loads.
+Check access on each request. Ignore a reply if the user has left that tab.
+On the detail page, calculate capacity only for **Properties**.
+Show the properties and enable the permitted actions as soon as they are available.
+Do not wait for capacity. Keep the capacity labels in position and show placeholders
+for pending values. Replace only those placeholders when the counts arrive. Never
+show zero to indicate a pending or unavailable value.
 
 Identify the selected space in Site action dialogs and on printed labels by its localized
 name and full storage address. Show the address once. Isolate the address and scan

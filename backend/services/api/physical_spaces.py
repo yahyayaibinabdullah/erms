@@ -428,49 +428,66 @@ def delete_space(space_id: int, connection: Database, version: int = Depends(exp
     return Response(status_code=204)
 
 
-@router.get("/nodes/{space_id}")
-@operation_policy("relationship_scoped")
-def space_detail(space_id: int, connection: Database, request: Request):
-    node = _detail(connection, space_id)
-    node["localized"] = localized_projection(node, preferred_language(connection, request), "name")
-    details = connection.execute(
+def _tab_header(connection, node, request):
+    """Return the current heading and actions without scanning the descendants."""
+    flags = connection.execute(
         """WITH RECURSIVE ancestors AS (
                SELECT id,parent_id,deactivated,deactivation_reason,0 AS distance FROM spaces WHERE id=%(id)s
                UNION ALL SELECT p.id,p.parent_id,p.deactivated,p.deactivation_reason,a.distance+1
                FROM spaces p JOIN ancestors a ON a.parent_id=p.id
-           ), descendants AS (
-               SELECT id,space_type FROM spaces WHERE id=%(id)s
-               UNION ALL SELECT c.id,c.space_type FROM spaces c JOIN descendants d ON c.parent_id=d.id
            )
-           SELECT h.version AS hierarchy_version, sec.name AS security_name,contact.name AS contact_name,
-                  (SELECT deactivation_reason FROM ancestors WHERE deactivated ORDER BY distance LIMIT 1) AS inactive_reason,
-                  (SELECT count(*) FROM descendants WHERE space_type='slot') AS slot_count,
-                  (SELECT count(*) FROM descendants WHERE space_type=h.levels[cardinality(h.levels)]) AS terminal_count,
+           SELECT (SELECT deactivation_reason FROM ancestors WHERE deactivated ORDER BY distance LIMIT 1) AS inactive_reason,
+                  space_site_access(%(site)s,'spaces.administer') AS can_administer,
+                  space_site_access(%(site)s,'aggregation.location.change') AS can_move""",
+        {"id": node["id"], "site": node["site_id"]},
+    ).fetchone()
+    header = {key: node[key] for key in ("id", "site_id", "space_type", "name", "full_address", "publication")}
+    header["localized"] = localized_projection(node, preferred_language(connection, request), "name")
+    return {**header, **flags}
+
+
+@router.get("/nodes/{space_id}")
+@operation_policy("relationship_scoped")
+def space_detail(space_id: int, connection: Database, request: Request,
+                 part: Literal["all", "properties", "capacity"] = "all"):
+    from .physical_placement import visible_measures
+
+    if part == "capacity":
+        scope = connection.execute(
+            f"""SELECT s.id,s.space_type,h.levels,site.terminal_limit
+                {_SPACE_FROM} WHERE s.id=%s AND {_VISIBLE}""", (space_id,),
+        ).fetchone()
+        if scope is None:
+            raise HTTPException(404, detail="Space not found")
+        return visible_measures(connection, scope, scope["terminal_limit"])
+
+    node = _detail(connection, space_id)
+    node.update(_tab_header(connection, node, request))
+    details = connection.execute(
+        """SELECT h.version AS hierarchy_version, sec.name AS security_name,contact.name AS contact_name,
                   (SELECT max(completed_at) FROM physical_scan_sessions inv WHERE inv.space_id=%(id)s AND inv.action='inventory'
                       AND inv.step='done' AND NOT (inv.incomplete OR inv.limited OR inv.manifest_changed)) AS last_inventory,
-                  cfg.terminal_limit,space_site_access(cfg.id,'spaces.administer') AS can_administer,
-                  space_site_access(cfg.id,'aggregation.location.change') AS can_move,
-                  EXISTS(SELECT FROM spaces WHERE parent_id=%(id)s) AS has_children
+                  cfg.terminal_limit,EXISTS(SELECT FROM spaces WHERE parent_id=%(id)s) AS has_children
            FROM space_sites cfg JOIN space_hierarchies h ON h.id=%(hierarchy)s
            JOIN security_levels sec ON sec.id=%(security)s JOIN users contact ON contact.id=cfg.contact_user_id
            WHERE cfg.id=%(site)s""",
         {"id":space_id,"site":node["site_id"],"hierarchy":node["hierarchy_id"],"security":node["security_level_id"]},
     ).fetchone()
-    from .physical_placement import visible_measures
-    measures=visible_measures(connection,space_id)
-    if node["space_type"] == "site" and details["can_administer"]:
+    if part == "all":
+        details.update(visible_measures(connection, node, details["terminal_limit"]))
+    if node["space_type"] == "site" and node["can_administer"]:
         from .space_setup import wizard_status
         details["wizard"] = wizard_status(space_id, connection)
-    return {**node, **details, **measures}
+    return {**node, **details}
 
 
 @router.get("/nodes/{space_id}/history")
 @operation_policy("relationship_scoped")
-def space_history(space_id: int, connection: Database, limit: int = Query(50, ge=1, le=100),
+def space_history(space_id: int, connection: Database, request: Request, limit: int = Query(50, ge=1, le=100),
                   offset: int = Query(0, ge=0)):
     node = _detail(connection, space_id)
-    admin = connection.execute("SELECT space_site_access(%s,'spaces.administer') AS allowed",
-                               (node["site_id"],)).fetchone()["allowed"]
+    header = _tab_header(connection, node, request)
+    admin = header["can_administer"]
     rows = connection.execute(
         """SELECT id,occurred_at,operation,actor_name,actor_user_id,actor_type,source,entity_id,entity_type,changed_fields,
                   request_id,correlation_id,transaction_id,
@@ -516,7 +533,7 @@ def space_history(space_id: int, connection: Database, limit: int = Query(50, ge
     total = rows[0]["visible_count"] if rows else (None if offset else 0)
     for row in rows:
         row.pop("visible_count")
-    return {"items":rows[:limit],"has_more":len(rows)>limit,"total":total}
+    return {"space": header, "items":rows[:limit],"has_more":len(rows)>limit,"total":total}
 
 
 @router.get("/setup-options/{kind}", dependencies=[Depends(require_global_privilege("spaces.administer"))])

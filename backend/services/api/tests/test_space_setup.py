@@ -35,6 +35,12 @@ def test_site_names_follow_the_viewer_language(client):
     arabic = body["translations"]["ar"]["name"]
     detail = ok(client.get(path))
     assert detail["name"] == body["name"] and detail["localized"]["name"] == arabic
+    for tab in ("/history", "/holdings"):
+        header = ok(client.get(path + tab))["space"]
+        assert header["localized"]["name"] == arabic
+        assert header["can_administer"] and header["can_move"]
+        assert not {"slot_count", "occupied", "reserved", "available", "site_settings"} & header.keys()
+        assert ok(client.get(shelf_path + tab))["space"]["localized"]["name"] == shelf_translations["ar"]["name"]
     assert ok(client.get(BASE+"/nodes"))["items"][0]["localized"]["name"] == arabic
     for projection in (ok(client.get(shelf_path)),ok(client.get(BASE+"/nodes",params={"parent_id":site["id"]}))["items"][0]):
         assert projection["localized"]["name"] == shelf_translations["ar"]["name"]
@@ -68,9 +74,37 @@ def test_site_names_follow_the_viewer_language(client):
     client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
     assert client.put(path,headers=headers,json={**edit,"translations":body["translations"]}).status_code == 404
     assert client.get(path).status_code == 404
+    for part in ("properties", "capacity"):
+        assert client.get(path, params={"part": part}).status_code == 404
+        assert client.get(shelf_path, params={"part": part}).status_code == 404
+    for tab in ("/history", "/holdings"):
+        assert client.get(path + tab).status_code == 404
+        assert client.get(shelf_path + tab).status_code == 404
     assert client.put(shelf_path,headers=shelf_headers,json={**child_fields,"translations":shelf_translations}).status_code == 404
     assert client.post(path+"/children",headers=headers,json={**child_fields,"translations":shelf_translations}).status_code == 404
     assert not ok(client.get(BASE+"/box-registration-options",params={"q":body["name"]}))["items"]
+
+
+def test_space_properties_and_secondary_tabs_do_not_load_capacity(client, monkeypatch):
+    from .. import physical_placement
+    from .test_site_transfer import ok
+    site, _ = setup_site(client, ["site", "room"])
+    path = f"{BASE}/nodes/{site['id']}"
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("The request must not calculate capacity")
+
+    complete = ok(client.get(path))
+    counts = ok(client.get(path, params={"part": "capacity"}))
+    assert counts == dict(terminal_count=0, slot_count=0, occupied=0, reserved=0, available=None, full=None)
+    monkeypatch.setattr(physical_placement, "visible_measures", unexpected)
+    properties = ok(client.get(path, params={"part": "properties"}))
+    assert not properties.keys() & counts.keys()
+    assert properties | counts == complete
+    for tab in ("holdings", "history"):
+        response = client.get(f"{path}/{tab}", params={"limit": 5})
+        assert response.status_code == 200
+        assert response.json()["space"]["id"] == site["id"]
 
 
 def test_setup_selectors_history_capacity_and_site_levels(client):

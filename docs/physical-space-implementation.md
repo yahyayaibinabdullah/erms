@@ -50,7 +50,9 @@ test confirmed that a child added after preview prevented generation.
 Open **Physical spaces** in the Records Management menu. Expand each branch to browse
 its immediate children. Select a space to see its address, capacity, and eligibility.
 **Open detail page** shows Properties, Holdings, and Event history. Each tab uses the
-full width. The tree appears only in the hierarchy browser. **Back to hierarchy**
+full width. When you select a tab, its button changes color immediately. The heading
+stays in place. A progress indicator shows while the tab loads. The tree appears
+only in the hierarchy browser. **Back to hierarchy**
 restores the selected space and open branches. Use **Create Site**, **Add**, or **Edit**
 to change the storage structure. Enter the Site name and code once. Select **Levels below Site**.
 Use **Edit Site levels** to review changes to that Site. To build an empty Site, open **Hierarchy wizard**,
@@ -67,6 +69,26 @@ keeps the visible branch pages for the current browser view and user. Each new v
 reads current data. An edit refreshes the visible branches. The navigation history
 stores IDs, page positions, and the open tab. It reloads the data and checks current
 access. Late replies from a prior view cannot change the current page.
+
+The [Holdings](../backend/services/api/physical_placement.py) and
+[Event history](../backend/services/api/physical_spaces.py) responses include the
+current space name, address, status, and access flags. Neither tab requests Properties.
+The browser updates the heading if its values change. It clears the heading if the
+server denies access or cannot find the space.
+
+The **Properties** tab requests the fields and capacity in parallel. The space detail
+API accepts `part=properties` and `part=capacity`. Each request checks access.
+The hierarchy summary uses the default response with both parts. You can use
+the fields and actions while the five capacity values load. A temporary failure
+leaves the fields available. Loss of access clears the details.
+
+The [capacity query](../backend/services/api/physical_placement.py) counts all
+slots in scope. It counts distinct slots with current boxes, assigned boxes or
+effective aggregation homes. A slot that is both occupied and reserved reduces
+the available count once. An empty box still occupies its slot. The query checks
+inheritance only where an aggregation has a current or assigned location.
+If the user cannot see all affected aggregations, the API withholds the occupancy
+and capacity values.
 
 The [browser tests](../tools/webui_browser_spaces.py) use the normal application menu
 in English and Arabic. The tests passed for Site settings, wizard preview and creation,

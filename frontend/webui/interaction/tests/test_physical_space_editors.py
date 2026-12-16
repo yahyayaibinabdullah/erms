@@ -469,6 +469,151 @@ async def test_open_and_cancel_editor_from_node_actions(user, index):
         api.request.assert_awaited_once_with("GET", "/api/v1/physical-spaces/transfers", params={"limit": 1})
 
 
+async def test_space_tab_selection_precedes_data_and_ignores_late_responses(user):
+    view = {}
+    api = AsyncMock()
+    started, release = asyncio.Event(), asyncio.Event()
+    node = dict(id=7, space_type="room", name="West room", publication="draft",
+                inactive_reason=None, full_address="ST/R1")
+    async def read(method, path, *, params):
+        if path.endswith("/7"):
+            assert method == "GET" and params["part"] in ("properties", "capacity")
+            return node if params["part"] == "properties" else {"slot_count": 12}
+        assert method == "GET" and params == {"limit": 50, "offset": 0}
+        if path.endswith("/history"):
+            started.set()
+            await release.wait()
+            return {"space": node, "items": [], "total": 0, "has_more": False}
+        assert path.endswith("/7/holdings")
+        return {"space": dict(node, name="Renamed room"), "items": [], "has_more": False}
+
+    api.request.side_effect = read
+
+    @ui.page("/space-tabs")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, False, Mock())
+        browser.actions = browser.measures = browser.properties = Mock()
+        view["browser"] = browser
+        await browser.details("properties", space_id=7)
+
+    await user.open("/space-tabs")
+    browser = view["browser"]
+    controls = browser.detail_buttons.copy()
+    panel = browser.detail_panel
+    with user:
+        late = asyncio.create_task(browser.details("history"))
+        await asyncio.wait_for(started.wait(), 2)
+        assert controls["history"].props["aria-pressed"] == "true"
+        assert panel.props["aria-busy"] == "true"
+        await browser.details("holdings")
+        release.set()
+        await late
+    assert browser.detail_buttons == controls and browser.detail_panel is panel
+    assert panel.props["aria-busy"] == "false"
+    assert controls["holdings"].props["aria-pressed"] == "true"
+    api.get.assert_not_awaited()
+    assert api.request.await_count == 4
+    await user.should_see("Renamed room")
+    await user.should_see(space_text("no_holdings"))
+
+    api.request.side_effect = ApiError(404, "Space unavailable")
+    with user:
+        await browser.details("history")
+    await user.should_not_see("Renamed room")
+    await user.should_not_see(space_text("no_holdings"))
+    assert panel.props["aria-busy"] == "false"
+    api.request.side_effect = read
+    with user:
+        await browser.details("properties")
+    assert api.request.await_count == 7
+    await user.should_see("West room")
+
+
+@pytest.mark.parametrize("result", ["success", "leave", "unavailable", "revoked"])
+async def test_space_properties_are_usable_while_capacity_loads(user, result):
+    api = AsyncMock()
+    view = {}
+    ready, release = asyncio.Event(), asyncio.Event()
+    node = dict(id=7, space_type="room", name="West room", publication="draft", code="R1",
+                levels=["site", "room", "slot"], inactive_reason=None, full_address="ST/R1",
+                storage_order=1, description="Review this room", security_name="General")
+
+    async def read(method, path, *, params):
+        if path.endswith("/holdings"):
+            return {"space": node, "items": [], "has_more": False}
+        assert method == "GET" and path == "/api/v1/physical-spaces/nodes/7"
+        if params == {"part": "properties"}:
+            return node
+        assert params == {"part": "capacity"}
+        await release.wait()
+        if result in ("unavailable", "revoked"):
+            raise ApiError(503 if result == "unavailable" else 404, "No capacity data")
+        return dict(slot_count=76800, occupied=10, reserved=10, available=76790, full=False)
+
+    api.request.side_effect = read
+
+    @ui.page("/progressive-properties")
+    def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, False, lambda _: ready.set())
+        browser.actions = Mock()
+        view["browser"] = browser
+
+    await user.open("/progressive-properties")
+    browser = view["browser"]
+    with user:
+        load = asyncio.create_task(browser.details("properties", space_id=7))
+        await asyncio.wait_for(ready.wait(), 2)
+        assert not load.done()
+        browser.actions.assert_called_once_with(node)
+        await user.should_see("Review this room")
+        await user.should_see(ui.skeleton)
+        await user.should_not_see("76800")
+        if result == "leave":
+            await browser.details("holdings")
+        release.set()
+        await load
+    await user.should_not_see(ui.skeleton)
+    if result == "success":
+        await user.should_see("76800")
+        await user.should_see("76790")
+    elif result == "leave":
+        await user.should_see(space_text("no_holdings"))
+        await user.should_not_see("76800")
+    elif result == "revoked":
+        await user.should_not_see("Review this room")
+        await user.should_not_see("West room")
+    else:
+        await user.should_see("Review this room")
+        await user.should_see(space_text("unknown"))
+
+
+@pytest.mark.parametrize("tab", ["history", "holdings"])
+async def test_restore_space_tab_without_a_properties_request(user, tab):
+    api = AsyncMock()
+    site = dict(id=1, code="ST", name="Store", space_type="site", levels=["site", "room"])
+    room = dict(id=7, code="R1", name="West room", space_type="room", levels=site["levels"],
+                publication="draft", inactive_reason=None, full_address="ST/R1")
+    api.request.return_value = {"space": room, "items": [], "total": 0, "has_more": False}
+    remember = Mock()
+
+    @ui.page("/restore-space-tab")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, False, remember,
+                               render_history=Mock())
+        browser.branch = AsyncMock(side_effect=[
+            {"items": [site], "has_more": False}, {"items": [room], "has_more": False},
+        ])
+        await browser.open({"tab": tab, "selected": 7, "page": 2, "branches": {"1": 0}})
+
+    await user.open("/restore-space-tab")
+    await user.should_see("West room")
+    api.get.assert_not_awaited()
+    api.request.assert_awaited_once_with("GET", f"/api/v1/physical-spaces/nodes/7/{tab}",
+                                         params={"limit": 50, "offset": 0})
+    saved = remember.call_args.args[0]
+    assert saved["branches"] == {"1": 0} and saved["page"] == 2 and saved["tab"] == tab
+
+
 async def test_refresh_removes_inaccessible_branch_and_selection(user):
     view = {}
 
