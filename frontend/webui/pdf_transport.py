@@ -1,4 +1,4 @@
-"""Same-origin streaming relay for authenticated PDF previews."""
+"""Same-origin streaming relay for authenticated files."""
 
 from typing import Annotated
 from uuid import UUID
@@ -37,13 +37,14 @@ async def relay(request, client, path, checksum, event=None, *, converted=False)
         return Response(status_code=401, headers=headers)
     upstream_headers = {
         "Authorization": f"Bearer {token}",
-        "If-Match": f'"sha256-{checksum}"',
         "Accept-Encoding": "identity",
         "X-Event-Source": "web_ui",
     }
+    if checksum is not None:
+        upstream_headers["If-Match"] = f'"sha256-{checksum}"'
     if event is not None:
         upstream_headers["X-Wathiq-Converted-PDF" if converted else "X-Wathiq-Preview-Event"] = str(event)
-    if "range" in request.headers:
+    if checksum is not None and "range" in request.headers:
         upstream_headers["Range"] = request.headers["range"]
     try:
         upstream = await client.send(
@@ -104,3 +105,11 @@ async def converted_draft_pdf(
 ):
     path = f"/api/v1/record-drafts/{draft_id}/components/{component_id}/rendition"
     return await relay(request, client, path, checksum, event, converted=True)
+
+
+@router.get("/site-files/{operation_id}")
+async def site_file(
+    request: Request, operation_id: UUID,
+    client: httpx.AsyncClient = Depends(upstream_client, scope="request"),
+):
+    return await relay(request, client, f"/api/v1/physical-spaces/transfers/{operation_id}/file", None)

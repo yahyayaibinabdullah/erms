@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wathiq · Motion studies</title>
+<link rel="icon" href="../frontend/webui/static/brand/wathiq-mark.svg">
+<link rel="stylesheet" href="../frontend/webui/static/fonts/changa/changa.css">
+<link rel="stylesheet" href="../frontend/webui/static/fonts/righteous/righteous.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: #172033;
+    background: white;
+    font: 14px/1.45 system-ui, sans-serif;
+    --blue: #268bd2;
+    --border: #e1e6eb;
+  }
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font: inherit;
+    font-weight: 500;
+    color: #45596e;
+    cursor: pointer;
+    background: none;
+    border: 0;
+    padding: 0 10px;
+    border-radius: 8px;
+    height: 36px;
+    touch-action: manipulation;
+  }
+  button:hover { background: #eff6fb; color: #176da8; }
+  button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+  svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7;
+    stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .toolbar, .tools, .choices, .title, .caption { display: flex; align-items: center; }
+  .toolbar {
+    justify-content: space-between;
+    padding: 0 clamp(14px, 2.2vw, 42px);
+    border-bottom: 1px solid #d8e6ee;
+    gap: 8px;
+  }
+  .title { gap: 11px; position: relative; }
+  .title img { width: 24px; height: 29px; }
+  .title select {
+    font: 620 16px system-ui, sans-serif;
+    letter-spacing: -.025em;
+    appearance: none;
+    color: inherit;
+    padding: 8px 20px 8px 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  .title svg { position: absolute; right: 0; width: 16px; pointer-events: none; color: #52657a; }
+  .choices { gap: clamp(3px, 1vw, 16px); }
+  .choices button {
+    border-radius: 0;
+    height: 68px;
+    border-block: 3px solid transparent;
+    padding: 0 clamp(10px, 1.2vw, 20px);
+  }
+  .choices button[aria-pressed="true"] {
+    color: #176da8;
+    background: linear-gradient(transparent 18%, #eaf5fc);
+    background-clip: padding-box;
+    border-bottom-color: var(--blue);
+  }
+  .choices svg { width: 22px; height: 22px; stroke-width: 1.45; }
+  @media (min-width: 1191px) and (max-width: 1410px) {
+    #soft { gap: 3px; }
+    #soft button { padding-inline: 7px; }
+  }
+  .tools { gap: 3px; }
+  .tools button { min-width: 36px; padding: 0 8px; }
+  .strength {
+    display: flex;
+    gap: 9px;
+    align-items: center;
+    font-size: 12px;
+    color: #52657a;
+    font-variant-numeric: tabular-nums;
+  }
+  .strength input { width: clamp(76px, 7vw, 110px); margin: 0; accent-color: #268bd2; cursor: pointer; }
+  .strength output { min-width: 34px; }
+  #language { font: 500 15px Changa,sans-serif; }
+  .divider { border-left: 1px solid var(--border); height: 22px; margin: 0 7px; }
+  #play { margin-left: 6px; min-width: 90px; background: #eaf5fc; color: #176da8; }
+  #play:hover { background: #d9effc; }
+  #play svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+  .caption { gap: 12px; padding: 0 20px; height: 42px; font-size: 12px;
+    color: #52657a; font-weight: 550; border-block: 1px solid var(--border); }
+  .caption svg { width: 17px; }
+  .caption::after { content: ""; height: 1px; flex: 1; background: #edf1f4; }
+  .gallery { --intensity: .5; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+  .scene { position: relative; isolation: isolate; overflow: hidden;
+    font: 14px/20px Changa, system-ui, sans-serif; letter-spacing: -.008em; }
+  .scene[dir=rtl] { letter-spacing: normal; }
+  .scene canvas { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+  .login {
+    flex: 1;
+    display: grid;
+    place-items: center;
+    padding: 56px 16px;
+    background: linear-gradient(135deg, rgba(245,249,251,.50), rgba(219,237,247,.22)), #eaf2f6;
+  }
+  .card {
+    width: min(680px,100%);
+    display: flex;
+    min-height: 430px;
+    overflow: hidden;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: white;
+    box-shadow: 0 14px 46px #1a4d7017, 0 3px 10px #1520330e;
+  }
+  .brand-panel {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    width: 270px;
+    padding: 34px;
+    background: linear-gradient(145deg, #eaf5fc, #f7fbfe);
+    border-inline-end: 1px solid #d9eaf4;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; color: #152033;
+    font: 400 1.45rem/1 Righteous,sans-serif; letter-spacing: .035em; }
+  [dir=rtl] .brand { font-family: Changa,sans-serif; font-weight: 600; letter-spacing: 0; }
+  .brand img { width: 35px; height: 42px; }
+  .headline { font-weight: 600; font-size: 24px; line-height: 30px; white-space: pre-line; }
+  .brand-panel .headline { margin: 24px 0 8px; }
+  .intro { color: #475569; }
+  .values { margin-top: auto; padding-top: 20px; color: #64748b; font-size: 12px; white-space: pre-line; }
+  .form { flex: 1; padding: 38px; display: flex; flex-direction: column; gap: 12px; }
+  .prompt { color: #64748b; margin: 0 0 8px; }
+  .field, .submit, .search, .inbox { display: flex; align-items: center; }
+  .field { height: 56px; border: 1px solid #0000003d; padding: 0 12px; border-radius: 4px;
+    font-size: 16px; color: #0009; justify-content: space-between; }
+  .field svg { color: #0008; width: 24px; height: 24px; }
+  .submit { justify-content: center; border-radius: 4px; background: var(--blue); color: white;
+    font-weight: 500; height: 36px; gap: 12px; margin-top: 32px; }
+  [dir=rtl] .submit svg { transform: scaleX(-1); }
+  .help { margin-top: 4px; text-align: center; font-size: 12px; color: #94a3b8; }
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 18px;
+    height: 54px;
+    background: #f4f6f8;
+    border-bottom: 1px solid var(--border);
+  }
+  .header .brand { gap: 8px; font-size: 1.24rem; }
+  .header canvas {
+    --direction: to right;
+    opacity: calc(var(--intensity) * .64);
+    mask-image: linear-gradient(var(--direction), #0002 114px, #000 192px,
+      #000 calc(100% - 252px), #0002 calc(100% - 176px));
+  }
+  .header[dir=rtl] canvas { --direction: to left; }
+  .login canvas { opacity: var(--intensity); }
+  /* Use a fixed wash under the moving ink. The intensity control fades both layers. */
+  .gallery:has(#fields:not([hidden])) .login canvas {
+    background:
+      radial-gradient(ellipse 36% 68% at 4% 74%, #ffe5b1e6, #fff2d687 48%, transparent),
+      radial-gradient(ellipse 34% 66% at 96% 22%, #ffe7b9e6, #fff2d687 48%, transparent);
+  }
+  .gallery:has(#fields:not([hidden])) .header canvas {
+    background:
+      radial-gradient(ellipse 13% 145% at 17% 75%, #ffe3a9c9, transparent),
+      radial-gradient(ellipse 13% 145% at 82% 25%, #ffe3a9c9, transparent);
+  }
+  .gallery:has(#soft:not([hidden])) .login canvas {
+    background:
+      radial-gradient(ellipse 34% 62% at 6% 70%, #ffe5b166, #fff2d63b 48%, transparent),
+      radial-gradient(ellipse 32% 62% at 94% 26%, #ffe7b966, #fff2d63b 48%, transparent);
+  }
+  .gallery:has(#soft:not([hidden])) .header canvas {
+    background:
+      radial-gradient(ellipse 12% 130% at 17% 70%, #ffe3a956, transparent),
+      radial-gradient(ellipse 12% 130% at 82% 30%, #ffe3a956, transparent);
+  }
+  [hidden] { display: none !important; }
+  .gallery.clean canvas { mask-image: none; }
+  .header .brand img { width: 28px; height: 33px; }
+  .header svg { width: 23px; height: 23px; }
+  .search { position: absolute; left: 50%; transform: translateX(-50%); gap: 6px; color: #455a64; }
+  .search span { background: white; border-radius: 9px; border: 1px solid #0000003d; height: 40px;
+    line-height: 38px; width: min(48vw, 680px, 100vw - 500px); padding: 0 11px; overflow: hidden;
+    white-space: nowrap; text-overflow: ellipsis; color: #0009; }
+  .search svg, .account { margin-inline: 10px; }
+  .inbox { margin-inline-start: auto; gap: 12px; color: var(--blue); font-weight: 500; padding-inline: 12px; }
+  .account { color: #37474f; }
+  .clean .scene > :not(canvas) { visibility: hidden; }
+  .expanded :is(.toolbar, .caption, .header) { display: none; }
+  #restore {
+    display: none;
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 1;
+    background: #ffffffc9;
+    border: 1px solid var(--border);
+  }
+  .expanded #restore { display: flex; }
+  @media (max-width: 1190px) {
+    .toolbar { flex-wrap: wrap; gap: 0; padding-top: 9px; }
+    .choices { order: 3; width: 100%; justify-content: center; }
+    .choices button { height: 52px; }
+  }
+  @media (max-width: 760px) {
+    .header { flex-wrap: wrap; gap: 8px; height: auto; padding: 10px 16px; }
+    .header canvas { mask-image: linear-gradient(#0004 30%, #000 80%); }
+    .search { position: static; transform: none; order: 3; width: 100%; }
+    .search span { flex: 1; min-width: 0; width: auto; }
+    .inbox { padding: 0; gap: 6px; }
+  }
+  @media (max-width: 640px) {
+    .login { padding-block: 52px; }
+    .brand-panel, #play span, .title img, .divider { display: none; }
+    .card { min-height: 0; width: min(410px,100%); }
+    .form { padding: 30px 24px; }
+    .toolbar { padding-inline: 8px; }
+    .title { margin-inline-start: 5px; }
+    .title select { font-size: 14px; }
+    .tools { display: contents; }
+    .strength { order: 2; width: 100%; margin: 8px 8px 4px; }
+    .strength input { flex: 1; }
+    #language { margin-inline-start: auto; }
+    .choices { gap: 0; }
+    .choices button { padding: 0; flex: 1; height: 66px; font-size: 12px; flex-direction: column; gap: 3px; }
+    #play { min-width: 36px; margin: 0; }
+    .account { margin: 0; }
+    .caption { padding-inline: 14px; }
+  }
+</style>
+</head>
+<body>
+<main class="gallery">
+  <div class="toolbar">
+    <div class="title">
+      <img src="../frontend/webui/static/brand/wathiq-mark.svg" alt="">
+      <select id="collection" aria-label="Motion studies">
+        <option value="soft">Soft fields</option>
+        <option value="fields">Fields &amp; arcs</option>
+        <option value="detail">Fine detail</option>
+        <option value="quiet">Quiet motion</option>
+        <option value="first">First set</option>
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <nav class="choices" id="soft" aria-label="Soft fields">
+      <button data-art="echo" data-default title="Echo (1)">
+        <svg viewBox="0 0 24 24"><g transform="rotate(-38 12 12)" stroke-dasharray="2 3"><ellipse cx="12" cy="12" rx="11" ry="8"/><ellipse cx="12" cy="12" rx="7" ry="4.5"/><ellipse cx="12" cy="12" rx="3" ry="1.5"/></g></svg>
+        Echo
+      </button>
+      <button data-art="silk" title="Silk (2)">
+        <svg viewBox="0 0 24 24"><path d="M2 3C3 10 17 14 9 21M8 3C6 11 19 14 14 21M14 3C8 11 20 14 19 21M20 3C14 8 17 11 21 14" stroke-dasharray=".35 3.1" stroke-width="2"/></svg>
+        Silk
+      </button>
+      <button data-art="bloom" title="Bloom (3)">
+        <svg viewBox="0 0 24 24"><path d="M12 9Q12 5 16 3M15 12Q19 12 21 16M12 15Q12 19 8 21M9 12Q5 12 3 8M8 4l1 2M20 8l-2 1M16 20l-1-2M4 16l2-1" stroke-dasharray="2.2 2.9"/><circle cx="12" cy="12" r=".65"/></svg>
+        Bloom
+      </button>
+      <button data-art="dune" title="Original Dune (4)">
+        <svg viewBox="0 0 24 24"><path d="M2 12C10 12 11 1 22 7M2 16C10 16 12 6 22 11M2 20C10 20 14 11 22 15" stroke-dasharray=".4 3" stroke-width="2"/></svg>
+        Dune
+      </button>
+      <button data-art="crest" title="Crest (5) · Dune variation">
+        <svg viewBox="0 0 24 24"><path d="M2 9Q6 3 12 9T22 9M2 13Q6 7 12 13T22 13M2 17Q6 11 12 17T22 17" stroke-dasharray=".4 3" stroke-width="2"/></svg>
+        Crest
+      </button>
+      <button data-art="sand" title="Sand (6)">
+        <svg viewBox="0 0 24 24"><path d="M4 3c0 8 8 6 6 14M10 3c0 6 7 8 3 18M16 3c-1 6 6 9 1 15" stroke-dasharray=".45 3.7" stroke-width="2.1"/></svg>
+        Sand
+      </button>
+    </nav>
+    <nav class="choices" id="fields" aria-label="Fields and arcs" hidden>
+      <button data-art="ripple" title="Ripple (1)">
+        <svg viewBox="0 0 24 24"><path d="M4 19a3 3 0 0 0 3-3m-3-2a6 6 0 0 1 6 6M4 9a11 11 0 0 1 11 11M4 4a16 16 0 0 1 16 16" stroke-dasharray="2 3"/></svg>
+        Ripple
+      </button>
+      <button data-art="veil" title="Veil (2)">
+        <svg viewBox="0 0 24 24"><path d="M3 6c7 5 11-5 18 0M3 12c7 5 11-5 18 0M3 18c7 5 11-5 18 0" stroke-dasharray=".5 3.2" stroke-width="2"/></svg>
+        Veil
+      </button>
+      <button data-art="duet" title="Duet (3)">
+        <svg viewBox="0 0 24 24"><path d="M4 15Q5 6 17 5M20 9Q18 18 7 19"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/></svg>
+        Duet
+      </button>
+      <button data-art="flux" title="Flux (4)">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><path d="M6 6q6-6 12 0M6 18q6 6 12 0" stroke-dasharray="2 3"/><path d="M7 12h10"/></svg>
+        Flux
+      </button>
+    </nav>
+    <nav class="choices" id="detail" aria-label="Fine detail" hidden>
+      <button data-art="intaglio" title="Intaglio (1)">
+        <svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/></svg>
+        Intaglio
+      </button>
+      <button data-art="glass" title="Fluted glass (2)">
+        <svg viewBox="0 0 24 24"><path d="M4 7v11m4-14v16m4-14v13m4-15v16m4-15v10"/></svg>
+        Fluted glass
+      </button>
+      <button data-art="current" title="Current (3)">
+        <svg viewBox="0 0 24 24"><path d="M4 5h3m4 0 3 1m4 0 2 2M3 12l3-1m5 0h3m4 1 2 2M3 20l3-3m4 1 3-1m4 1 3 1"/></svg>
+        Current
+      </button>
+      <button data-art="affinity" title="Affinity (4)">
+        <svg viewBox="0 0 24 24"><path d="M4 14q2-9 12-9m4 5q-2 9-12 9"/><circle cx="18" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="12" cy="12" r="1"/></svg>
+        Affinity
+      </button>
+    </nav>
+    <nav class="choices" id="quiet" aria-label="Quiet motion" hidden>
+      <button data-art="mist" title="Mist (1)">
+        <svg viewBox="0 0 24 24"><path d="M3 8h12M8 12h13M4 16h12"/></svg>
+        Mist
+      </button>
+      <button data-art="satin" title="Satin (2)">
+        <svg viewBox="0 0 24 24"><path d="m3 16 7-12m-2 16 9-16m-3 16 7-12"/></svg>
+        Satin
+      </button>
+      <button data-art="drift" title="Drift (3)">
+        <svg viewBox="0 0 24 24"><circle cx="7" cy="14" r="4"/><circle cx="16" cy="7" r="3"/><circle cx="18" cy="17" r="1.5"/></svg>
+        Drift
+      </button>
+      <button data-art="halo" title="Halo (4)">
+        <svg viewBox="0 0 24 24"><path d="M3 18A15 15 0 0 1 18 3M6 21A15 15 0 0 0 21 6"/></svg>
+        Halo
+      </button>
+    </nav>
+    <nav class="choices" id="first" aria-label="First set" hidden>
+      <button data-art="tides" title="Gulf tides (1)">
+        <svg viewBox="0 0 24 24"><path d="M2 8q4-5 10-1t10-1M2 13q4-5 10-1t10-1M2 18q4-5 10-1t10-1"/></svg>
+        Gulf tides
+      </button>
+      <button data-art="rosettes" title="Rosettes (2)">
+        <svg viewBox="0 0 24 24"><path d="m12 1 3.2 3.2h4.6v4.6L23 12l-3.2 3.2v4.6h-4.6L12 23l-3.2-3.2H4.2v-4.6L1 12l3.2-3.2V4.2h4.6Z"/><path d="m12 6 6 6-6 6-6-6Z"/></svg>
+        Rosettes
+      </button>
+      <button data-art="folios" title="Folios (3)">
+        <svg viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+        Folios
+      </button>
+      <button data-art="astrolabe" title="Astrolabe (4)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4M16 8l-2 6-6 2 2-6Z"/></svg>
+        Astrolabe
+      </button>
+    </nav>
+    <div class="tools" role="group" aria-label="Preview controls">
+      <label class="strength">
+        Intensity
+        <input id="intensity" type="range" min="0" max="100" value="50" aria-label="Background intensity">
+        <output for="intensity">50%</output>
+      </label>
+      <span class="divider"></span>
+      <button id="language" lang="ar" title="Preview in Arabic">العربية</button>
+      <span class="divider"></span>
+      <button id="interface" title="Hide the interface (H)" aria-label="Hide the interface">
+        <svg viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="m3 3 18 18" style="display:none"/></svg>
+      </button>
+      <button id="expand" title="Expand the sign-in page (F)" aria-label="Expand the sign-in page">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+      </button>
+      <button id="play" aria-label="Pause">
+        <svg viewBox="0 0 20 20"><path/></svg><span></span>
+      </button>
+    </div>
+  </div>
+  <button id="restore" title="Return to both previews (Esc)" aria-label="Return to both previews">
+    <svg viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M9 21v-6H3m12 6v-6h6"/></svg>
+  </button>
+  <section class="scene login" aria-label="Sign-in preview">
+    <canvas aria-hidden="true"></canvas>
+    <div class="card">
+      <div class="brand-panel">
+        <div class="brand"><img src="../frontend/webui/static/brand/wathiq-mark.svg" alt=""><span data-ar="وثق">wathiq</span></div>
+        <div class="headline" data-ar="وثائقك.&#10;أدلتك.&#10;منظمة.">Your records.
+Your evidence.
+In order.</div>
+        <div class="intro" data-ar="وصول آمن إلى مساحة عمل إدارة الوثائق في دار الوثائق في إمارة الشارقة.">Secure access to the Sharjah Archives records management workspace.</div>
+        <div class="values" data-ar="رعاية موثوقة&#10;حوكمة مسؤولة&#10;وصول موثوق">Reliable stewardship
+Accountable governance
+Trusted access</div>
+      </div>
+      <div class="form">
+        <div class="headline" data-ar="تسجيل الدخول">Sign in</div>
+        <div class="prompt" data-ar="استخدم بيانات اعتماد مؤسستك للمتابعة.">Use your organization credentials to continue.</div>
+        <div class="field" data-ar="عنوان البريد الإلكتروني">Email address</div>
+        <div class="field">
+          <span data-ar="كلمة المرور">Password</span>
+          <svg viewBox="0 0 24 24"><path d="M9 5.5Q17 3 23 12a20 20 0 0 1-4 4M5 7Q2 9 1 12q6 10 16 6M3 3l18 18"/><path d="M9 9a4.3 4.3 0 0 0 6 6m-3-7a4 4 0 0 1 4 4"/></svg>
+        </div>
+        <div class="submit">
+          <svg viewBox="0 0 24 24"><path d="M11 3h10v18H11M2 12h13m-5-5 5 5-5 5"/></svg>
+          <span data-ar="المتابعة إلى واثق">Continue to wathiq</span>
+        </div>
+        <div class="help" data-ar="هل تحتاج إلى مساعدة؟ تواصل مع مسؤول النظام.">Need help? Contact your system administrator.</div>
+      </div>
+    </div>
+  </section>
+  <div class="caption">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 10h20"/></svg>
+    Application header
+  </div>
+  <section class="scene header" aria-label="Application header preview">
+    <canvas aria-hidden="true"></canvas>
+    <div class="brand"><img src="../frontend/webui/static/brand/wathiq-mark.svg" alt=""><span data-ar="وثق">wathiq</span></div>
+    <div class="search">
+      <span data-ar="البحث في الوثائق والملفات">Search records, files and aggregations</span>
+      <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 6 6"/></svg>
+    </div>
+    <div class="inbox">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path fill="currentColor" d="M3 14h5l2 2h4l2-2h5v5H3z"/></svg>
+      <span data-ar="غير المقروءة: 0">Unread: 0</span>
+    </div>
+    <svg class="account" viewBox="0 0 24 24" fill-rule="evenodd">
+      <path fill="currentColor" stroke="none" d="M2 12a10 10 0 1 1 20 0 10 10 0 1 1-20 0m7-3a3 3 0 1 0 6 0 3 3 0 1 0-6 0M6 17q6-7 12 0-6 6-12 0"/>
+    </svg>
+  </section>
+</main>
+<script src="wathiq-fields.js"></script>
+<script src="wathiq-detail.js"></script>
+<script src="wathiq-quiet.js"></script>
+<script src="wathiq-motion.js"></script>
+</body>
+</html>

@@ -1,6 +1,5 @@
 """Edit physical spaces, build a Site, and manage Site permissions."""
 from copy import deepcopy
-from functools import partial
 from uuid import uuid4
 
 from nicegui import ui
@@ -9,7 +8,9 @@ from .api_client import ApiError
 from .entity_translation_editor import entity_translation_editor
 from .i18n_catalogue import render_message, strip_diagnostic_metadata
 from .physical_space_context import dialog_title, space_identity
-from .physical_space_browser import BASE, PAGE_SIZE
+from .physical_space_browser import BASE
+from .physical_space_review import wizard_counts, wizard_review
+from .physical_space_progress import show_operation
 from .physical_space_levels import LEVELS, level_heading, show_level_icons, terminal_limit_key
 from .physical_space_messages import space_text as t
 from .relationship_select_styles import style_relationship_chip_select
@@ -250,103 +251,160 @@ async def space_wizard(browser,node):
     if not info["levels"]:
         ui.notify(t("no_levels"),color="info")
         return
-    headers = {"If-Match":str(info["site"]["version"])}
+    revision = browser.revision
+    retry = (node.get("wizard") or {}).get("retry_inputs")
+    security_id, security_name = node["security_level_id"], node["security_name"]
+    if retry and retry["hierarchy_version"] != info["hierarchy_version"]:
+        retry = None
+    if retry and retry["security_level_id"] != security_id:
+        try:
+            options = await browser.api.request("GET", BASE + "/setup-options/security", params={
+                "selected_id": retry["security_level_id"], "site_id": node["id"],
+            })
+        except ApiError as error:
+            if browser.current(revision):
+                ui.notify(browser.error_text(error), color="negative")
+            return
+        if not browser.current(revision):
+            return
+        security_id = retry["security_level_id"] if options["items"] else None
+        security_name = options["items"][0]["name"] if options["items"] else None
+    headers = {"If-Match": str(info["site"]["version"])}
     key = str(uuid4())
-    with ui.dialog() as dialog, ui.card().classes("w-full max-w-2xl max-h-[90vh] overflow-auto"):
-        dialog_title(dialog,t("wizard"),"account_tree")
-        space_identity(node)
-        with ui.column().classes("w-full") as first:
-            ui.label(t("configure")).classes("font-semibold")
-            counts = {}
-            parent = "site"
-            for level in info["levels"]:
-                counts[level] = number_field(level,1,label=t("per_parent",child=t(level),parent=t(parent)))
-                parent = level
-            security = option(browser,"security","security",node["security_level_id"],node["security_name"],site=node["id"])
-            total_label = ui.label()
-            def total():
-                count = 1
-                amount = 0
-                for field in counts.values():
-                    count *= max(0,int(field.value or 0))
-                    amount += count
-                total_label.set_text(t("total_spaces",number=amount))
-            for field in counts.values():
-                field.on_value_change(total)
-            total()
-        review = ui.column().props("data-space-wizard-review").classes("w-full")
-        review.set_visibility(False)
-        feedback = ui.label().classes("text-negative")
-        payload = {}
-        preview_request = None
-        async def preview(page=0):
-            nonlocal payload, preview_request
-            request = preview_request = object()
-            payload = {"children_per_parent":{level:field.value for level,field in counts.items()},
-                       "hierarchy_version":info["hierarchy_version"],"security_level_id":security.value}
-            if any(not value or int(value)!=value or value<1 for value in payload["children_per_parent"].values()):
-                feedback.set_text(t("positive_counts"))
-                return
-            payload["children_per_parent"] = {k:int(v) for k,v in payload["children_per_parent"].items()}
-            try:
-                plan = await browser.api.request("POST",path+"/preview",json=payload,headers=headers,
-                                                 params={"offset":page*PAGE_SIZE,"limit":PAGE_SIZE},_cancellable_read=True)
-            except ApiError as error:
-                feedback.set_text(browser.error_text(error))
-                return
-            if not browser.active() or not dialog.value or request is not preview_request:
-                return
-            review.clear()
-            with review:
-                ui.label(t("review")).classes("font-semibold")
-                parent = "site"
-                for level in info["levels"]:
-                    ui.label(t("per_parent",child=t(level),parent=t(parent))+" · "+str(plan["children_per_parent"][level]))
-                    total_label_key = {"room": "rooms", "bay": "bays", "slot": "slots"}.get(level, level)
-                    ui.label(t("type_total",kind=t(total_label_key),number=plan["totals"][level])).classes("text-sm text-slate-600")
-                    parent = level
-                ui.label(t("total_spaces",number=plan["total"])).classes("font-semibold")
-                ui.label(t("capacity",value=plan["aggregation_capacity"] if plan["aggregation_capacity"] is not None else t("unknown")))
-                ui.label(t("box_usage")+" · "+t(plan["settings"]["box_usage"]))
-                ui.label(t("box_limit")+" · "+str(plan["settings"]["box_limit"]))
-                ui.label(t("security")+ " · " + str(security.options.get(security.value,security.value)))
-                for address in plan["example_addresses"]:
-                    ui.label(address).props("dir=ltr").classes("font-mono")
-                ui.separator()
-                ui.label(t("proposed_addresses")).classes("font-semibold")
-                with ui.column().props("tabindex=0").classes("w-full max-h-40 overflow-auto flex-nowrap gap-1"):
-                    for address in plan["addresses"]:
-                        ui.label(address).props("dir=ltr").classes("font-mono")
-                browser.pager(page, plan["has_more"], preview)
-            show_review(True)
+    with ui.dialog() as dialog, ui.card().classes(
+        "w-full !max-w-[744px] max-h-[90vh] overflow-auto flex-nowrap gap-4 rounded-xl sm:px-6"
+    ):
+        with ui.row().classes("detail-action-row w-full flex-nowrap items-center gap-3 border-b border-slate-200 pb-3"):
+            ui.icon("account_tree", color="primary", size="26px").classes("max-sm:hidden")
+            with ui.column().classes("grow min-w-0 gap-0"):
+                step = ui.label().classes("text-xs text-slate-600")
+                title = ui.label().props("role=heading aria-level=2").classes("text-[22px] font-bold leading-tight")
+            close = ui.button(icon="close", on_click=dialog.close).props("flat round dense")
+            close.props["aria-label"] = strip_diagnostic_metadata(t("close"))
+        with ui.column().classes("w-full gap-3") as first:
+            counts, security = wizard_counts(
+                node, info["levels"], info["site"]["site_settings"],
+                lambda: option(browser, "security", "security", security_id, security_name, site=node["id"]),
+            )
+            if retry:
+                for level, field in counts.items():
+                    field.set_value(retry["children_per_parent"][level])
+        review = ui.column().props("data-space-wizard-review").classes("w-full gap-4")
+        feedback = ui.label().props("role=alert").classes("text-negative text-sm empty:hidden")
+        payload = None
+
         def show_review(on):
-            nonlocal preview_request
-            if not on:
-                preview_request = None
+            step.set_text(t("wizard") + " · " + t("wizard_step", number=2 if on else 1))
+            title.set_text(t("review" if on else "configure"))
             feedback.set_text("")
             first.set_visibility(not on)
             review.set_visibility(on)
             next_button.set_visibility(not on)
             back_button.set_visibility(on)
             confirm_button.set_visibility(on)
-        async def confirm():
-            confirm_button.disable()
-            try:
-                result = await browser.api.request("POST",path+"/confirm",json=payload,headers={**headers,"Idempotency-Key":key})
-            except ApiError as error:
-                feedback.set_text(browser.error_text(error))
-                confirm_button.enable()
+
+        async def preview():
+            nonlocal payload
+            if not next_button.enabled or not first.visible:
                 return
-            dialog.close()
-            if browser.active():
-                ui.notify(t("spaces_created",number=result["created"]),color="positive")
-                browser.expanded.add(node["id"])
+            values = {level: field.value for level, field in counts.items()}
+            if any(not value or value < 1 or not float(value).is_integer() for value in values.values()):
+                feedback.set_text(t("positive_counts"))
+                return
+            proposed = {"children_per_parent": {k: int(v) for k, v in values.items()},
+                        "hierarchy_version": info["hierarchy_version"], "security_level_id": security.value}
+            security_name = security.options.get(security.value, security.value)
+            next_button.disable()
+            try:
+                plan = await browser.api.request("POST", path + "/preview", json=proposed, headers=headers,
+                                                 params={"limit": 1}, _cancellable_read=True)
+            except ApiError as error:
+                if browser.active() and dialog.value:
+                    feedback.set_text(browser.error_text(error))
+                return
+            finally:
+                if browser.active() and dialog.value:
+                    next_button.enable()
+            if not browser.active() or not dialog.value:
+                return
+            if security.value != proposed["security_level_id"] or any(
+                field.value != values[level] for level, field in counts.items()
+            ):
+                return
+            payload = proposed
+            review.clear()
+            with review:
+                wizard_review(node, plan, security_name)
+            show_review(True)
+
+        progress = ui.column().classes("w-full gap-3 empty:hidden")
+
+        async def confirm():
+            if payload is None or not confirm_button.enabled:
+                return
+            confirm_button.disable()
+            back_button.disable()
+            cancel.disable()
+            confirm_button.props("loading")
+            feedback.set_text("")
+            try:
+                result = await browser.api.request("POST", path + "/confirm", json=payload,
+                                                   headers={**headers, "Idempotency-Key": key})
+            except ApiError as error:
+                if not browser.current(revision):
+                    return
+                result = None
+                uncertain = error.status_code >= 500
+                if uncertain:
+                    try:
+                        result = await browser.api.request("GET", path + "/status", params={"operation_id": key})
+                    except ApiError:
+                        pass
+                if not result:
+                    if browser.current(revision) and dialog.value:
+                        feedback.set_text(t("wizard_uncertain") if uncertain else browser.error_text(error))
+                        confirm_button.props(remove="loading")
+                        confirm_button.enable()
+                        cancel.enable()
+                        if uncertain:
+                            confirm_button.set_text(t("wizard_check"))
+                        else:
+                            back_button.enable()
+                    return
+            if not browser.current(revision):
+                return
+            if result["state"] in ("succeeded", "failed"):
+                dialog.close()
+                if result["state"] == "succeeded":
+                    ui.notify(t("spaces_created", number=result["total"]), color="positive")
+                    browser.expanded.add(node["id"])
                 await browser.refreshed(node["id"])
-        with ui.row().classes("w-full justify-end"):
-            ui.button(render_message("common.action.cancel"),on_click=dialog.close).props("flat")
-            back_button = ui.button(t("previous"),on_click=partial(show_review,False)).props("flat")
-            next_button = ui.button(t("review"),on_click=partial(preview,0))
-            confirm_button = ui.button(t("generate"),on_click=confirm)
+                return
+            if dialog.value:
+                title.set_text(t("wizard_work"))
+                step.set_text(t("wizard"))
+                review.set_visibility(False)
+                for button in (confirm_button, back_button, cancel):
+                    button.set_visibility(False)
+                background.set_visibility(True)
+                with progress:
+                    space_identity(node)
+            show_operation(browser, node, result, dialog, progress if dialog.value else None)
+            browser.mark_wizard(node)
+            browser.paint_tree()
+
+        with ui.row().classes("detail-action-row w-full items-center gap-2 border-t border-slate-200 pt-3"):
+            cancel = ui.button(render_message("common.action.cancel"), color=None, on_click=dialog.close).props(
+                "flat no-caps"
+            ).classes("text-slate-600")
+            ui.space()
+            back_button = ui.button(t("wizard_edit"), icon="edit", on_click=lambda: show_review(False)).props(
+                "outline no-caps"
+            )
+            next_button = ui.button(t("review"), on_click=preview).props("no-caps")
+            confirm_button = ui.button(t("generate"), icon="check", on_click=confirm).props("no-caps")
+            background = ui.button(t("wizard_background"), icon="minimize", on_click=dialog.close).props("no-caps")
+            background.set_visibility(False)
         show_review(False)
     dialog.open()
 

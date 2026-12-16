@@ -109,6 +109,9 @@ INSERT INTO schema_migrations(version) VALUES
  ('147_digital_medium_storage'),
  ('148_transport_box_packing'),
  ('149_box_registration_before_site'),
- ('150_box_external_reference');
+ ('150_box_external_reference'),
+ ('151_space_wizard_operations'),
+ ('152_site_export_download_period'),
+ ('153_site_export_deadlines');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

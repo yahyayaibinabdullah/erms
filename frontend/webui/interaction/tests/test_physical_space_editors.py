@@ -11,7 +11,7 @@ from frontend.webui.api_client import ApiError
 from frontend.webui.i18n_catalogue import render_message, set_active_messages
 from frontend.webui.physical_location_controls import movement_fields
 from frontend.webui.physical_space_browser import SpaceBrowser
-from frontend.webui.physical_space_dialogs import LEVELS, hierarchy_editor, space_editor
+from frontend.webui.physical_space_dialogs import LEVELS, hierarchy_editor, space_editor, space_wizard
 from frontend.webui.physical_space_messages import space_text
 
 
@@ -249,6 +249,102 @@ async def test_location_choice_explains_what_clearing_changes(user, language, ha
         assert controls["assigned_space_id"].props.get("hint") == assigned_hint
 
 
+@pytest.mark.parametrize("limit", [None, 1, 2, 100])
+async def test_wizard_uses_room_limit_and_only_one_example_address(user, limit):
+    api = AsyncMock()
+    node = dict(id=7, code="ST", name="Archive", security_name="General", security_level_id=3)
+    settings = dict(box_usage="not_used", box_limit=4, terminal_limit=limit)
+    levels = ["building", "room"]
+    api.request.side_effect = [
+        dict(site=dict(version=8, site_settings=settings), hierarchy_version=6, levels=levels),
+        dict(levels=levels, settings=settings, children_per_parent=dict(building=2, room=10),
+             totals=dict(building=2, room=20), total=22, aggregation_capacity=limit * 20 if limit else None,
+             example_addresses=["ST/BL01/RM01", "ST/BL02/RM10"], addresses=["ST/BL02"], has_more=True),
+    ]
+
+    @ui.page("/wizard")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, True, Mock())
+        await space_wizard(browser, node)
+
+    await user.open("/wizard")
+    with user:
+        fields = [e for e in user.client.elements.values() if isinstance(e, ui.number)]
+        building, room = fields
+        building.set_value(2)
+        room.set_value(10)
+    user.find(kind=ui.button, content=space_text("review")).click()
+    await user.should_see(space_text("wizard_one_room"))
+    await user.should_see(space_text("not_used"))
+    await user.should_not_see("ST/BL02")
+    await user.should_not_see(space_text("next"))
+    with user:
+        rows = {e.props["data-wizard-level"]: e for e in user.find(ui.button).elements
+                if "data-wizard-level" in e.props}
+        assert set(rows) == set(levels)
+        assert rows["room"].props["aria-pressed"] == "true"
+        rows["building"].mark("building")
+        panel = next(e for e in user.client.elements.values() if "data-wizard-focus" in e.props)
+        labels = [e.text for e in panel.descendants() if isinstance(e, ui.label)]
+        assert (f"{limit * 20:,}" if limit else space_text("unknown")) in labels
+        if limit == 1:
+            assert space_text("wizard_aggregations_one", number="1") in labels
+        if limit == 2:
+            assert space_text("wizard_aggregations_two") in labels
+    user.find(marker="building").click()
+    await user.should_see(space_text("wizard_one_building"))
+    assert rows["building"].props["aria-pressed"] == "true"
+    assert rows["room"].props["aria-pressed"] == "false"
+    if limit:
+        form = "few" if limit == 1 else "other"
+        await user.should_see(space_text("wizard_aggregations_"+form, number=f"{limit * 10:,}"))
+    else:
+        assert [e.text for e in panel.descendants() if isinstance(e, ui.label)].count(space_text("unknown")) == 2
+    user.find(kind=ui.button, content=render_message("common.action.cancel")).click()
+    assert api.request.await_count == 2
+    api.request.assert_awaited_with(
+        "POST", "/api/v1/physical-spaces/sites/7/wizard/preview", params={"limit": 1},
+        json={"hierarchy_version":6, "security_level_id":3, "children_per_parent":{"building":2,"room":10}},
+        headers={"If-Match":"8"}, _cancellable_read=True)
+
+
+async def test_wizard_discards_a_review_if_the_count_changes_during_preview(user):
+    api = AsyncMock()
+    node = dict(id=7, code="ST", name="Archive", security_name="General", security_level_id=3)
+    settings = dict(box_usage="required", box_limit=2, terminal_limit=None)
+    started = asyncio.Event()
+    release = asyncio.Event()
+    finished = asyncio.Event()
+
+    async def reply(method, path, **kwargs):
+        if method == "GET":
+            return dict(site=dict(version=8, site_settings=settings), hierarchy_version=6, levels=["slot"])
+        started.set()
+        await release.wait()
+        finished.set()
+        return dict(levels=["slot"], settings=settings, children_per_parent=dict(slot=1),
+                    totals=dict(slot=1), total=1, aggregation_capacity=2, example_addresses=["ST/SL01"])
+
+    api.request.side_effect = reply
+
+    @ui.page("/wizard-edit")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, True, Mock())
+        await space_wizard(browser, node)
+
+    await user.open("/wizard-edit")
+    user.find(kind=ui.button, content=space_text("review")).click()
+    await asyncio.wait_for(started.wait(), 2)
+    with user:
+        field, = user.find(ui.number).elements
+        field.set_value(3)
+    release.set()
+    await asyncio.wait_for(finished.wait(), 2)
+    await user.should_see(space_text("configure"))
+    await user.should_not_see(kind=ui.button, content=space_text("generate"))
+    assert api.request.await_count == 2
+
+
 @pytest.mark.parametrize("save_with_slots", [False, True])
 async def test_site_limit_follows_the_lowest_level(user, save_with_slots):
     api = AsyncMock()
@@ -363,12 +459,14 @@ async def test_open_and_cancel_editor_from_node_actions(user, index):
     await user.should_see(render_message("entity_translation_editor.expansion.title"))
     user.find(kind=ui.button, content=render_message("common.action.cancel")).click()
     assert not dialog.value
+    api.request.assert_not_awaited()
     if site:
+        api.request.return_value = {"max_bytes": 52428800}
         user.find(kind=ui.button, content=space_text("transfer_import")).click()
         await user.should_see(space_text("transfer_hint"))
         user.find(kind=ui.button, content=render_message("common.action.cancel")).click()
         await user.should_see(space_text("empty_site_setup"))
-    api.request.assert_not_awaited()
+        api.request.assert_awaited_once_with("GET", "/api/v1/physical-spaces/transfers", params={"limit": 1})
 
 
 async def test_refresh_removes_inaccessible_branch_and_selection(user):

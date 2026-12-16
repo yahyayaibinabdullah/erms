@@ -2,24 +2,45 @@
 
 import hashlib
 from collections import defaultdict
+from tempfile import SpooledTemporaryFile
 from typing import Annotated
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, File, Form, Header, Query, Request, Response, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    Header,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+)
+from fastapi.responses import StreamingResponse
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
+from .application_settings import cache as settings_cache
 from .authorization_policy import require_global_privilege
 from .continuity_lock import acquire_continuity_shared_lock
 from .database import get_consistent_connection
-from .entity_localization import localized_projection, preferred_language
+from .entity_localization import (
+    localized_projection,
+    preferred_language,
+    preferred_language_for_user,
+)
 from .operation_policy import operation_policy
-from .physical_spaces import _require_admin, creating_profile, insert_site
+from .physical_spaces import (
+    _ALLOWED_ROOTS,
+    _check_wizard_idle,
+    _require_admin,
+    creating_profile,
+    insert_site,
+)
 from .site_transfer_format import (
     Choices,
     FileModel,
-    MAX_BYTES,
-    MAX_SPACES,
     Package,
     Tree,
     decode,
@@ -51,11 +72,165 @@ def evidence(c, site, operation, operation_id, data):
     )
 
 
+BATCH_SIZE = 1000
+CHUNK_SIZE = 1024 * 1024
+
+
+def _limit(c):
+    return settings_cache.for_connection(c)["MAX_UPLOAD_SIZE_BYTES"]
+
+
+def _file_response(file, site_id):
+    def stream():
+        with file:
+            while part := file.read(CHUNK_SIZE):
+                yield part
+
+    file.seek(0)
+    return StreamingResponse(
+        stream(),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="site-{site_id}.json"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+def _queue(c, key, kind, inputs, site_id=None, upload=None):
+    command = SpaceCommand(
+        c, key, "background_site_" + kind, dict(site_id=site_id, **inputs)
+    )
+    if not command.previous:
+        if not c.execute(
+            """INSERT INTO space_operations(id,kind,site_id,requested_by,request_id,source,inputs)
+               VALUES (%s,%s,%s,current_user_id(),nullif(current_setting('app.request_id',true),'')::uuid,
+                       current_setting('app.event_source'),%s)
+               ON CONFLICT DO NOTHING RETURNING id""",
+            (key, kind, site_id, Jsonb(inputs)),
+        ).fetchone():
+            fail("changed", 409)
+        if upload:
+            for i, part in enumerate(iter(lambda: upload.read(CHUNK_SIZE), b"")):
+                _save_part(c, key, i, part)
+        command.finish({"operation_id": str(key)})
+    return _status(c, key, 0, 1)["items"][0]
+
+
+def _save_part(c, key, i, part):
+    c.execute(
+        "INSERT INTO space_transfer_chunks(operation_id,part,content) VALUES (%s,%s,%s)",
+        (key, i, part),
+    )
+
+
+def _status(c, key, offset, limit):
+    rows = c.execute(
+        _ALLOWED_ROOTS + """, page AS MATERIALIZED (
+               SELECT w.id,w.kind,w.state,w.site_id,w.error_code,w.requested_at,w.finished_at,w.download_expires_at,
+                      w.processed,w.total,w.requested_by
+               FROM space_operations w LEFT JOIN allowed_sites a ON a.site_id=w.site_id
+               WHERE w.requested_by=current_user_id() AND w.kind IN ('export','import')
+                 AND (%s::uuid IS NULL OR w.id=%s) AND (w.site_id IS NULL OR a.admin)
+               ORDER BY w.requested_at DESC,w.id DESC LIMIT %s OFFSET %s
+           )
+           SELECT w.id,w.kind,w.state,w.site_id,s.code,s.name,s.translations,w.error_code,
+                  w.requested_at,w.finished_at,w.download_expires_at,w.requested_by,coalesce(p.processed,w.processed) AS processed,
+                  coalesce(p.total,w.total) AS total,
+                  w.kind='export' AND w.state='succeeded' AND w.download_expires_at>statement_timestamp() AND EXISTS (
+                      SELECT FROM space_transfer_chunks WHERE operation_id=w.id AND part=0) AS downloadable
+           FROM page w LEFT JOIN spaces s ON s.id=w.site_id
+           LEFT JOIN space_transfer_progress p ON p.operation_id=w.id AND w.state='running'
+           ORDER BY w.requested_at DESC,w.id DESC""",
+        (key, key, limit + 1, offset),
+    ).fetchall()
+    if key and not rows:
+        fail("unavailable", 404)
+    language = preferred_language_for_user(c, rows[0]["requested_by"]) if rows else None
+    for row in rows:
+        row["name"] = localized_projection(row, language, "name")["name"]
+        del row["translations"], row["requested_by"]
+        row.update(processed=int(row["processed"]), total=int(row["total"]))
+    return dict(items=rows[:limit], more=len(rows) > limit, max_bytes=_limit(c))
+
+
+@router.get("/transfers", dependencies=[Admin])
+@operation_policy("resource_scoped", "spaces.administer")
+def transfers(
+    connection: Session,
+    operation_id: UUID | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=100),
+):
+    return _status(connection, operation_id, offset, limit)
+
+
+@router.get("/transfers/{operation_id}/file", dependencies=[Admin])
+@operation_policy("resource_scoped", "spaces.administer")
+def download_export(
+    operation_id: UUID,
+    connection: Annotated[
+        Connection, Depends(get_consistent_connection, scope="request")
+    ],
+):
+    row = _status(connection, operation_id, 0, 1)["items"][0]
+    if not row["downloadable"]:
+        fail("unavailable", 404)
+
+    def stream():
+        for part in _parts(connection, operation_id):
+            yield part
+
+    return StreamingResponse(
+        stream(),
+        media_type="application/json",
+        headers={
+            "Content-Disposition": f'attachment; filename="site-{row["site_id"]}.json"',
+            "Cache-Control": "private, no-store",
+        },
+    )
+
+
+def _parts(c, key):
+    with c.cursor(name="site_parts") as cursor:
+        cursor.itersize = 1
+        cursor.execute(
+            "SELECT content FROM space_transfer_chunks WHERE operation_id=%s ORDER BY part",
+            (key,),
+        )
+        for row in cursor:
+            yield row["content"]
+
+
 @router.post("/sites/{site_id}/export")
 @operation_policy("resource_scoped", "spaces.administer")
-def export_site(site_id: int, options: ExportChoices, connection: Session):
-    c = connection
-    _require_admin(c, site_id)
+def export_site(
+    site_id: int,
+    options: ExportChoices,
+    connection: Session,
+    response: Response,
+    prefer: str = Header(""),
+    command_id: UUID | None = Header(None, alias="Idempotency-Key"),
+):
+    _check_wizard_idle(connection, site_id)
+    _require_admin(connection, site_id)
+    if prefer == "respond-async":
+        response.status_code = 202
+        return _queue(
+            connection, command_id or uuid4(), "export", options.model_dump(), site_id
+        )
+    # Keep the direct API response for existing clients. Release the transaction before download.
+    file = SpooledTemporaryFile(max_size=CHUNK_SIZE)
+    try:
+        for part in export_parts(connection, site_id, options, uuid4()):
+            file.write(part)
+        return _file_response(file, site_id)
+    except BaseException:
+        file.close()
+        raise
+
+
+def export_parts(c, site_id, options, operation_id, progress=None):
     h = c.execute(
         "SELECT levels FROM space_hierarchies WHERE id=(SELECT hierarchy_id FROM spaces WHERE id=%s)",
         (site_id,),
@@ -68,83 +243,83 @@ def export_site(site_id: int, options: ExportChoices, connection: Session):
     ).fetchone()
     if options.include_contact and not settings["contact_email"]:
         fail("no_email")
-    children = defaultdict(list)
-    # Read batches so an oversized Site does not fill memory before the size check.
-    minimum_bytes = 0
-    with c.cursor(name="site_export") as cursor:
-        cursor.itersize = 128
-        cursor.execute(
-            """SELECT s.id,s.parent_id,s.space_type AS type,s.code,s.name,s.description,s.translations,
-        s.storage_order,s.deactivated,s.deactivation_reason,CASE WHEN %s THEN l.code END AS security_code,
-        CASE WHEN %s THEN l.level_number END AS rank FROM spaces s JOIN security_levels l ON l.id=s.security_level_id
-        WHERE s.site_id=%s AND s.id>0 ORDER BY s.storage_order,s.code,s.id LIMIT %s""",
-            (
-                options.include_security,
-                options.include_security,
-                site_id,
-                MAX_SPACES + 1,
-            ),
-        )
-        for count, row in enumerate(cursor, start=1):
-            minimum_bytes += sum(
-                len(v.encode("utf-8")) for v in row.values() if isinstance(v, str)
-            )
-            if row["translations"]:
-                minimum_bytes += len(encode(row["translations"]))
-            if count > MAX_SPACES or minimum_bytes > MAX_BYTES:
-                fail("limit", 413)
-            children[row["parent_id"]].append(row)
-    nodes = []
+    header = dict(
+        format="wathiq.site",
+        version=2,
+        levels=h["levels"],
+        site="n1",
+        settings=settings,
+    )
+    yield encode(header)[:-1] + b',"spaces":['
     levels = {}
-
-    def visit(row, parent):
-        identity = row["id"]
-        ref = "n" + str(len(nodes) + 1)
-        node = {k: v for k, v in row.items() if k not in ("id", "parent_id", "rank")}
-        nodes.append(dict(ref=ref, parent=parent, **node))
-        if row["security_code"] is not None:
-            levels[row["security_code"]] = row["rank"]
-        for child in children[identity]:
-            visit(child, ref)
-
-    visit(children[None][0], None)
-    data = encode(
-        dict(
-            format="wathiq.site",
-            version=2,
-            levels=h["levels"],
-            site="n1",
-            settings=settings,
-            security_levels=levels,
-            spaces=nodes,
+    count = 0
+    total = c.execute(
+        "SELECT count(*) AS n FROM spaces WHERE site_id=%s AND id>0", (site_id,)
+    ).fetchone()["n"]
+    if progress:
+        progress(0, total)
+    # Assign file references in the database. Use a stable order within each level.
+    with c.cursor(name="site_export") as cursor:
+        cursor.execute(
+            """WITH refs AS MATERIALIZED (
+                    SELECT id,parent_id,row_number() OVER (
+                        ORDER BY array_position(%s::text[],space_type::text),parent_id,storage_order,code,id) AS n
+                    FROM spaces WHERE site_id=%s AND id>0
+               )
+               SELECT 'n'||r.n AS ref,'n'||p.n AS parent,s.space_type AS type,s.code,s.name,s.description,
+                      s.translations,s.storage_order,s.deactivated,s.deactivation_reason,
+                      CASE WHEN %s THEN l.code END AS security_code,l.level_number AS rank
+               FROM refs r LEFT JOIN refs p ON p.id=r.parent_id JOIN spaces s ON s.id=r.id
+               JOIN security_levels l ON l.id=s.security_level_id ORDER BY r.n""",
+            (h["levels"], site_id, options.include_security),
         )
-    )
-    if len(data) > MAX_BYTES:
-        fail("limit", 413)
-    evidence(c, site_id, "SITE_DEFINITION_EXPORTED", uuid4(), options.model_dump())
-    return Response(
-        data,
-        media_type="application/json",
-        headers={"Content-Disposition": f'attachment; filename="site-{site_id}.json"'},
-    )
+        while rows := cursor.fetchmany(BATCH_SIZE):
+            for row in rows:
+                rank = row.pop("rank")
+                if row["security_code"] is not None:
+                    levels[row["security_code"]] = rank
+            yield (b"," if count else b"") + encode(rows)[1:-1]
+            count += len(rows)
+            if progress:
+                progress(count, total)
+    if not count or count != total:
+        fail("changed", 409)
+    yield b'],"security_levels":' + encode(levels) + b"}"
+    evidence(c, site_id, "SITE_DEFINITION_EXPORTED", operation_id, options.model_dump())
 
 
-def read_input(file, options):
-    def read_part(part):
-        if isinstance(part, str):
-            raw = part.encode("utf-8")
-        else:
-            if part.size is not None and part.size > MAX_BYTES:
-                fail("limit", 413)
-            raw = part.file.read(MAX_BYTES + 1)
-        if len(raw) > MAX_BYTES:
+def _upload(file, options, c):
+    maximum = _limit(c)
+
+    def check(part):
+        if part.size is not None and part.size > maximum:
             fail("limit", 413)
-        return raw
+        digest = hashlib.sha256()
+        size = 0
+        part.file.seek(0)
+        while data := part.file.read(CHUNK_SIZE):
+            size += len(data)
+            if size > maximum:
+                fail("limit", 413)
+            digest.update(data)
+        part.file.seek(0)
+        return digest.hexdigest()
 
-    raw = read_part(file)
-    return Tree(decode(raw, Package), hashlib.sha256(raw).hexdigest()), decode(
-        read_part(options), Choices
-    )
+    if isinstance(options, str):
+        raw = options.encode("utf-8")
+        if len(raw) > maximum:
+            fail("limit", 413)
+    else:
+        check(options)
+        raw = options.file.read()
+    choices = decode(raw, Choices)
+    creating_profile(c, choices.creating_role_id)
+    return check(file), choices
+
+
+def read_input(file, options, c):
+    checksum, choices = _upload(file, options, c)
+    return Tree(decode(file.file.read(), Package), checksum), choices
 
 
 def matches(c, table, column, keys, replacements):
@@ -190,7 +365,7 @@ def preview(c, tree, choices, offset, limit, language=None):
     codes = c.execute(
         """SELECT lower(code)=lower(%s) AS destination,lower(code)=lower(%s) AS source
            FROM spaces WHERE space_type='site' AND lower(code) IN (lower(%s),lower(%s))""",
-        (site_code,tree.root.code,site_code,tree.root.code),
+        (site_code, tree.root.code, site_code, tree.root.code),
     ).fetchall()
     issues = []
     if any(r["destination"] for r in codes):
@@ -272,10 +447,13 @@ def preview(c, tree, choices, offset, limit, language=None):
         languages=sorted(locales),
         issues=issues,
     )
+
     def display_name(node):
         if language is None:
             return node.name
-        return localized_projection({"name": node.name, "translations": node.translations}, language, "name")["name"]
+        return localized_projection(
+            {"name": node.name, "translations": node.translations}, language, "name"
+        )["name"]
 
     page = []
     for n in tree.ordered[offset : offset + limit]:
@@ -331,9 +509,15 @@ def preview_import(
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
 ):
-    tree, choices = read_input(file, options)
-    creating_profile(connection, choices.creating_role_id)
-    return preview(connection, tree, choices, offset, limit, preferred_language(connection, request))[0]
+    tree, choices = read_input(file, options, connection)
+    return preview(
+        connection,
+        tree,
+        choices,
+        offset,
+        limit,
+        preferred_language(connection, request),
+    )[0]
 
 
 @router.post("/imports/confirm", status_code=201, dependencies=[Admin])
@@ -345,30 +529,39 @@ def preview_import(
 )
 def confirm_import(
     connection: Session,
+    response: Response,
     command_id: Annotated[UUID, Header(alias="Idempotency-Key")],
     file: UploadFile = File(),
     options: str | UploadFile = Form(),
     token: str = Form(min_length=64, max_length=64),
+    prefer: str = Header(""),
 ):
     c = connection
-    tree, choices = read_input(file, options)
-    acquire_continuity_shared_lock(c)
-    profile = creating_profile(c, choices.creating_role_id)
-    p = tree.package
-    cmd = SpaceCommand(
-        c,
-        command_id,
-        "site_import",
-        dict(file=tree.file_hash, choices=choices.model_dump(), token=token),
-    )
+    checksum, choices = _upload(file, options, c)
+    inputs = dict(file=checksum, choices=choices.model_dump(), token=token)
+    if prefer == "respond-async":
+        response.status_code = 202
+        return _queue(c, command_id, "import", inputs, upload=file.file)
+    cmd = SpaceCommand(c, command_id, "site_import", inputs)
     if cmd.previous:
         _require_admin(c, cmd.previous["site_id"])
         return cmd.previous
+    tree = Tree(decode(file.file.read(), Package), checksum)
+    result = apply_import(c, tree, choices, token, command_id)
+    cmd.finish(result)
+    return result
+
+
+def apply_import(c, tree, choices, token, command_id, progress=None):
+    acquire_continuity_shared_lock(c)
+    profile = creating_profile(c, choices.creating_role_id)
+    p = tree.package
     view, resolved = preview(c, tree, choices, 0, 1)
     if not view["ready"] or token != view["token"]:
         fail("changed", 409)
-    hierarchy_id = c.execute("INSERT INTO space_hierarchies(levels) VALUES (%s) RETURNING id",
-                             (p.levels,)).fetchone()["id"]
+    hierarchy_id = c.execute(
+        "INSERT INTO space_hierarchies(levels) VALUES (%s) RETURNING id", (p.levels,)
+    ).fetchone()["id"]
     root = tree.root
     root_fields = root.model_dump(
         exclude={"ref", "parent", "type", "security_code", "translations", "code"}
@@ -386,30 +579,38 @@ def confirm_import(
     site_id = insert_site(c, payload, hierarchy_id, profile, root.translations)
     ids = {root.ref: site_id}
     for kind in p.levels[1:]:
-        inputs = []
-        local = {}
-        for n in tree.by_type[kind]:
-            parent = ids[n.parent]
-            inputs.append(
-                dict(
-                    parent=parent,
-                    security=resolved[n.ref]["id"],
-                    **n.model_dump(exclude={"ref", "parent", "type", "security_code"}),
+        nodes = tree.by_type[kind]
+        for i in range(0, len(nodes), BATCH_SIZE):
+            inputs = []
+            local = {}
+            for n in nodes[i : i + BATCH_SIZE]:
+                parent = ids[n.parent]
+                inputs.append(
+                    dict(
+                        parent=parent,
+                        security=resolved[n.ref]["id"],
+                        **n.model_dump(
+                            exclude={"ref", "parent", "type", "security_code"}
+                        ),
+                    )
                 )
-            )
-            local[parent, n.code] = n.ref
-        if inputs:
-            created = c.execute(
-                """INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,description,
-                    storage_order,security_level_id,deactivated,deactivation_reason,translations)
-                SELECT %s,i.parent,%s,i.code,i.name,i.description,i.storage_order,i.security,i.deactivated,i.deactivation_reason,i.translations
-                FROM jsonb_to_recordset(%s) i(parent bigint,code text,name text,description text,storage_order integer,
-                    security bigint,deactivated boolean,deactivation_reason text,translations jsonb)
-                ORDER BY i.parent,i.storage_order,i.code RETURNING id,parent_id,code""",
-                (hierarchy_id, kind, Jsonb(inputs)),
-            )
-            for row in created:
-                ids[local[row["parent_id"], row["code"]]] = row["id"]
+                local[parent, n.code] = n.ref
+            if inputs:
+                created = c.execute(
+                    """INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,description,
+                        storage_order,security_level_id,deactivated,deactivation_reason,translations)
+                    SELECT %s,i.parent,%s,i.code,i.name,i.description,i.storage_order,i.security,i.deactivated,i.deactivation_reason,i.translations
+                    FROM jsonb_to_recordset(%s) i(parent bigint,code text,name text,description text,storage_order integer,
+                        security bigint,deactivated boolean,deactivation_reason text,translations jsonb)
+                    ORDER BY i.parent,i.storage_order,i.code RETURNING id,parent_id,code""",
+                    (hierarchy_id, kind, Jsonb(inputs)),
+                )
+                for row in created:
+                    ids[local[row["parent_id"], row["code"]]] = row["id"]
+            if progress:
+                progress(len(ids), len(tree.nodes))
+    if len(ids) != len(tree.nodes):
+        fail("changed", 409)
     evidence(
         c,
         site_id,
@@ -433,8 +634,33 @@ def confirm_import(
             blank_overrides=choices.blank_overrides,
         ),
     )
-    result = dict(
-        site_id=site_id, total=len(ids), publication="draft"
-    )
-    cmd.finish(result)
+    result = dict(site_id=site_id, total=len(ids), publication="draft")
     return result
+
+
+def run_transfer(c, work, progress):
+    key, inputs = work["id"], work["inputs"]
+    if work["kind"] == "export":
+        site = work["site_id"]
+        _check_wizard_idle(c, site)
+        _require_admin(c, site)
+        options = ExportChoices.model_validate(inputs)
+        for i, part in enumerate(export_parts(c, site, options, key, progress)):
+            _save_part(c, key, i, part)
+        return site
+    choices = Choices.model_validate(inputs["choices"])
+    creating_profile(c, choices.creating_role_id)
+    maximum = _limit(c)
+    raw = bytearray()
+    for part in _parts(c, key):
+        if len(raw) + len(part) > maximum:
+            fail("limit", 413)
+        raw.extend(part)
+    if hashlib.sha256(raw).hexdigest() != inputs["file"]:
+        fail("changed", 409)
+    tree = Tree(decode(raw, Package), inputs["file"])
+    del raw
+    progress(0, len(tree.nodes))
+    result = apply_import(c, tree, choices, inputs["token"], key, progress)
+    progress(result["total"], result["total"])
+    return result["site_id"]

@@ -1,4 +1,4 @@
-"""Run the maximum-size Site creation check on a dedicated disposable database."""
+"""Run the large Site creation check on a dedicated disposable database."""
 
 import json
 from pathlib import Path
@@ -6,10 +6,12 @@ from time import perf_counter
 from uuid import uuid4
 
 from .test_site_transfer import BASE, db, manager, ok
-from ..site_transfer_format import MAX_SPACES, encode
+from ..site_transfer_format import encode
+
+EXAMPLE_COUNT = 78_525
 
 
-def test_import_maximum_space_count(client):
+def test_import_large_site(client):
     role = manager(client)
     path = Path(__file__).resolve().parents[4] / "specs/site-definition-json.md"
     data = json.loads(path.read_text().split("```json\n")[1].split("\n```")[0])
@@ -27,7 +29,7 @@ def test_import_maximum_space_count(client):
             deactivated=False,
             deactivation_reason=None,
         )
-        for i in range(1, MAX_SPACES)
+        for i in range(1, EXAMPLE_COUNT)
     ]
     options = encode(
         dict(
@@ -43,7 +45,7 @@ def test_import_maximum_space_count(client):
     }
     checked = ok(
         client.post(
-            BASE + "/imports/preview", files=files, params={"offset": MAX_SPACES - 25}
+            BASE + "/imports/preview", files=files, params={"offset": EXAMPLE_COUNT - 25}
         )
     )
     assert (
@@ -60,19 +62,19 @@ def test_import_maximum_space_count(client):
         )
     )
     print(f"Confirmed {result['total']} spaces in {perf_counter()-begin:.2f} seconds")
-    assert result["total"] == MAX_SPACES and result["publication"] == "draft"
+    assert result["total"] == EXAMPLE_COUNT and result["publication"] == "draft"
     with db() as c:
         assert (
             c.execute(
                 "SELECT count(*) AS n FROM spaces WHERE site_id=%s",
                 (result["site_id"],),
             ).fetchone()["n"]
-            == MAX_SPACES
+            == EXAMPLE_COUNT
         )
         assert (
             c.execute(
                 "SELECT count(*) AS n FROM event_history WHERE correlation_id=%s AND entity_type='space' AND operation='CREATE'",
                 (key,),
             ).fetchone()["n"]
-            == MAX_SPACES
+            == EXAMPLE_COUNT
         )

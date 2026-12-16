@@ -513,7 +513,8 @@ INSERT INTO public."application_settings" ("id", "key", "value", "protected_secr
  (60, 'CHILD_AGGREGATION_PAGE_SIZE', '10'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
  (61, 'CONTAINED_RECORD_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
  (62, 'SEARCH_RESULTS_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
- (63, 'MESSAGES_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL);
+ (63, 'MESSAGES_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (64, 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS', '24'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL);
 SELECT pg_catalog.setval('public.application_settings_id_seq', (SELECT max("id") FROM public."application_settings"), true);
 
 -- application_settings_state

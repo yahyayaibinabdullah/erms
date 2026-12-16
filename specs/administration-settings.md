@@ -72,6 +72,14 @@ explicit per-database preview and migration preserve existing non-default `.env`
 values before database-only operation. Startup checks migration readiness;
 it does not import values automatically. Subsequent edits use this Settings page.
 
+### 2.1 Site export download period
+
+Under **Content and document viewing**, show **Site export download period**
+(`SITE_EXPORT_DOWNLOAD_PERIOD_HOURS`). Accept whole hours from 1. The default is 24.
+Use one value for all Sites. A change applies to exports that finish after the change.
+Files that are ready keep their deadlines. A change does not require a restart.
+See [SPM-16](physical-records-and-space-management.md#32-site-json-export-and-import--spm-16).
+
 ## 3. Disposition settings
 
 The **Disposition** group contains **Destruction review route**, with

@@ -79,7 +79,7 @@ def test_generated_arabic_artifact_is_complete_contextual_and_placeholder_safe()
             if provenance:
                 # Later canonical draft additions retain their generating
                 # provenance inline; they are not reviewed administrator exports.
-                assert provenance.get("kind") == "generated"
+                assert provenance.get("kind") in ("generated", "generated_draft")
                 assert provenance.get("generator")
                 assert provenance.get("source_status") not in {"reviewed", "published"}
             else:

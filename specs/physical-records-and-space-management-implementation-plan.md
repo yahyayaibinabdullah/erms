@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.5, 14 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.7, 16 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,10 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.7 updates the space detail layout in Phase 2 and export deadlines in Phase 8.
+
+Revision 1.6 assigns background hierarchy creation to Phase 2. Phase 8 uses the same
+worker for Site transfers and checks the destination upload setting.
 Revision 1.5 adds registration under a role before the receiving Site is known to Phase 3.
 Revision 1.4 adds the medium-change checks to Phases 3 and 7.
 Revision 1.3 gives each Site its own levels in Phases 1, 2, and 8.
@@ -122,15 +126,21 @@ Use the approved wizard and browser interactions.
 1. Build the split browser. Page each tree branch independently. Selecting a space updates the
    right-hand **summary** with its full address, status, capacity, and immediate contents.
    **Open detail page** opens a separate record with **Properties**, **Holdings**, and
-   **Event history**. **Back to hierarchy** restores the selected node and path.
+   **Event history**. Use the full width for each tab. Show the tree only in the browser.
+   **Back to hierarchy** restores the selected node and path. Check all tabs in English and Arabic.
 2. Implement **Create Site**, **Add** for the next configured child type, and **Edit** for each
    of the eight space types. In Create Site, enter the Site name and code and select its descendant levels. For a child, show its parent. Apply code, physical order,
    security, deactivation, and Site contact and settings rules. Support generated and manual
    spaces. Save updates the selected node and its history. Cancel discards the dialog changes.
 3. Implement the two-step wizard. Check that the Site has no sub-spaces when it starts and when
-   it commits. Use only this Site’s selected levels. Show counts for each included parent type, live totals, security defaults, and a
-   bounded review. Serialize manual and wizard creation. After confirmation, show the generated
-   tree and creation count. Keep the Site's publication state.
+   it commits. Use only this Site’s selected levels. Show counts for each included parent type,
+   live totals, and security defaults. In **Review spaces**, show one row per level and
+   one example address. Connect the selected row to its illustration, capacity, and address
+   code. Verify **Edit counts** and both reading directions. Serialize manual and wizard
+   creation. Queue a confirmed request. Show progress, permit navigation, and restore
+   progress when the user returns. Create batches and calculate parent addresses once
+   per batch. Commit all spaces and events together. Verify recovery after interruption,
+   retry, and completion messages. Keep the Site's publication state.
 4. Let the administrator edit physical storage order and preview changes to this Site’s levels. Implement
    manual maintenance, leaf deletion, deactivation, Site permission editing, and publication.
    Reject a deletion if a current placement, assigned home, reservation, child, or other live
@@ -350,7 +360,8 @@ primary requirement is SPM-16. See the [file format](site-definition-json.md) an
 [implementation and checks](../docs/physical-space-implementation.md#phase-8--site-export-and-import).
 
 1. Define the versioned UTF-8 file format, file-local identities, external matching keys, and
-   size limits. Export the complete Site definition and settings in version 2. Import the levels from a version 1 file into the new Site. Never link two Sites on import. Exclude both system
+   the destination upload size setting. Omit fixed space counts and export size limits.
+   Export the complete Site definition and settings in version 2. Import the levels from a version 1 file into the new Site. Never link two Sites on import. Exclude both system
    pseudo-spaces, holdings, accounts, grants, and source history. Site import cannot create
    or replace the destination's fixed system rows.
 2. Provide independent include or blank choices for security levels and Contact User. Match
@@ -360,12 +371,23 @@ primary requirement is SPM-16. See the [file format](site-definition-json.md) an
    structure checks, atomic creation, retry identity, and local history. Allocate new IDs and
    scan identifiers. Preserve deactivation. Start every imported Site and its descendants as
    Draft.
+4. Use the Phase 2 background worker for exports and confirmed imports. Write the export
+   in batches. Check the upload size before parsing. Check the file digest, content,
+   choices and destination before the first insert. Show progress and completion
+   messages. Provide a paged list of the user's transfers and a protected download.
+5. Add **Site export download period** to Settings. Use 24 hours as the default.
+   Store a deadline at completion. Show it in Site transfers and in the Wathiq message.
+   Stop new downloads at expiry and remove the file. Keep the transfer history.
 
-**Completion check.** Use a separate disposable destination. Check all four export choices.
+**Completion check.** Test the minimum of one hour and reject invalid values.
+Change the period between exports. Check that the first deadline stays the same.
+Check access at expiry before and after file removal. Check both message languages.
+Use a separate disposable destination. Check all four export choices.
 Inspect blanked output for hidden matching data. Test mapping, collisions, reference changes at
 commit, cancellation, malformed or oversized files, and retry. Verify equal definitions, new
 IDs, zero holdings, inherited Draft status, restricted operations, and blocked wizard reuse
-when children exist.
+when children exist. Repeat the transfer with more than 50,000 spaces. Check the first
+and last review pages, the complete download, restart, and loss of access.
 
 ### Phase 9 — Integrated release rehearsal and handoff
 

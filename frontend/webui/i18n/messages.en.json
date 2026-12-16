@@ -36549,6 +36549,34 @@
     "is_html": false
   },
   {
+    "message_key": "settings.field.site_export_download_period_hours.description",
+    "context_group": "settings.field.site_export_download_period_hours",
+    "default_text": "Enter the number of hours a Site file stays available after export. Use a whole number of 1 or more. The default is 24. Files that are ready keep their deadlines.",
+    "semantic_meaning": "Application Settings. Enter the number of hours a Site file stays available after export. Use a whole number of 1 or more. The default is 24. Files that are ready keep their deadlines.",
+    "common_locations": [
+      "Administration Settings API and page"
+    ],
+    "translator_guidance": "Use the approved Wathiq terminology. Preserve units, boundaries, dependencies and effective timing; never add credential values.",
+    "grammatical_role": "guidance",
+    "parameter_schema": {},
+    "rendered_example": "Enter the number of hours a Site file stays available after export. Use a whole number of 1 or more. The default is 24. Files that are ready keep their deadlines.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.site_export_download_period_hours.label",
+    "context_group": "settings.field.site_export_download_period_hours",
+    "default_text": "Site export download period",
+    "semantic_meaning": "Application Settings. Site export download period",
+    "common_locations": [
+      "Administration Settings API and page"
+    ],
+    "translator_guidance": "Use the approved Wathiq terminology. Preserve units, boundaries, dependencies and effective timing; never add credential values.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site export download period",
+    "is_html": false
+  },
+  {
     "message_key": "settings.field.smtp_auth_enabled.description",
     "context_group": "settings.field.smtp_auth_enabled",
     "default_text": "Configure whether authentication is needed; enabled requires username and password. Type: yes or no. Initially unset; configure it when needed. Save related settings together. New operations read committed settings directly; no restart is required.",
@@ -37669,6 +37697,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.buildings",
+    "context_group": "spaces.ui",
+    "default_text": "Buildings",
+    "semantic_meaning": "The plural name of the building level.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Buildings",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_assignment",
     "context_group": "spaces.ui",
     "default_text": "Assign or move a group",
@@ -37764,22 +37806,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "By space",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.capacity",
-    "context_group": "spaces.ui",
-    "default_text": "Aggregation capacity: {value}",
-    "semantic_meaning": "Physical storage administration. Aggregation capacity: {value}",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {
-      "value": "text"
-    },
-    "rendered_example": "Aggregation capacity: 24",
     "is_html": false
   },
   {
@@ -38714,6 +38740,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Floor",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.floors",
+    "context_group": "spaces.ui",
+    "default_text": "Floors",
+    "semantic_meaning": "The plural name of this physical space type.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Floors",
     "is_html": false
   },
   {
@@ -39711,23 +39751,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.per_parent",
-    "context_group": "spaces.ui",
-    "default_text": "{child} per {parent}",
-    "semantic_meaning": "Physical storage administration. {child} per {parent}",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {
-      "child": "text",
-      "parent": "text"
-    },
-    "rendered_example": "Shelf per Room",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.permission",
     "context_group": "spaces.ui",
     "default_text": "Permission",
@@ -39939,20 +39962,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Properties",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.proposed_addresses",
-    "context_group": "spaces.ui",
-    "default_text": "Proposed addresses",
-    "semantic_meaning": "Full addresses of the spaces that the Site wizard will create.",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Proposed addresses",
     "is_html": false
   },
   {
@@ -41962,6 +41971,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.rows",
+    "context_group": "spaces.ui",
+    "default_text": "Rows",
+    "semantic_meaning": "The plural name of this physical space type.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Rows",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.run_changed",
     "context_group": "spaces.ui",
     "default_text": "The selected spaces have changed. Request recommendations again.",
@@ -42863,6 +42886,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.shelves",
+    "context_group": "spaces.ui",
+    "default_text": "Shelves",
+    "semantic_meaning": "The plural name of this physical space type.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Shelves",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.site",
     "context_group": "spaces.ui",
     "default_text": "Site",
@@ -43371,6 +43408,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.transfer_continue",
+    "context_group": "spaces.ui",
+    "default_text": "You can leave this page. Wathiq will send you a message when the transfer ends.",
+    "semantic_meaning": "Site transfer. You can leave this page. Wathiq will send you a message when the transfer ends.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "You can leave this page. Wathiq will send you a message when the transfer ends.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_created",
+    "context_group": "spaces.ui",
+    "default_text": "Wathiq saved the Site as a draft.",
+    "semantic_meaning": "Site transfer. Wathiq saved the Site as a draft.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq saved the Site as a draft.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.transfer_download",
     "context_group": "spaces.ui",
     "default_text": "Download Site file",
@@ -43382,6 +43447,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Download Site file",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_download_deadline",
+    "context_group": "spaces.ui",
+    "default_text": "Download deadline",
+    "semantic_meaning": "The date and time when the Site export file expires.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Download deadline",
     "is_html": false
   },
   {
@@ -43413,6 +43492,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.transfer_empty",
+    "context_group": "spaces.ui",
+    "default_text": "You have no Site transfers.",
+    "semantic_meaning": "Site transfer. You have no Site transfers.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "You have no Site transfers.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_expired",
+    "context_group": "spaces.ui",
+    "default_text": "The file has expired. Export the Site again.",
+    "semantic_meaning": "Site transfer. The file has expired. Export the Site again.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The file has expired. Export the Site again.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.transfer_export",
     "context_group": "spaces.ui",
     "default_text": "Export Site",
@@ -43424,6 +43531,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Export Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_failed",
+    "context_group": "spaces.ui",
+    "default_text": "Transfer failed. Wathiq did not save any changes. Review the Site and try again.",
+    "semantic_meaning": "Site transfer. Transfer failed. Wathiq did not save any changes. Review the Site and try again.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Transfer failed. Wathiq did not save any changes. Review the Site and try again.",
     "is_html": false
   },
   {
@@ -43539,17 +43660,17 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.transfer_limit",
+    "message_key": "spaces.ui.transfer_list",
     "context_group": "spaces.ui",
-    "default_text": "The limit is 32 MiB and 50,000 spaces per Site file.",
-    "semantic_meaning": "Physical storage. The limit is 32 MiB and 50,000 spaces per Site file.",
+    "default_text": "Site transfers",
+    "semantic_meaning": "Site transfer. Site transfers",
     "common_locations": [
-      "Physical spaces"
+      "Physical spaces · Site transfers"
     ],
     "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "The limit is 32 MiB and 50,000 spaces per Site file.",
+    "rendered_example": "Site transfers",
     "is_html": false
   },
   {
@@ -43609,6 +43730,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.transfer_prepare",
+    "context_group": "spaces.ui",
+    "default_text": "Prepare Site file",
+    "semantic_meaning": "Site transfer. Prepare Site file",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Prepare Site file",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.transfer_preserve_code",
     "context_group": "spaces.ui",
     "default_text": "Keep the original code. It is available in the destination.",
@@ -43651,6 +43786,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.transfer_queued",
+    "context_group": "spaces.ui",
+    "default_text": "Waiting to start",
+    "semantic_meaning": "Site transfer. Waiting to start",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Waiting to start",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.transfer_rank",
     "context_group": "spaces.ui",
     "default_text": "The replacement levels change the order of security levels.",
@@ -43662,6 +43811,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "The replacement levels change the order of security levels.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_reading",
+    "context_group": "spaces.ui",
+    "default_text": "Checking the Site file",
+    "semantic_meaning": "Site transfer. Checking the Site file",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Checking the Site file",
     "is_html": false
   },
   {
@@ -43704,6 +43867,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Review the changes before import.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_saving",
+    "context_group": "spaces.ui",
+    "default_text": "Creating the draft Site",
+    "semantic_meaning": "Site transfer. Creating the draft Site",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Creating the draft Site",
     "is_html": false
   },
   {
@@ -43777,6 +43954,48 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.transfer_unavailable",
+    "context_group": "spaces.ui",
+    "default_text": "The transfer is unavailable. Check your Site permissions.",
+    "semantic_meaning": "Site transfer. The transfer is unavailable. Check your Site permissions.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The transfer is unavailable. Check your Site permissions.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_upload_limit",
+    "context_group": "spaces.ui",
+    "default_text": "The file exceeds the maximum upload size. Check the limit in Settings.",
+    "semantic_meaning": "Site transfer. The file exceeds the maximum upload size. Check the limit in Settings.",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The file exceeds the maximum upload size. Check the limit in Settings.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.transfer_uploading",
+    "context_group": "spaces.ui",
+    "default_text": "Sending the Site file",
+    "semantic_meaning": "Site transfer. Sending the Site file",
+    "common_locations": [
+      "Physical spaces · Site transfers"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Sending the Site file",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.transfer_use_default",
     "context_group": "spaces.ui",
     "default_text": "Use the shared level",
@@ -43805,20 +44024,17 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.type_total",
+    "message_key": "spaces.ui.transfer_writing",
     "context_group": "spaces.ui",
-    "default_text": "{kind} · {number}",
-    "semantic_meaning": "Physical storage administration. {kind} · {number}",
+    "default_text": "Preparing the Site file",
+    "semantic_meaning": "Site transfer. Preparing the Site file",
     "common_locations": [
-      "Physical spaces"
+      "Physical spaces · Site transfers"
     ],
     "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {
-      "kind": "text",
-      "number": "integer"
-    },
-    "rendered_example": "Shelf · 4",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Preparing the Site file",
     "is_html": false
   },
   {
@@ -43906,6 +44122,328 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.wizard_aggregations_few",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregations",
+    "semantic_meaning": "The maximum number of aggregations in one space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "4 aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_aggregations_one",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregation",
+    "semantic_meaning": "The maximum number of aggregations in one space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "1 aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_aggregations_other",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregations",
+    "semantic_meaning": "The maximum number of aggregations in one space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "192 aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_aggregations_two",
+    "context_group": "spaces.ui",
+    "default_text": "2 aggregations",
+    "semantic_meaning": "One space has capacity for two aggregations.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "2 aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_background",
+    "context_group": "spaces.ui",
+    "default_text": "Run in background",
+    "semantic_meaning": "Hierarchy wizard. Run in background",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Run in background",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_boxes_optional",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes optional",
+    "semantic_meaning": "An aggregation can be in a box or in the space directly.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes optional",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_boxes_required",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes required",
+    "semantic_meaning": "Each aggregation must go in a box.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes required",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_busy",
+    "context_group": "spaces.ui",
+    "default_text": "Wathiq is creating spaces for this Site. Wait until it finishes before you change the hierarchy.",
+    "semantic_meaning": "Hierarchy wizard. Wathiq is creating spaces for this Site. Wait until it finishes before you change the hierarchy.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq is creating spaces for this Site. Wait until it finishes before you change the hierarchy.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Storage capacity",
+    "semantic_meaning": "The capacity of one space at the lowest level.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Storage capacity",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_check",
+    "context_group": "spaces.ui",
+    "default_text": "Check request",
+    "semantic_meaning": "Hierarchy wizard. Check request",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Check request",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_children",
+    "context_group": "spaces.ui",
+    "default_text": "{number} {kind}",
+    "semantic_meaning": "The number of immediate child spaces of the selected space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text",
+      "kind": "text"
+    },
+    "rendered_example": "48 slots",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_continue",
+    "context_group": "spaces.ui",
+    "default_text": "You can leave this page. Wathiq will continue to create the spaces and send you a message when it finishes.",
+    "semantic_meaning": "Hierarchy wizard. You can leave this page. Wathiq will continue to create the spaces and send you a message when it finishes.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "You can leave this page. Wathiq will continue to create the spaces and send you a message when it finishes.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_count",
+    "context_group": "spaces.ui",
+    "default_text": "Count",
+    "semantic_meaning": "The number of children to create for each parent space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Count",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_count_label",
+    "context_group": "spaces.ui",
+    "default_text": "{children} per {parent}",
+    "semantic_meaning": "The count field names the child spaces and the parent that contains them.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "children": "text",
+      "parent": "text"
+    },
+    "rendered_example": "Shelves per row",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_edit",
+    "context_group": "spaces.ui",
+    "default_text": "Edit counts",
+    "semantic_meaning": "Return to the first step and keep all values.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Edit counts",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_error_access",
+    "context_group": "spaces.ui",
+    "default_text": "Your access to this Site changed. Check your Site permissions.",
+    "semantic_meaning": "Hierarchy wizard. Your access to this Site changed. Check your Site permissions.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Your access to this Site changed. Check your Site permissions.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_error_changed",
+    "context_group": "spaces.ui",
+    "default_text": "The Site or its levels changed. Review the current settings before you try again.",
+    "semantic_meaning": "Hierarchy wizard. The Site or its levels changed. Review the current settings before you try again.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The Site or its levels changed. Review the current settings before you try again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_error_failed",
+    "context_group": "spaces.ui",
+    "default_text": "Review the counts and try again. If the problem continues, contact your administrator.",
+    "semantic_meaning": "Hierarchy wizard. Review the counts and try again. If the problem continues, contact your administrator.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Review the counts and try again. If the problem continues, contact your administrator.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_error_occupied",
+    "context_group": "spaces.ui",
+    "default_text": "This Site already has sub-spaces. Check the hierarchy.",
+    "semantic_meaning": "Hierarchy wizard. This Site already has sub-spaces. Check the hierarchy.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "This Site already has sub-spaces. Check the hierarchy.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_error_settings",
+    "context_group": "spaces.ui",
+    "default_text": "Check the Site levels and the maximum security level before you try again.",
+    "semantic_meaning": "Hierarchy wizard. Check the Site levels and the maximum security level before you try again.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Check the Site levels and the maximum security level before you try again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_example",
+    "context_group": "spaces.ui",
+    "default_text": "Example {level} address",
+    "semantic_meaning": "One address at the lowest level of the proposed hierarchy.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "level": "text"
+    },
+    "rendered_example": "Example slot address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_failure",
+    "context_group": "spaces.ui",
+    "default_text": "Creation failed. Wathiq did not save any new spaces.",
+    "semantic_meaning": "Hierarchy wizard. Creation failed. Wathiq did not save any new spaces.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Creation failed. Wathiq did not save any new spaces.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.wizard_has_children",
     "context_group": "spaces.ui",
     "default_text": "This Site already has sub-spaces. Open an empty Site to use the wizard.",
@@ -43917,6 +44455,414 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "This Site already has sub-spaces. Open an empty Site to use the wizard.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_level",
+    "context_group": "spaces.ui",
+    "default_text": "Level",
+    "semantic_meaning": "The type of physical space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_levels",
+    "context_group": "spaces.ui",
+    "default_text": "Spaces by level",
+    "semantic_meaning": "The group of selectable levels in the wizard.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Spaces by level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_bay",
+    "context_group": "spaces.ui",
+    "default_text": "One bay",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One bay",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_box",
+    "context_group": "spaces.ui",
+    "default_text": "1 box",
+    "semantic_meaning": "The capacity of one slot.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "1 box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_building",
+    "context_group": "spaces.ui",
+    "default_text": "One building",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One building",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_floor",
+    "context_group": "spaces.ui",
+    "default_text": "One floor",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One floor",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_room",
+    "context_group": "spaces.ui",
+    "default_text": "One room",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One room",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_row",
+    "context_group": "spaces.ui",
+    "default_text": "One row",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One row",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_shelf",
+    "context_group": "spaces.ui",
+    "default_text": "One shelf",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_one_slot",
+    "context_group": "spaces.ui",
+    "default_text": "One slot",
+    "semantic_meaning": "The illustrated example represents a single space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "One slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_parent",
+    "context_group": "spaces.ui",
+    "default_text": "Per parent",
+    "semantic_meaning": "The number of spaces in one parent space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Per parent",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per",
+    "context_group": "spaces.ui",
+    "default_text": "{number} per {parent}",
+    "semantic_meaning": "The number of child spaces in the named parent space.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text",
+      "parent": "text"
+    },
+    "rendered_example": "48 per shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per_box_few",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregations per box",
+    "semantic_meaning": "The maximum number of aggregations in each box.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "4 aggregations per box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per_box_one",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregation per box",
+    "semantic_meaning": "The maximum number of aggregations in each box.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "1 aggregation per box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per_box_other",
+    "context_group": "spaces.ui",
+    "default_text": "{number} aggregations per box",
+    "semantic_meaning": "The maximum number of aggregations in each box.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "192 aggregations per box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per_box_two",
+    "context_group": "spaces.ui",
+    "default_text": "2 aggregations per box",
+    "semantic_meaning": "Each box has capacity for two aggregations.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "2 aggregations per box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_per_slot",
+    "context_group": "spaces.ui",
+    "default_text": "1 per slot",
+    "semantic_meaning": "One slot can hold one box.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "1 per slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_processed",
+    "context_group": "spaces.ui",
+    "default_text": "{done} of {total} spaces processed",
+    "semantic_meaning": "Hierarchy wizard. {done} of {total} spaces processed",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {
+      "done": "text",
+      "total": "text"
+    },
+    "rendered_example": "1,724 of 78,524 spaces processed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_processing",
+    "context_group": "spaces.ui",
+    "default_text": "Processing level · {level}",
+    "semantic_meaning": "Hierarchy wizard. Processing level · {level}",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {
+      "level": "text"
+    },
+    "rendered_example": "Processing level · Slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_queued",
+    "context_group": "spaces.ui",
+    "default_text": "Waiting to create spaces",
+    "semantic_meaning": "Hierarchy wizard. Waiting to create spaces",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Waiting to create spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_retry",
+    "context_group": "spaces.ui",
+    "default_text": "Retry",
+    "semantic_meaning": "Hierarchy wizard. Retry",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Retry",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_site_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Site capacity in aggregations",
+    "semantic_meaning": "The maximum number of aggregations in all proposed spaces.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Site capacity in aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_spaces",
+    "context_group": "spaces.ui",
+    "default_text": "Spaces to create",
+    "semantic_meaning": "The number of spaces below the existing Site.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Spaces to create",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_step",
+    "context_group": "spaces.ui",
+    "default_text": "Step {number} of 2",
+    "semantic_meaning": "The current step in the hierarchy wizard.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "Step 2 of 2",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_total",
+    "context_group": "spaces.ui",
+    "default_text": "Total",
+    "semantic_meaning": "The number of spaces at this level in the Site.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Total",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_unavailable",
+    "context_group": "spaces.ui",
+    "default_text": "Wathiq cannot update the progress now. It will check again automatically.",
+    "semantic_meaning": "Hierarchy wizard. Wathiq cannot update the progress now. It will check again automatically.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq cannot update the progress now. It will check again automatically.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_uncertain",
+    "context_group": "spaces.ui",
+    "default_text": "Wathiq could not confirm receipt. Select Check request to send the same request again safely.",
+    "semantic_meaning": "Hierarchy wizard. Wathiq could not confirm receipt. Select Check request to send the same request again safely.",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq could not confirm receipt. Select Check request to send the same request again safely.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.wizard_work",
+    "context_group": "spaces.ui",
+    "default_text": "Creating spaces",
+    "semantic_meaning": "Hierarchy wizard. Creating spaces",
+    "common_locations": [
+      "Physical spaces · Hierarchy wizard"
+    ],
+    "translator_guidance": "Use physical storage terms. Preserve each placeholder. The count includes spaces that are not yet saved.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Creating spaces",
     "is_html": false
   },
   {

@@ -19,8 +19,6 @@ from pydantic import (
 from .schemas import ApiModel
 from .physical_spaces import SpaceType
 
-MAX_BYTES = 32 * 1024 * 1024
-MAX_SPACES = 50_000
 TYPES = ("site", "building", "floor", "room", "bay", "row", "shelf", "slot")
 Text = Annotated[str, StringConstraints(min_length=1, pattern=r"\S")]
 Code = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^/]+$")]
@@ -103,7 +101,7 @@ class PackageFields(FileModel):
     site: Ref
     settings: Settings
     security_levels: dict[Text, Annotated[int, Field(ge=0, le=2147483647)]]
-    spaces: list[Node] = Field(min_length=1, max_length=MAX_SPACES)
+    spaces: list[Node] = Field(min_length=1)
 
 
 class LegacyPackage(PackageFields):
@@ -139,13 +137,6 @@ def decode(raw, model):
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=distinct)
         if model is Package and isinstance(data, dict) and data.get("version") not in (1, 2):
             fail("version")
-        if (
-            model is Package
-            and isinstance(data, dict)
-            and isinstance(data.get("spaces"), list)
-            and len(data["spaces"]) > MAX_SPACES
-        ):
-            fail("limit", 413)
         # PostgreSQL text cannot contain a zero byte or an unpaired surrogate.
 
         def check_text(value):

@@ -205,9 +205,13 @@ async def lifespan(application: FastAPI):
     from .messaging.operations import Worker
     application.state.messaging_worker = Worker(application.state.messaging_gateway)
     application.state.messaging_worker.start()
+    from .space_wizard_work import WizardWorker
+    application.state.wizard_worker = WizardWorker()
+    application.state.wizard_worker.start()
     try:
         yield
     finally:
+        await application.state.wizard_worker.stop()
         await application.state.messaging_worker.stop()
         await application.state.messaging_gateway.stop()
         close_pool()

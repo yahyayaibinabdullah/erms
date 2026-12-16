@@ -49,12 +49,17 @@ test confirmed that a child added after preview prevented generation.
 
 Open **Physical spaces** in the Records Management menu. Expand each branch to browse
 its immediate children. Select a space to see its address, capacity, and eligibility.
-**Open detail page** shows Properties, Holdings, and Event history. **Back to hierarchy**
+**Open detail page** shows Properties, Holdings, and Event history. Each tab uses the
+full width. The tree appears only in the hierarchy browser. **Back to hierarchy**
 restores the selected space and open branches. Use **Create Site**, **Add**, or **Edit**
 to change the storage structure. Enter the Site name and code once. Select **Levels below Site**.
 Use **Edit Site levels** to review changes to that Site. To build an empty Site, open **Hierarchy wizard**,
-enter the counts, review the result, and select **Create spaces**. Then select
-**Publish Site** when the Site is ready for use.
+enter the counts, and select **Review spaces**. The [level breakdown](../frontend/webui/physical_space_review.py)
+uses the configured levels and totals from one preview. It shows up to seven rows and one
+example address. Select a row to change the illustration, capacity, and highlighted code.
+This action makes no new API request. If a count or security level changes during
+the preview request, the wizard discards the old result. **Edit counts** keeps the entered values.
+**Create spaces** submits the reviewed counts. Select **Publish Site** when the Site is ready.
 
 The [browser](../frontend/webui/physical_space_browser.py) and
 [dialogs](../frontend/webui/physical_space_dialogs.py) use the Site APIs. The page
@@ -80,10 +85,18 @@ On 10 December, all 11 Chrome workflow checks passed. In English and Arabic, the
 tests created and edited every space type, detected a duplicate code, and kept
 the entered name after the error. They checked deactivation, deletion, narrow-screen
 access, return to the selected shelf after reload, history, and Site grants. An empty
-Site stayed Draft after an attempt to publish it. The wizard showed 50 proposed
+Site stayed Draft after an attempt to publish it. The previous wizard showed 50 proposed
 addresses per page. The tests reviewed both pages of a 54-space Site before creation.
 The screenshots and test results are in
 `.runtime/webui-integration/1fea462da5dc43ec93a6954ae637eb9e/`.
+
+On 15 December 2026, the seven Chrome checks for `physical-wizard` passed in a
+disposable database. The English and Arabic reviews showed all seven illustrations.
+The five-level example showed 78,524 spaces, 76,800 slots, and capacity for 307,200
+aggregations. The test created only the two small hierarchies of 54 spaces each.
+The [editor tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+also cover an unknown capacity and a count change during preview. The browser
+evidence is in `.runtime/hierarchy-wizard-06/`.
 
 The final test run passed 31 checks on a fresh database, including authorization
 and translation checks. The 15 Site foundation and setup checks also passed after
@@ -655,12 +668,12 @@ No Spaces sample exceeded three seconds. The report includes the expected page
 IDs, response times, query plans, host conditions, and database cleanup in
 `.runtime/search-performance/phase8-spaces/`.
 
-The [maximum space count check](../backend/services/api/tests/site_transfer_scale_case.py)
+The [large Site check](../backend/services/api/tests/site_transfer_scale_case.py)
 also confirmed a Site with 50,000 spaces and a separate security selection for each
 space. The confirmation took 30.09 seconds. The test counted all 50,000 spaces and
-their 50,000 local creation events. The WebUI allows up to five minutes for an export
-or a confirmed import response. Interactive review keeps the normal page timeout.
-The file limit is 32 MiB. The space count includes the Site itself.
+their 50,000 local creation events. These measurements describe the previous
+synchronous implementation. Revision 1.6 removes the fixed space count and export
+size limits. The number of spaces in a transfer includes the Site itself.
 
 The final transfer, authorization registry, and translation suite passed all 51 tests.
 The populated upgrade and the 50,000-space creation test also passed. The Chrome
@@ -838,3 +851,43 @@ repetitions. The median was 0.124 seconds, the 95th percentile was 0.146
 seconds, and the longest request took 0.330 seconds. All requests met the
 three-second limit. The timings, expected results and query plans are in
 `.runtime/finder-performance-20261215/space-tree.json`.
+
+
+## Background Site operations, revision 1.6
+
+[Migration 151](../database/migrations/151_space_wizard_operations.sql) adds the request
+queue, transfer progress and temporary file blocks. The [worker](../backend/services/api/space_wizard_work.py)
+uses a dedicated database connection. A lock on the operation ID prevents duplicate
+workers. When the connection closes, PostgreSQL releases the lock and discards unfinished
+changes. The next worker can restart the request from its saved inputs. The API saves
+the result, audit events and notification request in the same transaction as the work.
+
+- **SPM-14.** Wizard confirmation returns HTTP 202. Use the Site wizard status endpoint
+  to check an operation. The worker inserts up to 2,000 spaces per batch. The insert
+  trigger resolves each distinct parent path once for that statement. It writes one
+  event per space. The count during creation measures work processed before commit.
+- **SPM-16.** The [WebUI](../frontend/webui/physical_site_transfer.py) supplies
+  `Prefer: respond-async` and an `Idempotency-Key` for export and confirmed import.
+  Existing direct API clients can still request a synchronous result. Both paths use the
+  same [transfer logic](../backend/services/api/site_transfer.py). The export cursor
+  reads 1,000 spaces per batch from one snapshot. Import checks the size in blocks,
+  validates the complete JSON model and resolves references before writing batches.
+  The worker keeps the validated model in memory. Allow for this when increasing the
+  shared upload setting. Delete upload blocks after success or failure.
+- **Status and access.** Under `/api/v1/physical-spaces`, `GET /transfers` returns one
+  page of the requester's transfers. Supply `operation_id` for a single operation.
+  `GET /transfers/{operation_id}/file` streams a completed export. Each request checks
+  current access. At completion the worker reads `SITE_EXPORT_DOWNLOAD_PERIOD_HOURS`
+  from Settings and saves `download_expires_at`. The default is 24 hours. The download
+  check uses this deadline even before the worker removes the expired blocks. The
+  transfer history stays available. Site transfers and the completion message show the
+  date, time, and time zone. The
+  [message definitions](../backend/services/api/space_wizard_notifications.py)
+  use the operation ID to prevent duplicate delivery. See the
+  [installation steps](physical-space-operations.md).
+- **Verification.** The [wizard checks](../backend/services/api/tests/test_space_wizard_work.py)
+  cover interruption, concurrent requests, rollback, retry and access changes.
+  The [transfer checks](../backend/services/api/tests/test_site_transfer_work.py)
+  cover repeat submissions, expired files, authorization, the upload setting and notices.
+  The [large Site check](../backend/services/api/tests/space_wizard_volume.py)
+  verifies the full address, unique events and one transaction per completed tree.

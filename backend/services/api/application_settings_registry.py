@@ -58,6 +58,8 @@ _DEFINITIONS = (
     Setting("DEFAULT_ROOT_AGGREGATION_MEDIUM", "general", "enum", "mixed", "Default root aggregation medium", "Initial medium for a new root aggregation.", choices=("digital", "physical", "mixed")),
     integer("REVIEW_WARNING_WINDOW_DAYS", "general", 30, "Review warning window", "Days before a scheduled review when the resource appears as approaching review.", 0),
     integer("MAX_UPLOAD_SIZE_BYTES", "content", 52428800, "Maximum upload size", "Maximum complete logical file size in bytes."),
+    integer("SITE_EXPORT_DOWNLOAD_PERIOD_HOURS", "content", 24, "Site export download period",
+            "Enter the number of hours a Site file stays available after export. Use a whole number of 1 or more. The default is 24. Files that are ready keep their deadlines."),
     integer("CONTENT_SEGMENT_SIZE_BYTES", "content", 16777216, "Content segment size", "Target segment size in bytes; from 1 byte to 64 MiB.", maximum=67108864),
     Setting("CONTENT_SEGMENT_CHECKSUMS_ENABLED", "content", "boolean", True, "Content segment checksums", "Store and verify per-segment checksums."),
     integer("CONTENT_UPLOAD_SESSION_TTL_SECONDS", "content", 86400, "Upload session lifetime", "Lifetime of an incomplete content upload in seconds."),

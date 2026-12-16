@@ -231,6 +231,11 @@ class Worker:
                     await asyncio.to_thread(delivery_tick)
                 except Exception:
                     logger.warning("physical_request_notification_worker_failed")
+                from ..space_wizard_notifications import delivery_tick as wizard_delivery
+                try:
+                    await asyncio.to_thread(wizard_delivery)
+                except Exception:
+                    logger.warning("space_wizard_notification_worker_failed")
                 if monotonic() >= next_cleanup:
                     after = await asyncio.to_thread(cleanup_page, after, self.stopping)
                     next_cleanup = monotonic() + (

@@ -9,7 +9,7 @@ import psycopg
 def review_pages(
     client, db, base, password, site, repeats, samples, plans, expectations
 ):
-    from backend.services.api.site_transfer_format import MAX_SPACES, encode
+    from backend.services.api.site_transfer_format import encode
 
     def login(who):
         client.cookies.clear()
@@ -22,6 +22,51 @@ def review_pages(
         client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
 
     login("reader")
+    # Check a full page, the end of the list, and an older operation by ID.
+    result = db.execute(
+        """INSERT INTO space_operations(id,kind,site_id,requested_by,source,inputs,state,finished_at,requested_at,download_expires_at)
+           SELECT gen_random_uuid(),'export',%s,u.id,'seeding','{}','succeeded',now(),now(),now()+interval '2 hours'
+           FROM users u CROSS JOIN generate_series(1,105)
+           WHERE u.email='reader@performance.invalid' RETURNING id""",
+        (site,),
+    ).fetchall()
+    db.commit()
+    expected_ids = sorted([str(r["id"]) for r in result], reverse=True)
+    expectations["reader/Site transfers"] = expected_ids
+    for start in range(0, 105, 10):
+        for rep in range(repeats):
+            begin = perf_counter()
+            response = client.get(
+                base + "/transfers", params={"limit": 10, "offset": start}
+            )
+            samples.append(
+                dict(
+                    identity="reader",
+                    query="Site transfers",
+                    page=start // 10,
+                    repeat=rep,
+                    seconds=perf_counter() - begin,
+                )
+            )
+            response.raise_for_status()
+            page = response.json()
+            assert [r["id"] for r in page["items"]] == expected_ids[start : start + 10]
+            assert page["more"] == (start + 10 < len(expected_ids))
+    for rep in range(repeats):
+        begin = perf_counter()
+        response = client.get(
+            base + "/transfers", params={"operation_id": expected_ids[-1]}
+        )
+        samples.append(
+            dict(
+                identity="reader",
+                query="Site transfer status",
+                page=0,
+                repeat=rep,
+                seconds=perf_counter() - begin,
+            )
+        )
+        assert [r["id"] for r in response.json()["items"]] == expected_ids[-1:]
     package = client.post(
         f"{base}/sites/{site}/export",
         json={"include_security": True, "include_contact": True},
@@ -76,27 +121,38 @@ def review_pages(
     execute = psycopg.Connection.execute
 
     def capture(conn, query, params=None, **kwargs):
-        if isinstance(query, str) and "unnest(%s::text[]) k(source)" in query:
+        if isinstance(query, str) and (
+            "unnest(%s::text[]) k(source)" in query
+            or "FROM space_operations w LEFT JOIN allowed_sites" in query
+        ):
             statements.append((query, params))
         return execute(conn, query, params, **kwargs)
 
     with patch.object(psycopg.Connection, "execute", capture):
         post(encode(package), 0).raise_for_status()
-    plans["Site import exact reference matches"] = [
+        client.get(
+            base + "/transfers", params={"limit": 10, "offset": 100}
+        ).raise_for_status()
+        client.get(
+            base + "/transfers", params={"operation_id": expected_ids[-1]}
+        ).raise_for_status()
+    plans["Site import exact reference matches and transfer pages"] = [
         db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + q, params).fetchone()[
             "QUERY PLAN"
         ]
         for q, params in statements
     ]
     original = encode(package)
-    # The largest allowed file by node count still uses interactive 25-row pages.
+    # This example has one Site and 78,524 children. Review 25 spaces per page.
+    example_count = 78_525
     root, room = package["spaces"][:2]
     package["spaces"] = [root] + [
         dict(room, ref=f"x{i}", code=f"RM{i}", storage_order=i)
-        for i in range(1, MAX_SPACES)
+        for i in range(1, example_count)
     ]
-    measure(package, "Site import review, maximum space count", [0, MAX_SPACES - 25])
+    measure(package, "Site import review, 78,525 spaces", [0, example_count - 25])
     login("denied")
+    assert client.get(base + "/transfers").status_code == 403
     for rep in range(repeats):
         begin = perf_counter()
         response = post(original, 0)

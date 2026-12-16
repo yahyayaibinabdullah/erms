@@ -1,5 +1,6 @@
 """Test the Site wizard and publication through the application API."""
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
@@ -271,9 +272,11 @@ def test_wizard_handles_skipped_levels_retries_and_publication(client):
     assert client.get(BASE+"/nodes", params={"parent_id":sid}).json()["items"] == []
     headers = {**version, "Idempotency-Key":str(uuid4())}
     built = client.post(path+"/wizard/confirm", json=payload, headers=headers)
-    assert built.status_code == 201, built.text
-    assert built.json()["created"] == 158
-    assert client.post(path+"/wizard/confirm", json=payload, headers=headers).json() == built.json()
+    assert built.status_code == 202, built.text
+    assert built.json()["state"] == "queued" and built.json()["total"] == 158
+    status = wait_for_wizard(client, path+"/wizard")
+    assert status["processed"] == 158
+    assert client.post(path+"/wizard/confirm", json=payload, headers=headers).json() == status
     assert client.get(path+"/wizard").status_code == 409
     assert client.post(path+"/wizard/preview", json=payload, headers=version).status_code == 409
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
@@ -291,6 +294,7 @@ def test_wizard_handles_skipped_levels_retries_and_publication(client):
         db.execute("UPDATE roles SET profile_id=(SELECT id FROM profiles WHERE code='SPACE_MANAGER') WHERE id=1")
     assert client.put(path+"/grants/1/spaces.administer").status_code == 204
     assert client.delete(path+f"/grants/{role}/spaces.administer").status_code == 204
+    assert client.get(path+"/wizard/status").status_code == 404
     assert client.get(path+"/wizard").status_code == 404
     assert client.post(path+"/wizard/preview", json=payload, headers=version).status_code == 404
     assert client.post(path+"/wizard/confirm", json=payload, headers=headers).status_code == 404
@@ -332,3 +336,15 @@ def test_site_only_has_no_wizard_and_removes_its_levels_on_deletion(client):
     assert client.delete(f"{BASE}/nodes/{site['id']}",headers={"If-Match":"1"}).status_code == 204
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
         assert db.execute("SELECT id FROM space_hierarchies WHERE id=%s",(site["hierarchy_id"],)).fetchone() is None
+
+
+def wait_for_wizard(client, path, timeout=20):
+    deadline = time.monotonic() + timeout
+    while True:
+        reply = client.get(path+"/status")
+        assert reply.status_code == 200, reply.text
+        status = reply.json()
+        if status["state"] == "succeeded":
+            return status
+        assert status["state"] != "failed" and time.monotonic() < deadline, status
+        time.sleep(0.2)

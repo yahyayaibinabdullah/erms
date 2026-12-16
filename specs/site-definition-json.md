@@ -5,11 +5,22 @@ This file transfers one complete Site between Wathiq installations. See
 
 ## File limits
 
-Use one UTF-8 JSON object. The maximum file size is 32 MiB (33,554,432 bytes).
-The maximum number of spaces is 50,000, including the Site. Do not include a byte order
-mark, duplicate keys, system spaces, or fields outside the format. Use JSON integers for
-counts and ranks. Export fails if the complete Site exceeds a limit. It never produces
-a partial tree.
+Use one UTF-8 JSON object. Do not include a byte order mark, duplicate keys, system
+spaces, or fields outside the format. Use JSON integers for counts and ranks.
+
+The format has no space count limit. Export reads a consistent Site in batches.
+The output file can exceed the upload limit on the source server. Wathiq never offers a
+partial file for download.
+
+The source server sets the download deadline when the export finishes. See
+[Site export download period](application-configuration.md#52-content-storage-and-document-viewing-policy).
+Keep this setting and the deadline out of the Site file.
+
+The destination uses **Settings → Content and document viewing → Maximum upload size**
+(`MAX_UPLOAD_SIZE_BYTES`). The default is 52,428,800 bytes (50 MiB). Check the size of
+the Site file and each uploaded replacement file before decoding them. Reject an oversized
+file before creating the Site. If necessary, an authorized administrator can change this
+shared setting. It also applies to other uploads. Do not split a Site into partial files.
 
 ## Example
 
@@ -86,6 +97,12 @@ Import creates a new Site with its own levels. If the destination already has th
 code, enter an unused Site code or cancel. Review the totals, settings, reference matches,
 and pages of spaces. Each address starts with the destination Site code.
 Review again after a change to the file, choices, or destination references.
+
+The review checks the entire file and shows one page of spaces at a time. The review
+token covers the file digest, the selected values and the destination matches.
+When the user confirms, Wathiq saves the request and the upload in blocks. The worker
+checks the file digest and the review token again. It checks current access, resolves
+references, and inserts parents before children in batches.
 
 Confirmation creates the complete Site in one transaction. The new Site is Draft.
 Each space receives a local database ID and a new scan identifier. Import keeps the

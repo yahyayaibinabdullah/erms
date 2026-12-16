@@ -371,3 +371,30 @@ normal operation.
 Synchronize the two new setting keys and seed missing Arabic drafts with the
 existing `--missing-only` workflow. The Arabic label and description require
 review before publication.
+
+## Site export download period
+
+For an upgrade from version 151, wait for current transfers to finish. Stop the old
+workers. Apply [migration 152](../database/migrations/152_site_export_download_period.sql).
+It adds `SITE_EXPORT_DOWNLOAD_PERIOD_HOURS` with a default of 24 hours. No environment
+variable is necessary.
+
+Set the PostgreSQL session parameter `app.user_id` to the ID of the approving notification
+administrator before you apply [migration 153](../database/migrations/153_site_export_deadlines.sql).
+Use the same connection for both steps. The migration keeps the original 24-hour deadline
+for each completed export. It updates the export notification contract and activates a
+new version of the unchanged standard English and Arabic templates.
+
+If a template has custom text or a newer draft, the migration preserves it. In
+**Notification Administration**, review `spaces.export_succeeded` in each language.
+Replace any fixed period with `{expires_at}` and `{timezone}`. Follow the usual review
+and activation procedure. The change does not alter messages that Wathiq has sent.
+
+Start the matching API and WebUI. For new installations, use the current schema, required
+reference data, baseline and [Site notification setup](physical-space-operations.md).
+Synchronize the catalogue and use `--missing-only` for missing Arabic drafts. Review the
+new setting label, description and download deadline before publication.
+
+Open **Administration → Settings → Content and document viewing**. Check **Site export
+download period**. A change applies when an export finishes. Files that are ready keep
+their deadlines. You can change the period without a restart.

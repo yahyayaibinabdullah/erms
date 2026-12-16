@@ -14,7 +14,9 @@ from psycopg.rows import dict_row
 from .test_physical_space_foundation import BASE, manager, sign_in_space_viewer
 from .test_physical_placement import move_box
 from .test_space_setup import setup_site
-from ..site_transfer_format import MAX_BYTES
+from ..application_settings_registry import REGISTRY
+
+MAX_BYTES = REGISTRY["MAX_UPLOAD_SIZE_BYTES"].default
 
 
 def db():

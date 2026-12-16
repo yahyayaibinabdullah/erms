@@ -39,6 +39,16 @@ from .test_site_transfer import export, ok, transfer
 ROOT = Path(__file__).resolve().parents[4]
 
 
+@pytest.fixture(scope="session", autouse=True)
+def prepare_settings_for_upgrade():
+    # The current API checks the settings registry before it can load the legacy fixtures.
+    # This settings migration has no dependency on the space tables.
+    if os.environ.get("ERMS_TEST_DEFERRED_MIGRATIONS"):
+        with db() as conn:
+            assert conn.info.dbname.startswith("erms_messaging_test_acl_")
+            conn.execute((ROOT / "database/migrations/152_site_export_download_period.sql").read_text(), prepare=False)
+
+
 def write(folder, name, data):
     (folder / name).write_text(
         json.dumps(data, default=str, indent=2, ensure_ascii=False) + "\n"
@@ -99,9 +109,10 @@ def wizard_site(client, role):
         "room": 1,
         "slot": 4,
     }
-    assert (
-        ok(client.post(path + "/confirm", json=plan, headers=headers))["created"] == 5
-    )
+    from .test_space_setup import wait_for_wizard
+
+    assert client.post(path + "/confirm", json=plan, headers=headers).status_code == 202
+    assert wait_for_wizard(client, path)["processed"] == 5
     publish(client, site["id"])
     return site
 
@@ -341,15 +352,71 @@ def test_source(client, aggregation, tmp_path_factory):
         )
 
 
+def prepare_previous_export(conn, shelf):
+    """Install a completed export and the original English and Arabic templates."""
+    from psycopg.types.json import Jsonb
+    from ..space_wizard_notifications import definitions
+
+    code = "spaces.export_succeeded"
+    contract = next(item.contract() for item in definitions() if item.producer_code == code)
+    del contract["placeholders"]["expires_at"], contract["placeholders"]["timezone"]
+    conn.execute(
+        """INSERT INTO system_notification_producers
+           (producer_code,feature_code,event_type,required_for_business_commit,contract_version,contract_definition)
+           VALUES (%s,'spaces','export_succeeded',false,1,%s)""", (code, Jsonb(contract)),
+    )
+    templates = {
+        "en": ("Site file ready", "<p>Open Physical spaces and select Site transfers to download the file for Site {site_code} within 24 hours.</p>"),
+        "ar": ("ملف الموقع جاهز", "<p>افتح المساحات المادية وحدد عمليات نقل المواقع لتنزيل ملف الموقع {site_code} خلال 24 ساعة.</p>"),
+    }
+    version = uuid4()
+    conn.execute(
+        """INSERT INTO system_notification_configuration_versions
+           (id,producer_code,version,enabled,subject_template,body_template_rich_text,priority,
+            audience_mode,resource_presentation,operational_owner,change_reason,created_by_user_id)
+           VALUES (%s,%s,1,true,%s,%s,'normal','requester','{}','Test archive',
+                   'Install approved space-wizard notification templates',1)""",
+        (version, code, *templates["en"]),
+    )
+    for language, values in templates.items():
+        conn.execute(
+            """INSERT INTO system_notification_configuration_translations
+               (configuration_version_id,language_tag,subject_template,body_template_rich_text,
+                review_status,reviewed_by_user_id,reviewed_at)
+               VALUES (%s,%s,%s,%s,'published',1,now())""", (version, language, *values),
+        )
+    conn.execute("UPDATE system_notification_producers SET active_configuration_version_id=%s WHERE producer_code=%s",
+                 (version, code))
+    conn.execute(
+        """INSERT INTO space_operations(id,kind,site_id,requested_by,source,inputs,state,finished_at)
+           SELECT gen_random_uuid(),'export',site_id,1,'seeding','{}','succeeded',now()-interval '5 hours'
+           FROM spaces WHERE id=%s""", (shelf,),
+    )
+
+
+def check_export_upgrade(conn):
+    from ..messaging.notification_configuration import verify_contract
+
+    _, producer = verify_contract(conn, "spaces.export_succeeded")
+    templates = json.loads((ROOT / "database/seeds/space-wizard-notification-templates.json").read_text())
+    rows = conn.execute("""SELECT language_tag,subject_template,body_template_rich_text
+                          FROM system_notification_configuration_translations
+                          WHERE configuration_version_id=%s AND review_status='published'""",
+                        (producer["active_configuration_version_id"],)).fetchall()
+    assert {r["language_tag"]: [r["subject_template"], r["body_template_rich_text"]] for r in rows} == templates["spaces.export_succeeded"]
+    assert conn.execute("""SELECT count(*) AS n FROM space_operations WHERE kind='export'
+                           AND download_expires_at=finished_at+interval '24 hours'""").fetchone()["n"] == 1
+
+
 def test_destination(client, tmp_path_factory):
     folder = tmp_path_factory.getbasetemp().parent
     migrations = [
         Path(p) for p in os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"].split(os.pathsep)
     ]
-    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 150)]
+    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 154)]
     with db() as conn:
         assert (
-            conn.execute("SELECT max(version) AS v FROM schema_migrations")
+            conn.execute("SELECT max(version) AS v FROM schema_migrations WHERE version <> '152_site_export_download_period'")
             .fetchone()["v"]
             .startswith("134_")
         )
@@ -403,9 +470,16 @@ def test_destination(client, tmp_path_factory):
                 (item, field, old, target, note),
             )
     for migration in migrations[3:]:
+        if migration.name == "152_site_export_download_period.sql":
+            continue
         with db() as conn:
+            if migration.name == "153_site_export_deadlines.sql":
+                prepare_previous_export(conn, home)
+                conn.commit()
+                conn.execute("SELECT set_config('app.user_id','1',true)")
             conn.execute(migration.read_text(), prepare=False)
     with db() as conn:
+        check_export_upgrade(conn)
         with pytest.raises(psycopg.errors.CheckViolation) as rejected, conn.transaction():
             conn.execute("UPDATE aggregations SET medium='digital' WHERE id=%s", (item,))
         assert rejected.value.diag.constraint_name == "aggregation_medium_storage_assigned"

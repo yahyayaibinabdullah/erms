@@ -11,6 +11,7 @@ from .physical_space_messages import reminder_schedule, space_text as t
 from .physical_space_context import dialog_footer, dialog_title, space_identity
 from .physical_space_levels import level_button, level_heading, level_icon, terminal_limit_key
 from .physical_space_finder import SpaceFinder
+from .physical_space_progress import pending, show_operation
 
 
 BASE = "/api/v1/physical-spaces"
@@ -44,6 +45,8 @@ class SpaceBrowser:
         self.finder = SpaceFinder(self)
         self.tree = None
         self.selected_button = None
+        self.wizard_host = None
+        self.wizard_controls = []
 
     def current(self, revision):
         return self.active() and self.revision == revision
@@ -134,9 +137,12 @@ class SpaceBrowser:
 
     def site_actions(self):
         from .physical_site_transfer import import_dialog
+        from .physical_transfer_progress import transfer_dialog
 
         ui.button(t("create_site"), icon="add", on_click=self.create_site).props("unelevated no-caps no-wrap")
         ui.button(t("transfer_import"), icon="file_upload", on_click=partial(import_dialog, self)).props("outline no-caps no-wrap")
+
+        ui.button(t("transfer_list"), icon="swap_vert", on_click=partial(transfer_dialog, self)).props("flat no-caps no-wrap")
 
     def layout(self):
         self.workspace("sites")
@@ -151,7 +157,7 @@ class SpaceBrowser:
                     if self.can_create:
                         ui.label(t("empty_site_setup")).classes("max-w-xl text-sm text-slate-600")
                 if self.can_create:
-                    with ui.grid().classes("detail-action-row w-full max-w-xs grid-cols-1 sm:w-auto sm:grid-cols-2 gap-2 pt-2"):
+                    with ui.grid().classes("detail-action-row w-full max-w-full grid-cols-1 sm:w-auto sm:grid-cols-3 gap-2 pt-2"):
                         self.site_actions()
             return
         if self.can_create:
@@ -252,7 +258,7 @@ class SpaceBrowser:
         for row in result["items"]:
             key = row["id"]
             name = (row.get("localized") or row)["name"]
-            with ui.grid(columns="1.5rem minmax(0,1fr)").classes("w-full items-center gap-1"):
+            with ui.grid(columns="1.5rem minmax(0,1fr) auto").classes("w-full items-center gap-1"):
                 if row["levels"][-1] != row["space_type"]:
                     opened = key in self.expanded
                     toggle = ui.button(icon="expand_more" if opened else "chevron_right", on_click=partial(self.expand, key)).props(
@@ -261,7 +267,7 @@ class SpaceBrowser:
                     if not opened:
                         toggle.classes("rtl:-scale-x-100")
                 label = f'{row["code"]} · {name}'
-                choose = partial(self.details, "history", space_id=key) if self.tab == "history" else partial(self.select, key)
+                choose = partial(self.select, key)
                 button = level_button(row["space_type"], label, choose).props("dense align=left").classes(
                     "detail-action-row col-start-2 w-full min-w-0 rounded-md px-1")
                 button.props["aria-label"] = f'{t(row["space_type"])} · {label}'
@@ -269,6 +275,8 @@ class SpaceBrowser:
                     button.props("aria-current=true")
                     button.classes("bg-blue-50 text-primary")
                     self.selected_button = button
+                if row.get("wizard_pending"):
+                    ui.spinner(size="18px").props("data-wizard-tree").tooltip(t("wizard_work"))
             if key in self.expanded:
                 with ui.column().classes("ms-3 w-auto self-stretch gap-1 border-s border-slate-200 ps-1.5"):
                     self.paint_branch(key)
@@ -282,7 +290,7 @@ class SpaceBrowser:
             if self.active() and self.branch_requests.get(parent) is token:
                 ui.notify(self.error_text(error),color="negative")
             return
-        if self.active() and self.tab in (None,"history") and self.branch_requests.get(parent) is token:
+        if self.active() and self.tab is None and self.branch_requests.get(parent) is token:
             self.pages[parent] = page,result
             if parent is None and page == 0 and not result["items"]:
                 self.selected = None
@@ -322,6 +330,7 @@ class SpaceBrowser:
         if not self.current(revision):
             return
         self.selected = node
+        self.mark_wizard(node)
         self.contents_page = page
         self.tab = None
         self.paint_tree()
@@ -390,8 +399,17 @@ class SpaceBrowser:
                     ui.label(t(label)).classes("text-xs text-slate-600")
                     ui.label(t("unknown") if value is None else str(value)).classes("font-semibold tabular-nums")
 
+    def mark_wizard(self, node):
+        if node["space_type"] != "site":
+            return
+        for root in self.pages.get(None, (0, {"items": []}))[1]["items"]:
+            if root["id"] == node["id"]:
+                root["wizard_pending"] = pending(node.get("wizard"))
+
     def actions(self,node):
         from .physical_scan_workbench import label_button,workbench
+        self.wizard_controls = []
+        self.wizard_host = ui.column().classes("w-full gap-0 empty:hidden")
         with ui.row().props("data-space-actions").classes("detail-action-row w-full items-center gap-x-3 gap-y-1"):
             action_style = "flat dense no-caps"
             label_button(self.api,"space",node["id"],self.error_text,can_retire=node["can_administer"]).props("no-caps")
@@ -399,21 +417,24 @@ class SpaceBrowser:
                 ui.button(t("scan_workbench"),icon="qr_code_scanner",on_click=partial(workbench,self,node)).props(action_style)
             if not node["can_administer"]:
                 return
-            ui.button(t("edit"), icon="edit", on_click=partial(self.editor,"edit",node)).props(action_style)
+            self.wizard_controls.append(ui.button(t("edit"), icon="edit", on_click=partial(self.editor,"edit",node)).props(action_style))
             levels = node["levels"]
             level = levels.index(node["space_type"])
             if level+1 < len(levels):
-                ui.button(t("add_type",kind=t(levels[level+1])),icon="add",on_click=partial(self.editor,"add",node)).props(action_style)
+                self.wizard_controls.append(ui.button(t("add_type",kind=t(levels[level+1])),icon="add",on_click=partial(self.editor,"add",node)).props(action_style))
             if node["space_type"] == "site":
                 from .physical_site_transfer import export_dialog
-                ui.button(t("transfer_export"),icon="download",on_click=partial(export_dialog,self,node)).props(action_style)
-                ui.button(t("wizard"),icon="account_tree",on_click=partial(self.wizard,node)).props(action_style)
+                self.wizard_controls.append(ui.button(t("transfer_export"),icon="download",on_click=partial(export_dialog,self,node)).props(action_style))
+                self.wizard_controls.append(ui.button(t("wizard"),icon="account_tree",on_click=partial(self.wizard,node)).props(action_style))
                 if node["publication"] == "draft":
-                    ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props(action_style)
+                    self.wizard_controls.append(ui.button(t("publish"),icon="publish",on_click=partial(self.confirm,"publish",node)).props(action_style))
                 ui.button(t("permissions"),icon="key",on_click=partial(self.grants,node)).props(action_style)
-                ui.button(t("edit_site_levels"),icon="schema",on_click=partial(self.template,node)).props(action_style)
+                self.wizard_controls.append(ui.button(t("edit_site_levels"),icon="schema",on_click=partial(self.template,node)).props(action_style))
             if not node["has_children"]:
-                ui.button(t("delete"),icon="delete_outline",on_click=partial(self.confirm,"delete",node)).props(action_style)
+                self.wizard_controls.append(ui.button(t("delete"),icon="delete_outline",on_click=partial(self.confirm,"delete",node)).props(action_style))
+
+        if node.get("wizard") and node["wizard"]["state"] != "succeeded":
+            show_operation(self, node, node["wizard"])
 
     async def details(self, tab, page=0, *, space_id=None):
         if self.tab == "find" and tab == "holdings" and space_id is None:
@@ -455,26 +476,16 @@ class SpaceBrowser:
         if tab=="history" and page and not history["items"]:
             await self.details("history",0)
             return
-        keep_tree = tab == self.tab == "history" and self.tree is not None and not self.tree.is_deleted
-        change_node = self.selected is None or self.selected["id"] != key
         self.tab = tab
         self.selected = node
+        self.tree = None
         detail_host = self.host
         if self.finder.query:
-            if not keep_tree:
-                self.workspace("sites")
+            self.workspace("sites")
             detail_host = self.body
-        elif not keep_tree:
+        else:
             self.host.clear()
-        if tab == "history":
-            if keep_tree:
-                self.pane.clear()
-                if change_node:
-                    self.paint_tree()
-            else:
-                self.tree_and_pane(detail_host)
-        with (self.pane if tab=="history" else detail_host), ui.column().classes(
-                "w-full min-w-0 gap-4" if tab=="history" else "w-full min-w-0 gap-4 p-4"):
+        with detail_host, ui.column().classes("w-full min-w-0 gap-4 p-4"):
             if self.finder.query:
                 ui.button(t("finder_back"), icon="search", on_click=self.finder.resume).props("flat dense no-caps")
             else:

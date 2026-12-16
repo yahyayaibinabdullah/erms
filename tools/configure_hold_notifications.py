@@ -16,6 +16,8 @@ def configure(c, administrator_id, operational_owner, feature='hold'):
 
     if feature == 'physical-request':
         from backend.services.api.physical_request_notifications import definitions
+    if feature == 'space-wizard':
+        from backend.services.api.space_wizard_notifications import definitions
     config.require_admin(c, administrator_id)
     templates = json.loads(
         (
@@ -71,7 +73,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--administrator-id", type=int, required=True)
     parser.add_argument("--operational-owner", required=True)
-    parser.add_argument("--feature", choices=["hold","physical-request"], default="hold")
+    parser.add_argument("--feature", choices=["hold","physical-request","space-wizard"], default="hold")
     args = parser.parse_args()
     from dotenv import load_dotenv
 

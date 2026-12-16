@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "920288f833b843f3c52eb416d1f1d419a305fcadde721cffe4e95e092df28436",
-  "catalogue_sha256": "5610d95fa0c27ce9fa36c26b269a6e3d73aa282419afd73bff7819284a9e374d",
+  "catalogue_sha256": "705082877c0802d0e70a5f82dc21266192cb94e639a90cd091c5cc8c5b72f817",
   "terminology_sha256": "a550998d2234786f43a388d19750520ab010e40f0c8fd189afa853bb64b3a268",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -30525,6 +30525,36 @@
       }
     },
     {
+      "message_key": "settings.field.site_export_download_period_hours.description",
+      "translated_text": "أدخل عدد الساعات التي يتاح فيها تنزيل ملف الموقع بعد تصديره. استخدم عددًا صحيحًا لا يقل عن 1. القيمة الافتراضية هي 24. لا يتغير آخر موعد لتنزيل الملفات الجاهزة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "wathiq-arabic-contextual",
+        "batch_id": "site-export-deadlines-20261216",
+        "generated_at": "2026-12-16T05:04:56+00:00"
+      }
+    },
+    {
+      "message_key": "settings.field.site_export_download_period_hours.label",
+      "translated_text": "مدة إتاحة ملف الموقع للتنزيل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "wathiq-arabic-contextual",
+        "batch_id": "site-export-deadlines-20261216",
+        "generated_at": "2026-12-16T05:02:05+00:00"
+      }
+    },
+    {
       "message_key": "settings.field.smtp_auth_enabled.description",
       "translated_text": "حدد الحاجة إلى المصادقة؛ يتطلب تفعيلها اسم مستخدم وكلمة مرور. النوع: نعم أو لا. غير مضبوط في البداية؛ اضبطه عند الحاجة. تحفظ الإعدادات المرتبطة معا. تقرأ العمليات الجديدة الإعدادات المحفوظة مباشرة؛ لا يلزم إعادة التشغيل.",
       "quality_flags": [],
@@ -31445,6 +31475,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.buildings",
+      "translated_text": "المباني",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215133018",
+        "generated_at": "2026-12-15T13:30:18+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_assignment",
       "translated_text": "تعيين مجموعة أو نقلها",
       "quality_flags": [],
@@ -31513,17 +31559,6 @@
     {
       "message_key": "spaces.ui.by_space",
       "translated_text": "حسب المساحة",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.capacity",
-      "translated_text": "السعة الاستيعابية للملفات: {value}",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -32258,6 +32293,22 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.floors",
+      "translated_text": "الطوابق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
       }
     },
     {
@@ -33031,17 +33082,6 @@
       }
     },
     {
-      "message_key": "spaces.ui.per_parent",
-      "translated_text": "عدد الوحدات من نوع {child} لكل {parent}",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
       "message_key": "spaces.ui.permission",
       "translated_text": "الصلاحية",
       "quality_flags": [],
@@ -33198,17 +33238,6 @@
     {
       "message_key": "spaces.ui.properties",
       "translated_text": "الخصائص",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.proposed_addresses",
-      "translated_text": "العناوين المقترحة",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -34822,6 +34851,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.rows",
+      "translated_text": "الصفوف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.run_changed",
       "translated_text": "تغيرت المساحات المحددة. اطلب الاقتراحات مجددًا.",
       "quality_flags": [],
@@ -35528,6 +35573,22 @@
       }
     },
     {
+      "message_key": "spaces.ui.shelves",
+      "translated_text": "الرفوف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
       "message_key": "spaces.ui.site",
       "translated_text": "موقع",
       "quality_flags": [],
@@ -35921,6 +35982,28 @@
       }
     },
     {
+      "message_key": "spaces.ui.transfer_continue",
+      "translated_text": "يمكنك مغادرة هذه الصفحة. سيرسل واثق إليك رسالة عند انتهاء عملية النقل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_created",
+      "translated_text": "حفظ واثق الموقع كمسودة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.transfer_download",
       "translated_text": "تنزيل ملف الموقع",
       "quality_flags": [],
@@ -35929,6 +36012,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_download_deadline",
+      "translated_text": "آخر موعد للتنزيل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "wathiq-arabic-contextual",
+        "batch_id": "site-export-deadlines-20261216",
+        "generated_at": "2026-12-16T05:02:05+00:00"
       }
     },
     {
@@ -35954,8 +36052,41 @@
       }
     },
     {
+      "message_key": "spaces.ui.transfer_empty",
+      "translated_text": "لا توجد لديك عمليات نقل مواقع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_expired",
+      "translated_text": "انتهت صلاحية الملف. صدّر الموقع مرة أخرى.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.transfer_export",
       "translated_text": "تصدير الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_failed",
+      "translated_text": "تعذّرت عملية النقل. لم يحفظ واثق أي تغييرات. راجع الموقع وأعد المحاولة.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -36053,8 +36184,8 @@
       }
     },
     {
-      "message_key": "spaces.ui.transfer_limit",
-      "translated_text": "الحد الأقصى لكل ملف موقع هو 32 ميبيبايت و٥٠٬٠٠٠ مساحة.",
+      "message_key": "spaces.ui.transfer_list",
+      "translated_text": "عمليات نقل المواقع",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -36108,6 +36239,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.transfer_prepare",
+      "translated_text": "تجهيز ملف الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.transfer_preserve_code",
       "translated_text": "أبقِ الرمز الأصلي. فهو متاح في النظام الوجهة.",
       "quality_flags": [],
@@ -36141,8 +36283,30 @@
       }
     },
     {
+      "message_key": "spaces.ui.transfer_queued",
+      "translated_text": "في انتظار البدء",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.transfer_rank",
       "translated_text": "تغيّر الدرجات البديلة ترتيب درجات السرية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_reading",
+      "translated_text": "جارٍ التحقق من ملف الموقع",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -36176,6 +36340,17 @@
     {
       "message_key": "spaces.ui.transfer_review_again",
       "translated_text": "راجع التغييرات قبل الاستيراد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_saving",
+      "translated_text": "جارٍ إنشاء مسودة الموقع",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -36240,6 +36415,39 @@
       }
     },
     {
+      "message_key": "spaces.ui.transfer_unavailable",
+      "translated_text": "عملية النقل غير متاحة. تحقق من صلاحياتك في الموقع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_upload_limit",
+      "translated_text": "يتجاوز حجم الملف الحد الأقصى للرفع. تحقق من الحد في الإعدادات.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.transfer_uploading",
+      "translated_text": "جارٍ إرسال ملف الموقع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.transfer_use_default",
       "translated_text": "استخدام المستوى المشترك",
       "quality_flags": [],
@@ -36262,8 +36470,8 @@
       }
     },
     {
-      "message_key": "spaces.ui.type_total",
-      "translated_text": "{kind} · {number}",
+      "message_key": "spaces.ui.transfer_writing",
+      "translated_text": "جارٍ تجهيز ملف الموقع",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -36339,8 +36547,723 @@
       }
     },
     {
+      "message_key": "spaces.ui.wizard_aggregations_few",
+      "translated_text": "{number} ملفات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_aggregations_one",
+      "translated_text": "{number} ملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_aggregations_other",
+      "translated_text": "{number} ملفًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_aggregations_two",
+      "translated_text": "ملفان",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215133430",
+        "generated_at": "2026-12-15T13:34:30+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_background",
+      "translated_text": "متابعة في الخلفية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_boxes_optional",
+      "translated_text": "الصناديق اختيارية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_boxes_required",
+      "translated_text": "الصناديق إلزامية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_busy",
+      "translated_text": "ينشئ واثق مساحات لهذا الموقع. انتظر حتى تنتهي العملية قبل تغيير الهيكل الهرمي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_capacity",
+      "translated_text": "السعة التخزينية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_check",
+      "translated_text": "التحقق من الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_children",
+      "translated_text": "{kind} · {number}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_continue",
+      "translated_text": "يمكنك مغادرة هذه الصفحة. سيواصل واثق إنشاء المساحات وسيرسل إليك رسالة عند انتهاء العملية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_count",
+      "translated_text": "العدد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215133018",
+        "generated_at": "2026-12-15T13:30:18+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_count_label",
+      "translated_text": "{children} لكل {parent}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215133430",
+        "generated_at": "2026-12-15T13:34:30+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_edit",
+      "translated_text": "تعديل الأعداد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_error_access",
+      "translated_text": "تغيّر حق وصولك إلى هذا الموقع. تحقق من صلاحياتك في الموقع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_error_changed",
+      "translated_text": "تغيّر الموقع أو مستوياته. راجع الإعدادات الحالية قبل إعادة المحاولة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_error_failed",
+      "translated_text": "راجع الأعداد وأعد المحاولة. إذا استمرت المشكلة، فاتصل بالمسؤول.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_error_occupied",
+      "translated_text": "توجد مساحات فرعية في هذا الموقع. تحقق من الهيكل الهرمي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_error_settings",
+      "translated_text": "تحقق من مستويات الموقع والحد الأقصى للمستوى الأمني قبل إعادة المحاولة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_example",
+      "translated_text": "مثال على عنوان {level}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_failure",
+      "translated_text": "تعذّر الإنشاء. لم يحفظ واثق أي مساحات جديدة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.wizard_has_children",
       "translated_text": "يحتوي هذا الموقع على مساحات فرعية. افتح موقعاً فارغاً لاستخدام المعالج.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_level",
+      "translated_text": "المستوى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_levels",
+      "translated_text": "المساحات حسب المستوى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_bay",
+      "translated_text": "وحدة رفوف واحدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_box",
+      "translated_text": "صندوق واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_building",
+      "translated_text": "مبنى واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_floor",
+      "translated_text": "طابق واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_room",
+      "translated_text": "قاعة واحدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_row",
+      "translated_text": "صف واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_shelf",
+      "translated_text": "رف واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_one_slot",
+      "translated_text": "موضع واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_parent",
+      "translated_text": "لكل مستوى أعلى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per",
+      "translated_text": "{number} لكل {parent}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per_box_few",
+      "translated_text": "{number} ملفات لكل صندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per_box_one",
+      "translated_text": "{number} ملف لكل صندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per_box_other",
+      "translated_text": "{number} ملفًا لكل صندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per_box_two",
+      "translated_text": "ملفان لكل صندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215133430",
+        "generated_at": "2026-12-15T13:34:30+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_per_slot",
+      "translated_text": "صندوق لكل موضع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_processed",
+      "translated_text": "تمت معالجة {done} من أصل {total} مساحة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_processing",
+      "translated_text": "جارٍ معالجة المستوى · {level}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_queued",
+      "translated_text": "في انتظار إنشاء المساحات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_retry",
+      "translated_text": "إعادة المحاولة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_site_capacity",
+      "translated_text": "سعة الموقع بالملفات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_spaces",
+      "translated_text": "المساحات المطلوب إنشاؤها",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_step",
+      "translated_text": "الخطوة {number} من 2",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_total",
+      "translated_text": "المجموع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-wizard-review-v1",
+        "batch_id": "wizard-review-20261215132614",
+        "generated_at": "2026-12-15T13:26:14+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_unavailable",
+      "translated_text": "يتعذّر على واثق تحديث التقدم الآن. سيعيد التحقق تلقائيًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_uncertain",
+      "translated_text": "تعذّر على واثق تأكيد الاستلام. حدد «التحقق من الطلب» لإعادة إرسال الطلب نفسه بأمان.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.wizard_work",
+      "translated_text": "جارٍ إنشاء المساحات",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",

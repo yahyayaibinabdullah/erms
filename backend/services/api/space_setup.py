@@ -3,6 +3,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query
+from psycopg.types.json import Jsonb
 from pydantic import Field
 
 from .concurrency import expected_version
@@ -22,8 +23,8 @@ class WizardInputs(ApiModel):
     hierarchy_version: int = Field(gt=0)
 
 
-def _setup(connection, site_id):
-    _require_admin(connection, site_id)
+def _setup(connection, site_id, *, worker=False):
+    _require_admin(connection, site_id, change_structure=not worker)
     site = _detail(connection,site_id)
     hierarchy = connection.execute(
         "SELECT version,levels FROM space_hierarchies WHERE id=%s FOR SHARE", (site["hierarchy_id"],),
@@ -106,34 +107,57 @@ def preview_wizard(site_id: int, payload: WizardInputs, connection: Database, ve
     return review
 
 
-@router.post("/{site_id}/wizard/confirm", status_code=201)
+def _can_read_operation(connection, site_id):
+    if not connection.execute(
+        "SELECT space_site_access(%s,'spaces.administer') AS allowed", (site_id,),
+    ).fetchone()["allowed"]:
+        raise HTTPException(404, detail="Site not found")
+
+
+@router.get("/{site_id}/wizard/status")
+@operation_policy("resource_scoped", "spaces.administer")
+def wizard_status(site_id: int, connection: Database, operation_id: UUID | None = None):
+    _can_read_operation(connection, site_id)
+    row = connection.execute(
+        """SELECT id,state,level,processed,total,error_code,
+                  CASE WHEN state='failed' THEN inputs END AS retry_inputs
+           FROM space_operations WHERE kind='wizard' AND site_id=%s AND (%s::uuid IS NULL OR id=%s)
+           ORDER BY requested_at DESC,id DESC LIMIT 1""", (site_id, operation_id, operation_id),
+    ).fetchone()
+    if row:
+        row["processed"] = int(row["processed"])
+        row["total"] = int(row["total"])
+    return row
+
+
+@router.post("/{site_id}/wizard/confirm", status_code=202)
 @operation_policy("resource_scoped", "spaces.administer")
 def generate_spaces(site_id: int, payload: WizardInputs, connection: Database,
                     command_id: Annotated[UUID, Header(alias="Idempotency-Key")],
                     version: int = Depends(expected_version)):
-    site, hierarchy = _setup(connection,site_id)
+    _can_read_operation(connection, site_id)
+    inputs = payload.model_dump(mode="json")
     command = SpaceCommand(connection, command_id, "generate_spaces",
-                           {**payload.model_dump(mode="json"),"site_id":site_id,"site_version":version})
+                           {**inputs, "site_id":site_id, "site_version":version})
     if command.previous is not None:
-        return command.previous
-    review = _review(connection,site,hierarchy,payload,version)
-    parent_type = "site"
-    for level in review["levels"]:
-        connection.execute(
-            """INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
-               SELECT parent.hierarchy_id,parent.id,%(level)s,
-                      %(prefix)s || lpad(n::text,greatest(2,length(n::text)),'0'),
-                      %(name)s || ' ' || n,n,%(security)s
-               FROM spaces parent CROSS JOIN generate_series(1,%(count)s) n
-               WHERE parent.site_id=%(site)s AND parent.space_type=%(parent)s
-               ORDER BY parent.id,n""",
-            {"level":level, "prefix":PREFIX[level], "name":level.title(), "security":payload.security_level_id,
-             "count":payload.children_per_parent[level], "parent":parent_type, "site":site_id},
-        )
-        parent_type = level
-    result = {"site_id":site_id, "created":review["total"], "totals":review["totals"]}
-    command.finish(result)
-    return result
+        # Older confirmations already created the complete hierarchy.
+        if "created" in command.previous:
+            total = command.previous["created"]
+            return {"id":command_id, "state":"succeeded", "processed":total, "total":total}
+        return wizard_status(site_id, connection, command_id)
+    site, hierarchy = _setup(connection, site_id)
+    review = _review(connection, site, hierarchy, payload, version)
+    accepted = connection.execute(
+        """INSERT INTO space_operations(id,site_id,requested_by,request_id,source,site_version,inputs,total)
+           VALUES (%s,%s,current_user_id(),nullif(current_setting('app.request_id',true),'')::uuid,
+                   current_setting('app.event_source'),%s,%s,%s)
+           ON CONFLICT DO NOTHING RETURNING id""",
+        (command_id, site_id, version, Jsonb(inputs), review["total"]),
+    ).fetchone()
+    if not accepted:
+        raise HTTPException(409, detail="This confirmation belongs to another operation")
+    command.finish({"site_id":site_id, "operation_id":str(command_id)})
+    return wizard_status(site_id, connection, command_id)
 
 
 @router.post("/{site_id}/publish")
@@ -151,7 +175,7 @@ def publish_site(site_id: int, connection: Database, version: int = Depends(expe
 
 def _levels_review(connection,site_id,payload,version, *, writing=False):
     if writing:
-        _require_admin(connection, site_id)
+        _require_admin(connection, site_id, change_structure=True)
     hierarchy = connection.execute(
         """SELECT h.id,h.levels,h.version FROM space_hierarchies h JOIN spaces s ON s.hierarchy_id=h.id
            WHERE s.id=%s AND s.space_type='site' AND space_site_access(s.id,'spaces.administer')"""

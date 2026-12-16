@@ -2026,6 +2026,24 @@
       "service": "API"
     },
     {
+      "setting": "SITE_EXPORT_DOWNLOAD_PERIOD_HOURS",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.2",
+      "default_or_requirement": 24,
+      "category": "content",
+      "consumers": [
+        {
+          "path": "backend/services/api/space_wizard_work.py",
+          "scope": "Sets the download deadline when a Site export completes."
+        }
+      ],
+      "templates": [],
+      "purpose": "Enter the number of hours a Site file stays available after export. Use a whole number of 1 or more. The default is 24. Files that are ready keep their deadlines.",
+      "runtime_status": "database_only_site_export",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
       "setting": "SMTP_AUTH_ENABLED",
       "authority": "database",
       "contract": "specs/application-configuration.md section 5.7",
@@ -2871,7 +2889,7 @@
     }
   ],
   "reconciliation": [
-    "All 63 database settings have explicit API registry categories.",
+    "All 64 database settings have explicit API registry categories.",
     "All six environment templates are checked, including the generated API and standalone indexer examples.",
     "Later request-presentation settings follow the approved Administration Settings amendment; original phase evidence remains historical.",
     "SSL_CERT_FILE is optional process TLS infrastructure; public certificates use platform trust.",

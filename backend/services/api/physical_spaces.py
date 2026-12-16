@@ -92,7 +92,18 @@ _VISIBLE = """
 """
 
 
-def _require_admin(connection, site_id):
+def _check_wizard_idle(connection, site_id):
+    if connection.execute(
+        """SELECT 1 FROM space_operations WHERE kind='wizard' AND site_id=%s
+           AND state IN ('queued','running') AND space_site_access(site_id,'spaces.administer')""",
+        (site_id,),
+    ).fetchone():
+        raise HTTPException(409, detail={"message_key": "spaces.ui.wizard_busy"})
+
+
+def _require_admin(connection, site_id, *, change_structure=False):
+    if change_structure:
+        _check_wizard_idle(connection, site_id)
     # Serialize Site edits and grant changes before checking the current grants.
     acquire_continuity_shared_lock(connection)
     row = connection.execute(
@@ -105,6 +116,8 @@ def _require_admin(connection, site_id):
         "SELECT space_site_access(%s,'spaces.administer') AS allowed", (site_id,),
     ).fetchone()["allowed"]:
         raise HTTPException(404, detail="Site not found")
+    if change_structure:
+        _check_wizard_idle(connection, site_id)
 
 
 @router.post("/sites/{site_id}/boxes", status_code=201)
@@ -323,7 +336,7 @@ def _lock_node(connection, space_id, version):
     row = connection.execute("SELECT site_id FROM spaces WHERE id=%s AND id>0", (space_id,)).fetchone()
     if row is None:
         raise HTTPException(404, detail="Space not found")
-    _require_admin(connection, row["site_id"])
+    _require_admin(connection, row["site_id"], change_structure=True)
     connection.execute("SELECT id FROM spaces WHERE id=%s FOR UPDATE", (space_id,))
     node = _detail(connection, space_id)
     if node["version"] != version:
@@ -445,6 +458,9 @@ def space_detail(space_id: int, connection: Database, request: Request):
     ).fetchone()
     from .physical_placement import visible_measures
     measures=visible_measures(connection,space_id)
+    if node["space_type"] == "site" and details["can_administer"]:
+        from .space_setup import wizard_status
+        details["wizard"] = wizard_status(space_id, connection)
     return {**node, **details, **measures}
 
 
@@ -595,8 +611,11 @@ def space_branch(
             {**params,"order":anchor["storage_order"],"anchor":anchor_id},
         ).fetchone()["n"]
         params["offset"] = preceding // limit * limit
+    pending = "" if parent_id is not None else """,
+        scope.admin AND EXISTS (SELECT FROM space_operations w WHERE w.kind='wizard' AND w.site_id=s.id
+                                AND w.state IN ('queued','running')) AS wizard_pending"""
     rows = connection.execute(
-        f"""{cte} SELECT {_SPACE_FIELDS} {_SPACE_FROM} {scope}
+        f"""{cte} SELECT {_SPACE_FIELDS} {pending} {_SPACE_FROM} {scope}
             ORDER BY s.storage_order,s.id LIMIT %(limit)s OFFSET %(offset)s""",params,
     ).fetchall()
     page = localize_rows(rows[:limit], preferred_language(connection, request), "name")

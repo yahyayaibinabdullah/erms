@@ -1,10 +1,11 @@
 """Export a Site or review a Site file before import."""
 
 import json
+from tempfile import SpooledTemporaryFile
 from uuid import uuid4
 
 import httpx
-from nicegui import ui
+from nicegui import run, ui
 
 from .api_client import ApiError
 from .i18n_catalogue import render_message
@@ -13,8 +14,8 @@ from .physical_space_context import dialog_footer, dialog_title, space_identity
 from .physical_space_browser import BASE
 from .physical_space_dialogs import option, text_field
 from .physical_space_messages import space_text as t
+from .physical_transfer_progress import transfer_dialog
 
-MAX_BYTES = 32 * 1024 * 1024
 PAGE_SIZE = 25
 # A complete Site transfer can take longer than an ordinary page request.
 TRANSFER_TIMEOUT = httpx.Timeout(30, connect=5, read=300)
@@ -25,7 +26,7 @@ def export_dialog(browser, node):
         ui.dialog() as dialog,
         ui.card().props("data-site-export").classes("w-[620px] max-w-full gap-4"),
     ):
-        dialog_title(dialog,t("transfer_export"),"download")
+        dialog_title(dialog, t("transfer_export"), "download")
         space_identity(node)
         ui.label(t("export_references")).classes("font-semibold")
         ui.label(t("transfer_privacy"))
@@ -37,28 +38,33 @@ def export_dialog(browser, node):
             ui.label(t("export_contact_hint")).classes("text-sm text-slate-600 ps-10")
         feedback = ui.label().classes("text-negative")
 
+        confirmation = {}
+
         async def download():
             if not button.enabled:
                 return
             button.disable()
+            button.props("loading")
+            key = confirmation.setdefault((security.value, contact.value), str(uuid4()))
             try:
                 data = await browser.api.request(
                     "POST",
                     f"{BASE}/sites/{node['id']}/export",
-                    timeout=TRANSFER_TIMEOUT,
+                    headers={"Prefer": "respond-async", "Idempotency-Key": key},
                     json={
                         "include_security": security.value,
                         "include_contact": contact.value,
                     },
                 )
                 if browser.active() and dialog.value:
-                    ui.download(data, f"site-{node['id']}.json", "application/json")
                     dialog.close()
+                    transfer_dialog(browser, data)
             except ApiError as exc:
                 if browser.active() and dialog.value:
                     feedback.text = error_text(exc, browser.error_text)
             finally:
                 if not button.is_deleted:
+                    button.props(remove="loading")
                     button.enable()
 
         with dialog_footer():
@@ -66,12 +72,38 @@ def export_dialog(browser, node):
                 render_message("common.action.cancel"), on_click=dialog.close
             ).props("flat no-caps")
             button = ui.button(
-                t("transfer_download"), icon="download", on_click=download
+                t("transfer_prepare"), icon="download", on_click=download
             )
     dialog.open()
 
 
-def import_dialog(browser):
+def _copy_upload(stream, maximum):
+    target = SpooledTemporaryFile(max_size=1024 * 1024)
+    try:
+        while block := stream.read(1024 * 1024):
+            if target.tell() + len(block) > maximum:
+                target.close()
+                return None
+            target.write(block)
+        target.seek(0)
+        return target
+    except BaseException:
+        target.close()
+        raise
+
+
+async def import_dialog(browser):
+    revision = browser.revision
+    try:
+        maximum = (
+            await browser.api.request("GET", BASE + "/transfers", params={"limit": 1})
+        )["max_bytes"]
+    except ApiError as exc:
+        if browser.current(revision):
+            ui.notify(browser.error_text(exc), type="negative")
+        return
+    if not browser.current(revision):
+        return
     choices = {"security": {}, "blank_overrides": {}}
     file = {}
     state = {"review": None, "key": None, "busy": False, "revision": 0}
@@ -107,17 +139,30 @@ def import_dialog(browser):
         control.on_value_change(lambda e: changed(field, e.value or None, child))
         return control
 
-    def clear_file():
+    def discard_file():
+        state.pop("upload", None)
+        previous = file.pop("content", None)
+        if previous and not state["busy"]:
+            previous.close()
         file.clear()
+
+    def clear_file():
+        discard_file()
         choices.clear()
         choices.update(security={}, blank_overrides={}, creating_role_id=role.value)
         invalidate()
         panel.clear()
 
-    def upload_file(event):
+    async def upload_file(event):
         clear_file()
-        content = event.content.read(MAX_BYTES + 1)
-        if len(content) > MAX_BYTES:
+        ticket = object()
+        state["upload"] = ticket
+        content = await run.io_bound(_copy_upload, event.content, maximum)
+        if not alive() or state.get("upload") is not ticket:
+            if content:
+                content.close()
+            return
+        if content is None:
             problem.text = t("transfer_limit")
             return
         file.update(content=content, name=event.name)
@@ -148,7 +193,10 @@ def import_dialog(browser):
                     t("transfer_" + issue["code"]) + (f" · {suffix}" if suffix else "")
                 ).classes("text-negative")
             if "site_conflict" in codes or choices.get("site_code"):
-                watch(text_field("transfer_site_code", view["site_code"], technical=True), "site_code")
+                watch(
+                    text_field("transfer_site_code", view["site_code"], technical=True),
+                    "site_code",
+                )
             with ui.expansion(t("site_settings"), icon="settings").classes("w-full"):
                 for key, value in view["settings"].items():
                     if key == "contact_email":
@@ -282,13 +330,18 @@ def import_dialog(browser):
             files["options"] = ("options.json", options, "application/json")
         else:
             data["options"] = options.decode("utf-8")
-        extra = {}
+        extra = {"timeout": TRANSFER_TIMEOUT}
+        working.text = t("transfer_uploading" if save else "transfer_reading")
+        spinner.set_visibility(True)
+        upload.disable()
         if save:
             dialog.props("persistent")
             cancel.disable()
             data["token"] = review
-            extra["headers"] = {"Idempotency-Key": state["key"]}
-            extra["timeout"] = TRANSFER_TIMEOUT
+            extra["headers"] = {
+                "Idempotency-Key": state["key"],
+                "Prefer": "respond-async",
+            }
         try:
             result = await browser.api.request(
                 "POST",
@@ -303,7 +356,7 @@ def import_dialog(browser):
                 return
             if save:
                 dialog.close()
-                await browser.refreshed(result["site_id"], locate=True)
+                transfer_dialog(browser, result)
             elif revision == state["revision"]:
                 token = result["token"] if result["ready"] else None
                 if token != review:
@@ -317,7 +370,12 @@ def import_dialog(browser):
                 problem.text = error_text(exc, browser.error_text)
         finally:
             state["busy"] = False
+            if not alive():
+                files["file"][1].close()
             if alive():
+                working.text = ""
+                spinner.set_visibility(False)
+                upload.enable()
                 dialog.props(remove="persistent")
                 cancel.enable()
                 enable_preview()
@@ -339,13 +397,21 @@ def import_dialog(browser):
                 on_upload=upload_file,
                 on_rejected=rejected,
                 auto_upload=True,
-                max_file_size=MAX_BYTES,
+                max_file_size=maximum,
                 max_files=1,
             )
             .props('accept=".json"')
             .classes("w-full")
         )
         upload.on("removed", clear_file)
+        with (
+            ui.row()
+            .classes("detail-action-row w-full items-center gap-2")
+            .props("role=status")
+        ):
+            spinner = ui.spinner(size="20px")
+            spinner.set_visibility(False)
+            working = ui.label().classes("empty:hidden")
         panel = ui.column().classes("w-full")
         problem = ui.label().props('role="status"').classes("text-negative")
         with ui.row():
@@ -358,5 +424,5 @@ def import_dialog(browser):
                 t("transfer_confirm"), on_click=lambda: request(save=True)
             )
             confirm.disable()
-    dialog.on("hide", lambda: file.clear())
+    dialog.on("hide", discard_file)
     dialog.open()

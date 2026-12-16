@@ -1,0 +1,62 @@
+{
+  "spaces.wizard_succeeded": {
+    "en": [
+      "Hierarchy created",
+      "<p>Wathiq created all the spaces for Site {site_code}. Open Physical spaces to see the hierarchy.</p>"
+    ],
+    "ar": [
+      "تم إنشاء الهيكل الهرمي",
+      "<p>أنشأ واثق جميع المساحات للموقع {site_code}. افتح المساحات المادية لعرض الهيكل الهرمي.</p>"
+    ]
+  },
+  "spaces.wizard_failed": {
+    "en": [
+      "Hierarchy creation failed",
+      "<p>Wathiq did not save any new spaces for Site {site_code}. Open Physical spaces and select the Site to review the problem.</p>"
+    ],
+    "ar": [
+      "تعذّر إنشاء الهيكل الهرمي",
+      "<p>لم يحفظ واثق أي مساحات جديدة للموقع {site_code}. افتح المساحات المادية وحدد الموقع لمعرفة السبب.</p>"
+    ]
+  },
+  "spaces.export_succeeded": {
+    "en": [
+      "Site file ready",
+      "<p>Open Physical spaces and select Site transfers. Download the file for Site {site_code} before {expires_at} ({timezone}).</p>"
+    ],
+    "ar": [
+      "ملف الموقع جاهز",
+      "<p>افتح المساحات المادية واختر عمليات نقل المواقع. نزّل ملف الموقع {site_code} قبل {expires_at} ({timezone}).</p>"
+    ]
+  },
+  "spaces.export_failed": {
+    "en": [
+      "Site export failed",
+      "<p>Wathiq could not export Site {site_code}. Open Site transfers to review the problem.</p>"
+    ],
+    "ar": [
+      "تعذّر تصدير الموقع",
+      "<p>تعذّر على واثق تصدير الموقع {site_code}. افتح عمليات نقل المواقع لمعرفة السبب.</p>"
+    ]
+  },
+  "spaces.import_succeeded": {
+    "en": [
+      "Site imported",
+      "<p>Wathiq saved Site {site_code} as a draft. Open Physical spaces to review it.</p>"
+    ],
+    "ar": [
+      "تم استيراد الموقع",
+      "<p>حفظ واثق الموقع {site_code} كمسودة. افتح المساحات المادية لمراجعته.</p>"
+    ]
+  },
+  "spaces.import_failed": {
+    "en": [
+      "Site import failed",
+      "<p>Wathiq did not save a new Site. Open Site transfers to review the problem.</p>"
+    ],
+    "ar": [
+      "تعذّر استيراد الموقع",
+      "<p>لم يحفظ واثق موقعًا جديدًا. افتح عمليات نقل المواقع لمعرفة السبب.</p>"
+    ]
+  }
+}

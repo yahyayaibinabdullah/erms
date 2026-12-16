@@ -141,7 +141,8 @@ def application_definitions():
     from ..hold_notifications import definitions
     from ..disposition.notifications import definitions as disposition_definitions
     from ..physical_request_notifications import definitions as request_definitions
-    return (*definitions(), *disposition_definitions(), *request_definitions())
+    from ..space_wizard_notifications import definitions as wizard_definitions
+    return (*definitions(), *disposition_definitions(), *request_definitions(), *wizard_definitions())
 
 
 registry = NotificationRegistry()

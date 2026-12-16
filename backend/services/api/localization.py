@@ -152,6 +152,12 @@ class TranslationArtifactImport(StrictModel):
 
 
 ARABIC_TERMINOLOGY = {
+    "Room (physical storage)": "قاعة",
+    "Rooms (physical storage)": "قاعات",
+    "Bay (physical storage)": "وحدة رفوف",
+    "Bays (physical storage)": "وحدات رفوف",
+    "Slot (physical storage)": "موضع",
+    "Slots (physical storage)": "مواضع",
     "Record": "وثيقة",
     "Records": "وثائق",
     "Aggregation": "ملف",

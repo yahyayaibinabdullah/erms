@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.5, 14 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.7, 16 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,12 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.7 lets administrators set the Site export download period. All three space
+detail tabs use the full width of the page.
+
+Revision 1.6 adds background creation and transfer of Sites. A file can contain all the
+spaces that the wizard creates. The destination controls the maximum upload size.
 
 Revision 1.5 permits staff to register, label, and pack a box before its receiving Site is known.
 Revision 1.4 defines the storage and loan checks for a change to Digital.
@@ -95,16 +101,38 @@ Check this rule on the server at start and at creation.
 2. Show totals as the administrator enters counts. Set the maximum security level for the new
    spaces within the Site ceiling. Collect required values or show the defaults. Apply the Site
    rules for boxes and capacity.
-3. Show a review page before creation. Show the levels, counts per parent, totals by type,
-   terminal capacity, example full addresses, and attribute values. For example, 2 floors × 3
-   rooms × 2 bays × 5 shelves × 4 slots gives 2 floors, 6 rooms, 12 bays, 60 shelves, and 240
-   slots.
+3. Use one **Review spaces** step. Show the Site name and code, the selected maximum
+   security level, and the box rules. Show one row for each selected level in order.
+   Include the level icon, the count per parent, and the total for the level. Show the
+   total number of new spaces and the Site capacity in aggregations separately.
+   For example, 2 floors × 3 rooms × 2 bays × 5 shelves × 4 slots gives 2 floors,
+   6 rooms, 12 bays, 60 shelves, and 240 slots.
+   - Select the lowest level first. Show an illustration of one space at the selected
+     level, its immediate contents, and its capacity. For a slot, show one box and the
+     maximum number of aggregations per box. Show **Unavailable** for an unknown limit.
+   - Show one example address at the lowest level. When the user selects a row, change
+     the illustration and highlight the corresponding code in the example. Keep the
+     address in code order in both languages. Omit address ranges and lists of proposed spaces.
+   - **Edit counts** returns to the first step and keeps the entered values. Show the
+     revised totals before the user can select **Create spaces**.
 4. On confirmation, check the Site and its levels again. Prevent a simultaneous manual creation
    or wizard run from adding spaces between the check and the write. Generate sibling codes,
    names, and parent links. Link each creation event to the wizard operation. If a reply is
    lost, return the result of the same confirmed operation on retry.
-5. Show the number of spaces created. Open the generated tree. Building the tree does not
-   publish the Site. Page the preview and the generated branches so large Sites remain usable.
+5. Save the request and return its ID immediately. Show the waiting state. During creation,
+   show the level, the number of spaces processed, the total, and the percentage. Show progress
+   in the wizard and on the Site. Mark a busy Site in the hierarchy. **Run in background**
+   closes the dialog. The work continues if the administrator leaves the page or signs out.
+6. Protect the Site against conflicting changes until the operation ends. Check access,
+   levels, security and the empty Site again before creation. Create spaces in batches.
+   Calculate the address of each parent once per batch. Keep a separate creation event
+   with the full address for each new space. Save the entire tree and its events together.
+7. After a restart, repeat unfinished work under the same operation ID. Discard uncommitted
+   work first. On failure, show the cause and let the administrator review the counts and retry.
+   On success, show the number of spaces created and open the tree if the Site is still selected.
+   Keep the publication state. Page each branch independently.
+8. Send the requester a Wathiq message on success or failure if the requester still has access.
+   Use the same operation ID for notification retries. A delivery failure cannot undo creation.
 
 An administrator can delete an individual space only if it has no children, holdings,
 assignments, or reservations. Check physical boxes, physical aggregations, effective homes, box
@@ -118,6 +146,25 @@ Use the [Site definition file format](site-definition-json.md) for matching keys
 Export a complete, consistent Site definition to a versioned UTF-8 JSON file. A Site can
 contain holdings during export. The export includes collapsed branches, unused spaces, and
 deactivated spaces. Screen filters and page limits do not restrict the file.
+
+Do not set a maximum number of spaces for import or export. Read and write the export
+in batches from one consistent snapshot. Release only the complete file. The destination
+applies **Maximum upload size** to incoming files. This setting does not limit exports.
+
+Run export and confirmed import in the background. Return an operation ID after acceptance.
+Show progress and **Run in background**. In **Physical spaces → Site transfers**, show the
+requester's operations in pages, with the newest first. Let the requester check progress,
+download a completed export or open a new Draft. Check current access for each request.
+A restart must keep the same operation ID. Send a Wathiq message on success or failure.
+Do not include the file in a message.
+
+When an export finishes, read **Site export download period** from application Settings.
+Use whole hours, with a minimum of 1 and a default of 24. Save the deadline with the
+completed export. A later change to the setting must keep all existing deadlines.
+Show the date, time, and time zone in the transfer details and the success message.
+At the deadline, block new downloads even if the worker has yet to remove the file.
+Remove the expired file and keep the transfer history. The requester can export the
+Site again if they still have access.
 
 | Include | Exclude |
 | --- | --- |
@@ -146,9 +193,12 @@ names unless the administrator accepts a replacement for a conflict. Create a ne
 destination IDs and scan identifiers. Keep the source-to-destination mapping as import
 evidence. Source labels cannot identify the new spaces. Do not merge with an existing Site.
 
-Validate the whole file. Check the format version, size, references, space order, required
+Check the upload size in blocks before decoding the file. Check the format version,
+references, space order, required
 data, security, and storage rules. Reject cycles, invalid counts, unsupported settings, and
-unexpected holdings. Recheck mapped references and conflicting codes at commit. Create the
+unexpected holdings. Bind the review to the file digest, choices and destination references.
+After confirmation, check the file, role, mapped references and conflicting codes again.
+Insert the spaces in batches, starting with their parents. Create the
 entire Site and its descendants in one transaction. Failure or cancellation leaves no partial
 Site. A retry of the same confirmation returns the original result.
 
@@ -884,7 +934,7 @@ in one transaction. Reject stale edits and changes that would remove the last ef
 Site administrator.
 
 Use the shared event timeline and event detail dialog for a selected space. Keep the
-hierarchy available so the user can select another space and read its history. Group the
+hierarchy tree in the browser only. Use **Back to hierarchy** to select another space. Group the
 authorized events by local date. Show the event subject, action, actor, and time. Show
 the page number, page count, and a choice of 5, 10, 25, or 50 events per page. In the
 detail dialog, show the event ID, source, and the recorded before and after values.
@@ -995,7 +1045,7 @@ destruction contract. Use the existing finalization procedure and event access m
 | Find a space or box | Show one finder above the Sites and Boxes lists. Search across all physical levels and active boxes the user can view. Match part of a code, a canonical or translated space name, a full address, or an external box reference. Show the localized name, containing space, and full address where applicable. Page the matches in a stable order. |
 | Open a match | A scan of an active Wathiq space or box label opens the existing space properties or box details directly. The same rule applies to an exact box code or a complete space address with a path separator. A repeated local space code shows the matching addresses. Include authorized boxes awaiting placement. Give the same unavailable message for an unknown, retired, inaccessible, or unsupported label. Restore the submitted search and page when the user returns. |
 | Select a node | Keep the tree visible in the split view. The right pane shows the name, code, full address, Site publication status, placement eligibility, and capacity. Show immediate children, or for a slot, the present box, assigned box, and contents the user may see. |
-| Select **Open detail page** | Open a separate full space record. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
+| Select **Open detail page** | Open the space record. All three tabs use the full width without the hierarchy tree. **Properties** shows the attributes and Site settings where applicable. **Holdings** shows present items, assigned homes, boxes, and reservations within scope. **Event history** shows actions, addresses at the time, actors, and dates. |
 | Select **Back to hierarchy** | Return to the same selected space and its tree path. |
 | Select **Create Site** | Open the Site creation dialog. Enter the Site name and code. Select the levels below the Site. Collect the required Site contact details and settings. Show Draft. |
 | Select **Add** on a parent | Name the next configured child type, for example **Add room** below a building when Floor is omitted. Show the parent address. A terminal space has no child creation action. |
@@ -1132,9 +1182,9 @@ the phase that owns each requirement.
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
 | SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. |
-| SPM-14 Wizard | Verify skipped levels and per-parent totals. Try a manual, inactive, imported, or concurrently created child. Check preview, confirmed generation, retry, and leaf deletion under concurrent placement. Verify that a pruned intermediate space remains ineligible. |
+| SPM-14 Wizard | Verify all seven illustrations, skipped levels, per-parent totals, capacity, the highlighted address, and edited counts in English and Arabic. Try a manual, inactive, imported, or concurrently created child. Check background progress, restart, atomic creation, notification, retry, and leaf deletion under concurrent placement. Verify that a pruned intermediate space remains ineligible. |
 | SPM-15 Site details | Require name, address, telephone, and a valid system user. Verify number formatting, bounded contact search, retained selection, and absence of new authority. |
-| SPM-16 JSON transfer | Round-trip a complete definition across instances. Test all four export choices, missing and ambiguous matches, replacements, cancellation, code conflicts, file limits, rollback, and retry. Check fresh IDs, excluded holdings and grants, local history, deactivation, and destination Draft status. |
+| SPM-16 JSON transfer | Round-trip a complete definition across instances. Test all four export choices, missing and ambiguous matches, replacements, cancellation, code conflicts, upload size, rollback, and retry. Verify more than 50,000 spaces, status after navigation, download access and completion messages. Check fresh IDs, excluded holdings and grants, local history, deactivation, and destination Draft status. |
 | SPM-17 Publication | Test manual and imported Drafts, operational denial through selectors, direct requests and scans, eligible setup, failed and stale publication, valid publication, inherited status, and publisher history. |
 | SPM-18 Recommendations | Check actual demand, physical order, gaps, unknown capacity, no fit, and full-address mappings. Race manual and scanned confirmations for the same space. Verify the losing group leaves no partial assignment, reservation, or successful-change event. |
 

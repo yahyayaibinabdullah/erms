@@ -26,6 +26,20 @@ def seed_spaces():
 
 
 
+def enable_site_notices():
+    import psycopg
+    from psycopg.rows import dict_row
+    from backend.services.api.messaging.notification_registry import initialize_registry
+    from tools.configure_hold_notifications import configure
+    from tools.seed_webui_regression import disposable_url
+
+    initialize_registry()
+    with psycopg.connect(disposable_url(), row_factory=dict_row) as c:
+        admin = c.execute("SELECT id FROM users WHERE email='admin@test.invalid'").fetchone()["id"]
+        c.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)", (str(admin),))
+        configure(c, admin, "Archive operations", "space-wizard")
+
+
 def check_spaces(page):
     from tools.check_webui_browser import plain
     from selenium.webdriver.common.action_chains import ActionChains
@@ -96,6 +110,7 @@ def check_spaces(page):
         if key in ("properties","holdings","history","open_details"):
             target="properties" if key=="open_details" else key
             page.one(f'[data-space-tab="{target}"][aria-pressed="true"]')
+            assert not page.visible("[data-space-tree]")
         if key=="close" and scope is not None:
             page.wait.until(lambda _:staleness_of(scope)(page.driver) or not scope.is_displayed())
     def dialog():
@@ -145,6 +160,20 @@ def check_spaces(page):
     def wait_for_selection(address):
         page.wait.until(lambda _:not page.visible(".q-dialog") and any(
             plain(node.text)==address for node in page.visible("[data-space-summary] [dir=ltr]")))
+    def review_levels(address, total, levels):
+        review = page.one("[data-space-wizard-review]")
+        assert page.one("[data-wizard-total]", scope=review).text == f"{total:,}"
+        assert [row.get_attribute("data-wizard-level") for row in page.visible("[data-wizard-level]", review)] == levels
+        assert page.one("[data-wizard-address]").get_attribute("textContent") == address
+        assert page.one('[data-wizard-level][aria-pressed="true"]').get_attribute("data-wizard-level") == levels[-1]
+        assert page.driver.execute_script("""
+            const matrix = document.querySelector('[data-wizard-levels]').getBoundingClientRect();
+            const focus = document.querySelector('[data-wizard-focus]').getBoundingClientRect();
+            return arguments[0] ? matrix.left >= focus.right : matrix.right <= focus.left
+        """, page.language == "ar")
+    if page.args.scope == "physical-wizard":
+        check_wizard(page, role, level, contact, wording, button, dialog, review_levels)
+        return
     if page.args.scope == "physical-spaces":
         page.activate(page.one("button.erms-nav-link", wording("title")))
         for language in ("en", "ar"):
@@ -253,6 +282,15 @@ def check_spaces(page):
             result.raise_for_status()
             site = result.json()
             if page.args.scope=="physical-transfer":
+                page.settings()
+                page.tab("content")
+                control = page.one('[data-setting-key="SITE_EXPORT_DOWNLOAD_PERIOD_HOURS"]')
+                assert page.t("settings.field.site_export_download_period_hours.label") in plain(control.text)
+                assert page.t("settings.field.site_export_download_period_hours.description") in plain(control.text)
+                number = page.one("input", scope=control)
+                assert number.get_attribute("value") == "24"
+                page.activate(number)
+                page.capture("site-download-period-"+language, target=control)
                 check_site_transfer(page,site,wording,button,option,enter,language)
                 continue
             if page.args.scope=="physical-requests":
@@ -296,13 +334,9 @@ def check_spaces(page):
                 button("open_details")
                 button("history")
                 assert not page.visible("[data-space-actions]")
-                tree = page.one("[data-space-tree]")
-                assert name in tree.text
-                assert page.driver.execute_script("""
-                    const tree=arguments[0].getBoundingClientRect();
-                    const main=document.querySelector('[data-space-summary]').getBoundingClientRect();
-                    return arguments[1] ? tree.left >= main.right : tree.right <= main.left;
-                """,tree,language=="ar")
+                assert not page.visible("[data-space-tree]")
+                assert not page.visible("[data-space-summary]")
+                assert name in page.one("[data-space-heading]").text
                 page.wait.until(lambda _:page.visible(".audit-event"))
                 history_rows = page.api.get(f"{base}/nodes/{site['id']}/history").json()["items"]
                 assert any(history_rows[-1]["correlation_id"][:8] in e.text for e in page.visible("[data-audit-correlation]"))
@@ -449,12 +483,7 @@ def check_spaces(page):
                 page.select_field_text(control)
                 control.send_keys(value)
             button("review",form)
-            page.see(site["full_address"]+"/RM01/SH01")
-            page.see(wording("total_spaces").format(number=54))
-            button("next",form)
-            page.see(site["full_address"]+"/RM02/SH25")
-            button("previous",page.one("[data-space-wizard-review]"))
-            page.see(site["full_address"]+"/RM01/SH02")
+            review_levels(site["full_address"]+"/RM01/SH01", 54, ["room", "shelf"])
             page.capture("space-wizard-"+language)
             page.button(wording("generate"),form).send_keys(Keys.ENTER)
             page.wait.until(lambda _:not page.visible(".q-dialog"))
@@ -464,6 +493,10 @@ def check_spaces(page):
             button("open_details")
             button("history")
             page.see(wording("history_create").format(subject=wording("room")))
+            button("back_tree")
+            page.see(site["full_address"]+"/RM01")
+            assert room in page.one('[aria-current="true"]', scope=page.one("[data-space-tree]")).text
+            button("open_details")
             button("holdings")
             page.see(wording("no_holdings"))
             button("back_tree")
@@ -1164,7 +1197,14 @@ def check_site_transfer(page, site, wording, button, option, enter, language):
             assert checkbox.get_attribute("aria-checked") == "false"
             if language=="en":
                 checkbox.send_keys(Keys.SPACE)
-        button("transfer_download", form)
+        button("transfer_prepare", form)
+        progress = page.one("[data-transfer-progress]")
+        page.see(wording("transfer_download_deadline"))
+        deadline = page.one("[data-transfer-deadline]", scope=progress).text
+        assert deadline.count(":") == 2
+        assert any("/" in e.text or e.text == "UTC" for e in page.visible("[dir=ltr]", progress))
+        page.capture("site-transfer-ready-"+language)
+        button("transfer_download", progress)
         page.wait.until(lambda _:not page.visible(".q-dialog"))
         if hasattr(page.driver, "execute_cdp_cmd"):
             page.wait.until(lambda _:file.exists() and file.stat().st_size)
@@ -1175,6 +1215,11 @@ def check_site_transfer(page, site, wording, button, option, enter, language):
         data=json.loads(file.read_bytes())
         assert bool(data["settings"]["contact_email"])==bool(data["security_levels"])==(language=="en")
         button("back_tree")
+        button("transfer_list")
+        page.see(wording("transfer_download_deadline"))
+        assert deadline == page.visible("[data-transfer-deadline]")[0].text
+        button("close", page.one("[data-transfer-progress]"))
+        page.wait.until(lambda _:not page.visible(".q-dialog"))
         for cancel in (True,False):
             button("transfer_import")
             form = page.one("[data-site-import]")
@@ -1206,6 +1251,135 @@ def check_site_transfer(page, site, wording, button, option, enter, language):
                 page.see(site["full_address"]+"-COPY")
                 rows=page.api.get(base+"/nodes").json()["items"]
                 assert next(r for r in rows if r["code"]==code+"-COPY")["publication"]=="draft"
+
+
+def check_wizard(page, role, level, contact, wording, button, dialog, review_levels):
+    """Check wizard progress in both languages. Build one large Site."""
+    from selenium.webdriver.common.keys import Keys
+    from tools.webui_browser_shell import record_resize_notifications
+
+    levels = ["building", "floor", "room", "bay", "row", "shelf", "slot"]
+    address = "BL/BL01/F01/RM01/BY01/RW01/SH01/SL01"
+    for code, types, usage, limit in (("BL", levels, "required", None),
+                                      ("AW", levels[2:], "required", None),
+                                      ("EN", ["room", "shelf"], "optional", 4),
+                                      ("AR", ["room", "shelf"], "optional", 4)):
+        response = page.api.post("/api/v1/physical-spaces/sites", json={
+            "creating_role_id":role, "code":code, "name":"Amana Wathaiq",
+            "levels":["site", *types], "security_level_id":level, "storage_order":1,
+            "address":"Archive Road", "telephone":"123", "contact_user_id":contact,
+            "box_usage":usage, "terminal_limit":limit, "translations":{"ar":{"name":"أمانة الوثائق"}}})
+        response.raise_for_status()
+
+    def count_fields(form, expected):
+        def all_visible(_):
+            fields = page.visible("input[type=number]", form)
+            return fields if len(fields) == expected else False
+        return page.wait.until(all_visible)
+
+    def open_wizard(code, counts):
+        name = "أمانة الوثائق" if page.language == "ar" else "Amana Wathaiq"
+        current = page.one('[data-space-tree] button[aria-current="true"]')
+        if current.text != code + " · " + name:
+            page.activate(page.one("[data-space-tree] button", code + " · " + name))
+        page.wait.until(lambda _: any(node.text == code for node in page.visible("[data-space-summary] [dir=ltr]")))
+        button("wizard")
+        form = dialog()
+        inputs = count_fields(form, len(counts))
+        for control, count in zip(inputs, counts, strict=True):
+            page.select_field_text(control)
+            control.send_keys(str(count))
+        page.check_dialog_field_layout(form)
+        if code == "BL":
+            page.capture("wizard-counts-"+page.language)
+        button("review",form)
+        page.one("[data-wizard-levels]")
+        assert name in page.one("[data-space-wizard-review] [data-space-identity]").text
+        return form
+
+    page.activate(page.one("button.erms-nav-link", wording("title")))
+    for language in ("en", "ar"):
+        if language != page.language:
+            page.language_change(language, on_settings=False)
+        with page.check("review all levels and select each illustration"):
+            form = open_wizard("BL", [1,1,4,10,2,20,48])
+            review_levels(address, 78526, levels)
+            assert page.one("[data-wizard-capacity]").text == "307,200"
+            page.capture("wizard-all-"+language)
+            for kind, code in zip(levels, address.split("/")[1:], strict=True):
+                row = page.one(f'[data-wizard-level="{kind}"]')
+                row.send_keys(Keys.ENTER)
+                page.wait.until(lambda _: row.get_attribute("aria-pressed") == "true" and
+                                page.driver.execute_script("""
+                    const use = document.querySelector('[data-wizard-picture] use');
+                    const active = document.querySelector('[data-wizard-address] .font-bold');
+                    return use && use.href.baseVal.endsWith('#'+arguments[0]) && use.getBBox().width > 0 &&
+                        active && active.textContent === arguments[1];
+                """, kind, code), f"Missing illustration or highlight for {kind}")
+                page.see(wording("wizard_one_"+kind))
+                if kind in ("building", "floor", "room"):
+                    page.capture("wizard-"+kind+"-"+language)
+                if kind == "shelf":
+                    assert "192" in page.one("[data-wizard-focus]").text
+                    page.capture("wizard-shelf-"+language)
+            page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride",
+                                         {"width":375,"height":812,"deviceScaleFactor":1,"mobile":False})
+            try:
+                page.capture("wizard-narrow-"+language)
+                assert page.driver.execute_script(
+                    "return arguments[0].scrollWidth <= arguments[0].clientWidth + 1", form)
+            finally:
+                page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                page.wait.until(lambda _:page.driver.execute_script("return innerWidth > 800"))
+                record_resize_notifications(page)
+            page.button(page.t("common.action.cancel"), form).send_keys(Keys.ENTER)
+            page.wait.until(lambda _:not page.visible(".q-dialog"))
+        with page.check("review the five-level Site without generating its spaces"):
+            form = open_wizard("AW", [4,10,2,20,48])
+            review_levels("AW/RM01/BY01/RW01/SH01/SL01", 78524, levels[2:])
+            assert "76,800" in page.one('[data-wizard-level="slot"]').text
+            assert page.one("[data-wizard-capacity]").text == "307,200"
+            page.capture("wizard-review-"+language)
+            page.button(page.t("common.action.cancel"), form).send_keys(Keys.ENTER)
+            page.wait.until(lambda _:not page.visible(".q-dialog"))
+        with page.check("edit counts, review a shelf limit and confirm"):
+            code = language.upper()
+            form = open_wizard(code, [2,25])
+            review_levels(code+"/RM01/SH01", 52, ["room","shelf"])
+            button("wizard_edit",form)
+            room, shelf = count_fields(form, 2)
+            assert int(room.get_attribute("value")) == 2
+            page.select_field_text(shelf)
+            shelf.send_keys("26")
+            button("review", form)
+            review_levels(code+"/RM01/SH01", 54, ["room","shelf"])
+            assert page.one("[data-wizard-capacity]").text == "208"
+            page.capture("wizard-short-"+language)
+            button("generate", form)
+            panel = page.one("[data-wizard-progress]", scope=form)
+            assert wording("wizard_continue") in panel.text
+            page.one("[data-wizard-tree]")
+            page.wait.until(lambda _:not page.visible(".q-dialog"))
+            page.wait.until(lambda _: "RM01" in page.one("[data-space-tree]").text)
+            assert not page.visible("[data-wizard-progress]")
+    with page.check("create 78,524 spaces, leave the Site and recover progress"):
+        form = open_wizard("AW", [4,10,2,20,48])
+        button("generate", form)
+        page.one("[data-wizard-progress]", scope=form)
+        button("wizard_background", form)
+        page.wait.until(lambda _:not page.visible(".q-dialog"))
+        page.one("[data-wizard-tree]")
+        summary = page.one("[data-space-summary]")
+        assert not page.button(wording("wizard"),summary).is_enabled()
+        page.activate(page.one("[data-space-tree] button", "BL · أمانة الوثائق"))
+        page.wait.until(lambda _:not page.visible("[data-wizard-progress]"))
+        page.activate(page.one("[data-space-tree] button", "AW · أمانة الوثائق"))
+        page.wait.until(lambda _: any("78,524" in el.text and "%" in el.text
+                                      for el in page.visible("[data-wizard-progress]")))
+        page.capture("wizard-running-ar")
+        page.wait.until(lambda _:not page.visible("[data-wizard-progress]"))
+        page.wait.until(lambda _: "RM04" in page.one("[data-space-tree]").text)
+        assert not page.visible("[data-wizard-tree]")
 
 
 def check_storage_finder(page, role, level, contact, wording):

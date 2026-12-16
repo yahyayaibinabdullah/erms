@@ -37,7 +37,24 @@ authorized deployment.
    packing before box placement. Apply [migration 149](../database/migrations/149_box_registration_before_site.sql)
    to register and pack boxes before a Site is known. Apply
    [migration 150](../database/migrations/150_box_external_reference.sql) for external box
-   references. Then start the matching API and WebUI.
+   references.
+8. Wait for any earlier synchronous creation to finish. Apply
+   [migration 151](../database/migrations/151_space_wizard_operations.sql).
+9. Before you start the updated services, apply
+   [migration 152](../database/migrations/152_site_export_download_period.sql).
+   In the session for [migration 153](../database/migrations/153_site_export_deadlines.sql),
+   set `app.user_id` to the ID of the authorized notification administrator who approved
+   the update. Apply migration 153. It keeps the original deadlines for completed exports.
+   It updates the standard English and Arabic success templates if no one changed them.
+   For custom templates and pending drafts, check the instructions in the
+   [Settings upgrade guide](application-settings-upgrade.md#site-export-download-period).
+10. Use the matching API and WebUI. On a new database, use the current schema.
+   For both installation types, run the [Site notification seed](../database/seeds/space-wizard-notification-producers.sql)
+   on the selected database. Run `tools/configure_hold_notifications.py` with
+   `--feature space-wizard`, `--administrator-id` and `--operational-owner`.
+   Use an authorized notification administrator and the name of the responsible team.
+   Check all six producers in **Notification Administration**. Existing active versions
+   and pending administrator drafts stay unchanged. The API starts the background worker.
 
 The approved rehearsal uses synthetic old values. It writes the original report, each decision,
 the exported Site, the import result, both schema definitions, and database cleanup to the
@@ -75,16 +92,44 @@ immediate contents. Use the arrow beside a space to expand or collapse its branc
    enter the text, and save. The tree and selectors show the space name in the user's
    preferred language when available. Staff can search for the translated name, the
    original name, or the space code.
-3. Add spaces manually or start the wizard on a Site with zero sub-spaces. Review the
-   counts and example addresses before confirming. Once children exist, use the individual
-   space controls. Delete a leaf only when empty, unassigned, and unreserved.
+3. Add spaces manually or start **Hierarchy wizard** on a Site with no sub-spaces.
+   Enter the counts and select **Review spaces**. Check the totals and the Site capacity.
+   Select a level to see an illustration and the capacity of one space at that level.
+   For example, select **Shelf** to see how many slots it contains. The example address
+   highlights the shelf code. Select **Edit counts** to make a correction.
+   Select **Create spaces** once. Check the level and the processed count. Select
+   **Run in background** to leave the wizard. To see progress again, select the Site.
+   Wathiq sends a message when the work ends. If it fails, check the reason, select
+   **Retry**, and review the counts. After creation, use the individual space controls.
+   Delete a leaf only when it is empty, unassigned, and unreserved.
 4. Check terminal addresses, physical order, ceilings, and Site grants, then publish.
-   To move a definition to another instance, export the Site and select which external
-   references to include. Review matches or select replacements in the destination.
-   Publish the imported Draft when ready. See the [file format](../specs/site-definition-json.md).
+5. To copy a Site, select **Export Site**. Choose whether to include security levels
+   and the Contact User. Select **Prepare Site file**. When the file is ready, select
+   **Download Site file** before the deadline in **Site transfers** or the Wathiq message.
+   After the deadline, export the Site again. Wathiq excludes holdings and grants.
+6. At the destination, select **Import Site**. Select the creating role and the file.
+   Review the matches, correct any conflicts, and confirm. Wathiq checks the complete
+   file again before it saves the new Draft. Publish the imported Site when ready.
+   See the [file format](../specs/site-definition-json.md).
 
-Open **Event history** on a Site or a space to see the newest events first. Choose 5, 10,
-25, or 50 events per page. Select another space in the hierarchy to read its history.
+For either transfer, select **Run in background** to close the progress dialog.
+Open **Physical spaces → Sites → Site transfers** to check your requests, download
+a file, or open a new Draft. Leaving the page does not cancel accepted work.
+Wathiq sends you a completion or failure message. You need current Site access
+to download the file. If the file exceeds the destination limit, check **Maximum
+upload size** in Settings. The default is 50 MiB. This setting applies to all uploads.
+There is no limit on the number of spaces in the file.
+
+To change the download period for all Sites, open **Administration → Settings →
+Content and document viewing → Site export download period**. Enter a whole number
+of hours. The minimum is 1 and the default is 24. The period starts when the file is ready.
+Completed exports keep their original deadlines. When the deadline passes,
+Wathiq stops new downloads and removes the file. You can still see the transfer history.
+
+Select **Open detail page** on a Site or a space. **Properties**, **Holdings**, and
+**Event history** use the full page width. **Event history** shows the newest events first.
+Choose 5, 10, 25, or 50 events per page. Select **Back to hierarchy** to return to
+the selected space and its open branches.
 Select an event to see its ID, source, actor, and recorded
 changes. **Before** and **After** show the values for that event. Site permission grants
 are visible to Site administrators.

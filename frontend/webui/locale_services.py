@@ -118,13 +118,14 @@ def date_value(value: date) -> str:
     return value.isoformat()
 
 
-def format_instant(value: datetime | str, timezone_name: str, language_tag: str) -> str:
+def format_instant(value: datetime | str, timezone_name: str, language_tag: str, *, show_seconds: bool = False) -> str:
     parsed = value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
     local = utc_instant_to_working(parsed, timezone_name)
     months = _ARABIC_MONTHS if language_tag.lower().split("-", 1)[0] == "ar" else _ENGLISH_MONTHS
     hour = local.hour % 12 or 12
     period = ("ص" if local.hour < 12 else "م") if months is _ARABIC_MONTHS else ("AM" if local.hour < 12 else "PM")
-    return f"{local.day} {months[local.month]} {local.year}, {hour:02d}:{local.minute:02d} {period}"
+    seconds = f":{local.second:02d}" if show_seconds else ""
+    return f"{local.day} {months[local.month]} {local.year}, {hour:02d}:{local.minute:02d}{seconds} {period}"
 
 
 def format_local_date(value: date | str, language_tag: str) -> str:

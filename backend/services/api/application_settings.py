@@ -211,6 +211,10 @@ def _fresh_capture(operation, connection_factory=None):
         return operation(connection)
 
 
+def capture_site_export_hours(connection_factory=None):
+    return _fresh_capture(lambda c: load_snapshot(c)["SITE_EXPORT_DOWNLOAD_PERIOD_HOURS"], connection_factory)
+
+
 def capture_job_settings(connection_factory=None):
     return _fresh_capture(lambda c: JobSettings(load_snapshot(c)["DISPOSITION_DESTRUCTION_REVIEW_ROUTE"]), connection_factory)
 

@@ -208,12 +208,17 @@ migration and these settings share the approved implementation plan.
 | Setting key | Type | Initial default | Validation |
 | --- | --- | ---: | --- |
 | `MAX_UPLOAD_SIZE_BYTES` | integer | `52428800` | At least `1` |
+| `SITE_EXPORT_DOWNLOAD_PERIOD_HOURS` | integer | `24` | At least `1` hour. The deadline must fit in the supported calendar. |
 | `CONTENT_SEGMENT_SIZE_BYTES` | integer | `16777216` | At least `1` and within the safe range required by the segmented-storage specification |
 | `CONTENT_SEGMENT_CHECKSUMS_ENABLED` | boolean | `true` | Boolean |
 | `CONTENT_UPLOAD_SESSION_TTL_SECONDS` | integer | `86400` | At least `1` |
 | `CONTENT_CLEANUP_INTERVAL_SECONDS` | integer | `3600` | At least `1` |
 | `DOCUMENT_CONVERSION_TIMEOUT_SECONDS` | integer | `60` | At least `1` |
 | `MAX_RENDITION_SIZE_BYTES` | integer | `104857600` | At least `1` |
+
+The export worker reads the current committed `SITE_EXPORT_DOWNLOAD_PERIOD_HOURS`
+when it completes each Site file. Add this number of elapsed hours to the completion
+time. Keep the stored deadline if the administrator changes the setting later.
 
 ### 5.3 Authentication and session policy
 

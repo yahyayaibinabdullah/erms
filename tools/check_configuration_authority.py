@@ -77,6 +77,13 @@ def inventory():
             'setting':key,'authority':'database','contract':'specs/application-configuration.md section 5.5',
             'default_or_requirement':setting.default,'category':setting.category,'consumers':[],'templates':[],
         }
+    key = 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS'
+    setting = REGISTRY[key]
+    contracts[key] = {'current_consumers': [{'path': 'backend/services/api/space_wizard_work.py',
+                                              'scope': 'Sets the download deadline when a Site export completes.'}],
+                      'runtime_status': 'database_only_site_export'}
+    result[key] = {'setting': key, 'authority': 'database', 'contract': 'specs/application-configuration.md section 5.2',
+                   'default_or_requirement': setting.default, 'category': setting.category, 'consumers': [], 'templates': []}
     # Existing WebUI paging settings were added after the original ledger.
     paging_consumers = {
         'CHILD_AGGREGATION_PAGE_SIZE': ['aggregation_details.py'],

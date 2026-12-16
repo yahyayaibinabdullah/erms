@@ -78,9 +78,9 @@ including the populated upgrades and the English and Arabic browser journeys.
 | SPM-11 | [Site grants](../backend/services/api/physical_spaces.py), [request access](../backend/services/api/physical_requests.py), and [route policies](../security/operation-policy-registry.json) | [Foundation cases](../backend/services/api/tests/test_physical_space_foundation.py) check grants and administrator lockout. [Requests](../backend/services/api/tests/test_physical_requests.py) and [placement](../backend/services/api/tests/test_physical_placement.py) check effective roles, self-approval, Site scope, and loss of access. |
 | SPM-12 | [Movement events](../database/migrations/138_physical_aggregation_locations.sql) and [custody events](../backend/services/api/physical_loans.py) | [Placement](../backend/services/api/tests/test_physical_placement.py), [loans](../backend/services/api/tests/test_physical_loans.py), and [destruction](../backend/services/api/tests/test_disposition_physical.py) check linked history, access, audit rollback, and evidence retained after destruction. |
 | SPM-13 | [Release rehearsal](../tools/check_physical_space_release.py), [generator resolution](../backend/services/api/code_generation_creation.py), and [WebUI](../frontend/webui/physical_space_browser.py) | [Upgrade and journey](../backend/services/api/tests/physical_space_release_cases.py), [collection reports](../backend/services/api/tests/test_disposition_physical_presentation.py), [browser](../tools/webui_browser_space_release.py), [closure and inheritance](../backend/services/api/tests/test_api.py), and [timing checks](../tools/physical_space_performance.py). See the results below. |
-| SPM-14 | [Site wizard](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) check generation, skipped levels, retry, and concurrent creation. [Transfer cases](../backend/services/api/tests/test_site_transfer.py) check denial after import. |
+| SPM-14 | [Site wizard](../backend/services/api/space_setup.py) and [level breakdown](../frontend/webui/physical_space_review.py) | The [physical-wizard browser check](../tools/webui_browser_spaces.py) covers English and Arabic, illustrations, address highlights, capacity, edits, and confirmation. [Setup cases](../backend/services/api/tests/test_space_setup.py) check generation, skipped levels, retry, and concurrent creation. [Transfer cases](../backend/services/api/tests/test_site_transfer.py) check denial after import. |
 | SPM-15 | [Site properties and selectors](../backend/services/api/physical_spaces.py) and [dialogs](../frontend/webui/physical_space_dialogs.py) | [Foundation cases](../backend/services/api/tests/test_physical_space_foundation.py) and [setup cases](../backend/services/api/tests/test_space_setup.py) check required properties, authorizations, and lookup of a selected contact. |
-| SPM-16 | [Site transfer](../backend/services/api/site_transfer.py) and [file format](../specs/site-definition-json.md) | [Transfer cases](../backend/services/api/tests/test_site_transfer.py) cover all four privacy choices, reference replacement, conflict, cancellation, atomic retry, and new Draft identities. [Scale case](../backend/services/api/tests/site_transfer_scale_case.py) checks 50,000 spaces and creation events. |
+| SPM-16 | [Site transfer](../backend/services/api/site_transfer.py) and [file format](../specs/site-definition-json.md) | [Transfer cases](../backend/services/api/tests/test_site_transfer.py) cover all four privacy choices, reference replacement, conflict, cancellation, atomic retry, and new Draft identities. [Volume case](../backend/services/api/tests/space_wizard_volume.py) checks 78,525 spaces and creation events. [Transfer work checks](../backend/services/api/tests/test_site_transfer_work.py) cover access, retry and messages. |
 | SPM-17 | [Site setup and publication](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) and [transfer cases](../backend/services/api/tests/test_site_transfer.py) check Draft visibility, publication readiness, and imported Draft restrictions. |
 | SPM-18 | [Contiguous recommendations](../backend/services/api/physical_runs.py) and [atomic confirmation](../backend/services/api/physical_bulk.py) | [Bulk cases](../backend/services/api/tests/test_physical_bulk.py) check actual capacity, physical order, gaps, and no fit. [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) race manual and scanned confirmation for a slot. |
 
@@ -172,3 +172,94 @@ backend/services/api/.venv/bin/python tools/check_search_performance.py
 backend/services/api/.venv/bin/python tools/check_search_performance.py --space-tree-only
 backend/services/api/.venv/bin/python tools/run_webui_integration.py --fixed-fixture --browser chrome --browser-scope physical-release
 ```
+
+
+## Background creation and Site transfer, 15 December 2026
+
+The [release rehearsal](../tools/check_physical_space_release.py) used a new installation
+and a separate database with migrations 135 through 151. The first comparison found
+a different column position for the external box reference from migration 150. After
+the correction to the fresh schema, both databases passed the transfer and the schema
+comparison. See `.runtime/space-transfer-release-2/`. The runner removed both databases.
+
+The [volume case](../backend/services/api/tests/space_wizard_volume.py) used 4 rooms,
+10 bays per room, 2 rows per bay, 20 shelves per row and 48 slots per shelf. The wizard
+created 78,524 spaces. The file contained 78,525 spaces including the Site. It had
+15,935,947 bytes. Each run verified the final address, event counts, transaction IDs,
+and destination Draft. These bulk timings include the wait for the worker.
+
+| Operation | Run 1 (s) | Run 2 (s) | Run 3 (s) |
+| --- | ---: | ---: | ---: |
+| Accept the wizard request | 0.049 | 0.024 | 0.014 |
+| Complete the wizard from submission | 12.839 | 11.457 | 14.184 |
+| Export and download the complete file | 2.061 | 5.115 | 2.553 |
+| Review the final page | 0.879 | 0.843 | 0.839 |
+| Accept the confirmed import | 0.156 | 0.160 | 0.173 |
+| Complete the import from submission | 19.068 | 14.436 | 14.568 |
+
+See `.runtime/transfers-volume-1.log` through `.runtime/transfers-volume-3.log`.
+Run 2 completed the transfer checks. Its cleanup failed because the database protects
+the two system spaces. The runner removed the disposable database. Run 3 kept the
+system spaces and added an index only after the measurements to speed up cleanup.
+The three-second page target applies to interactive requests. The complete file transfer
+and tree creation run in the background.
+
+The Spaces page test used one client on macOS 15.6.1, Apple silicon, PostgreSQL 18.4
+without JIT, 105 Sites, 100 rooms per Site, 105 transfers, 51,003 aggregations and
+153,009 records. The local stack and other disposable checks shared the host.
+The transfer list used 10 rows per page. The import preview used 25. No sample
+exceeded three seconds. The two runs used separate disposable databases.
+
+| Interactive requests | Samples | Median in seconds | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| First run, all Spaces pages | 799 | 0.0134 | 0.2174 | 2.0174 |
+| Repeat, all Spaces pages | 799 | 0.0137 | 0.1373 | 1.6468 |
+| Repeat, transfer list pages | 33 | 0.0087 | 0.0350 | 0.0370 |
+| Repeat, one transfer by ID | 3 | 0.0190 | 0.0276 | 0.0276 |
+| Repeat, first and last import pages for 78,525 spaces | 6 | 1.4578 | 1.6468 | 1.6468 |
+
+The reports in `.runtime/transfer-bench-1/` and `.runtime/transfer-bench-2/` retain the
+individual samples, expected IDs, plans, host settings and cleanup results. The last
+three rows are subsets of the repeat. The Chrome checks in `.runtime/wizard-progress-2/`
+and `.runtime/transfer-progress-3/` cover English and Arabic. They include navigation
+during creation, download, reopening the transfer list, cancellation before confirmation
+and opening the imported Draft.
+
+## Export deadlines and space details, 16 December 2026
+
+The [release rehearsal](../tools/check_physical_space_release.py) compared an upgrade
+through migration 153 with a new installation. The test installed migration 152 before
+it started the current API on the old fixture. This let the API read the new setting.
+The upgrade kept the original deadline of a completed export. It updated the standard
+English and Arabic success templates. Both schema definitions matched. The runner
+removed both databases. See `.runtime/expiry-release-2/run.json`.
+
+The [transfer tests](../backend/services/api/tests/test_site_transfer_work.py) checked
+the default, invalid values, a change from 48 hours to 1 hour, and the saved deadline
+for each file. They checked download access before and after expiry, file removal,
+history and both message languages. See `.runtime/expiry-transfer-1.log`.
+The Settings and catalogue checks passed. See `.runtime/expiry-settings-1.log`.
+All 67 Settings and editor interaction tests passed. See `.runtime/expiry-ui-4.log`.
+
+The [Chrome checks](../tools/webui_browser_spaces.py) covered English and Arabic.
+They checked the Settings field, the deadline in the progress dialog and the reopened
+list, download and import. The space detail checks verified that the history tab
+uses the full width and the hierarchy is available again on return. See
+`.runtime/expiry-browser-2/` and `.runtime/expiry-history-1/`.
+
+The representative Spaces check used one client on macOS 15.6.1 with PostgreSQL 18.4
+on Apple silicon. JIT was unavailable. The local stack and other test processes shared
+the host. The fixture had 105 Sites, 100 rooms per Site, 105 transfers, 51,003 aggregations
+and 153,009 records. No request exceeded three seconds. The transfer rows below are
+subsets of the first row. All times are in seconds.
+
+| Request | Samples | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| All Spaces checks | 799 | 0.0080 | 0.1470 | 1.1133 |
+| Transfer list, 10 per page | 33 | 0.0036 | 0.0154 | 0.0166 |
+| Transfer by ID | 3 | 0.0043 | 0.0043 | 0.0043 |
+| Import review, 25 per page | 30 | 0.0064 | 0.0141 | 0.0216 |
+| Import review, first and last pages of 78,525 spaces | 6 | 0.7873 | 0.8251 | 0.8251 |
+
+See `.runtime/expiry-pages-1/` for the expected results, individual times and plans.
+The runner removed the test database. See `.runtime/expiry-pages-1.log`.
