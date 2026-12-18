@@ -112,9 +112,12 @@ Express the single-parent hierarchy's one-source-per-aggregation rule in the
 resolved permission set. Attach parsed scoring queries as scalar values so
 they cannot distort the candidate joins' cardinality estimates.
 
-For chunk scoring, use the actual permitted component count to choose retrieval:
-up to the greater of 1,000 components or 5% of the component table estimate uses
-one indexed ID-array lookup; larger sets use a bulk scan joined to permitted IDs.
+For chunk scoring, use the actual permitted component count to choose retrieval.
+The threshold is the greater of 1,000 components or 5% of the component table
+estimate. At or below this threshold, use one indexed lookup with the array
+of permitted file IDs. Above it, check one bulk scan against the file IDs.
+Join the numeric scores to the records after scoring. For combined searches,
+use the eligible record IDs and metadata scores together for the final ranking.
 Only the chosen path executes. This internal scan threshold does not cap results
 or skip candidates. Keep PostgreSQL statistics current. Retain shared numeric
 chunk scores, metadata scores and completed per-record score aggregates once per statement.
@@ -122,6 +125,18 @@ An apparently single-use CTE can still be rescanned by a nested-loop join when
 row estimates are wrong. Verify actual scoring-node loop counts for selective
 AND/phrase queries as well as broad queries. Keep full vectors/text out of
 these materialized results and downstream joins.
+
+For page details, select the direct and inherited grants for the resolved
+permission sources. Read the file chunks before selecting the parsed query
+for each text configuration. Check the chunk lookup count against the
+number of files on the page.
+
+For the broad combined search, the standard runner saves the ranking and
+page detail plans as well as the individual branch plans. Use
+`diagnostics` in `results.json` to compare route setup, statement time
+and local database CPU time. Match the process ID and statement start time
+to `waits-and-host-io.jsonl`. The monitor can miss short waits.
+See the [18 December comparison](verification/space-search-2026-12-18.md).
 
 `search_execution.py` disables JIT only during interactive search SQL and
 restores the caller's prior setting. `work_mem` remains unchanged: 8/12/16 MB

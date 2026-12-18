@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.9, 18 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.10, 18 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -11,6 +11,8 @@ Implement the
 Its requirement IDs and approved decisions define the scope. Follow the nine phases in order.
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
+
+Revision 1.10 adds box number and link checks to Phase 3.
 
 Revision 1.9 adds the visibility checks for the Site wizard to Phase 2.
 
@@ -203,6 +205,10 @@ SPM-11 to SPM-13.
    deactivated space. Use the same checks for concurrent admissions and direct writes.
 3. Connect individual commands to aggregation forms, bounded selectors, box details, and the
    **Holdings** tab. Use one picker per side for both a box and its space.
+   In aggregation and record metadata, resolve the box for each location from
+   its own source. Check direct and inherited values in English and Arabic.
+   Verify the number and status before placement and the address after placement.
+   Test the link with full access, location access only, and revoked access.
    Verify illustrated branch navigation and partial box searches on both sides.
    Verify that packing from the assigned picker updates only the current fields.
    Verify cancellation, retention of the submitted filter, and the separate home save.

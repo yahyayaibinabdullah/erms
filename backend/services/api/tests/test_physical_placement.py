@@ -525,6 +525,46 @@ def test_filter_by_site_with_identical_shelf_codes(client):
     assert client.get(options, params={"site_code":"NO-SUCH-SITE"}).json()["items"] == []
 
 
+def test_metadata_box_access_is_independent_for_each_location(client, aggregation):
+    current_site, role, _ = setup_storage(client, slots=False, count=1)
+    home_site, _, (shelf,) = setup_storage(client, slots=False, count=1, role=role)
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    current = register(client, current_site)
+    home = register(client, home_site)
+    assert move_box(client, home, assigned_space_id=shelf).status_code == 200
+    unit = f"/api/v1/aggregations/{aggregation['id']}"
+    change = client.post(unit+"/location", json={
+        "current_box_id": current["id"], "assigned_box_id": home["id"], "reason": "Prepare shipment",
+    }, headers={"If-Match": str(client.get(unit).json()["version"])})
+    assert change.status_code == 200, change.text
+    row = client.get(unit).json()
+    assert row["can_view_current_box"] and row["can_view_assigned_box"]
+    assert row["current_box_code"] == current["code"] and row["assigned_box_code"] == home["code"]
+    path = f"{BASE}/boxes/{current['id']}"
+    assert client.get(path).status_code == 200
+
+    # Give a second user location access at one Site and view access at the other.
+    from .test_global_privilege_enforcement import _account
+    _, _, reader = _account(client, privileges=("aggregation.view", "spaces.view", "aggregation.location.change"))
+    _set_aggregation_acl(aggregation["id"], reader, {"aggregation.view"})
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
+            VALUES (%s,%s,'aggregation.location.change'), (%s,%s,'spaces.view')""",
+                   (current_site["id"], reader, home_site["id"], reader))
+    row = client.get(unit).json()
+    assert row["current_box_code"] == current["code"] and not row["can_view_current_box"]
+    assert row["can_view_assigned_box"] and client.get(f"{BASE}/boxes/{home['id']}").status_code == 200
+    assert client.get(path).status_code == client.get(path+"/members").status_code == 404
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("""DELETE FROM space_site_grants WHERE site_id=%s AND role_id=%s
+            AND permission_code='aggregation.location.change'""", (current_site["id"], reader))
+    row = client.get(unit).json()
+    assert row["current_box_code"] is None and row["current_box_id"] is None and not row["can_view_current_box"]
+    assert row["can_view_assigned_box"]
+    _set_aggregation_acl(aggregation["id"], reader, set())
+    assert client.get(unit).status_code == 404
+
+
 def test_pack_before_placement_then_receive_box(client, aggregation):
     child = client.post("/api/v1/aggregations", json={"parent_aggregation_id": aggregation["id"],
                         "aggregation_number": "SHIP", "title": "Transport documents"}).json()
@@ -574,9 +614,22 @@ def test_pack_before_placement_then_receive_box(client, aggregation):
     assert saved.status_code == 200, saved.text
     row = client.get(path).json()
     assert row["current_space_id"] is None and row["current_box_code"] == box["code"]
+    assert row["can_view_current_box"] and not row["can_view_assigned_box"]
     assert row["effective_current_location"] == "Awaiting box placement"
     record_path = f"/api/v1/records/{enclosed['id']}"
-    assert client.get(record_path).json()["effective_current_location"] == "Awaiting box placement"
+    for target in (record_path, f"/api/v1/aggregations/{nested['id']}"):
+        inherited = client.get(target).json()
+        assert inherited["effective_current_location"] == "Awaiting box placement"
+        assert inherited["effective_current_location_source_aggregation_id"] == child["id"]
+        assert inherited["effective_assigned_location_source_aggregation_id"] == aggregation["id"]
+    _set_aggregation_acl(child["id"], role, set())
+    assert client.get(path).status_code == 404
+    for target in (record_path, f"/api/v1/aggregations/{nested['id']}"):
+        protected = client.get(target)
+        assert protected.status_code == 200 and box["code"] not in protected.text
+        assert protected.json()["effective_current_location_source_aggregation_id"] is None
+        assert protected.json()["effective_assigned_location_source_aggregation_id"] == aggregation["id"]
+    _set_aggregation_acl(child["id"], role, {"aggregation.view", "aggregation.location.change"})
     lookup = client.post("/api/v1/aggregations/search",json={"where":{"field":"effective_current_location",
                          "operator":"eq","value":"Awaiting box placement"},"offset":0,"limit":25})
     assert lookup.status_code == 200,lookup.text
@@ -591,6 +644,7 @@ def test_pack_before_placement_then_receive_box(client, aggregation):
     assert received.status_code == 200, received.text
     row = client.get(path).json()
     assert row["current_box_id"] == box["id"] and row["current_space_id"] == arrival
+    assert row["can_view_current_box"] and row["current_box_code"] == box["code"]
     assert row["effective_assigned_location"].endswith("/SH1")
     assert row["effective_current_location"].endswith("/SH2")
     assert client.get(record_path).json()["effective_current_location"].endswith("/SH2")
@@ -769,6 +823,7 @@ def test_register_pack_and_receive_before_site_exists(client, aggregation):
                          headers={"If-Match":str(client.get(unit).json()["version"])})
     assert packed.status_code == 200, packed.text
     assert packed.json()["effective_current_location"] == "Awaiting box placement"
+    assert client.get(unit).json()["can_view_current_box"]
     assert client.get(path).json()["full"] is None
     assert client.get(path+"/members").json()["items"][0]["id"] == aggregation["id"]
     assert client.delete(path,headers=request_id()).status_code != 204

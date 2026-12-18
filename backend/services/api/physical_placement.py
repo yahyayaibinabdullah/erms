@@ -189,15 +189,19 @@ def unit_preview(c,identity,proposed):
     accompanying=proposed.pop("accompanying",[])
     original,values,old,effective = prepare_unit(c,identity,proposed,lock=False)
     selected=accompanying_moves(c,identity,accompanying,old["current_id"],effective["current"],values["current_box_id"],lock=False)
-    rows = c.execute(_IMPACT+"""SELECT entity_type,entity_id,number,title,count(*) OVER() AS total
-        FROM impact WHERE visible ORDER BY depth,entity_type,entity_id LIMIT 50""",impact_args(identity,old,effective)).fetchall()
-    count = rows[0]["total"] if rows else 0
-    args=impact_args(identity,old,effective)
-    digest=c.execute(_IMPACT+"""SELECT md5(coalesce(string_agg(
-        concat_ws('/',entity_type,entity_id,old_current,old_assigned,new_current,new_assigned,old_pending,new_pending,visible),
-        ',' ORDER BY entity_type,entity_id),'')) AS value FROM impact""",args).fetchone()["value"]
-    hashes=[original["version"],values,old,effective,digest]
-    summary=[{k:v for k,v in r.items() if k!="total"} for r in rows]
+    # The token covers all changes. Only the count and the page use the view permission.
+    preview = c.execute(_IMPACT+"""
+        SELECT count(*) FILTER (WHERE visible) AS total,
+            md5(coalesce(string_agg(concat_ws('/',entity_type,entity_id,old_current,old_assigned,
+                new_current,new_assigned,old_pending,new_pending,visible),
+                ',' ORDER BY entity_type,entity_id),'')) AS digest,
+            coalesce((SELECT jsonb_agg(to_jsonb(p)-'depth' ORDER BY depth,entity_type,entity_id)
+                FROM (SELECT depth,entity_type,entity_id,number,title FROM impact
+                      WHERE visible ORDER BY depth,entity_type,entity_id LIMIT 50) p),'[]') AS items
+        FROM impact""",impact_args(identity,old,effective)).fetchone()
+    count = preview["total"]
+    hashes=[original["version"],values,old,effective,preview["digest"]]
+    summary=preview["items"]
     for child,changes,_ in selected:
         detail=unit_preview(c,child,changes)
         hashes.append([child,detail["review_token"]])
@@ -437,10 +441,16 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
     # Select one page before computing availability and the access to its contents.
     rows=connection.execute("""WITH RECURSIVE permitted AS MATERIALIZED (
         """+_MOVABLE_SITES+"""
+    ), roots AS MATERIALIZED (
+        SELECT root.id,root.name,root.translations,cfg.box_usage,cfg.terminal_limit,h.levels
+        FROM permitted p JOIN spaces root ON root.id=p.id JOIN space_sites cfg ON cfg.id=p.id
+        JOIN space_hierarchies h ON h.id=root.hierarchy_id
+        WHERE root.space_type='site' AND (%(site)s::bigint IS NULL OR root.id=%(site)s)
+          AND (%(site_code)s='' OR lower(root.code)=lower(%(site_code)s))
     ), page AS MATERIALIZED (
         SELECT s.id,s.parent_id,s.code,coalesce(labels.node->>'name',s.name) AS name,s.storage_order,s.space_type,s.site_id,
-            h.levels[cardinality(h.levels)] AS terminal,s.security_level_id,cfg.box_usage,
-            h.levels[array_position(h.levels,s.space_type)+1] AS child_type,
+            root.levels[cardinality(root.levels)] AS terminal,s.security_level_id,root.box_usage,
+            root.levels[array_position(root.levels,s.space_type)+1] AS child_type,
             coalesce(labels.site->>'name',root.name) AS site_name,
             CASE WHEN %(browse)s THEN ARRAY[s.storage_order::bigint,s.id] ELSE (
             WITH RECURSIVE ancestors(id,parent_id,ordering) AS (
@@ -448,15 +458,12 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
                 UNION ALL SELECT a.id,a.parent_id,ARRAY[a.storage_order::bigint,a.id]||p.ordering
                 FROM ancestors p JOIN spaces a ON a.id=p.parent_id)
             SELECT ordering FROM ancestors WHERE parent_id IS NULL) END AS sort_path
-        FROM spaces s JOIN permitted p ON p.id=s.site_id JOIN space_sites cfg ON cfg.id=p.id JOIN space_hierarchies h ON h.id=s.hierarchy_id
-        JOIN spaces root ON root.id=s.site_id
+        FROM spaces s JOIN roots root ON root.id=s.site_id
         CROSS JOIN LATERAL (SELECT
             coalesce(s.translations->%(language)s,s.translations->split_part(%(language)s,'-',1)) AS node,
             coalesce(root.translations->%(language)s,root.translations->split_part(%(language)s,'-',1)) AS site) labels
-        WHERE (%(site)s::bigint IS NULL OR s.site_id=%(site)s)
-          AND (%(site_code)s='' OR lower(root.code)=lower(%(site_code)s))
-          AND (%(id)s::bigint IS NULL OR s.id=%(id)s)
-          AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE %(branches)s OR s.space_type=h.levels[cardinality(h.levels)] END)
+        WHERE (%(id)s::bigint IS NULL OR s.id=%(id)s)
+          AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE %(branches)s OR s.space_type=root.levels[cardinality(root.levels)] END)
           AND (%(kind)s::text IS NULL OR s.space_type=%(kind)s)
           AND (%(empty)s OR s.code ILIKE %(q)s OR s.name ILIKE %(q)s OR labels.node->>'name' ILIKE %(q)s
                OR root.name ILIKE %(q)s OR labels.site->>'name' ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s)
@@ -464,23 +471,36 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
     ), ancestor(id,node_id,parent_id,deactivated) AS (
         SELECT p.id,s.id,s.parent_id,s.deactivated FROM page p JOIN spaces s USING(id)
         UNION ALL SELECT a.id,s.id,s.parent_id,s.deactivated FROM ancestor a JOIN spaces s ON s.id=a.parent_id
-    ), claims AS MATERIALIZED (
-        SELECT p.id AS space_id,c.aggregation_id AS id FROM page p CROSS JOIN LATERAL physical_space_claims(p.id) c
-        WHERE p.space_type=p.terminal
-    ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
-        candidate_resource="aggregations",ordinary_access=True)+"""
+    ), subtree AS MATERIALIZED (
+        SELECT id,space_type FROM page WHERE space_type=terminal
+    ), """ + _LOCATION_CLAIMS + """,
+    candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM by_space), """+visibility_ctes(
+        candidate_resource="aggregations",ordinary_access=True)+""",
+    usage AS (
+        SELECT c.space_id,count(*) AS claimed,bool_or(c.home) AS reserved,
+               bool_or(c.aggregation_id=%(unit)s::bigint) AS has_claim,bool_or(v.id IS NULL) AS restricted
+        FROM by_space c LEFT JOIN authorized_aggregations v ON v.id=c.aggregation_id GROUP BY c.space_id
+    ), slot_boxes AS (
+        SELECT space_id,max(code) FILTER (WHERE side=%(side)s AND replaced_by_id IS NULL) AS code FROM (
+            SELECT s.id AS space_id,b.code,b.replaced_by_id,'current' AS side
+            FROM subtree s JOIN physical_boxes b ON b.current_space_id=s.id WHERE s.space_type='slot'
+            UNION ALL
+            SELECT s.id,b.code,b.replaced_by_id,'assigned'
+            FROM subtree s JOIN physical_boxes b ON b.assigned_space_id=s.id WHERE s.space_type='slot'
+        ) positions GROUP BY space_id
+    )
     SELECT p.*,
         CASE WHEN p.space_type<>p.terminal THEN (SELECT count(*) FROM spaces child WHERE child.parent_id=p.id) END AS child_count,
-        CASE WHEN p.space_type='slot' THEN (SELECT b.code FROM physical_boxes b WHERE
-            CASE WHEN %(side)s='current' THEN b.current_space_id=p.id ELSE b.assigned_space_id=p.id END
-            AND b.replaced_by_id IS NULL LIMIT 1) END AS slot_box,
+        b.code AS slot_box,
         sl.name AS ceiling,coalesce(sl.level_number<%(rank)s::integer,false) AS security_blocked,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
-        EXISTS(SELECT FROM claims c WHERE c.space_id=p.id AND c.id=%(unit)s::bigint) AS has_claim,
+        coalesce(u.has_claim,false) AS has_claim,
         NOT (EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
-        CASE WHEN p.space_type=p.terminal AND NOT EXISTS(SELECT FROM claims c WHERE c.space_id=p.id
-            AND NOT EXISTS(SELECT FROM authorized_aggregations access WHERE access.id=c.id))
-             THEN (SELECT available FROM physical_space_measures(p.id)) END AS available
-    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id ORDER BY p.sort_path""",params).fetchall()
+        CASE WHEN p.space_type<>p.terminal OR u.restricted THEN NULL
+             WHEN p.space_type='slot' THEN (b.space_id IS NULL AND NOT coalesce(u.reserved,false))::int
+             ELSE root.terminal_limit-coalesce(u.claimed,0) END AS available
+    FROM page p JOIN security_levels sl ON sl.id=p.security_level_id JOIN roots root ON root.id=p.site_id
+    LEFT JOIN usage u ON u.space_id=p.id LEFT JOIN slot_boxes b ON b.space_id=p.id
+    ORDER BY p.sort_path""",params).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
@@ -584,9 +604,18 @@ def box_options(connection:Database,request:Request,side:str=Query(pattern="^(cu
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
 
+# Each inherited claim starts at an explicit current or assigned space.
+# Check each such space once. An empty slot needs no inheritance walk.
+_LOCATION_CLAIMS = """
+    locations AS MATERIALIZED (
+        SELECT a.current_space_id AS id FROM aggregations a JOIN subtree s ON s.id=a.current_space_id
+        UNION SELECT a.assigned_space_id FROM aggregations a JOIN subtree s ON s.id=a.assigned_space_id
+    ), by_space AS MATERIALIZED (
+        SELECT l.id AS space_id,c.* FROM locations l CROSS JOIN LATERAL physical_space_claims(l.id) c
+    )"""
+
+
 def storage_candidates(node, *, slot_page=False):
-    # Each inherited claim starts at an explicit current or assigned space.
-    # Check each such space once. An empty slot needs no inheritance walk.
     if slot_page:
         scope = "SELECT id,space_type FROM spaces WHERE id=ANY(%(slots)s) AND parent_id=%(space)s AND space_type='slot'"
     elif node["space_type"] == "site":
@@ -596,12 +625,7 @@ def storage_candidates(node, *, slot_page=False):
             SELECT id,space_type FROM spaces WHERE id=%(space)s
             UNION ALL SELECT s.id,s.space_type FROM spaces s JOIN subtree p ON s.parent_id=p.id"""
     return f"""WITH RECURSIVE subtree(id,space_type) AS ({scope}),
-        locations AS MATERIALIZED (
-            SELECT a.current_space_id AS id FROM aggregations a JOIN subtree s ON s.id=a.current_space_id
-            UNION SELECT a.assigned_space_id FROM aggregations a JOIN subtree s ON s.id=a.assigned_space_id
-        ), by_space AS MATERIALIZED (
-            SELECT l.id AS space_id,c.* FROM locations l CROSS JOIN LATERAL physical_space_claims(l.id) c
-        ), claims AS MATERIALIZED (
+        {_LOCATION_CLAIMS}, claims AS MATERIALIZED (
             SELECT aggregation_id AS id,bool_or(present) AS present,bool_or(home) AS home
             FROM by_space GROUP BY aggregation_id
         ), candidate_ids AS MATERIALIZED (SELECT id FROM claims), """ + visibility_ctes(

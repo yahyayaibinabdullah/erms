@@ -1,0 +1,3257 @@
+{
+  "profile": {
+    "host": "macOS-15.6.1-arm64-arm-64bit",
+    "cpu_count": 8,
+    "postgres": "18.4",
+    "jit": false,
+    "clients": 1,
+    "spaces": 78524,
+    "slots": 76800,
+    "language": "en",
+    "aggregations": 51003,
+    "records": 153009,
+    "sites": 105,
+    "api_profile": "analyzed-v2",
+    "repeats": 3,
+    "chrome": "159.0.8154.108"
+  },
+  "unit": "ms",
+  "metrics": {
+    "API/denied/Box details": {
+      "count": 3,
+      "median": 4.78,
+      "p95": 6.93,
+      "maximum": 6.93
+    },
+    "API/denied/Holdings aggregations": {
+      "count": 3,
+      "median": 3.26,
+      "p95": 3.49,
+      "maximum": 3.49
+    },
+    "API/denied/Holdings boxes": {
+      "count": 3,
+      "median": 4.44,
+      "p95": 6.64,
+      "maximum": 6.64
+    },
+    "API/denied/Holdings by location": {
+      "count": 3,
+      "median": 3.57,
+      "p95": 4.03,
+      "maximum": 4.03
+    },
+    "API/denied/Holdings empty": {
+      "count": 3,
+      "median": 3.15,
+      "p95": 3.37,
+      "maximum": 3.37
+    },
+    "API/denied/Holdings members": {
+      "count": 3,
+      "median": 9.65,
+      "p95": 12.68,
+      "maximum": 12.68
+    },
+    "API/denied/Holdings totals": {
+      "count": 3,
+      "median": 3.06,
+      "p95": 3.17,
+      "maximum": 3.17
+    },
+    "API/denied/Holdings waiting": {
+      "count": 3,
+      "median": 7.78,
+      "p95": 9.22,
+      "maximum": 9.22
+    },
+    "API/denied/Holdings waiting total": {
+      "count": 3,
+      "median": 2.96,
+      "p95": 3.08,
+      "maximum": 3.08
+    },
+    "API/denied/Manual address": {
+      "count": 3,
+      "median": 12.68,
+      "p95": 13.23,
+      "maximum": 13.23
+    },
+    "API/denied/Manual branches": {
+      "count": 3,
+      "median": 11.66,
+      "p95": 22.03,
+      "maximum": 22.03
+    },
+    "API/denied/Manual no match": {
+      "count": 3,
+      "median": 6.28,
+      "p95": 6.92,
+      "maximum": 6.92
+    },
+    "API/denied/Manual partial": {
+      "count": 3,
+      "median": 9.54,
+      "p95": 10.29,
+      "maximum": 10.29
+    },
+    "API/denied/Manual reference": {
+      "count": 3,
+      "median": 11.02,
+      "p95": 12.0,
+      "maximum": 12.0
+    },
+    "API/denied/Manual scan": {
+      "count": 3,
+      "median": 11.62,
+      "p95": 13.6,
+      "maximum": 13.6
+    },
+    "API/denied/Manual unassigned": {
+      "count": 3,
+      "median": 11.87,
+      "p95": 16.15,
+      "maximum": 16.15
+    },
+    "API/denied/Site capacity": {
+      "count": 3,
+      "median": 3.41,
+      "p95": 5.33,
+      "maximum": 5.33
+    },
+    "API/denied/Site holdings": {
+      "count": 3,
+      "median": 3.79,
+      "p95": 3.83,
+      "maximum": 3.83
+    },
+    "API/denied/Site import review": {
+      "count": 3,
+      "median": 6.39,
+      "p95": 10.11,
+      "maximum": 10.11
+    },
+    "API/denied/Site properties": {
+      "count": 3,
+      "median": 3.95,
+      "p95": 4.6,
+      "maximum": 4.6
+    },
+    "API/denied/Site summary": {
+      "count": 3,
+      "median": 3.11,
+      "p95": 3.5,
+      "maximum": 3.5
+    },
+    "API/denied/accompanying": {
+      "count": 3,
+      "median": 4.8,
+      "p95": 5.17,
+      "maximum": 5.17
+    },
+    "API/denied/all box choices": {
+      "count": 3,
+      "median": 3.92,
+      "p95": 4.17,
+      "maximum": 4.17
+    },
+    "API/denied/all current boxes": {
+      "count": 3,
+      "median": 9.48,
+      "p95": 9.83,
+      "maximum": 9.83
+    },
+    "API/denied/badge history": {
+      "count": 3,
+      "median": 4.64,
+      "p95": 5.84,
+      "maximum": 5.84
+    },
+    "API/denied/box directory": {
+      "count": 3,
+      "median": 4.49,
+      "p95": 4.62,
+      "maximum": 4.62
+    },
+    "API/denied/box prefix": {
+      "count": 3,
+      "median": 4.32,
+      "p95": 4.43,
+      "maximum": 4.43
+    },
+    "API/denied/boxes": {
+      "count": 3,
+      "median": 3.84,
+      "p95": 4.06,
+      "maximum": 4.06
+    },
+    "API/denied/bulk selection direct empty": {
+      "count": 3,
+      "median": 5.13,
+      "p95": 5.99,
+      "maximum": 5.99
+    },
+    "API/denied/bulk selection large subtree": {
+      "count": 3,
+      "median": 4.09,
+      "p95": 4.25,
+      "maximum": 4.25
+    },
+    "API/denied/bulk selection single shelf": {
+      "count": 3,
+      "median": 5.46,
+      "p95": 18.47,
+      "maximum": 18.47
+    },
+    "API/denied/children": {
+      "count": 3,
+      "median": 4.28,
+      "p95": 4.36,
+      "maximum": 4.36
+    },
+    "API/denied/completed inventory": {
+      "count": 3,
+      "median": 4.77,
+      "p95": 50.67,
+      "maximum": 50.67
+    },
+    "API/denied/contacts Archive contact": {
+      "count": 3,
+      "median": 5.77,
+      "p95": 14.12,
+      "maximum": 14.12
+    },
+    "API/denied/contacts No matching name": {
+      "count": 3,
+      "median": 3.33,
+      "p95": 3.66,
+      "maximum": 3.66
+    },
+    "API/denied/contiguous recommendations": {
+      "count": 3,
+      "median": 4.81,
+      "p95": 5.65,
+      "maximum": 5.65
+    },
+    "API/denied/creating-roles ": {
+      "count": 3,
+      "median": 3.14,
+      "p95": 3.81,
+      "maximum": 3.81
+    },
+    "API/denied/current boxes at shelf": {
+      "count": 3,
+      "median": 5.32,
+      "p95": 5.85,
+      "maximum": 5.85
+    },
+    "API/denied/empty badge history": {
+      "count": 3,
+      "median": 3.47,
+      "p95": 4.03,
+      "maximum": 4.03
+    },
+    "API/denied/empty box directory": {
+      "count": 3,
+      "median": 6.52,
+      "p95": 6.9,
+      "maximum": 6.9
+    },
+    "API/denied/empty box search": {
+      "count": 3,
+      "median": 4.36,
+      "p95": 6.23,
+      "maximum": 6.23
+    },
+    "API/denied/empty holdings": {
+      "count": 3,
+      "median": 5.36,
+      "p95": 5.73,
+      "maximum": 5.73
+    },
+    "API/denied/finder box scan": {
+      "count": 3,
+      "median": 4.82,
+      "p95": 6.64,
+      "maximum": 6.64
+    },
+    "API/denied/finder boxes": {
+      "count": 3,
+      "median": 6.53,
+      "p95": 7.41,
+      "maximum": 7.41
+    },
+    "API/denied/finder no match": {
+      "count": 3,
+      "median": 7.08,
+      "p95": 7.45,
+      "maximum": 7.45
+    },
+    "API/denied/finder repeated room names": {
+      "count": 3,
+      "median": 6.51,
+      "p95": 7.23,
+      "maximum": 7.23
+    },
+    "API/denied/grant roles": {
+      "count": 3,
+      "median": 3.66,
+      "p95": 3.68,
+      "maximum": 3.68
+    },
+    "API/denied/grants": {
+      "count": 3,
+      "median": 4.31,
+      "p95": 5.04,
+      "maximum": 5.04
+    },
+    "API/denied/history": {
+      "count": 3,
+      "median": 4.73,
+      "p95": 5.01,
+      "maximum": 5.01
+    },
+    "API/denied/last_child": {
+      "count": 3,
+      "median": 4.87,
+      "p95": 5.01,
+      "maximum": 5.01
+    },
+    "API/denied/last_root": {
+      "count": 3,
+      "median": 4.22,
+      "p95": 4.34,
+      "maximum": 4.34
+    },
+    "API/denied/leaf": {
+      "count": 3,
+      "median": 4.57,
+      "p95": 4.99,
+      "maximum": 4.99
+    },
+    "API/denied/members": {
+      "count": 3,
+      "median": 4.88,
+      "p95": 5.01,
+      "maximum": 5.01
+    },
+    "API/denied/no registration Site match": {
+      "count": 3,
+      "median": 7.1,
+      "p95": 7.21,
+      "maximum": 7.21
+    },
+    "API/denied/packing-roles ": {
+      "count": 3,
+      "median": 3.6,
+      "p95": 6.93,
+      "maximum": 6.93
+    },
+    "API/denied/physical requests absent receiving place": {
+      "count": 3,
+      "median": 4.69,
+      "p95": 4.7,
+      "maximum": 4.7
+    },
+    "API/denied/physical requests closed": {
+      "count": 3,
+      "median": 6.24,
+      "p95": 7.16,
+      "maximum": 7.16
+    },
+    "API/denied/physical requests custodians": {
+      "count": 3,
+      "median": 5.04,
+      "p95": 5.4,
+      "maximum": 5.4
+    },
+    "API/denied/physical requests items absent": {
+      "count": 3,
+      "median": 3.47,
+      "p95": 3.66,
+      "maximum": 3.66
+    },
+    "API/denied/physical requests items archive": {
+      "count": 3,
+      "median": 4.46,
+      "p95": 8.67,
+      "maximum": 8.67
+    },
+    "API/denied/physical requests items broad": {
+      "count": 3,
+      "median": 3.72,
+      "p95": 3.86,
+      "maximum": 3.86
+    },
+    "API/denied/physical requests loans due back": {
+      "count": 3,
+      "median": 25.89,
+      "p95": 32.69,
+      "maximum": 32.69
+    },
+    "API/denied/physical requests mine": {
+      "count": 3,
+      "median": 15.31,
+      "p95": 16.06,
+      "maximum": 16.06
+    },
+    "API/denied/physical requests picker blocked recipients": {
+      "count": 3,
+      "median": 4.16,
+      "p95": 4.21,
+      "maximum": 4.21
+    },
+    "API/denied/physical requests picker branch": {
+      "count": 3,
+      "median": 3.74,
+      "p95": 4.1,
+      "maximum": 4.1
+    },
+    "API/denied/physical requests picker description": {
+      "count": 3,
+      "median": 4.22,
+      "p95": 24.93,
+      "maximum": 24.93
+    },
+    "API/denied/physical requests picker eligible": {
+      "count": 3,
+      "median": 3.73,
+      "p95": 4.24,
+      "maximum": 4.24
+    },
+    "API/denied/physical requests picker email": {
+      "count": 3,
+      "median": 3.47,
+      "p95": 4.31,
+      "maximum": 4.31
+    },
+    "API/denied/physical requests picker media": {
+      "count": 3,
+      "median": 3.79,
+      "p95": 3.98,
+      "maximum": 3.98
+    },
+    "API/denied/physical requests picker number": {
+      "count": 3,
+      "median": 4.54,
+      "p95": 5.27,
+      "maximum": 5.27
+    },
+    "API/denied/physical requests picker roots": {
+      "count": 3,
+      "median": 4.0,
+      "p95": 4.21,
+      "maximum": 4.21
+    },
+    "API/denied/physical requests picker title": {
+      "count": 3,
+      "median": 3.6,
+      "p95": 3.91,
+      "maximum": 3.91
+    },
+    "API/denied/physical requests picker username": {
+      "count": 3,
+      "median": 3.8,
+      "p95": 5.76,
+      "maximum": 5.76
+    },
+    "API/denied/physical requests receiving places": {
+      "count": 3,
+      "median": 4.56,
+      "p95": 4.57,
+      "maximum": 4.57
+    },
+    "API/denied/physical requests recipients": {
+      "count": 3,
+      "median": 3.43,
+      "p95": 3.61,
+      "maximum": 3.61
+    },
+    "API/denied/physical requests staff": {
+      "count": 3,
+      "median": 24.35,
+      "p95": 25.04,
+      "maximum": 25.04
+    },
+    "API/denied/physical requests staff filtered": {
+      "count": 3,
+      "median": 29.08,
+      "p95": 29.45,
+      "maximum": 29.45
+    },
+    "API/denied/picker Sites": {
+      "count": 3,
+      "median": 7.32,
+      "p95": 7.99,
+      "maximum": 7.99
+    },
+    "API/denied/place browse": {
+      "count": 3,
+      "median": 8.99,
+      "p95": 10.53,
+      "maximum": 10.53
+    },
+    "API/denied/place empty": {
+      "count": 3,
+      "median": 9.87,
+      "p95": 9.99,
+      "maximum": 9.99
+    },
+    "API/denied/place search": {
+      "count": 3,
+      "median": 9.27,
+      "p95": 10.74,
+      "maximum": 10.74
+    },
+    "API/denied/place selected": {
+      "count": 3,
+      "median": 8.97,
+      "p95": 9.48,
+      "maximum": 9.48
+    },
+    "API/denied/placed boxes": {
+      "count": 3,
+      "median": 17.56,
+      "p95": 17.93,
+      "maximum": 17.93
+    },
+    "API/denied/present boxes": {
+      "count": 3,
+      "median": 5.47,
+      "p95": 11.89,
+      "maximum": 11.89
+    },
+    "API/denied/recommend 40 boxes with 56 members": {
+      "count": 3,
+      "median": 5.47,
+      "p95": 6.83,
+      "maximum": 6.83
+    },
+    "API/denied/registration Site search": {
+      "count": 3,
+      "median": 4.45,
+      "p95": 4.7,
+      "maximum": 4.7
+    },
+    "API/denied/registration Sites": {
+      "count": 3,
+      "median": 4.41,
+      "p95": 4.58,
+      "maximum": 4.58
+    },
+    "API/denied/replacement choices": {
+      "count": 3,
+      "median": 5.59,
+      "p95": 9.06,
+      "maximum": 9.06
+    },
+    "API/denied/roles SPACE-BENCH": {
+      "count": 3,
+      "median": 3.54,
+      "p95": 3.97,
+      "maximum": 3.97
+    },
+    "API/denied/root": {
+      "count": 3,
+      "median": 5.03,
+      "p95": 5.63,
+      "maximum": 5.63
+    },
+    "API/denied/scan inventory": {
+      "count": 3,
+      "median": 4.26,
+      "p95": 4.4,
+      "maximum": 4.4
+    },
+    "API/denied/scan recovery": {
+      "count": 3,
+      "median": 5.35,
+      "p95": 30.16,
+      "maximum": 30.16
+    },
+    "API/denied/security ": {
+      "count": 3,
+      "median": 3.69,
+      "p95": 4.23,
+      "maximum": 4.23
+    },
+    "API/denied/selected box": {
+      "count": 3,
+      "median": 10.31,
+      "p95": 19.01,
+      "maximum": 19.01
+    },
+    "API/denied/shelf grid": {
+      "count": 3,
+      "median": 3.33,
+      "p95": 3.76,
+      "maximum": 3.76
+    },
+    "API/denied/shelves by translated Site": {
+      "count": 3,
+      "median": 9.46,
+      "p95": 10.2,
+      "maximum": 10.2
+    },
+    "API/denied/slot grid": {
+      "count": 3,
+      "median": 3.3,
+      "p95": 3.65,
+      "maximum": 3.65
+    },
+    "API/denied/staged box": {
+      "count": 3,
+      "median": 9.18,
+      "p95": 10.05,
+      "maximum": 10.05
+    },
+    "API/denied/translated registration Site": {
+      "count": 3,
+      "median": 3.83,
+      "p95": 5.28,
+      "maximum": 5.28
+    },
+    "API/reader/Box details": {
+      "count": 3,
+      "median": 5.33,
+      "p95": 6.9,
+      "maximum": 6.9
+    },
+    "API/reader/Holdings aggregations": {
+      "count": 36,
+      "median": 37.01,
+      "p95": 48.12,
+      "maximum": 71.43
+    },
+    "API/reader/Holdings boxes": {
+      "count": 33,
+      "median": 32.36,
+      "p95": 40.87,
+      "maximum": 45.32
+    },
+    "API/reader/Holdings by location": {
+      "count": 33,
+      "median": 33.67,
+      "p95": 39.48,
+      "maximum": 41.52
+    },
+    "API/reader/Holdings empty": {
+      "count": 3,
+      "median": 7.71,
+      "p95": 8.55,
+      "maximum": 8.55
+    },
+    "API/reader/Holdings members": {
+      "count": 6,
+      "median": 31.8,
+      "p95": 61.31,
+      "maximum": 61.31
+    },
+    "API/reader/Holdings totals": {
+      "count": 3,
+      "median": 30.13,
+      "p95": 32.45,
+      "maximum": 32.45
+    },
+    "API/reader/Holdings waiting": {
+      "count": 63,
+      "median": 4.4,
+      "p95": 8.64,
+      "maximum": 15.22
+    },
+    "API/reader/Holdings waiting total": {
+      "count": 3,
+      "median": 3.37,
+      "p95": 6.42,
+      "maximum": 6.42
+    },
+    "API/reader/Manual address": {
+      "count": 39,
+      "median": 8.71,
+      "p95": 35.14,
+      "maximum": 37.17
+    },
+    "API/reader/Manual branches": {
+      "count": 51,
+      "median": 6.1,
+      "p95": 13.07,
+      "maximum": 14.04
+    },
+    "API/reader/Manual no match": {
+      "count": 3,
+      "median": 4.94,
+      "p95": 5.51,
+      "maximum": 5.51
+    },
+    "API/reader/Manual partial": {
+      "count": 198,
+      "median": 8.4,
+      "p95": 17.74,
+      "maximum": 40.3
+    },
+    "API/reader/Manual reference": {
+      "count": 81,
+      "median": 7.23,
+      "p95": 21.01,
+      "maximum": 38.57
+    },
+    "API/reader/Manual scan": {
+      "count": 3,
+      "median": 43.64,
+      "p95": 45.83,
+      "maximum": 45.83
+    },
+    "API/reader/Manual unassigned": {
+      "count": 159,
+      "median": 9.31,
+      "p95": 16.21,
+      "maximum": 99.72
+    },
+    "API/reader/Site capacity": {
+      "count": 3,
+      "median": 28.03,
+      "p95": 28.94,
+      "maximum": 28.94
+    },
+    "API/reader/Site holdings": {
+      "count": 9,
+      "median": 40.59,
+      "p95": 41.86,
+      "maximum": 41.86
+    },
+    "API/reader/Site import review": {
+      "count": 27,
+      "median": 9.58,
+      "p95": 24.99,
+      "maximum": 26.67
+    },
+    "API/reader/Site import review, 78,525 spaces": {
+      "count": 6,
+      "median": 740.36,
+      "p95": 857.37,
+      "maximum": 857.37
+    },
+    "API/reader/Site properties": {
+      "count": 3,
+      "median": 7.28,
+      "p95": 7.33,
+      "maximum": 7.33
+    },
+    "API/reader/Site summary": {
+      "count": 3,
+      "median": 30.98,
+      "p95": 37.39,
+      "maximum": 37.39
+    },
+    "API/reader/Site transfer status": {
+      "count": 3,
+      "median": 6.11,
+      "p95": 6.51,
+      "maximum": 6.51
+    },
+    "API/reader/Site transfers": {
+      "count": 33,
+      "median": 6.98,
+      "p95": 20.14,
+      "maximum": 25.03
+    },
+    "API/reader/accompanying": {
+      "count": 9,
+      "median": 19.09,
+      "p95": 24.36,
+      "maximum": 24.36
+    },
+    "API/reader/all box choices": {
+      "count": 33,
+      "median": 4.58,
+      "p95": 5.27,
+      "maximum": 5.4
+    },
+    "API/reader/all current boxes": {
+      "count": 33,
+      "median": 8.0,
+      "p95": 41.62,
+      "maximum": 59.08
+    },
+    "API/reader/badge history": {
+      "count": 9,
+      "median": 4.58,
+      "p95": 6.73,
+      "maximum": 6.73
+    },
+    "API/reader/box directory": {
+      "count": 18,
+      "median": 7.78,
+      "p95": 16.25,
+      "maximum": 16.25
+    },
+    "API/reader/box prefix": {
+      "count": 18,
+      "median": 7.18,
+      "p95": 9.31,
+      "maximum": 9.31
+    },
+    "API/reader/boxes": {
+      "count": 9,
+      "median": 4.25,
+      "p95": 8.39,
+      "maximum": 8.39
+    },
+    "API/reader/bulk selection direct empty": {
+      "count": 3,
+      "median": 7.73,
+      "p95": 9.55,
+      "maximum": 9.55
+    },
+    "API/reader/bulk selection large subtree": {
+      "count": 3,
+      "median": 33.19,
+      "p95": 37.81,
+      "maximum": 37.81
+    },
+    "API/reader/bulk selection single shelf": {
+      "count": 3,
+      "median": 7.42,
+      "p95": 8.26,
+      "maximum": 8.26
+    },
+    "API/reader/children": {
+      "count": 6,
+      "median": 8.59,
+      "p95": 9.3,
+      "maximum": 9.3
+    },
+    "API/reader/completed inventory": {
+      "count": 15,
+      "median": 55.33,
+      "p95": 101.68,
+      "maximum": 101.68
+    },
+    "API/reader/contacts Archive contact": {
+      "count": 15,
+      "median": 3.17,
+      "p95": 8.19,
+      "maximum": 8.19
+    },
+    "API/reader/contacts No matching name": {
+      "count": 3,
+      "median": 2.87,
+      "p95": 3.01,
+      "maximum": 3.01
+    },
+    "API/reader/contiguous recommendations": {
+      "count": 18,
+      "median": 15.69,
+      "p95": 33.44,
+      "maximum": 33.44
+    },
+    "API/reader/creating-roles ": {
+      "count": 3,
+      "median": 2.95,
+      "p95": 3.06,
+      "maximum": 3.06
+    },
+    "API/reader/current boxes at shelf": {
+      "count": 3,
+      "median": 36.92,
+      "p95": 39.02,
+      "maximum": 39.02
+    },
+    "API/reader/empty badge history": {
+      "count": 3,
+      "median": 4.52,
+      "p95": 6.06,
+      "maximum": 6.06
+    },
+    "API/reader/empty box directory": {
+      "count": 3,
+      "median": 5.6,
+      "p95": 7.37,
+      "maximum": 7.37
+    },
+    "API/reader/empty box search": {
+      "count": 3,
+      "median": 4.02,
+      "p95": 5.23,
+      "maximum": 5.23
+    },
+    "API/reader/empty holdings": {
+      "count": 3,
+      "median": 8.82,
+      "p95": 11.18,
+      "maximum": 11.18
+    },
+    "API/reader/finder box scan": {
+      "count": 3,
+      "median": 6.09,
+      "p95": 7.0,
+      "maximum": 7.0
+    },
+    "API/reader/finder boxes": {
+      "count": 18,
+      "median": 29.68,
+      "p95": 43.84,
+      "maximum": 43.84
+    },
+    "API/reader/finder no match": {
+      "count": 3,
+      "median": 29.84,
+      "p95": 34.72,
+      "maximum": 34.72
+    },
+    "API/reader/finder repeated room names": {
+      "count": 9,
+      "median": 32.1,
+      "p95": 36.4,
+      "maximum": 36.4
+    },
+    "API/reader/freeze room inventory": {
+      "count": 3,
+      "median": 116.33,
+      "p95": 148.53,
+      "maximum": 148.53
+    },
+    "API/reader/grant roles": {
+      "count": 3,
+      "median": 2.91,
+      "p95": 3.68,
+      "maximum": 3.68
+    },
+    "API/reader/grants": {
+      "count": 3,
+      "median": 2.89,
+      "p95": 3.18,
+      "maximum": 3.18
+    },
+    "API/reader/history": {
+      "count": 15,
+      "median": 49.69,
+      "p95": 90.37,
+      "maximum": 90.37
+    },
+    "API/reader/inherited location preview": {
+      "count": 3,
+      "median": 86.0,
+      "p95": 412.32,
+      "maximum": 412.32
+    },
+    "API/reader/last_child": {
+      "count": 3,
+      "median": 9.5,
+      "p95": 9.97,
+      "maximum": 9.97
+    },
+    "API/reader/last_root": {
+      "count": 3,
+      "median": 10.01,
+      "p95": 12.78,
+      "maximum": 12.78
+    },
+    "API/reader/leaf": {
+      "count": 3,
+      "median": 3.74,
+      "p95": 3.97,
+      "maximum": 3.97
+    },
+    "API/reader/members": {
+      "count": 6,
+      "median": 19.38,
+      "p95": 21.61,
+      "maximum": 21.61
+    },
+    "API/reader/no registration Site match": {
+      "count": 3,
+      "median": 5.58,
+      "p95": 6.09,
+      "maximum": 6.09
+    },
+    "API/reader/one box scan": {
+      "count": 3,
+      "median": 15.17,
+      "p95": 18.64,
+      "maximum": 18.64
+    },
+    "API/reader/packing-roles ": {
+      "count": 3,
+      "median": 3.24,
+      "p95": 3.66,
+      "maximum": 3.66
+    },
+    "API/reader/physical requests absent receiving place": {
+      "count": 3,
+      "median": 68.68,
+      "p95": 68.89,
+      "maximum": 68.89
+    },
+    "API/reader/physical requests closed": {
+      "count": 3,
+      "median": 8.33,
+      "p95": 15.51,
+      "maximum": 15.51
+    },
+    "API/reader/physical requests custodians": {
+      "count": 15,
+      "median": 14.67,
+      "p95": 161.12,
+      "maximum": 161.12
+    },
+    "API/reader/physical requests items absent": {
+      "count": 3,
+      "median": 8.76,
+      "p95": 8.85,
+      "maximum": 8.85
+    },
+    "API/reader/physical requests items archive": {
+      "count": 9,
+      "median": 17.63,
+      "p95": 22.82,
+      "maximum": 22.82
+    },
+    "API/reader/physical requests items broad": {
+      "count": 9,
+      "median": 23.14,
+      "p95": 31.39,
+      "maximum": 31.39
+    },
+    "API/reader/physical requests loans due back": {
+      "count": 3,
+      "median": 10.11,
+      "p95": 55.45,
+      "maximum": 55.45
+    },
+    "API/reader/physical requests mine": {
+      "count": 9,
+      "median": 21.73,
+      "p95": 27.91,
+      "maximum": 27.91
+    },
+    "API/reader/physical requests picker blocked recipients": {
+      "count": 66,
+      "median": 21.0,
+      "p95": 31.39,
+      "maximum": 37.85
+    },
+    "API/reader/physical requests picker branch": {
+      "count": 6,
+      "median": 20.44,
+      "p95": 22.39,
+      "maximum": 22.39
+    },
+    "API/reader/physical requests picker description": {
+      "count": 9,
+      "median": 21.06,
+      "p95": 29.6,
+      "maximum": 29.6
+    },
+    "API/reader/physical requests picker eligible": {
+      "count": 3,
+      "median": 31.79,
+      "p95": 38.32,
+      "maximum": 38.32
+    },
+    "API/reader/physical requests picker email": {
+      "count": 3,
+      "median": 6.34,
+      "p95": 8.13,
+      "maximum": 8.13
+    },
+    "API/reader/physical requests picker media": {
+      "count": 36,
+      "median": 17.36,
+      "p95": 24.9,
+      "maximum": 40.71
+    },
+    "API/reader/physical requests picker number": {
+      "count": 3,
+      "median": 18.12,
+      "p95": 18.38,
+      "maximum": 18.38
+    },
+    "API/reader/physical requests picker roots": {
+      "count": 3,
+      "median": 21.26,
+      "p95": 32.46,
+      "maximum": 32.46
+    },
+    "API/reader/physical requests picker title": {
+      "count": 9,
+      "median": 20.59,
+      "p95": 35.13,
+      "maximum": 35.13
+    },
+    "API/reader/physical requests picker username": {
+      "count": 15,
+      "median": 3.31,
+      "p95": 15.58,
+      "maximum": 15.58
+    },
+    "API/reader/physical requests receiving places": {
+      "count": 15,
+      "median": 72.21,
+      "p95": 107.36,
+      "maximum": 107.36
+    },
+    "API/reader/physical requests recipients": {
+      "count": 15,
+      "median": 3.03,
+      "p95": 3.97,
+      "maximum": 3.97
+    },
+    "API/reader/physical requests staff": {
+      "count": 9,
+      "median": 19.19,
+      "p95": 37.17,
+      "maximum": 37.17
+    },
+    "API/reader/physical requests staff filtered": {
+      "count": 3,
+      "median": 21.96,
+      "p95": 23.59,
+      "maximum": 23.59
+    },
+    "API/reader/picker Sites": {
+      "count": 3,
+      "median": 6.15,
+      "p95": 6.71,
+      "maximum": 6.71
+    },
+    "API/reader/place browse": {
+      "count": 15,
+      "median": 24.65,
+      "p95": 58.02,
+      "maximum": 58.02
+    },
+    "API/reader/place empty": {
+      "count": 3,
+      "median": 9.25,
+      "p95": 10.05,
+      "maximum": 10.05
+    },
+    "API/reader/place search": {
+      "count": 15,
+      "median": 72.3,
+      "p95": 137.3,
+      "maximum": 137.3
+    },
+    "API/reader/place selected": {
+      "count": 3,
+      "median": 11.82,
+      "p95": 12.5,
+      "maximum": 12.5
+    },
+    "API/reader/placed boxes": {
+      "count": 9,
+      "median": 23.95,
+      "p95": 107.94,
+      "maximum": 107.94
+    },
+    "API/reader/present boxes": {
+      "count": 9,
+      "median": 47.97,
+      "p95": 48.62,
+      "maximum": 48.62
+    },
+    "API/reader/recommend 40 boxes with 56 members": {
+      "count": 3,
+      "median": 312.15,
+      "p95": 323.33,
+      "maximum": 323.33
+    },
+    "API/reader/registration Site search": {
+      "count": 3,
+      "median": 4.36,
+      "p95": 4.64,
+      "maximum": 4.64
+    },
+    "API/reader/registration Sites": {
+      "count": 3,
+      "median": 3.93,
+      "p95": 4.56,
+      "maximum": 4.56
+    },
+    "API/reader/replacement choices": {
+      "count": 27,
+      "median": 4.31,
+      "p95": 6.54,
+      "maximum": 14.25
+    },
+    "API/reader/roles SPACE-BENCH": {
+      "count": 3,
+      "median": 3.03,
+      "p95": 3.8,
+      "maximum": 3.8
+    },
+    "API/reader/root": {
+      "count": 9,
+      "median": 8.71,
+      "p95": 47.59,
+      "maximum": 47.59
+    },
+    "API/reader/scan inventory": {
+      "count": 9,
+      "median": 41.85,
+      "p95": 111.51,
+      "maximum": 111.51
+    },
+    "API/reader/scan recovery": {
+      "count": 6,
+      "median": 17.7,
+      "p95": 58.26,
+      "maximum": 58.26
+    },
+    "API/reader/security ": {
+      "count": 3,
+      "median": 2.72,
+      "p95": 2.81,
+      "maximum": 2.81
+    },
+    "API/reader/selected box": {
+      "count": 3,
+      "median": 11.04,
+      "p95": 12.24,
+      "maximum": 12.24
+    },
+    "API/reader/shelf grid": {
+      "count": 15,
+      "median": 6.66,
+      "p95": 54.66,
+      "maximum": 54.66
+    },
+    "API/reader/shelves by translated Site": {
+      "count": 15,
+      "median": 23.2,
+      "p95": 59.36,
+      "maximum": 59.36
+    },
+    "API/reader/six-box placement preview": {
+      "count": 3,
+      "median": 78.2,
+      "p95": 78.56,
+      "maximum": 78.56
+    },
+    "API/reader/slot grid": {
+      "count": 9,
+      "median": 11.58,
+      "p95": 12.83,
+      "maximum": 12.83
+    },
+    "API/reader/staged box": {
+      "count": 3,
+      "median": 8.2,
+      "p95": 28.59,
+      "maximum": 28.59
+    },
+    "API/reader/translated registration Site": {
+      "count": 3,
+      "median": 5.04,
+      "p95": 7.06,
+      "maximum": 7.06
+    },
+    "Room/history/api/history": {
+      "count": 6,
+      "median": 12.44,
+      "p95": 16.79,
+      "maximum": 16.79
+    },
+    "Room/history/complete": {
+      "count": 6,
+      "median": 49.0,
+      "p95": 59,
+      "maximum": 59
+    },
+    "Room/history/paint": {
+      "count": 6,
+      "median": 49.0,
+      "p95": 59,
+      "maximum": 59
+    },
+    "Room/history/selected": {
+      "count": 6,
+      "median": 16.5,
+      "p95": 21,
+      "maximum": 21
+    },
+    "Room/holdings/api/holdings": {
+      "count": 6,
+      "median": 21.28,
+      "p95": 26.73,
+      "maximum": 26.73
+    },
+    "Room/holdings/complete": {
+      "count": 6,
+      "median": 54.5,
+      "p95": 65,
+      "maximum": 65
+    },
+    "Room/holdings/paint": {
+      "count": 6,
+      "median": 54.5,
+      "p95": 65,
+      "maximum": 65
+    },
+    "Room/holdings/selected": {
+      "count": 6,
+      "median": 16.5,
+      "p95": 17,
+      "maximum": 17
+    },
+    "Room/properties/api/capacity": {
+      "count": 6,
+      "median": 66.79,
+      "p95": 68.55,
+      "maximum": 68.55
+    },
+    "Room/properties/api/properties": {
+      "count": 6,
+      "median": 10.56,
+      "p95": 13.62,
+      "maximum": 13.62
+    },
+    "Room/properties/complete": {
+      "count": 6,
+      "median": 98.0,
+      "p95": 109,
+      "maximum": 109
+    },
+    "Room/properties/paint": {
+      "count": 6,
+      "median": 49.5,
+      "p95": 59,
+      "maximum": 59
+    },
+    "Room/properties/selected": {
+      "count": 6,
+      "median": 16.0,
+      "p95": 25,
+      "maximum": 25
+    },
+    "Site/history/api/history": {
+      "count": 6,
+      "median": 23.7,
+      "p95": 66.03,
+      "maximum": 66.03
+    },
+    "Site/history/complete": {
+      "count": 6,
+      "median": 66.0,
+      "p95": 118,
+      "maximum": 118
+    },
+    "Site/history/paint": {
+      "count": 6,
+      "median": 66.0,
+      "p95": 118,
+      "maximum": 118
+    },
+    "Site/history/selected": {
+      "count": 6,
+      "median": 18.0,
+      "p95": 23,
+      "maximum": 23
+    },
+    "Site/holdings/api/boxes": {
+      "count": 6,
+      "median": 13.25,
+      "p95": 19.02,
+      "maximum": 19.02
+    },
+    "Site/holdings/api/holdings": {
+      "count": 6,
+      "median": 53.22,
+      "p95": 106.11,
+      "maximum": 106.11
+    },
+    "Site/holdings/complete": {
+      "count": 6,
+      "median": 86.5,
+      "p95": 162,
+      "maximum": 162
+    },
+    "Site/holdings/paint": {
+      "count": 6,
+      "median": 86.5,
+      "p95": 162,
+      "maximum": 162
+    },
+    "Site/holdings/selected": {
+      "count": 6,
+      "median": 18.5,
+      "p95": 23,
+      "maximum": 23
+    },
+    "Site/properties/api/capacity": {
+      "count": 6,
+      "median": 54.95,
+      "p95": 63.98,
+      "maximum": 63.98
+    },
+    "Site/properties/api/properties": {
+      "count": 6,
+      "median": 13.67,
+      "p95": 16.36,
+      "maximum": 16.36
+    },
+    "Site/properties/complete": {
+      "count": 6,
+      "median": 89.0,
+      "p95": 98,
+      "maximum": 98
+    },
+    "Site/properties/paint": {
+      "count": 6,
+      "median": 56.0,
+      "p95": 64,
+      "maximum": 64
+    },
+    "Site/properties/selected": {
+      "count": 6,
+      "median": 18.0,
+      "p95": 27,
+      "maximum": 27
+    },
+    "Small Site/history/api/history": {
+      "count": 6,
+      "median": 12.75,
+      "p95": 25.56,
+      "maximum": 25.56
+    },
+    "Small Site/history/complete": {
+      "count": 6,
+      "median": 58.5,
+      "p95": 69,
+      "maximum": 69
+    },
+    "Small Site/history/paint": {
+      "count": 6,
+      "median": 58.5,
+      "p95": 69,
+      "maximum": 69
+    },
+    "Small Site/history/selected": {
+      "count": 6,
+      "median": 16.0,
+      "p95": 22,
+      "maximum": 22
+    },
+    "Small Site/holdings/api/boxes": {
+      "count": 6,
+      "median": 9.11,
+      "p95": 30.58,
+      "maximum": 30.58
+    },
+    "Small Site/holdings/api/holdings": {
+      "count": 6,
+      "median": 29.16,
+      "p95": 40.37,
+      "maximum": 40.37
+    },
+    "Small Site/holdings/complete": {
+      "count": 6,
+      "median": 72.0,
+      "p95": 88,
+      "maximum": 88
+    },
+    "Small Site/holdings/paint": {
+      "count": 6,
+      "median": 72.0,
+      "p95": 88,
+      "maximum": 88
+    },
+    "Small Site/holdings/selected": {
+      "count": 6,
+      "median": 18.0,
+      "p95": 22,
+      "maximum": 22
+    },
+    "Small Site/properties/api/capacity": {
+      "count": 6,
+      "median": 24.45,
+      "p95": 43.45,
+      "maximum": 43.45
+    },
+    "Small Site/properties/api/properties": {
+      "count": 6,
+      "median": 13.26,
+      "p95": 16.06,
+      "maximum": 16.06
+    },
+    "Small Site/properties/complete": {
+      "count": 6,
+      "median": 64.5,
+      "p95": 84,
+      "maximum": 84
+    },
+    "Small Site/properties/paint": {
+      "count": 6,
+      "median": 57.0,
+      "p95": 68,
+      "maximum": 68
+    },
+    "Small Site/properties/selected": {
+      "count": 6,
+      "median": 15.5,
+      "p95": 19,
+      "maximum": 19
+    }
+  },
+  "over_target": [],
+  "cleanup": [
+    {
+      "database": "erms_search_perf_1b28a2231c48414aa18176f010b86589",
+      "dropped": true
+    },
+    {
+      "database": "erms_webui_test_e7181f5a774d4233909360f8ff85744c",
+      "dropped": true
+    },
+    {
+      "database": "erms_webui_test_985219fde6794dfcbbffe21f75e6ffbc",
+      "dropped": true
+    }
+  ],
+  "clicks": [
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          53.11,
+          200
+        ]
+      ],
+      "complete": 118,
+      "dom": 114,
+      "paint": 118,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          17.63,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          106.11,
+          200
+        ]
+      ],
+      "complete": 162,
+      "dom": 159,
+      "paint": 162,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          12.17,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          63.98,
+          200
+        ]
+      ],
+      "complete": 93,
+      "dom": 45,
+      "paint": 60,
+      "retained": true,
+      "selected": 27
+    },
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          66.03,
+          200
+        ]
+      ],
+      "complete": 101,
+      "dom": 95,
+      "paint": 101,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          15.85,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          54.46,
+          200
+        ]
+      ],
+      "complete": 87,
+      "dom": 73,
+      "paint": 87,
+      "retained": true,
+      "selected": 21
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          16.36,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          57.98,
+          200
+        ]
+      ],
+      "complete": 96,
+      "dom": 47,
+      "paint": 63,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          14.75,
+          200
+        ]
+      ],
+      "complete": 53,
+      "dom": 42,
+      "paint": 53,
+      "retained": true,
+      "selected": 20
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          10.65,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          46.29,
+          200
+        ]
+      ],
+      "complete": 84,
+      "dom": 68,
+      "paint": 84,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          16.28,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          51.42,
+          200
+        ]
+      ],
+      "complete": 84,
+      "dom": 39,
+      "paint": 51,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          8.79,
+          200
+        ]
+      ],
+      "complete": 47,
+      "dom": 31,
+      "paint": 47,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          19.85,
+          200
+        ]
+      ],
+      "complete": 50,
+      "dom": 34,
+      "paint": 50,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          10.24,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          57.31,
+          200
+        ]
+      ],
+      "complete": 82,
+      "dom": 34,
+      "paint": 50,
+      "retained": true,
+      "selected": 16
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          7.41,
+          200
+        ]
+      ],
+      "complete": 35,
+      "dom": 19,
+      "paint": 35,
+      "retained": true,
+      "selected": 19
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          20.53,
+          200
+        ]
+      ],
+      "complete": 47,
+      "dom": 36,
+      "paint": 47,
+      "retained": true,
+      "selected": 16
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          12.68,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          66.64,
+          200
+        ]
+      ],
+      "complete": 98,
+      "dom": 38,
+      "paint": 49,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          11.43,
+          200
+        ]
+      ],
+      "complete": 53,
+      "dom": 38,
+      "paint": 53,
+      "retained": true,
+      "selected": 21
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          22.03,
+          200
+        ]
+      ],
+      "complete": 59,
+      "dom": 43,
+      "paint": 59,
+      "retained": true,
+      "selected": 12
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          9.77,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          66.94,
+          200
+        ]
+      ],
+      "complete": 98,
+      "dom": 37,
+      "paint": 48,
+      "retained": true,
+      "selected": 16
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          11.48,
+          200
+        ]
+      ],
+      "complete": 55,
+      "dom": 39,
+      "paint": 55,
+      "retained": true,
+      "selected": 11
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          5.84,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          22.55,
+          200
+        ]
+      ],
+      "complete": 51,
+      "dom": 36,
+      "paint": 50,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          14.24,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          22.96,
+          200
+        ]
+      ],
+      "complete": 66,
+      "dom": 40,
+      "paint": 50,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          11.98,
+          200
+        ]
+      ],
+      "complete": 53,
+      "dom": 41,
+      "paint": 53,
+      "retained": true,
+      "selected": 20
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          9.95,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          28.31,
+          200
+        ]
+      ],
+      "complete": 67,
+      "dom": 52,
+      "paint": 67,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          16.06,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          25.45,
+          200
+        ]
+      ],
+      "complete": 63,
+      "dom": 51,
+      "paint": 63,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          13.53,
+          200
+        ]
+      ],
+      "complete": 62,
+      "dom": 49,
+      "paint": 62,
+      "retained": true,
+      "selected": 13
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          7.83,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          24.81,
+          200
+        ]
+      ],
+      "complete": 67,
+      "dom": 52,
+      "paint": 67,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          11.82,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          23.2,
+          200
+        ]
+      ],
+      "complete": 60,
+      "dom": 45,
+      "paint": 60,
+      "retained": true,
+      "selected": 11
+    },
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          30.43,
+          200
+        ]
+      ],
+      "complete": 79,
+      "dom": 78,
+      "paint": 79,
+      "retained": true,
+      "selected": 23
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          19.02,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          76.63,
+          200
+        ]
+      ],
+      "complete": 122,
+      "dom": 119,
+      "paint": 122,
+      "retained": true,
+      "selected": 23
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          15.17,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          57.68,
+          200
+        ]
+      ],
+      "complete": 98,
+      "dom": 49,
+      "paint": 64,
+      "retained": true,
+      "selected": 25
+    },
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          14.36,
+          200
+        ]
+      ],
+      "complete": 47,
+      "dom": 42,
+      "paint": 47,
+      "retained": true,
+      "selected": 15
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          5.96,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          39.07,
+          200
+        ]
+      ],
+      "complete": 86,
+      "dom": 71,
+      "paint": 86,
+      "retained": true,
+      "selected": 19
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          10.75,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          52.23,
+          200
+        ]
+      ],
+      "complete": 84,
+      "dom": 36,
+      "paint": 50,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "history",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1/history",
+          16.97,
+          200
+        ]
+      ],
+      "complete": 47,
+      "dom": 38,
+      "paint": 47,
+      "retained": true,
+      "selected": 15
+    },
+    {
+      "tab": "holdings",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/1/boxes",
+          8.48,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1/holdings",
+          51.98,
+          200
+        ]
+      ],
+      "complete": 82,
+      "dom": 68,
+      "paint": 82,
+      "retained": true,
+      "selected": 16
+    },
+    {
+      "tab": "properties",
+      "selection": "Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/1?part=properties",
+          10.33,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/1?part=capacity",
+          51.16,
+          200
+        ]
+      ],
+      "complete": 85,
+      "dom": 37,
+      "paint": 52,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          16.79,
+          200
+        ]
+      ],
+      "complete": 46,
+      "dom": 35,
+      "paint": 46,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          26.73,
+          200
+        ]
+      ],
+      "complete": 64,
+      "dom": 49,
+      "paint": 64,
+      "retained": true,
+      "selected": 15
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          10.88,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          68.55,
+          200
+        ]
+      ],
+      "complete": 109,
+      "dom": 44,
+      "paint": 59,
+      "retained": true,
+      "selected": 25
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          14.87,
+          200
+        ]
+      ],
+      "complete": 59,
+      "dom": 42,
+      "paint": 59,
+      "retained": true,
+      "selected": 15
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          22.69,
+          200
+        ]
+      ],
+      "complete": 65,
+      "dom": 51,
+      "paint": 65,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          13.62,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          67.61,
+          200
+        ]
+      ],
+      "complete": 105,
+      "dom": 39,
+      "paint": 55,
+      "retained": true,
+      "selected": 21
+    },
+    {
+      "tab": "history",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/history",
+          13.45,
+          200
+        ]
+      ],
+      "complete": 51,
+      "dom": 36,
+      "paint": 51,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "holdings",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2/holdings",
+          18.7,
+          200
+        ]
+      ],
+      "complete": 50,
+      "dom": 34,
+      "paint": 50,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "properties",
+      "selection": "Room",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/2?part=properties",
+          8.95,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/2?part=capacity",
+          52.84,
+          200
+        ]
+      ],
+      "complete": 80,
+      "dom": 32,
+      "paint": 47,
+      "retained": true,
+      "selected": 14
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          11.18,
+          200
+        ]
+      ],
+      "complete": 55,
+      "dom": 39,
+      "paint": 54,
+      "retained": true,
+      "selected": 22
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          8.27,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          30.0,
+          200
+        ]
+      ],
+      "complete": 77,
+      "dom": 61,
+      "paint": 77,
+      "retained": true,
+      "selected": 16
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          15.49,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          43.45,
+          200
+        ]
+      ],
+      "complete": 84,
+      "dom": 53,
+      "paint": 68,
+      "retained": true,
+      "selected": 18
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          25.56,
+          200
+        ]
+      ],
+      "complete": 69,
+      "dom": 62,
+      "paint": 69,
+      "retained": true,
+      "selected": 17
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          30.58,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          40.37,
+          200
+        ]
+      ],
+      "complete": 88,
+      "dom": 74,
+      "paint": 88,
+      "retained": true,
+      "selected": 22
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          12.03,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          23.46,
+          200
+        ]
+      ],
+      "complete": 59,
+      "dom": 32,
+      "paint": 43,
+      "retained": true,
+      "selected": 11
+    },
+    {
+      "tab": "history",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526/history",
+          14.26,
+          200
+        ]
+      ],
+      "complete": 62,
+      "dom": 47,
+      "paint": 62,
+      "retained": true,
+      "selected": 15
+    },
+    {
+      "tab": "holdings",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/sites/78526/boxes",
+          10.12,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526/holdings",
+          32.09,
+          200
+        ]
+      ],
+      "complete": 80,
+      "dom": 64,
+      "paint": 80,
+      "retained": true,
+      "selected": 20
+    },
+    {
+      "tab": "properties",
+      "selection": "Small Site",
+      "api": [
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=properties",
+          12.28,
+          200
+        ],
+        [
+          "/api/v1/physical-spaces/nodes/78526?part=capacity",
+          26.66,
+          200
+        ]
+      ],
+      "complete": 69,
+      "dom": 46,
+      "paint": 54,
+      "retained": true,
+      "selected": 19
+    }
+  ],
+  "phases": {
+    "place search": {
+      "first_ms": 137.3,
+      "subsequent": {
+        "count": 14,
+        "median": 72.17,
+        "p95": 109.06,
+        "maximum": 109.06
+      },
+      "samples": [
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 0,
+          "load": 9.64990234375,
+          "sql_ms": 130.04779163748026,
+          "components_ms": {
+            "picker": 127.89520807564259
+          },
+          "route_setup_ms": 0,
+          "time": 1797569726.757633,
+          "seconds": 0.13729641772806644,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 0
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 1,
+          "load": 9.64990234375,
+          "sql_ms": 100.2022884786129,
+          "components_ms": {
+            "picker": 97.79816679656506
+          },
+          "route_setup_ms": 0,
+          "time": 1797569726.895249,
+          "seconds": 0.10673783253878355,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 0
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 2,
+          "load": 9.64990234375,
+          "sql_ms": 101.27854160964489,
+          "components_ms": {
+            "picker": 98.8934999331832
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.002288,
+          "seconds": 0.10906258225440979,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 0
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 1,
+          "repeat": 0,
+          "load": 9.64990234375,
+          "sql_ms": 65.15887659043074,
+          "components_ms": {
+            "picker": 63.5284585878253
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.111705,
+          "seconds": 0.07385191600769758,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 25
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 1,
+          "repeat": 1,
+          "load": 9.64990234375,
+          "sql_ms": 65.50970952957869,
+          "components_ms": {
+            "picker": 63.58258333057165
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.185859,
+          "seconds": 0.0720340833067894,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 25
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 1,
+          "repeat": 2,
+          "load": 9.64990234375,
+          "sql_ms": 68.36708169430494,
+          "components_ms": {
+            "picker": 63.873667269945145
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.258176,
+          "seconds": 0.07255570963025093,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 25
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 2,
+          "repeat": 0,
+          "load": 9.64990234375,
+          "sql_ms": 65.29816798865795,
+          "components_ms": {
+            "picker": 63.72912507504225
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.331014,
+          "seconds": 0.0723045002669096,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 50
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 2,
+          "repeat": 1,
+          "load": 9.64990234375,
+          "sql_ms": 64.55229129642248,
+          "components_ms": {
+            "picker": 62.66320776194334
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.403667,
+          "seconds": 0.07059041690081358,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 50
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 2,
+          "repeat": 2,
+          "load": 9.64990234375,
+          "sql_ms": 65.7809590920806,
+          "components_ms": {
+            "picker": 62.70295847207308
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.47453,
+          "seconds": 0.0725554171949625,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 50
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 3,
+          "repeat": 0,
+          "load": 9.64990234375,
+          "sql_ms": 70.05808316171169,
+          "components_ms": {
+            "picker": 67.27608293294907
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.547355,
+          "seconds": 0.0834154998883605,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 75
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 3,
+          "repeat": 1,
+          "load": 9.64990234375,
+          "sql_ms": 22.521957755088806,
+          "components_ms": {
+            "picker": 20.518874749541283
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.6312268,
+          "seconds": 0.0285823754966259,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 75
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 3,
+          "repeat": 2,
+          "load": 9.64990234375,
+          "sql_ms": 16.866374760866165,
+          "components_ms": {
+            "picker": 15.598625876009464
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.6600058,
+          "seconds": 0.02148741576820612,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 75
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 4,
+          "repeat": 0,
+          "load": 9.64990234375,
+          "sql_ms": 6.361335515975952,
+          "components_ms": {
+            "picker": 5.260207690298557
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.6817012,
+          "seconds": 0.008893541991710663,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 100
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 4,
+          "repeat": 1,
+          "load": 9.64990234375,
+          "sql_ms": 6.141789257526398,
+          "components_ms": {
+            "picker": 5.232624709606171
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.6906471,
+          "seconds": 0.007969583384692669,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 100
+          }
+        },
+        {
+          "query": "place search",
+          "identity": "reader",
+          "page": 4,
+          "repeat": 2,
+          "load": 9.64990234375,
+          "sql_ms": 6.235668435692787,
+          "components_ms": {
+            "picker": 5.317791365087032
+          },
+          "route_setup_ms": 0,
+          "time": 1797569727.6986618,
+          "seconds": 0.008135540410876274,
+          "params": {
+            "q": "ST1/RM1/SH",
+            "kind": "shelf",
+            "site_code": "ST1",
+            "limit": 25,
+            "offset": 100
+          }
+        }
+      ]
+    },
+    "freeze room inventory": {
+      "first_ms": 148.53,
+      "subsequent": {
+        "count": 2,
+        "median": 114.2,
+        "p95": 116.33,
+        "maximum": 116.33
+      },
+      "samples": [
+        {
+          "query": "freeze room inventory",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 0,
+          "load": 8.8173828125,
+          "sql_ms": 144.8777485638857,
+          "components_ms": {
+            "manifest": 99.9483335763216,
+            "inventory page": 26.607791893184185
+          },
+          "route_setup_ms": 0,
+          "time": 1797569764.0856462,
+          "seconds": 0.14853320829570293,
+          "params": {
+            "site": 1,
+            "room": 210,
+            "subtree": true,
+            "limit": 25
+          }
+        },
+        {
+          "query": "freeze room inventory",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 1,
+          "load": 8.8173828125,
+          "sql_ms": 110.7842093333602,
+          "components_ms": {
+            "manifest": 79.6771664172411,
+            "inventory page": 26.27445850521326
+          },
+          "route_setup_ms": 0,
+          "time": 1797569764.2872,
+          "seconds": 0.11633049976080656,
+          "params": {
+            "site": 1,
+            "room": 210,
+            "subtree": true,
+            "limit": 25
+          }
+        },
+        {
+          "query": "freeze room inventory",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 2,
+          "load": 8.8173828125,
+          "sql_ms": 107.2506234049797,
+          "components_ms": {
+            "manifest": 73.64666741341352,
+            "inventory page": 27.756165713071823
+          },
+          "route_setup_ms": 0,
+          "time": 1797569764.4517581,
+          "seconds": 0.1120752077549696,
+          "params": {
+            "site": 1,
+            "room": 210,
+            "subtree": true,
+            "limit": 25
+          }
+        }
+      ]
+    },
+    "inherited location preview": {
+      "first_ms": 412.32,
+      "subsequent": {
+        "count": 2,
+        "median": 76.68,
+        "p95": 86.0,
+        "maximum": 86.0
+      },
+      "samples": [
+        {
+          "query": "inherited location preview",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 0,
+          "load": 8.24267578125,
+          "sql_ms": 175.30454136431217,
+          "components_ms": {
+            "impact": 65.72274956852198,
+            "digest": 41.229416616261005
+          },
+          "route_setup_ms": 248.8352619111538,
+          "time": 1797569777.07503,
+          "seconds": 0.4123216252774,
+          "params": {
+            "aggregation_id": 200001,
+            "current_space_id": 10759,
+            "current_box_id": null
+          }
+        },
+        {
+          "query": "inherited location preview",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 1,
+          "load": 8.24267578125,
+          "sql_ms": 74.21558629721403,
+          "components_ms": {
+            "impact": 29.113249853253365,
+            "digest": 28.849207796156406
+          },
+          "route_setup_ms": 0,
+          "time": 1797569777.623232,
+          "seconds": 0.08600179105997086,
+          "params": {
+            "aggregation_id": 200001,
+            "current_space_id": 10759,
+            "current_box_id": null
+          }
+        },
+        {
+          "query": "inherited location preview",
+          "identity": "reader",
+          "page": 0,
+          "repeat": 2,
+          "load": 8.24267578125,
+          "sql_ms": 61.83970533311367,
+          "components_ms": {
+            "impact": 27.792791835963726,
+            "digest": 27.574540115892887
+          },
+          "route_setup_ms": 0,
+          "time": 1797569777.827789,
+          "seconds": 0.06735583394765854,
+          "params": {
+            "aggregation_id": 200001,
+            "current_space_id": 10759,
+            "current_box_id": null
+          }
+        }
+      ]
+    }
+  },
+  "maintenance": {
+    "after_load": [
+      {
+        "relname": "aggregation_acl_grants",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:19.782406+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 52052
+      },
+      {
+        "relname": "aggregations",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.308005+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 51059
+      },
+      {
+        "relname": "physical_boxes",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.196564+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 263
+      },
+      {
+        "relname": "physical_scan_items",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:25.400101+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 108
+      },
+      {
+        "relname": "space_hierarchies",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.171465+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "space_site_grants",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.196029+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 735
+      },
+      {
+        "relname": "space_sites",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.195619+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "spaces",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.195367+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 10761
+      }
+    ],
+    "before_freeze": [
+      {
+        "relname": "aggregation_acl_grants",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:19.782406+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 52052
+      },
+      {
+        "relname": "aggregations",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.308005+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 51059
+      },
+      {
+        "relname": "physical_boxes",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.196564+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 263
+      },
+      {
+        "relname": "physical_scan_items",
+        "analyze_count": 3,
+        "autoanalyze_count": 1,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:25.400101+04",
+        "last_autoanalyze": "2026-12-18 08:56:02.375847+04",
+        "last_autovacuum": null,
+        "estimate": 108
+      },
+      {
+        "relname": "space_hierarchies",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.171465+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "space_site_grants",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.196029+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 735
+      },
+      {
+        "relname": "space_sites",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.195619+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "spaces",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 1,
+        "last_analyze": "2026-12-18 08:55:20.195367+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": "2026-12-18 08:56:02.370385+04",
+        "estimate": 10761
+      }
+    ],
+    "after_preview": [
+      {
+        "relname": "aggregation_acl_grants",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.899451+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 53752
+      },
+      {
+        "relname": "aggregations",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.834194+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 51159
+      },
+      {
+        "relname": "physical_boxes",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.846043+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 263
+      },
+      {
+        "relname": "physical_scan_items",
+        "analyze_count": 4,
+        "autoanalyze_count": 1,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.902701+04",
+        "last_autoanalyze": "2026-12-18 08:56:02.375847+04",
+        "last_autovacuum": null,
+        "estimate": 432
+      },
+      {
+        "relname": "space_hierarchies",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.878754+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "space_site_grants",
+        "analyze_count": 2,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:55:20.196029+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 735
+      },
+      {
+        "relname": "space_sites",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 0,
+        "last_analyze": "2026-12-18 08:56:16.874322+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": null,
+        "estimate": 105
+      },
+      {
+        "relname": "spaces",
+        "analyze_count": 3,
+        "autoanalyze_count": 0,
+        "autovacuum_count": 1,
+        "last_analyze": "2026-12-18 08:56:16.87392+04",
+        "last_autoanalyze": null,
+        "last_autovacuum": "2026-12-18 08:56:02.370385+04",
+        "estimate": 10761
+      }
+    ]
+  },
+  "api_samples": 1821,
+  "api_overall": {
+    "count": 1821,
+    "median": 8.91,
+    "p95": 48.69,
+    "maximum": 857.37
+  },
+  "failures": []
+}

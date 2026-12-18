@@ -196,16 +196,44 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
     from backend.services.api.main import app
     from backend.services.api import search
     from backend.services.api.schemas import GlobalSearchRequest
+    from tools.search_benchmark_support import local_db_cpu, route_setup_time
     results = []
     failures = []
     # Content-free timings only: no disk I/O inside a request and no extra SQL.
     # Keep initial ranking separate from cached-page checks/enrichment so a
     # threshold failure identifies which part needs an execution-plan review.
     stages = {}
+    diagnostics = {}
+    plans = {}
+
+    class SearchProbe:
+        """Keep the first ranking and page queries for a plan after the timed calls."""
+        def __init__(self, connection, stage):
+            self.connection, self.stage = connection, stage
+
+        def __getattr__(self, name):
+            return getattr(self.connection, name)
+
+        def execute(self, statement, params=None, **options):
+            if not isinstance(statement, sql.Composable):
+                return self.connection.execute(statement, params, **options)
+            plans.setdefault(self.stage, (statement, params))
+            before = local_db_cpu(self.connection)
+            start = time.time()
+            result = self.connection.execute(statement, params, **options)
+            details = dict(time=start, elapsed_ms=(time.time()-start)*1000, pid=self.connection.info.backend_pid)
+            after = local_db_cpu(self.connection)
+            if before is not None and after is not None:
+                details["database_cpu_ms"] = (after-before)*1000
+            diagnostics[self.stage] = details
+            return result
+
     def timed(name):
         original = getattr(search, name)
         @functools.wraps(original)
         def measured(*args, **kwargs):
+            if diagnostics.get("trace") and name in ("_rank_global_search", "page_details"):
+                args = (SearchProbe(args[0], name), *args[1:])
             started = time.perf_counter()
             try:
                 return original(*args, **kwargs)
@@ -240,9 +268,14 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
                     received=[]
                     while True:
                         stages.clear()
-                        start=time.perf_counter()
-                        response=client.post('/api/v1/full-text-search',json=request)
-                        elapsed=time.perf_counter()-start
+                        diagnostics.clear()
+                        if label == 'broad_combined' and not received and identity == "reader":
+                            diagnostics["trace"] = True
+                        with route_setup_time(diagnostics):
+                            diagnostics["time"] = time.time()
+                            start=time.perf_counter()
+                            response=client.post('/api/v1/full-text-search',json=request)
+                            elapsed=time.perf_counter()-start
                         assert response.status_code==200,(label,response.status_code,response.text)
                         body=response.json()
                         if expected is None:
@@ -253,6 +286,7 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
                                 'request': payload, 'matching_count': count if identity=='reader' else 0,
                                 'ranked_hits': expected}, indent=2))
                         sample={'repeat':repeat,'page':len(received)//100+1,'seconds':round(elapsed,4),
+                                'diagnostics':dict(diagnostics),
                                 'stages_seconds': {key:round(value,4) for key,value in stages.items()}}
                         samples.append(sample)
                         if elapsed>3:failures.append({'identity':identity,'case':label,**sample})
@@ -275,6 +309,15 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
                     uid=c.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()['id']
                     c.execute("SELECT set_config('app.user_id',%s,true)",(str(uid),))
                     parsed=GlobalSearchRequest(**payload)
+                    if label == 'broad_combined':
+                        from contextlib import nullcontext
+                        from backend.services.api.search_execution import global_ranking_io, search_sql_execution
+                        for stage, (stmt, args) in plans.items():
+                            io = global_ranking_io(c) if stage == '_rank_global_search' else nullcontext()
+                            with search_sql_execution(c), io:
+                                statement = sql.SQL('EXPLAIN (ANALYZE, BUFFERS, SETTINGS, FORMAT JSON) ') + stmt
+                                plan = c.execute(statement, args, prepare=False).fetchone()['QUERY PLAN']
+                            (output/f'{label}-{stage}-plan.json').write_text(json.dumps(plan))
                     for resource,expression in [('records',parsed.record_where),('aggregations',parsed.aggregation_where)]:
                         if expression is None:continue
                         stmt,args=search._global_ranking_statement(c,resource,expression,1001)
@@ -406,7 +449,7 @@ def main():
         'database/seeds/000_required_reference_data.sql',
         *(['tools/role_profile_performance.py', 'backend/services/api/user_management.py']
           if args.role_profiles_only else []),
-        *(['tools/physical_space_performance.py', 'tools/physical_movement_performance.py', 'tools/site_transfer_performance.py', 'backend/services/api/site_transfer.py', 'backend/services/api/site_transfer_format.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
+        *(['tools/physical_space_performance.py', 'tools/physical_space_measurements.py', 'tools/physical_movement_performance.py', 'tools/site_transfer_performance.py', 'backend/services/api/site_transfer.py', 'backend/services/api/site_transfer_format.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
             'backend/services/api/physical_scanning.py', 'backend/services/api/physical_inventory.py',
             'backend/services/api/physical_holdings.py']
           if args.space_tree_only else []),
@@ -450,6 +493,8 @@ def main():
             if args.space_tree_only:
                 from tools.physical_space_performance import seed as seed_spaces
                 seed_spaces(c)
+                c.execute('ANALYZE')
+                c.commit()
             if args.classification_tree_only:
                 from tools.classification_tree_performance import seed as seed_tree
                 seed_tree(c,args.output)
@@ -495,7 +540,7 @@ def main():
                               else 'disabled only within search execution; previous setting restored'),
                 'data_checksums':c.execute('SHOW data_checksums').fetchone()['data_checksums'],
                 'wal_log_hints':c.execute('SHOW wal_log_hints').fetchone()['wal_log_hints'],
-                'fixture_maintenance':('VACUUM ANALYZE after bulk load. Analyze placement tables after adding the physical items.'
+                'fixture_maintenance':('VACUUM ANALYZE after bulk load. ANALYZE after space, scan item and descendant loads.'
                                        if args.space_tree_only else 'VACUUM ANALYZE after bulk load; no search warm-up'),
                 'post_load_idle_seconds':args.settle_seconds,
                 'diagnostics':'Artifact writes buffered until all requests finish; oracle and EXPLAIN remain between timed requests',
@@ -511,7 +556,9 @@ def main():
                 exercise_profiles(url, buffered, args.repeats)
             elif args.space_tree_only:
                 from tools.physical_space_performance import exercise as exercise_spaces
-                exercise_spaces(url, buffered, args.repeats)
+                from tools.search_benchmark_support import sample_waits_and_io
+                with sample_waits_and_io(buffered, url):
+                    exercise_spaces(url, buffered, args.repeats)
             elif args.counter_pages_only:
                 from tools.code_generator_counter_performance import exercise as exercise_counter_pages
                 exercise_counter_pages(url, buffered, args.repeats)
@@ -537,7 +584,9 @@ def main():
                 from tools.resource_type_visibility_performance import exercise as exercise_visibility
                 exercise_visibility(url,buffered,args.repeats)
             else:
-                exercise(buffered,args.repeats,type_text=args.type_text,code_generators=args.code_generators)
+                from tools.search_benchmark_support import sample_waits_and_io
+                with sample_waits_and_io(buffered, url):
+                    exercise(buffered,args.repeats,type_text=args.type_text,code_generators=args.code_generators)
         finally:
             buffered.flush()
     except BaseException as error:

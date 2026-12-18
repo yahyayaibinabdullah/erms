@@ -44,7 +44,8 @@ def status(client, key):
     return ok(client.get(BASE + "/transfers", params={"operation_id": key}))["items"][0]
 
 
-def test_background_receipts_file_permissions_and_notifications(client, site):
+def test_background_receipts_file_permissions_and_notifications(client, site, monkeypatch):
+    from .. import space_setup
     from tools.configure_hold_notifications import configure
 
     sid, role = site[0]["id"], site[1]
@@ -73,7 +74,14 @@ def test_background_receipts_file_permissions_and_notifications(client, site):
     assert view["ready"]
     assert queue_import(client, data.content, options, view["token"], second).status_code == 202
     assert client.get(f"{BASE}/transfers/{second}/file").status_code == 404
+    monkeypatch.setattr(space_setup, "SPACE_ANALYZE_THRESHOLD", 1)
+    with db() as c:
+        c.execute("ANALYZE public.spaces")
+        before = c.execute("SELECT count(*) AS n FROM spaces").fetchone()["n"]
     assert worker.process_one(second, Event())
+    with db() as c:
+        estimate = c.execute("SELECT reltuples FROM pg_class WHERE oid='public.spaces'::regclass").fetchone()
+        assert estimate["reltuples"] == before + len(data.json()["spaces"])
     assert queue_import(client, data.content, options, view["token"], second).json() == status(client, second)
     assert status(client, second)["code"] == "SECOND"
     assert queue_import(client, data.content, options, view["token"], failed).status_code == 202

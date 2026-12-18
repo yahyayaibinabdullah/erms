@@ -623,6 +623,20 @@ READABLE_BOX_SCOPE = """
            (b.site_id IN (SELECT site_id FROM readable) OR (b.site_id IS NULL AND b.registering_role_id IN (SELECT * FROM box_roles)))))"""
 
 
+def add_box_access(connection: Connection, aggregation: dict) -> None:
+    """Check the two visible box references against the box directory in one read."""
+    boxes = {side: aggregation.get(f"{side}_box_id") for side in ("current", "assigned")
+             if aggregation.get(f"{side}_box_code")}
+    if not boxes:
+        return
+    readable = {row["id"] for row in connection.execute(
+        READABLE_STORAGE + " SELECT b.id FROM physical_boxes b " + READABLE_BOX_SCOPE +
+        " AND b.id = ANY(%s::bigint[])", (list(set(boxes.values())),)
+    )}
+    for side, identity in boxes.items():
+        aggregation[f"can_view_{side}_box"] = identity in readable
+
+
 @router.get("/nodes")
 @operation_policy("relationship_scoped")
 def space_branch(

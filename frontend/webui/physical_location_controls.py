@@ -186,6 +186,75 @@ def display_location(address):
     return address or t("not_recorded")
 
 
+class MetadataLocations:
+    """Show the box and address from the same location source."""
+
+    def __init__(self, api, active, error_text, format_time):
+        self.api = api
+        self.active = active
+        self.error_text = error_text
+        self.format_time = format_time
+        self.opening = False
+
+    def box(self, side, source):
+        code = source.get(f"{side}_box_code")
+        if not code:
+            return
+        identity = source.get(f"{side}_box_id")
+        can_open = identity and source.get(f"can_view_{side}_box")
+        host = ui.context.slot.parent
+        dialog = next((p for p in host.ancestors() if isinstance(p, ui.dialog)), None)
+
+        def mounted():
+            return self.active() and not host.is_deleted and (dialog is None or dialog.value)
+
+        async def inspect():
+            if self.opening or not mounted():
+                return
+            from .physical_space_browser import SpaceBrowser
+
+            self.opening = True
+            try:
+                await SpaceBrowser.inspect_box(self.api, host, mounted, self.error_text, self.format_time, identity)
+            finally:
+                self.opening = False
+
+        if can_open:
+            group = ui.button(on_click=inspect).props("flat dense no-caps aria-haspopup=dialog").classes(
+                "detail-linked-entity self-start -my-1 px-0")
+        else:
+            group = ui.row().classes("detail-field-value items-center gap-1")
+        with group.props(f'data-metadata-box="{side}"'), ui.grid(columns="auto auto").classes(
+                "items-center gap-1.5 min-w-0"):
+            ui.icon("inventory_2", size="16px").props("aria-hidden=true")
+            ui.label(code).props("dir=ltr").classes("font-semibold break-all")
+
+    def location(self, side, item, sources, *, record=False):
+        address = item.get(f"effective_{side}_location")
+        source_id = item.get(f"effective_{side}_location_source_aggregation_id")
+        direct = not record and source_id == item["id"]
+        source = item if direct else sources.get(source_id)
+        # Do not pair a changed or protected source with an earlier address.
+        if address and source and source.get(f"{side}_location") == address:
+            self.box(side, source)
+        if address == "Awaiting box placement":
+            ui.badge(display_location(address), color="amber-2", text_color="brown-9").classes(
+                "whitespace-normal text-start")
+        else:
+            value = ui.label(display_location(address)).classes("detail-field-value")
+            if address and address not in ("Missing", "Outside registered spaces"):
+                value.props("dir=ltr").classes("break-all")
+        if direct:
+            caption = render_message("webui.open_aggregation.label.set_on_this_aggregation_85415ad9")
+        elif source:
+            key = ("webui.select_record_details.label.inherited_from_aggregation_number_title_ab7fbcfd"
+                   if record else "webui.open_aggregation.label.inherited_from_aggregation_number_title_fdcc3805")
+            caption = render_message(key, aggregation_number=source["aggregation_number"], title=source["title"])
+        else:
+            return
+        ui.label(caption).classes("text-xs text-slate-500")
+
+
 async def read_custody(api, aggregation_id, address):
     if address == "Outside registered spaces" and aggregation_id:
         return await api.request("GET",f"/api/v1/physical-requests/aggregations/{aggregation_id}/custody")

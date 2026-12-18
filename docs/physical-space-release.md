@@ -68,7 +68,7 @@ including the populated upgrades and the English and Arabic browser journeys.
 | SPM-01 | [Placement](../backend/services/api/physical_placement.py) and [physical existence checks](../database/migrations/138_physical_aggregation_locations.sql) | [Placement](../backend/services/api/tests/test_physical_placement.py) and [destruction](../backend/services/api/tests/test_disposition_physical.py) cover physical and mixed items, inherited units, and loss of physical existence. |
 | SPM-02 | [Space model](../database/migrations/135_physical_space_foundation.sql) and [setup](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) create, edit, and reload each space type. They check skipped levels and full addresses. |
 | SPM-03 | [Capacity, ceilings, and deactivation](../backend/services/api/physical_spaces.py) and [placement](../backend/services/api/physical_placement.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check occupied, reserved, and available capacity, boxes, loose storage, deactivated spaces, and competing placements. [Loan cases](../backend/services/api/tests/test_physical_loans.py) check the return to a retained home. |
-| SPM-04 | [Location references and inheritance](../database/migrations/138_physical_aggregation_locations.sql) and [location controls](../frontend/webui/physical_location_controls.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check independent inheritance, explicit child locations, Missing, and Outside. [Generator cases](../backend/services/api/tests/test_code_generator_text_sources.py) check the full address and changed source values. |
+| SPM-04 | [Location references and inheritance](../database/migrations/138_physical_aggregation_locations.sql) and [location controls](../frontend/webui/physical_location_controls.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check independent inheritance, explicit child locations, Missing, Outside and separate box access. The [placement browser check](../tools/webui_browser_spaces.py) opens each box from aggregation and record metadata in English and Arabic. [Generator cases](../backend/services/api/tests/test_code_generator_text_sources.py) check the full address and changed source values. |
 | SPM-05 | [Group assignments](../backend/services/api/physical_bulk.py) | [Bulk cases](../backend/services/api/tests/test_physical_bulk.py) check the three move modes, cross-Site permissions, exact mappings, stale reviews, rollback, and retry. |
 | SPM-06 | [Labels and scan sessions](../backend/services/api/physical_scanning.py) and [box registration](../database/migrations/136_physical_box_registration.sql) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check worker identity, reprint, replacement, retired labels, and independent decoding of QR and Code 128. |
 | SPM-07 | [Inventory](../backend/services/api/physical_scanning.py) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check box and member observations separately, hidden items, interrupted sessions, and evidence after confirmation. |
@@ -457,9 +457,45 @@ and the data in its directory. Do not change a baseline to clear a failure.
    statistics collection (`track_counts`) on the test server.
    See the [migration 154 checks](verification/space-load-2026-12-17.md) for the
    comparison with the previous function.
-   The API report keeps the queries,
-   expected IDs, measurements, and database plans. The environment report
-   includes the PostgreSQL version and JIT availability.
+   The API report keeps the queries, expected IDs, measurements and database
+   plans. The environment report includes the PostgreSQL version and JIT
+   availability. Use the [placement verification record](verification/space-three-2026-12-18.md)
+   to compare the three operations.
+
+   The runner updates PostgreSQL statistics after it loads the spaces and
+   boxes. It updates the scan item statistics after it loads the inventory.
+   It repeats the necessary updates after it adds the 100 children.
+   These steps apply only to the disposable database.
+
+   The Hierarchy wizard and Site import also update the statistics for
+   `public.spaces` in the application. Each operation runs
+   `ANALYZE (SKIP_LOCKED)` once if it adds 1,000 or more spaces.
+   The database role needs permission to analyze the table. If another
+   maintenance operation holds the table lock, PostgreSQL can skip this
+   update. Keep automatic analysis enabled. Check `last_analyze`,
+   `last_autoanalyze` and `n_mod_since_analyze` in `pg_stat_user_tables`
+   if Finder becomes slow after a large load.
+
+   Check `phases` in `summary.json` for the first request and the subsequent
+   requests. The full group includes the first request. The selector requests
+   all five pages of 25 shelves with the same Site code, space type and
+   address filter. Each inventory uses a new session for the same room.
+   Check the 108 expected items and the first page of 25 items. The preview
+   includes 50 of the 100 affected children. Check the route setup time for
+   the first preview separately from the time for the database calls.
+   For each inventory, compare the snapshot and first page in
+   `components_ms`. Use `statement_start` and `backend_pid` to find
+   wait samples for each statement. On a local host, `database_cpu_ms`
+   gives the CPU time of the database process when this value is available.
+   See the [Finder and inventory comparison](verification/space-search-2026-12-18.md).
+
+   Use the sample times to find the corresponding entries in
+   `api/waits-and-host-io.jsonl` and `api/host-processes.jsonl`. The wait
+   monitor can miss short waits. The `maintenance` entries show the manual
+   and automatic updates to the table statistics. The runner collects plans
+   after the timed calls. It uses the recorded parameters and the same user.
+   It uses a new session ID for each copy of the inventory insert and rolls
+   back the insert.
 2. Two Chrome runs each create 78,524 spaces under the large Site. This
    includes 76,800 slots. Each run uses one English session. It opens
    Properties, Holdings and Event history three times on the Site, a room
@@ -474,8 +510,11 @@ and the data in its directory. Do not change a baseline to clear a failure.
    three seconds fails the check, regardless of the median. Keep each such
    sample. Report correctness failures separately from timing failures.
 
-The default comparison uses the [compact grid reference](verification/space-compact-grid-2026-12-16.json).
-This reference covers the browser and the separate API test on the original Mac.
+The default comparison for `analyzed-v2` uses the
+[unchanged API and browser measurements](verification/space-three-reference-2026-12-18.json).
+Keep the [original compact grid reference](verification/space-compact-grid-2026-12-16.json)
+and all earlier comparisons. The earlier test used different statistics
+and only one inventory freeze. Do not compare those groups with the new groups.
 To measure a different system, run the same command with `--reference` on
 the unchanged version. After the change, use `--baseline PATH` with that
 run's `summary.json`. Use the same
@@ -483,7 +522,8 @@ host, client versions, data sizes, and concurrency. The runner rejects an
 incompatible reference. A reference run alone cannot verify a change.
 
 The [workflow](../.github/workflows/space-performance.yml) measures the
-reference and the change in sequence on the same runner. It runs for
+reference and the change in sequence on the same runner. It uses the same
+API test scripts and browser launcher for both revisions. It runs for
 applicable pushes and pull requests. The reference uses the prior revision
 for a push and the base revision for a pull request. A new branch uses the
 default branch. The job retains both sets of results, including failed checks.
@@ -740,3 +780,89 @@ The runner removed all three disposable databases.
 | API/reader/scan inventory | 9 | 925.08 | 1875.59 | 2000.59 | 2000.59 |
 | API/reader/six-box placement preview | 3 | 88.50 | 186.17 | 188.63 | 188.63 |
 | API/reader/staged box | 3 | 12.25 | 153.63 | 207.78 | 207.78 |
+
+### Box numbers in location metadata on 18 December 2026
+
+All 45 API, policy and catalogue tests passed. All 134 WebUI and client
+tests passed. Chrome completed 16 placement checks in English and Arabic.
+The checks opened the current and assigned boxes with the keyboard. They
+verified the direct values on the aggregation and the inherited values on
+the record. The API tests verified separate access to the two boxes and
+loss of access. The runners removed the disposable test databases.
+
+The placement check opened box details eight times from metadata. Each link requested
+the details and the first page of contents in parallel. These measurements
+cover the API calls in the small placement test. They exclude rendering time.
+
+| Placement check | Samples | Median (ms) | 95th percentile (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Read the source aggregation for the two dialogs | 4 | 29.30 | 102.71 | 102.71 |
+| Read box details from metadata | 8 | 14.76 | 18.55 | 18.55 |
+| Read the first page of box contents | 8 | 29.21 | 34.54 | 34.54 |
+
+The [first run](verification/space-box-metadata-2026-12-18.json) used the
+[reference for Chrome 159.0.8154.108](verification/space-wizard-action-reference-2026-12-18.json).
+One client used macOS 15.6.1 on eight CPU cores and PostgreSQL 18.4 without
+JIT. No other test suite ran during the measurements. The large Site had
+78,524 spaces, including 76,800 slots. The separate API data set had 105 Sites,
+51,003 aggregations and 153,009 records.
+
+All 54 tab selections passed the comparison. Four API groups failed the
+comparison. No sample exceeded three seconds. The runner removed all three
+disposable databases.
+
+| First measurement | Samples | Median (ms) | 95th percentile (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 55.5 | 68 | 68 |
+| Large Site, Properties with capacity | 6 | 103.5 | 122 | 122 |
+| Large Site, Holdings | 6 | 126 | 179 | 179 |
+| Large Site, Event history | 6 | 62 | 100 | 100 |
+| All tab selections | 54 | 73.5 | 139 | 179 |
+| All space API requests | 1,819 | 10.61 | 67.85 | 1,316.22 |
+| Box details by Site | 3 | 5.31 | 6.29 | 6.29 |
+| Six-box placement preview | 3 | 132.34 | 136.13 | 136.13 |
+
+| API group above the comparison threshold | Samples | Reference median (ms) | First median (ms) | First p95 (ms) | First maximum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Site import review, 78,525 spaces | 6 | 967.06 | 1,286.35 | 1,316.22 | 1,316.22 |
+| Freeze room inventory | 1 | 125.18 | 214.96 | 214.96 | 214.96 |
+| Inherited location preview | 3 | 82.79 | 141.42 | 685.80 | 685.80 |
+| Place search | 15 | 64.10 | 131.96 | 182.64 | 182.64 |
+
+The [inherited location preview](../tools/physical_movement_performance.py)
+checks the effect of a move on 100 descendants. The new box access check
+runs only on an aggregation detail read. None of these four requests calls
+that check. The place search and inherited location preview plans had the
+same operations, indexes and loop counts as the reference.
+
+The [repeat run](verification/space-box-metadata-repeat-2026-12-18.json)
+used the same data profile, reference and thresholds. All 54 tab selections
+passed the comparison. Six API groups failed the comparison. No sample
+exceeded three seconds. The runner removed all three disposable databases.
+
+| Repeat measurement | Samples | Median (ms) | 95th percentile (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 47 | 58 | 58 |
+| Large Site, Properties with capacity | 6 | 92.5 | 108 | 108 |
+| Large Site, Holdings | 6 | 100.5 | 144 | 144 |
+| Large Site, Event history | 6 | 67 | 80 | 80 |
+| All tab selections | 54 | 63 | 113 | 144 |
+| All space API requests | 1,819 | 11.50 | 71.36 | 1,368.90 |
+| Box details by Site | 3 | 9.53 | 10.99 | 10.99 |
+
+| API group above the comparison threshold | Samples | Reference median (ms) | Repeat median (ms) | Repeat p95 (ms) | Repeat maximum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Freeze room inventory | 1 | 125.18 | 233.58 | 233.58 | 233.58 |
+| Inherited location preview | 3 | 82.79 | 135.14 | 523.70 | 523.70 |
+| No matching receiving place for a physical request | 3 | 103.55 | 289.40 | 315.95 | 315.95 |
+| Place search | 15 | 64.10 | 137.01 | 185.14 | 185.14 |
+| Recommend locations for 40 boxes with 56 members | 3 | 394.56 | 521.52 | 572.36 | 572.36 |
+| Six-box placement preview | 3 | 88.50 | 146.10 | 166.03 | 166.03 |
+
+Place search, the inventory freeze and inherited location preview failed
+both comparisons. Each run measured the freeze only once. Place search and
+both movement previews had the same plan operations and buffer counts in
+all three runs. The median one-minute system load during API measurement
+was 7.7 for the reference, 25.8 for the first run and 23.5 for the repeat.
+The higher load limits the comparison. The cause of the differences remains
+unconfirmed.

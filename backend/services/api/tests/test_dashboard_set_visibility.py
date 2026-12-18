@@ -6,6 +6,8 @@ from psycopg.rows import dict_row
 
 from backend.services.api.dashboard_visibility import VISIBILITY_CTES, visibility_ctes
 from backend.services.api.dashboard import _resource_metrics
+from backend.services.api.physical_inventory import ACCESS
+from backend.services.api.search_page import page_permission_ctes
 
 
 def assert_equivalent(connection, identity):
@@ -33,6 +35,13 @@ def assert_equivalent(connection, identity):
             candidate_ids AS (SELECT id FROM {table} WHERE {candidate_filter}), {ctes}
             SELECT id{projection} FROM authorized_{table} ORDER BY id""").fetchall()
         assert actual_search == expected_search, (identity, table, actual_search, expected_search)
+        if table == 'aggregations':
+            inventory = connection.execute(f"""WITH RECURSIVE
+                candidate_ids AS (SELECT id FROM aggregations WHERE {candidate_filter}), {ACCESS}
+                SELECT id FROM authorized_aggregations ORDER BY id""").fetchall()
+            visible = connection.execute(f"""SELECT id FROM aggregations
+                WHERE {candidate_filter} AND current_user_can_view_aggregation(id) ORDER BY id""").fetchall()
+            assert inventory == visible, (identity, inventory, visible)
     page_ctes = visibility_ctes(component_access=True, page_access=True)
     expected_page = connection.execute("""SELECT id,
         current_user_can_record_component_operation(id,'record.component.view','record.component.view') AS can_view_component,
@@ -43,6 +52,12 @@ def assert_equivalent(connection, identity):
         page_aggregation_ids AS (SELECT id FROM aggregations), {page_ctes}
         SELECT id,can_view_component,can_list_components FROM authorized_records ORDER BY id""").fetchall()
     assert actual_page == expected_page, (identity, actual_page, expected_page)
+    page_access = page_permission_ctes().as_string(connection)
+    selected = connection.execute(f"""WITH RECURSIVE
+        page_record_ids AS (SELECT id FROM records),
+        page_aggregation_ids AS (SELECT id FROM aggregations WHERE id % 2 = 0), {page_access}
+        SELECT id,can_view_component,can_list_components FROM authorized_records ORDER BY id""").fetchall()
+    assert selected == expected_page
     expected=connection.execute("SELECT code FROM privileges WHERE user_has_global_privilege(current_user_id(),code) ORDER BY code").fetchall()
     actual=connection.execute(f'WITH RECURSIVE {VISIBILITY_CTES} SELECT code FROM effective_privileges ORDER BY code').fetchall()
     assert actual==expected

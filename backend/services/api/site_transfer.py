@@ -49,6 +49,7 @@ from .site_transfer_format import (
     fail,
 )
 from .space_commands import SpaceCommand
+from .space_setup import refresh_space_statistics
 
 router = APIRouter(prefix="/api/v1/physical-spaces", tags=["physical spaces"])
 Session = Annotated[Connection, Depends(get_consistent_connection, scope="function")]
@@ -611,6 +612,7 @@ def apply_import(c, tree, choices, token, command_id, progress=None):
                 progress(len(ids), len(tree.nodes))
     if len(ids) != len(tree.nodes):
         fail("changed", 409)
+    refresh_space_statistics(c, len(ids))
     evidence(
         c,
         site_id,

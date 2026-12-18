@@ -218,6 +218,23 @@ reason for the change and select **Save**, or select **Previous** to edit the lo
 Enter one reason for each Save. One reason covers both current and assigned location
 changes. A later metadata edit or movement is a separate Save with its own reason.
 
+### Find the box for an aggregation or record
+
+Open **Details** → **Metadata** → **Advanced metadata**. Check **Current location**
+to find the item. Check **Assigned location** to find its usual storage place.
+Each field shows the box number above the address when the item uses a box.
+The caption identifies the aggregation that supplies the location.
+
+For example, **BX000002** above **Awaiting box placement** means the item is
+in that box. The box has no current space yet. The assigned location can still
+show a different box and its reserved address. After placement, the current
+address replaces the waiting message.
+
+Select a linked box number to see the box details and the contents you can view.
+Close the box details to return to the metadata. A number in plain text means
+you can see the number but cannot open the box. A protected source does not
+show its box number.
+
 ### Find a space or box
 
 Open **Physical spaces**. Use **Find a space or box** on either the **Sites** or

@@ -1397,7 +1397,8 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
             ELSE (SELECT parsed FROM other_search_queries WHERE config = {}.text_search_config) END""").format(
                 sql.Identifier(alias), sql.Identifier(alias))
     joins = []
-    matches = []
+    ranking_source = f"authorized_{resource}"
+    match = sql.SQL("true")
     scores = []
     if "components" in sources:
         # Global ranking protects scores with component access/current content.
@@ -1406,16 +1407,18 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
         # and page evidence remain protected in BOTH modes.
         ctes += sql.SQL("""
             eligible_components AS MATERIALIZED (
-                SELECT candidate.id, document.digital_component_id,
-                       {current_content} AS current_content
-                  FROM authorized_records candidate
-                  JOIN digital_component_search_documents document ON document.record_id = candidate.id
-                  {component_join}
-                 WHERE {score_access} AND document.status IN ('indexed','processing')
-                   AND document.indexed_at IS NOT NULL
-            ),
-            eligible_component_ids AS MATERIALIZED (
-                SELECT digital_component_id FROM eligible_components WHERE current_content
+                -- Check the content identity after the join. Keep only the
+                -- IDs of files that can contribute to the score.
+                SELECT id,digital_component_id FROM (
+                    SELECT candidate.id, document.digital_component_id,
+                           {current_content} AS current_content
+                      FROM authorized_records candidate
+                      JOIN digital_component_search_documents document ON document.record_id = candidate.id
+                      {component_join}
+                     WHERE {score_access} AND document.status IN ('indexed','processing')
+                       AND document.indexed_at IS NOT NULL
+                     OFFSET 0
+                ) files WHERE current_content
             ),
             component_scan_strategy AS MATERIALIZED (
                 -- ACL selectivity is not available in table statistics. Use
@@ -1424,7 +1427,7 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                 SELECT count(*) > greatest(1000, (
                     SELECT greatest(reltuples,0) * 0.05 FROM pg_class
                     WHERE oid='digital_components'::regclass
-                )) AS bulk FROM eligible_component_ids
+                )) AS bulk FROM eligible_components
             ),
             -- Retain only IDs and numeric scores, never text/search vectors.
             -- This is also an execution boundary: a selective AND/phrase can
@@ -1437,7 +1440,7 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                 FROM digital_component_search_chunks chunk
                 WHERE NOT (SELECT bulk FROM component_scan_strategy)
                   AND chunk.digital_component_id = ANY (ARRAY(
-                      SELECT digital_component_id FROM eligible_component_ids))
+                      SELECT digital_component_id FROM eligible_components))
                 UNION ALL
                 SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {}) AS score
                 FROM (
@@ -1446,7 +1449,7 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                 ) chunk
                 WHERE (SELECT bulk FROM component_scan_strategy)
                   AND chunk.digital_component_id IN (
-                      SELECT digital_component_id FROM eligible_component_ids)
+                      SELECT digital_component_id FROM eligible_components)
                 OFFSET 0
             ), component_scores AS MATERIALIZED (
                 -- Reuse the completed per-record aggregate too. Otherwise a
@@ -1461,32 +1464,28 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
             component_join=sql.SQL('JOIN digital_components component ON component.id=document.digital_component_id' if protect_component_scores else ''),
             score_access=sql.SQL('candidate.can_view_component' if protect_component_scores else 'true'))
         joins.append(sql.SQL("LEFT JOIN component_scores component USING (id)"))
-        if "metadata" in sources:
-            matches.append(sql.SQL("(candidate.can_view_component AND candidate.component_match)"))
-        else:
-            matches.append(sql.SQL("candidate.can_view_component"))
+        if "metadata" not in sources:
+            match = sql.SQL("candidate.can_view_component")
     if "metadata" in sources:
         kind = "record" if resource == "records" else "aggregation"
         if "components" in sources:
-            # Keep only numeric metadata scores, and compute this batch once.
-            # A selective combined-source query was estimated as one candidate;
-            # inlining replayed all 1,200 metadata scores for each of 1,200 hits.
-            # OFFSET 0 alone does not stop a nested-loop rescan of that batch.
+            # Keep each eligible ID and its metadata score in one batch.
+            # The left join retains file hits without a metadata document.
+            # Materialize the scores once even if a join underestimates the hits.
             ctes += sql.SQL("""metadata_scores AS MATERIALIZED (
                 SELECT candidate.id, ts_rank_cd(metadata.search_vector, {}) AS score
                 FROM authorized_records candidate
-                JOIN record_search_documents metadata ON metadata.record_id=candidate.id
+                LEFT JOIN record_search_documents metadata ON metadata.record_id=candidate.id
+                WHERE candidate.metadata_match OR (candidate.can_view_component AND candidate.component_match)
                 OFFSET 0
             ), """).format(parsed_query("metadata"))
-            joins.append(sql.SQL("LEFT JOIN metadata_scores metadata USING (id)"))
-            scores.append(sql.SQL("coalesce(metadata.score, 0)"))
-            matches.append(sql.SQL("candidate.metadata_match"))
+            ranking_source = "metadata_scores"
+            scores.append(sql.SQL("coalesce(candidate.score, 0)"))
         else:
             joins.append(sql.SQL("LEFT JOIN {} metadata ON metadata.{} = candidate.id").format(
                 sql.Identifier(f"{kind}_search_documents"), sql.Identifier(f"{kind}_id"),
             ))
             scores.append(sql.SQL("coalesce(ts_rank_cd(metadata.search_vector, {}), 0)").format(parsed_query("metadata")))
-            matches.append(sql.SQL("true"))
     if "components" in sources:
         scores.append(sql.SQL("coalesce(component.score, 0)"))
     statement = sql.SQL("""
@@ -1497,8 +1496,8 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
         )
         SELECT * FROM ranked ORDER BY score DESC, id ASC LIMIT %s
     """).format(
-        ctes, sql.SQL(" + ").join(scores), sql.Identifier(f"authorized_{resource}"),
-        sql.SQL(" ").join(joins), sql.SQL(" OR ").join(matches),
+        ctes, sql.SQL(" + ").join(scores), sql.Identifier(ranking_source),
+        sql.SQL(" ").join(joins), match,
     )
     return statement, [*parameters, limit]
 

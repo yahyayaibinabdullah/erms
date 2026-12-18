@@ -10,6 +10,7 @@ on:
       - 'tools/site_transfer_performance.py'
       - 'tools/tests/test_check_space_performance.py'
       - 'docs/verification/space-compact-grid-2026-12-16.json'
+      - 'docs/verification/space-three-reference-2026-12-18.json'
       - 'tools/check_search_performance.py'
       - 'tools/run_webui_integration.py'
       - 'tools/check_webui_browser.py'
@@ -63,6 +64,8 @@ jobs:
           done
           # The earlier driver had a fixed macOS path. Use the same Chrome launcher for both runs.
           cp candidate/tools/check_webui_browser.py reference/tools/check_webui_browser.py
+          # Use the same data preparation, request counts and timing probes for both APIs.
+          cp candidate/tools/{check_search_performance,physical_space_performance,physical_movement_performance,physical_space_measurements}.py reference/tools/
       - name: Test the comparison rules
         working-directory: candidate
         run: python -m pytest -q tools/tests/test_check_space_performance.py
@@ -79,6 +82,7 @@ jobs:
           path: |
             results/*/summary.json
             results/*/api/*.json
+            results/*/api/waits-and-host-io.jsonl
             results/*/tabs-*/*-environment.json
             results/*/tabs-*/browser-results.json
             results/*/tabs-*/tab-clicks.jsonl

@@ -34,6 +34,18 @@ def connect():
     return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
 
+def test_wizard_refreshes_estimates_after_the_last_batch(client, wizard, monkeypatch):
+    from .. import space_setup
+    monkeypatch.setattr(space_setup, "SPACE_ANALYZE_THRESHOLD", 8)
+    with connect() as c:
+        c.execute("ANALYZE public.spaces")
+        before = c.execute("SELECT count(*) AS n FROM spaces").fetchone()["n"]
+    assert worker.process_one(wizard[-1]["Idempotency-Key"], Event())
+    with connect() as c:
+        estimate = c.execute("SELECT reltuples FROM pg_class WHERE oid='public.spaces'::regclass").fetchone()
+        assert estimate["reltuples"] == before + 8
+
+
 def test_wizard_receipt_conflicts_and_restart(client, wizard, monkeypatch):
     site, _, path, payload, headers = wizard
     key = headers["Idempotency-Key"]

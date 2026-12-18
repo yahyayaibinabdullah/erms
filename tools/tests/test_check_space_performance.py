@@ -33,6 +33,20 @@ def test_report_every_slow_sample_without_averaging_it_away():
     assert [s["milliseconds"] for s in slow] == [3031, 3040, 3100]
 
 
+def test_keep_first_request_in_the_gate_and_report_repeat_times():
+    requests = [dict(identity="reader", query=name, page=0, repeat=i, seconds=seconds)
+                for name in gate.OPERATIONS for i, seconds in enumerate((3.1, .01, .02))]
+    groups = gate.phases(requests)
+    metrics, failures = gate.measure(clicks(), requests)
+    assert len(failures) == len(gate.OPERATIONS)
+    for name in gate.OPERATIONS:
+        assert groups[name]["first_ms"] == 3100
+        assert groups[name]["subsequent"] == dict(count=2, median=15, p95=20, maximum=20)
+        assert metrics["API/reader/" + name] == dict(count=3, median=20, p95=3100, maximum=3100)
+    with pytest.raises(ValueError, match="Missing first"):
+        gate.phases(requests[1:])
+
+
 def test_reject_missing_clicks_and_mismatched_profiles(tmp_path):
     with pytest.raises(ValueError, match="six clicks"):
         gate.measure(clicks()[:-1], [])

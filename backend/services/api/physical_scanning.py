@@ -90,9 +90,10 @@ def summary(c,s,offset=0,limit=25):
         (SELECT name FROM users WHERE id=%s) AS worker""",(s["space_id"],s["verified_worker_id"])).fetchone()
     choices=[]
     if s["action"]=="move" and s["step"]=="items":
-        choices=c.execute("""SELECT b.id,b.code FROM physical_scan_items i JOIN physical_boxes b ON b.id=i.entity_id
-            WHERE i.session_id=%s AND i.kind='box' AND b.replaced_by_id IS NULL AND ("""+inventory.BOX_READ+""")
-            ORDER BY b.code,b.id LIMIT 100""",(s["id"],)).fetchall()
+        choices=c.execute("""WITH candidate_boxes AS MATERIALIZED (
+            SELECT b.* FROM physical_boxes b WHERE b.id=ANY(ARRAY("""+inventory.SESSION_BOXES+"""))
+            AND b.replaced_by_id IS NULL), """+inventory.BOX_ACCESS+"""
+            SELECT id,code FROM checked_boxes WHERE readable ORDER BY code,id LIMIT 100""",{"id":s["id"]}).fetchall()
     return {"box_choices":choices,**{k:s[k] for k in ("id","site_id","action","mode","subtree","step","version","unresolved",
                                  "incomplete","manifest_changed","completed_at")},**extra,**page,"limited":s["limited"] or hidden}
 

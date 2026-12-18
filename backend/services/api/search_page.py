@@ -74,7 +74,7 @@ def add_record_page_capabilities(connection, items):
 
 def page_permission_ctes():
     """The caller supplies page_record_ids and page_aggregation_ids CTEs."""
-    return sql.SQL(visibility_ctes(component_access=True, page_access=True)) + sql.SQL(""",
+    return sql.SQL(visibility_ctes(component_access=True, page_access=True, restrict_grant_sources=True)) + sql.SQL(""",
         authorized_record_search_documents AS MATERIALIZED (
             SELECT document.* FROM record_search_documents document
             JOIN authorized_records access ON access.id=document.record_id
@@ -160,8 +160,13 @@ def page_details(connection, page, leaves_by_kind):
                     FROM digital_components component
                     JOIN digital_component_search_documents document ON document.digital_component_id=component.id
                     JOIN digital_component_search_chunks chunk ON chunk.digital_component_id=component.id
-                    JOIN parsed query ON query.kind=leaf.kind AND query.ordinal=leaf.ordinal
-                                     AND query.config=chunk.text_search_config
+                    -- Read the chunks once per file. Select the parsed query
+                    -- for each chunk before the planner can reorder the join.
+                    JOIN LATERAL (
+                        SELECT config,query FROM parsed
+                        WHERE kind=leaf.kind AND ordinal=leaf.ordinal AND config=chunk.text_search_config
+                        OFFSET 0
+                    ) query ON true
                     WHERE component.record_id=access.id AND access.can_view_component AND leaf.components
                       AND document.status IN ('indexed','processing') AND document.indexed_at IS NOT NULL
                       AND document.content_set_id=component.active_content_set_id

@@ -112,6 +112,12 @@ measure both when plan reuse is relevant to a future investigation.
 
 ### 5. Reduce the width and lifetime of intermediate rows
 
+The [18 December comparison](verification/space-search-2026-12-18.md)
+shows the effect of one additional ID in a hash table. The bulk join
+used two batches. PostgreSQL wrote wide text vectors to temporary storage.
+Keep only the file ID in this check. Join the numeric scores to their
+records after scoring.
+
 Some joins carried full search vectors when later steps only needed IDs, access
 flags and scores. Hash batching spilled those vectors. One recorded record plan
 wrote **50,524 temporary blocks**—about 414 MB with 8 KiB blocks. This is cumulative

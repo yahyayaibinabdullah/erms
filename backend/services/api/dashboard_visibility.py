@@ -123,18 +123,15 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
     SELECT DISTINCT CASE WHEN inherit_acl_from_parent THEN aggregation_id ELSE id END AS source_id,
            inherit_acl_from_parent AS is_child_default,owning_org_unit_id
       FROM live_records
--- Let the target/grant join below constrain these branches. A separate target
--- semijoin followed by that same join compounded selectivity estimates and
--- made broad searches look like single-row lookups.
 ), aggregation_view_grants AS NOT MATERIALIZED (
     SELECT grant_row.aggregation_id AS source_id,false AS is_child_default,
            grant_row.principal_type,grant_row.role_id{aggregation_grant_code}
       FROM aggregation_acl_grants grant_row JOIN permissions permission ON permission.id=grant_row.permission_id
-     WHERE permission.code IN ({aggregation_permissions})
+     WHERE permission.code IN ({aggregation_permissions}){aggregation_grants}
     UNION ALL
     SELECT grant_row.aggregation_id,true,grant_row.principal_type,grant_row.role_id{aggregation_grant_code}
       FROM aggregation_child_aggregation_acl_defaults grant_row JOIN permissions permission ON permission.id=grant_row.permission_id
-     WHERE permission.code IN ({aggregation_permissions})
+     WHERE permission.code IN ({aggregation_permissions}){aggregation_defaults}
 ), record_view_grants AS NOT MATERIALIZED (
     SELECT grant_row.record_id AS source_id,false AS is_child_default,
            grant_row.principal_type,grant_row.role_id,
@@ -142,12 +139,12 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
            permission.code='record.component.view' AS is_component,
            permission.code='record.component.list' AS is_list
       FROM record_acl_grants grant_row JOIN permissions permission ON permission.id=grant_row.permission_id
-     WHERE permission.code IN ({record_permissions})
+     WHERE permission.code IN ({record_permissions}){record_grants}
     UNION ALL
     SELECT grant_row.aggregation_id,true,grant_row.principal_type,grant_row.role_id,
            permission.code='record.view',permission.code='record.component.view',permission.code='record.component.list'
       FROM aggregation_child_record_acl_defaults grant_row JOIN permissions permission ON permission.id=grant_row.permission_id
-     WHERE permission.code IN ({record_permissions})
+     WHERE permission.code IN ({record_permissions}){record_defaults}
 ), matched_aggregation_acl AS MATERIALIZED (
     SELECT DISTINCT target.*{aggregation_match_code} FROM aggregation_acl_targets target
       JOIN aggregation_view_grants grant_row USING(source_id,is_child_default)
@@ -210,6 +207,7 @@ def visibility_ctes(
     match_flags: bool = False, page_access: bool = False, ordinary_access: bool = False,
     acl_attribution: bool = False, shared_authority: bool = False, component_list: bool = False,
     record_destinations: bool = False, request_items: bool = False, fulfil_items: bool = False,
+    restrict_grant_sources: bool = False,
 ) -> str:
     """Optionally authorize only the IDs in a search's candidate_ids CTE."""
     if page_access:
@@ -290,7 +288,22 @@ def visibility_ctes(
                  SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
                  WHERE code='aggregation.physical_request.fulfil')) AS can_fulfil"""
     separate_grants = record_destinations or request_items or fulfil_items
+
+    def source_filter(kind, defaults):
+        # Use the resolved sources for pages and inventories. A second target
+        # filter gives poor estimates for a search across the full repository.
+        if not restrict_grant_sources:
+            return ""
+        column = "aggregation_id" if defaults or kind == "aggregation" else "record_id"
+        condition = "is_child_default" if defaults else "NOT is_child_default"
+        return f""" AND grant_row.{column} = ANY(ARRAY(
+            SELECT DISTINCT source_id FROM {kind}_acl_targets WHERE {condition}))"""
+
     return ("" if shared_authority else AUTHORITY_CTES + ", ") + destination_ctes + _RESOURCE_CTES.format(
+        aggregation_grants=source_filter("aggregation", False),
+        aggregation_defaults=source_filter("aggregation", True),
+        record_grants=source_filter("record", False),
+        record_defaults=source_filter("record", True),
         aggregation_grant_code=",permission.code" if separate_grants else "",
         aggregation_match_code=",grant_row.code" if separate_grants else "",
         aggregation_permissions="'aggregation.view','aggregation.physical_request.fulfil'" if fulfil_items else "'aggregation.view','aggregation.physical_request.create'" if request_items else "'aggregation.view','aggregation.add_record'" if record_destinations else "'aggregation.view'",

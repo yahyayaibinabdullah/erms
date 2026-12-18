@@ -10,9 +10,10 @@ import sys
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BASELINE = ROOT / "docs/verification/space-compact-grid-2026-12-16.json"
+DEFAULT_BASELINE = ROOT / "docs/verification/space-three-reference-2026-12-18.json"
 LOCATIONS = ("Site", "Room", "Small Site")
 TABS = ("properties", "holdings", "history")
+OPERATIONS = ("place search", "freeze room inventory", "inherited location preview")
 
 
 def read(path):
@@ -70,6 +71,17 @@ def compare(previous, current):
     return changes, failures
 
 
+def phases(requests):
+    groups = {}
+    for name in OPERATIONS:
+        rows = [s for s in requests if s["identity"] == "reader" and s["query"] == name]
+        if len(rows) < 2 or rows[0]["page"] or rows[0]["repeat"]:
+            raise ValueError(f"Missing first or subsequent requests for {name}.")
+        groups[name] = dict(first_ms=round(rows[0]["seconds"] * 1000, 2),
+                            subsequent=stats([s["seconds"] * 1000 for s in rows[1:]]), samples=rows)
+    return groups
+
+
 def collect(folder):
     env = read(folder / "api/environment.json")
     api = read(folder / "api/space-tree.json")
@@ -78,7 +90,8 @@ def collect(folder):
         raise ValueError("The space performance fixture changed. Check the comparison profile.")
     profile = dict(host=env["platform"], cpu_count=env["cpu_count"], postgres=env["postgres"].split()[1],
                    jit=env["jit_available"], clients=1, spaces=78524, slots=76800, language="en",
-                   aggregations=env["aggregations"], records=env["records"], sites=api["sites"])
+                   aggregations=env["aggregations"], records=env["records"], sites=api["sites"],
+                   api_profile="analyzed-v2", repeats=env["repeats"])
     clicks, cleanup = [], [read(folder / "api/cleanup.json")]
     for source in (folder / "tabs-1", folder / "tabs-2"):
         run = read(source / "lifecycle.json")
@@ -93,7 +106,8 @@ def collect(folder):
         raise ValueError("Check the creation and removal of all three disposable databases.")
     results, slow = measure(clicks, api["samples"])
     return dict(profile=profile, unit="ms", metrics=results, over_target=slow, cleanup=cleanup,
-                clicks=clicks, api_samples=api["sample_count"], api_overall=stats(
+                clicks=clicks, phases=phases(api["samples"]), maintenance=api["maintenance"],
+                api_samples=api["sample_count"], api_overall=stats(
                     [1000 * r["seconds"] for r in api["samples"]]))
 
 

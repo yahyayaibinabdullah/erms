@@ -700,6 +700,14 @@ class SpaceBrowser:
                         ui.button(t("next"),on_click=partial(self.details,"history",page+1)).props("flat no-caps").set_enabled(history["has_more"])
         self.save_view()
 
+    @classmethod
+    async def inspect_box(cls, api, host, active, error_text, format_time, box_id):
+        """Open the box from metadata without mounting the space administration workspace."""
+        browser = cls(api, host, active, None, error_text, format_time, False, None)
+        browser.tab = "metadata"
+        with host:
+            await browser.box_details(None, box_id, browser.revision)
+
     async def box_details(self, node, box_id, revision):
 
         try:
@@ -712,6 +720,7 @@ class SpaceBrowser:
         if not self.current(revision):
             return
         command_id = str(uuid4())
+        manage = self.tab != "metadata"
 
         async def remove():
             if not self.current(revision) or not confirm.enabled:
@@ -799,6 +808,8 @@ class SpaceBrowser:
         from .physical_scan_workbench import label_button
         with ui.dialog().props(f'aria-label="{box["code"]}"') as detail, ui.card().props("data-space-box-details").classes(
                 "w-[38rem] max-w-full max-h-[90dvh] flex-nowrap gap-0 overflow-auto p-0"):
+            if not manage:
+                detail.on("hide", detail.delete)
             with ui.row().classes("detail-action-row w-full items-center justify-between gap-2 border-b border-slate-200 px-5 py-3"):
                 with ui.grid(columns="auto auto").classes("items-center gap-2"):
                     ui.icon("inventory_2", size="24px").classes("text-primary").props("aria-hidden=true")
@@ -831,7 +842,7 @@ class SpaceBrowser:
                         with ui.element("div").classes("min-w-0"):
                             with ui.element("dt").classes("flex items-center gap-1 text-xs text-slate-600"):
                                 ui.label(caption)
-                                if caption == reference_caption and box.get("can_edit_reference"):
+                                if manage and caption == reference_caption and box.get("can_edit_reference"):
                                     edit = ui.button(icon="edit", on_click=edit_reference).props("flat round dense size=sm")
                                     edit.props["aria-label"] = strip_diagnostic_metadata(reference_caption)
                             with ui.element("dd").classes("m-0 mt-0.5"):
@@ -853,16 +864,16 @@ class SpaceBrowser:
                     show_members(first_members, 0)
             with ui.row().classes("detail-action-row w-full items-center gap-2 border-t border-slate-200 px-4 py-3"):
                 ui.button(t("close"), on_click=detail.close).props("flat no-caps")
-                if box["can_move"]:
+                if manage and box["can_move"]:
                     from .physical_bulk_dialogs import replacement
                     action_style = 'outline no-caps no-wrap padding="5px 9px"'
                     ui.button(t("replace_box"), icon="swap_horiz", on_click=partial(replacement,self,box,detail,revision)).props(action_style)
                     ui.button(t("place_box"), icon="place", on_click=lambda:self.place_box_dialog(box,detail,revision,first_members)).props(action_style + " data-place-box")
                     if box["can_pack_current"] or box["assigned_space_id"]:
                         ui.button(t("pack_item"), icon="add_box", on_click=lambda:self.pack_dialog(box,detail,revision)).props(action_style)
-                if box["can_delete"]:
+                if manage and box["can_delete"]:
                     ui.button(t("delete"), color="negative", icon="delete_outline", on_click=lambda: confirmation.open()).props("flat no-caps")
-        if box["can_delete"]:
+        if manage and box["can_delete"]:
             with ui.dialog() as confirmation, ui.card().props("data-space-box-delete"):
                 ui.label(t("delete")).classes("text-lg font-semibold")
                 ui.label(box["code"]).classes("font-mono").props("dir=ltr")

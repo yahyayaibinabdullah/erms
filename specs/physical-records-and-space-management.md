@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.16, 18 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.17, 18 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,9 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.17 specifies box numbers and access to box details for direct and
+inherited locations. See section 5.
 
 Revision 1.16 specifies when **Hierarchy wizard** appears in **Space actions**.
 See section 3.1.
@@ -542,6 +545,20 @@ pseudo-space. For current location, also stop at an explicit current box. If tha
 needs no stored Unknown value. A child can have an explicit value equal to its parent's
 value. Keep explicit child values when the parent moves. Records show their containing
 aggregation's effective locations as read-only values.
+
+In **Advanced metadata**, show the box number above the full address in **Current
+location** and **Assigned location** when that location has a visible box. For a
+current box without a space, show **Awaiting box placement** in amber below the
+number. Keep the source caption below the address or status. Use the box from
+the aggregation that supplies that field. Apply this rule to child aggregations
+and records. Do not copy a box between fields or store it on an inheriting item.
+Keep the separate box fields for direct assignments in the main metadata.
+
+Apply the existing location and source access checks before showing a box number.
+If the user can see the number but cannot view the box details, show plain text.
+Otherwise, make each visible number a link to the box details. Check access again
+when the user opens the link. Apply the existing access checks to each member.
+Keep the metadata dialog open when the user closes the box details.
 
 After creation, use the governed location command to change either field or both together.
 Require a nonblank reason. Choosing to clear or inherit writes `NULL` to that side’s space and box fields.
@@ -1428,7 +1445,7 @@ the phase that owns each requirement.
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
 | SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
-| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. |
+| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test different sources, hidden sources, plain text, permitted links and loss of access. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |

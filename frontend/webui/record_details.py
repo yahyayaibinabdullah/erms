@@ -1,8 +1,7 @@
 """Record detail view and existing actions with explicit shared destinations."""
 from __future__ import annotations
 from typing import Any
-from .physical_location_controls import read_custody, show_custody
-from .physical_location_controls import display_location
+from .physical_location_controls import MetadataLocations, read_custody, show_custody
 from .api_client import ApiError
 from .entities import ENTITIES
 import asyncio
@@ -177,6 +176,7 @@ def build_record_details(
             if not active():
                 return
             location_sources = dict(zip(location_ids, locations))
+            metadata_locations = MetadataLocations(api, active, error_message, format_timestamp)
             facts, actions = metadata_layout()
             with facts:
                 show_custody(custody)
@@ -225,12 +225,12 @@ def build_record_details(
                             (
                                 "inherited_assigned_location",
                                 f'{render_message("entity_metadata.field.assigned_location")} · {render_message("entity_metadata.field.inherited_location")}',
-                                display_location(record.get("effective_assigned_location")),
+                                "assigned",
                             ),
                             (
                                 "inherited_current_location",
                                 f'{render_message("entity_metadata.field.current_location")} · {render_message("entity_metadata.field.inherited_location")}',
-                                display_location(record.get("effective_current_location")),
+                                "current",
                             ),
                         ])
                     record_metadata.extend([
@@ -268,14 +268,11 @@ def build_record_details(
                                         str(value),
                                         color="red-8" if record.get("is_vital") else "blue-grey-7",
                                     ).props("outline")
+                                elif field_key in {"inherited_assigned_location", "inherited_current_location"}:
+                                    metadata_locations.location(value, record, location_sources, record=True)
                                 else:
                                     ui.label(str(value or "—")).classes("detail-field-value")
-                                    if field_key.startswith("inherited_"):
-                                        source_key = "effective_assigned_location_source_aggregation_id" if field_key == "inherited_assigned_location" else "effective_current_location_source_aggregation_id"
-                                        source = location_sources.get(record.get(source_key))
-                                        if source:
-                                            ui.label(render_message("webui.select_record_details.label.inherited_from_aggregation_number_title_ab7fbcfd", aggregation_number=source['aggregation_number'], title=source['title'])).classes("text-xs text-slate-500")
-                    secondary = {"security_level", "inherited_assigned_location", "inherited_current_location", "review"}
+                    secondary = ("security_level", "review", "inherited_assigned_location", "inherited_current_location")
                     render_fields(field for field in record_metadata if field[0] not in secondary)
                     with ui.column().classes("detail-field col-span-full gap-1"):
                         ui.label(
@@ -286,7 +283,8 @@ def build_record_details(
                         )
                     with ui.expansion(render_message("resource_details.advanced_metadata")).classes("w-full col-span-full"):
                         with ui.grid(columns=2).classes("w-full gap-x-4"):
-                            render_fields(field for field in record_metadata if field[0] in secondary)
+                            by_key = {field[0]: field for field in record_metadata}
+                            render_fields(by_key[key] for key in secondary if key in by_key)
 
                 await MetadataForm(api, "record", record, readonly=True).render()
             with actions:

@@ -106,7 +106,8 @@ def _aggregation_details(browser, node, row, revision, parent=None, origin=None)
         if identity != origin:
             if parent:
                 parent.close()
-            await browser.box_details(node, identity, revision)
+            with browser.host:
+                await browser.box_details(node, identity, revision)
 
     with ui.dialog() as dialog, ui.card().props("data-holding-aggregation").classes("w-[32rem] max-w-full gap-4"):
         dialog_title(dialog, t("holdings_aggregation_details"), "folder")

@@ -1,8 +1,7 @@
 """Existing aggregation behavior with explicit view dependencies."""
 from __future__ import annotations
 from typing import Any
-from .physical_location_controls import read_custody, show_custody
-from .physical_location_controls import display_location
+from .physical_location_controls import MetadataLocations, read_custody, show_custody
 from .api_client import ApiError
 from .entities import ENTITIES
 from frontend.webui.disposition.screens import accelerate_dialog
@@ -323,8 +322,14 @@ def build_aggregation_details(
                     parent_id = current.get("parent_aggregation_id")
                     if parent_id and parent_id not in aggregation_context_by_id:
                         await load_ancestors(parent_id)
+                    # A protected parent can interrupt the path to a visible source.
+                    if active() and current.get("medium") != "digital":
+                        missing = {current.get(f"effective_{side}_location_source_aggregation_id")
+                                   for side in ("assigned", "current")} - aggregation_context_by_id.keys() - {None}
+                        await asyncio.gather(*(load_source(identity) for identity in missing))
                     if not active():
                         return
+                    locations = MetadataLocations(api, active, error_message, format_timestamp)
                     facts, actions = metadata_layout()
                     with facts:
                         show_custody(custody)
@@ -407,16 +412,16 @@ def build_aggregation_details(
                                 aggregation_metadata.extend([
                                     (
                                         "assigned_location", render_message("entity_metadata.field.assigned_location"),
-                                        display_location(current.get("effective_assigned_location")),
+                                        "assigned",
                                     ),
                                     (
                                         "current_location", render_message("entity_metadata.field.current_location"),
-                                        display_location(current.get("effective_current_location")),
+                                        "current",
                                     ),
                                 ])
                                 for side in ("current","assigned"):
                                     if current.get(side+"_box_code"):
-                                        aggregation_metadata.append((side+"_box",render_message("spaces.ui.current_box" if side=="current" else "spaces.ui.assigned_box"),current[side+"_box_code"]))
+                                        aggregation_metadata.append((side+"_box",render_message("spaces.ui.current_box" if side=="current" else "spaces.ui.assigned_box"), side))
                             direct_classification = metadata_path[-1] if metadata_path else None
                             parent_aggregation = aggregation_context_by_id.get(
                                 current.get("parent_aggregation_id")
@@ -485,16 +490,12 @@ def build_aggregation_details(
                                                         ui.label(value["aggregation_number"]).classes(
                                                             "detail-linked-entity-identifier"
                                                         )
+                                        elif field_key in {"assigned_box", "current_box"}:
+                                            locations.box(value, current)
+                                        elif field_key in {"assigned_location", "current_location"}:
+                                            locations.location(value, current, aggregation_context_by_id)
                                         else:
                                             ui.label(str(value or "—")).classes("detail-field-value")
-                                            if field_key in {"assigned_location", "current_location"}:
-                                                source_key = "effective_assigned_location_source_aggregation_id" if field_key == "assigned_location" else "effective_current_location_source_aggregation_id"
-                                                source_id = current.get(source_key)
-                                                source = aggregation_context_by_id.get(source_id)
-                                                if source_id == current["id"]:
-                                                    ui.label(render_message("webui.open_aggregation.label.set_on_this_aggregation_85415ad9")).classes("text-xs text-slate-500")
-                                                elif source:
-                                                    ui.label(render_message("webui.open_aggregation.label.inherited_from_aggregation_number_title_fdcc3805", aggregation_number=source['aggregation_number'], title=source['title'])).classes("text-xs text-slate-500")
                             secondary = {"security_level", "date_opened", "assigned_location", "current_location"}
                             render_fields(field for field in aggregation_metadata if field[0] not in secondary)
                             if current.get("description"):
@@ -706,17 +707,23 @@ def build_aggregation_details(
                                 raise
                     return rule
 
+                async def load_source(identity):
+                    try:
+                        source = await api.get("aggregations", identity)
+                    except ApiError as error:
+                        if error.status_code not in {403, 404}:
+                            raise
+                        return None
+                    aggregation_context_by_id[identity] = source
+                    return source
+
                 async def load_ancestors(parent_id):
                     seen = {identifier}
                     while parent_id and parent_id not in seen and active():
                         seen.add(parent_id)
-                        try:
-                            parent = await api.get("aggregations", parent_id)
-                        except ApiError as error:
-                            if error.status_code not in {403, 404}:
-                                raise
+                        parent = await load_source(parent_id)
+                        if not parent:
                             return
-                        aggregation_context_by_id[parent_id] = parent
                         parent_id = parent.get("parent_aggregation_id")
 
                 async def load_retention():

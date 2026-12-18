@@ -625,6 +625,11 @@ class AggregationRead(ApiModel):
         return self
 
 
+class AggregationDetailRead(AggregationRead):
+    can_view_current_box: bool = False
+    can_view_assigned_box: bool = False
+
+
 DispositionAction = Literal[
     "destruction",
     "transfer_to_external_archive",

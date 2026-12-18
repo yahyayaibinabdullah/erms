@@ -9,7 +9,7 @@ from nicegui import ui
 
 from frontend.webui.api_client import ApiError
 from frontend.webui.i18n_catalogue import render_message, set_active_messages
-from frontend.webui.physical_location_controls import movement_fields
+from frontend.webui.physical_location_controls import MetadataLocations, movement_fields
 from frontend.webui.physical_space_browser import SpaceBrowser
 from frontend.webui.physical_space_dialogs import LEVELS, hierarchy_editor, space_editor, space_wizard
 from frontend.webui.physical_space_messages import space_text
@@ -828,6 +828,133 @@ async def test_finder_pages_the_submitted_query_and_ignores_a_late_reply(user):
     await user.should_see(space_text("no_boxes"))
     release.set()
     await user.should_not_see("Late result")
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("record", [False, True])
+async def test_metadata_boxes_follow_each_source_and_open_in_place(user, language, record):
+    api = AsyncMock()
+    waiting = "Awaiting box placement"
+    address = "AW/RM01/SH03"
+    sources = {
+        11: dict(id=11, aggregation_number="A/11", title="Shipment", current_location=waiting,
+                 current_box_id=5, current_box_code="BX000005", can_view_current_box=True),
+        12: dict(id=12, aggregation_number="A/12", title="Parent", assigned_location=address,
+                 assigned_box_id=6, assigned_box_code="BX000006", can_view_assigned_box=True),
+    }
+    item = dict(id=11 if record else 13, effective_current_location=waiting, effective_assigned_location=address,
+                effective_current_location_source_aggregation_id=11, effective_assigned_location_source_aggregation_id=12)
+
+    async def read(method, path, **kwargs):
+        assert method == "GET"
+        if path.endswith("/members"):
+            return {"items": [], "has_more": False}
+        number = int(path.split("/")[-1])
+        return dict(id=number, code=f"BX{number:06d}", site_id=2, registration_address="AW",
+                    date_created="2026-12-18", current_address=None, assigned_address=address if number == 6 else None,
+                    external_reference=f"Reference {number}", can_move=True, can_delete=False, can_edit_reference=True)
+
+    api.request.side_effect = read
+
+    @ui.page("/metadata-locations")
+    def page():
+        if language == "ar":
+            catalogue = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+            set_active_messages({row["message_key"]: row["translated_text"]
+                                 for row in json.loads(catalogue.read_text())["items"]})
+        with ui.dialog() as dialog, ui.card():
+            locations = MetadataLocations(api, lambda: True, str, str)
+            for side in ("current", "assigned"):
+                with ui.column():
+                    locations.location(side, item, sources, record=record)
+        dialog.open()
+
+    await user.open("/metadata-locations")
+    with user:
+        close = space_text("close")
+        waiting_text = space_text("awaiting_placement")
+        place = space_text("place_box")
+    for text in (waiting_text, address, "Shipment", "Parent"):
+        await user.should_see(text)
+    api.request.assert_not_awaited()
+    for number in (5, 6, 5):
+        with user:
+            button = next(b for b in user.find(ui.button).elements
+                          if b.props.get("data-metadata-box") == ("current" if number == 5 else "assigned"))
+            assert any(isinstance(child, ui.label) and child.text == f"BX{number:06d}" and
+                       child.props["dir"] == "ltr" for child in button.descendants())
+            button.mark("open-box")
+        user.find(marker="open-box").click()
+        await user.should_see(f"Reference {number}")
+        await user.should_not_see(kind=ui.button, content=place)
+        with user:
+            detail = next(d for d in user.find(ui.dialog).elements if d.value and d.props.get("aria-label") == f"BX{number:06d}")
+            next(b for b in detail.descendants() if isinstance(b, ui.button) and b.text == close).mark("close-box")
+        user.find(marker="close-box").click()
+        assert not detail.value
+        # The test client does not send the browser hide event.
+        detail.delete()
+        button.mark()
+    assert api.request.await_count == 6
+
+
+async def test_metadata_box_links_fail_closed(user):
+    api = AsyncMock()
+    direct = dict(id=9, assigned_location="AW/SH01", effective_assigned_location="AW/SH01",
+                  effective_assigned_location_source_aggregation_id=9, assigned_box_code="BX000009", assigned_box_id=9)
+    protected = dict(id=10, effective_current_location="AW/SH02", effective_current_location_source_aggregation_id=None)
+    source = dict(id=11, current_location="AW/SH03", current_box_code="BX000011", current_box_id=11,
+                  can_view_current_box=True, title="Changed", aggregation_number="A/11")
+
+    @ui.page("/protected-metadata")
+    def page():
+        locations = MetadataLocations(api, lambda: True, str, str)
+        locations.location("assigned", direct, {})
+        locations.location("current", protected, {11: source})
+        locations.location("current", {**protected, "effective_current_location_source_aggregation_id": 11}, {11: source})
+
+    await user.open("/protected-metadata")
+    await user.should_see("BX000009")
+    await user.should_see("AW/SH01")
+    await user.should_not_see("BX000011")
+    await user.should_not_see(kind=ui.button)
+    api.request.assert_not_awaited()
+
+
+async def test_metadata_box_does_not_open_after_revocation_or_dismissal(user):
+    api = AsyncMock()
+    pending, release = asyncio.Event(), asyncio.Event()
+    owner = {}
+
+    async def read(method, path, **kwargs):
+        if path.endswith("/members"):
+            return {"items": [], "has_more": False}
+        if api.request.await_count == 1:
+            raise ApiError(404, "Box not found")
+        pending.set()
+        await release.wait()
+        return dict(id=8, code="BX000008", site_id=2, registration_address="AW", date_created="2026-12-18",
+                    current_address="AW/SH01", assigned_address=None, external_reference="Late details")
+
+    api.request.side_effect = read
+
+    @ui.page("/metadata-box-access")
+    def page():
+        with ui.dialog() as dialog, ui.card():
+            owner["dialog"] = dialog
+            locations = MetadataLocations(api, lambda: True, str, str)
+            locations.box("current", dict(current_box_id=8, current_box_code="BX000008", can_view_current_box=True))
+        dialog.open()
+
+    await user.open("/metadata-box-access")
+    user.find(kind=ui.button).click()
+    await user.should_see("Box not found")
+    user.find(kind=ui.button).click()
+    await asyncio.wait_for(pending.wait(), timeout=2)
+    owner["dialog"].close()
+    release.set()
+    await user.should_not_see("Late details")
+    assert api.request.await_count == 4
 
 
 @pytest.mark.parametrize("language", ["en", "ar"])

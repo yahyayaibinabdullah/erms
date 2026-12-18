@@ -6,6 +6,7 @@ from uuid import uuid4
 from unittest.mock import patch
 
 import psycopg
+from tools.physical_space_measurements import explain, timed_request
 
 
 def check_empty_shelves(db, destinations):
@@ -63,9 +64,10 @@ def exercise(
     db.commit()
     destinations = shelves[-6:]
     before = check_empty_shelves(db, destinations)
-    # The first statistics sample precedes the 56 packed items and 100 children.
+    # Update the statistics after the addition of the 100 children.
     db.execute("""ANALYZE public.aggregations, public.physical_boxes, public.spaces,
-                  public.space_sites, public.space_hierarchies""")
+                  public.space_sites, public.space_hierarchies, public.aggregation_acl_grants,
+                  public.physical_scan_items, public.physical_scan_sessions""")
     db.commit()
     expectations["empty shelf validation"] = {
         "destinations": destinations,
@@ -82,8 +84,8 @@ def exercise(
 
     db.execute("SELECT set_config('app.user_id',%s,true)", (str(actor),))
     captured = {}
+    statements = {}
     markers = {
-        "inherited location preview": "FROM impact WHERE visible ORDER BY",
         "six-box placement preview": "FROM terminals t LEFT JOIN LATERAL",
         "one box scan": "totals AS (",
     }
@@ -138,12 +140,13 @@ def exercise(
     expectations["six-box placement preview"] = selected
     expectations["one box scan"] = [selected[0]]
     for repeat in range(repeats):
-        review = timed(
-            f"/api/v1/aggregations/{root}/location-preview",
-            dict(current_space_id=shelves[-1], current_box_id=None),
-            "inherited location preview",
-            repeat,
-        )
+        payload = dict(current_space_id=shelves[-1], current_box_id=None)
+        response = timed_request(
+            lambda: client.post(f"/api/v1/aggregations/{root}/location-preview", json=payload),
+            "inherited location preview", repeat, samples, statements)
+        samples[-1]["params"] = dict(aggregation_id=root, **payload)
+        response.raise_for_status()
+        review = response.json()
         assert (
             review["affected_descendant_count"] == len(children)
             and review["preview_truncated"]
@@ -186,6 +189,8 @@ def exercise(
             row["id"] == selected[0] and row["kind"] == "box" and row["outcome"] == "found"
             for row in result["items"]
         )
+    assert any(key[-1] == "impact" for key in statements)
+    explain(db, statements, plans)
     for name in markers:
         statement, params = captured[name]
         plan = db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + statement, params)

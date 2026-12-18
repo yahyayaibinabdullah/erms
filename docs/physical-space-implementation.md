@@ -342,6 +342,29 @@ effective address. A box code identifies a container. A full address identifies 
 | SPM-11 to SPM-13 | [Holdings and Site history](../backend/services/api/physical_spaces.py) and the destruction confirmation trigger in migration 138 | [Physical confirmation](../backend/services/api/tests/test_disposition_physical.py) and [collection report](../backend/services/api/tests/test_disposition_physical_presentation.py) cover released capacity, surviving holdings and frozen reports. |
 | SPM-03, sections 4.3 and 11.1 | [Box capacity](../backend/services/api/physical_spaces.py), [authorized groups](../backend/services/api/physical_holdings.py), [box contents](../backend/services/api/physical_placement.py) and [Holdings controls](../frontend/webui/physical_holdings.py) | [Placement tests](../backend/services/api/tests/test_physical_placement.py) check empty, restricted and full boxes. [UI tests](../frontend/webui/interaction/tests/test_physical_space_editors.py) check group paging and access messages. [Browser scenarios](../tools/webui_browser_spaces.py) exercise placement and packing in English and Arabic. The [large fixture](../tools/physical_space_performance.py) checks authorized pages and their response times. |
 
+### Location metadata and box access on 18 December 2026
+
+SPM-04 and SPM-11 apply to each location separately. The
+[aggregation detail read](../backend/services/api/main.py) returns
+`can_view_current_box` and `can_view_assigned_box`. It checks both visible
+direct box IDs in one [directory access query](../backend/services/api/physical_spaces.py).
+An aggregation without visible boxes needs no box access query.
+
+[Aggregation](../frontend/webui/aggregation_details.py) and
+[record](../frontend/webui/record_details.py) details use the authorized source
+of each location. The [metadata control](../frontend/webui/physical_location_controls.py)
+uses the number from that source only if its address still agrees. The
+[box dialog](../frontend/webui/physical_space_browser.py) reads the box and its
+first page of visible members on demand. The API checks access again for both
+requests. No migration or new privilege is necessary.
+
+The [API tests](../backend/services/api/tests/test_physical_placement.py) check
+packing, receipt, separate Site grants, redaction and denied access. The
+[interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+check inherited locations and repeated reads. The
+[placement scenario](../tools/webui_browser_spaces.py) checks keyboard access
+and field direction in English and Arabic.
+
 ### Phase 3 verification on 10 December 2026
 
 The clean database run passed 68 API, generator, disposition, policy, and catalogue checks.

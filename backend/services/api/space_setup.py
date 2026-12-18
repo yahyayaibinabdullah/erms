@@ -15,6 +15,14 @@ from .space_commands import SpaceCommand
 
 router = APIRouter(prefix="/api/v1/physical-spaces/sites", tags=["physical spaces"])
 PREFIX = {"building":"BL", "floor":"F", "room":"RM", "bay":"BY", "row":"RW", "shelf":"SH", "slot":"SL"}
+SPACE_ANALYZE_THRESHOLD = 1000
+
+
+def refresh_space_statistics(connection, inserted: int) -> None:
+    """Update the Finder estimates once after a large load."""
+    if inserted >= SPACE_ANALYZE_THRESHOLD:
+        # Do not wait for another maintenance operation on the same table.
+        connection.execute("ANALYZE (SKIP_LOCKED) public.spaces")
 
 
 class WizardInputs(ApiModel):

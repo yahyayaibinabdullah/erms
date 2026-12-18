@@ -12,7 +12,7 @@ from psycopg.rows import dict_row
 from .application_settings import capture_site_export_hours
 from .database import database_url, pool
 from .site_transfer import run_transfer
-from .space_setup import PREFIX, WizardInputs, _review, _setup
+from .space_setup import PREFIX, WizardInputs, _review, _setup, refresh_space_statistics
 
 logger = logging.getLogger(__name__)
 BATCH_SIZE = 2000
@@ -87,6 +87,7 @@ def _build(c, work, stopping):
         parent = level
     if processed != work["total"] or processed != review["total"]:
         raise RuntimeError("Incomplete hierarchy")
+    refresh_space_statistics(c, processed)
 
 
 def process_one(operation_id, stopping):

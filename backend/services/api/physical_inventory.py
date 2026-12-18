@@ -1,24 +1,50 @@
 """Capture inventory expectations and show only evidence the caller can read."""
 from .dashboard_visibility import visibility_ctes
 
-ACCESS = visibility_ctes(candidate_resource="aggregations", ordinary_access=True)
-BOX_READ = """(b.current_space_id IS NULL OR physical_readable_space(b.current_space_id) IS NOT NULL)
-    AND (b.assigned_space_id IS NULL OR physical_readable_space(b.assigned_space_id) IS NOT NULL)
-    AND (b.current_space_id IS NOT NULL OR b.assigned_space_id IS NOT NULL OR physical_site_readable(b.site_id)
-         OR (b.site_id IS NULL AND b.registering_role_id IN (
-             SELECT physical_box_roles('spaces.administer') UNION SELECT physical_box_roles('spaces.view')
-             UNION SELECT physical_box_roles('aggregation.location.change'))))"""
+ACCESS = visibility_ctes(candidate_resource="aggregations", ordinary_access=True, restrict_grant_sources=True)
+
+# Limit the box lookup before any access check. Each statement checks both
+# locations against the current Site permissions, including the right to move.
+BOX_ACCESS = """
+    scoped_boxes AS MATERIALIZED (
+        SELECT b.id,b.version,b.code,b.current_space_id,b.assigned_space_id,b.site_id,
+               b.registering_role_id,b.replaced_by_id,c.site_id AS current_site,h.site_id AS home_site
+        FROM candidate_boxes b
+        LEFT JOIN spaces c ON c.id=b.current_space_id LEFT JOIN spaces h ON h.id=b.assigned_space_id
+    ), box_sites AS MATERIALIZED (
+        SELECT current_site AS id FROM scoped_boxes
+        UNION SELECT home_site FROM scoped_boxes
+        UNION SELECT site_id FROM scoped_boxes WHERE current_space_id IS NULL AND assigned_space_id IS NULL
+    ), readable_sites AS MATERIALIZED (
+        SELECT id FROM box_sites WHERE id IS NOT NULL AND physical_site_readable(id)
+    ), checked_boxes AS MATERIALIZED (
+        SELECT b.id,b.version,b.code,b.current_space_id,b.replaced_by_id,
+            ((b.current_space_id IS NULL OR b.current_space_id IN (-2,-3) OR b.current_site IN (SELECT id FROM readable_sites))
+            AND (b.assigned_space_id IS NULL OR b.assigned_space_id IN (-2,-3) OR b.home_site IN (SELECT id FROM readable_sites))
+            AND (b.current_space_id IS NOT NULL OR b.assigned_space_id IS NOT NULL
+                 OR b.site_id IN (SELECT id FROM readable_sites)
+                 OR (b.site_id IS NULL AND b.registering_role_id IN (
+                     SELECT physical_box_roles('spaces.administer') UNION SELECT physical_box_roles('spaces.view')
+                     UNION SELECT physical_box_roles('aggregation.location.change'))))) IS TRUE AS readable
+        FROM scoped_boxes b
+    )"""
+
+SESSION_BOXES = """SELECT entity_id AS id FROM physical_scan_items WHERE session_id=%(id)s AND kind='box'"""
 
 MANIFEST = """WITH RECURSIVE tree(id) AS (
     SELECT %(space_id)s::bigint UNION ALL SELECT s.id FROM spaces s JOIN tree ON tree.id=s.parent_id WHERE %(subtree)s),
-    claims AS MATERIALIZED (SELECT t.id AS place,c.aggregation_id AS id FROM tree t
+    occupied_places AS MATERIALIZED (
+        SELECT DISTINCT a.current_space_id AS id FROM aggregations a JOIN tree t ON t.id=a.current_space_id),
+    claims AS MATERIALIZED (SELECT t.id AS place,c.aggregation_id AS id FROM occupied_places t
         CROSS JOIN LATERAL physical_space_claims(t.id) c WHERE c.present),
     candidate_ids AS MATERIALIZED (SELECT id FROM claims), """+ACCESS+""",
+    candidate_boxes AS MATERIALIZED (
+        SELECT b.* FROM physical_boxes b JOIN tree ON tree.id=b.current_space_id
+        WHERE b.replaced_by_id IS NULL), """+BOX_ACCESS+""",
     contents AS MATERIALIZED (
     SELECT 'aggregation' AS kind,a.id,a.version,c.place,(v.id IS NOT NULL) AS readable
         FROM claims c JOIN aggregations a USING(id) LEFT JOIN authorized_aggregations v USING(id)
-    UNION ALL SELECT 'box',b.id,b.version,b.current_space_id,("""+BOX_READ+""")
-        FROM physical_boxes b JOIN tree ON tree.id=b.current_space_id WHERE b.replaced_by_id IS NULL)"""
+    UNION ALL SELECT 'box',id,version,current_space_id,readable FROM checked_boxes)"""
 
 
 def manifest(c, s, freeze=False):
@@ -31,15 +57,23 @@ def manifest(c, s, freeze=False):
 
 ROWS = """WITH RECURSIVE candidate_ids AS MATERIALIZED (SELECT entity_id AS id FROM physical_scan_items
     WHERE session_id=%(id)s AND kind='aggregation'), """+ACCESS+""",
-    readable_items AS (
+    scan_aggregations AS MATERIALIZED (
     SELECT i.*,a.aggregation_number AS code,NULL::bigint AS place,
         a.current_box_id,a.assigned_box_id FROM physical_scan_items i JOIN authorized_aggregations v ON v.id=i.entity_id
         JOIN aggregations a ON a.id=v.id
         WHERE i.session_id=%(id)s AND i.kind='aggregation' AND a.medium IN ('mixed','physical')
-        AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)
+        AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)),
+    box_ids AS MATERIALIZED ("""+SESSION_BOXES+"""
+        UNION SELECT current_box_id FROM scan_aggregations WHERE current_box_id IS NOT NULL
+        UNION SELECT group_box_id FROM physical_scan_items WHERE session_id=%(id)s AND group_box_id IS NOT NULL),
+    candidate_boxes AS MATERIALIZED (
+        SELECT b.* FROM physical_boxes b WHERE b.id=ANY(ARRAY(SELECT id FROM box_ids))
+    ), """+BOX_ACCESS+""",
+    readable_items AS (
+    SELECT * FROM scan_aggregations
     UNION ALL SELECT i.*,b.code,b.current_space_id,NULL,NULL
-        FROM physical_scan_items i JOIN physical_boxes b ON b.id=i.entity_id WHERE i.session_id=%(id)s
-        AND i.kind='box' AND ("""+BOX_READ+""") AND (b.replaced_by_id IS NULL OR %(done)s)
+        FROM physical_scan_items i JOIN checked_boxes b ON b.id=i.entity_id WHERE i.session_id=%(id)s
+        AND i.kind='box' AND b.readable AND (b.replaced_by_id IS NULL OR %(done)s)
     UNION ALL SELECT i.*,s.code,s.id,NULL,NULL FROM physical_scan_items i JOIN spaces s
         ON s.id=i.entity_id WHERE i.session_id=%(id)s AND i.kind='space' AND physical_site_readable(s.site_id)
     UNION ALL SELECT i.*,e.after_state->>'code',NULL::bigint,NULL,NULL
@@ -68,8 +102,8 @@ def page(c,s,offset,limit):
         paged AS MATERIALIZED (SELECT * FROM visible ORDER BY observed_at DESC NULLS LAST,kind,entity_id
             LIMIT %(limit)s OFFSET %(offset)s),
         details AS (SELECT kind,entity_id AS id,code,expected,observed_at,recorded_at,outcome,
-            (SELECT b.code FROM physical_boxes b WHERE b.id=paged.current_box_id AND ("""+BOX_READ+""")) AS box_code,
-            (SELECT b.id FROM physical_boxes b WHERE b.id=paged.group_box_id AND ("""+BOX_READ+""")) AS group_box_id,
+            (SELECT b.code FROM checked_boxes b WHERE b.id=paged.current_box_id AND b.readable) AS box_code,
+            (SELECT b.id FROM checked_boxes b WHERE b.id=paged.group_box_id AND b.readable) AS group_box_id,
             physical_visible_address(CASE WHEN kind='aggregation' THEN (SELECT current_id FROM physical_location_ids(entity_id))
                 ELSE place END) AS address,physical_visible_address(destination_id) AS destination,
             CASE WHEN %(action)s='inventory' OR physical_readable_space(expected_space_id) IS NOT NULL THEN expected_address END AS expected_address,

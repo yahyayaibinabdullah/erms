@@ -56,6 +56,7 @@ from .schemas import (
     NonBlankString,
     AggregationCreate,
     AggregationRead,
+    AggregationDetailRead,
     AggregationUpdate,
     DigitalComponentCreate,
     DigitalComponentRead,
@@ -224,6 +225,19 @@ app = FastAPI(
     description="REST API for the Electronic Records Management System.",
     lifespan=lifespan,
 )
+
+
+# Match this fixed path before FastAPI builds the other router contexts.
+@app.post("/api/v1/full-text-search", response_model=None, tags=["search"])
+@operation_policy("resource_scoped", "record.view", "record.view")
+def full_text_search(
+    payload: GlobalSearchRequest,
+    principal: Principal = Depends(principal_from_request),
+    connection: Connection = Depends(get_connection, scope="function"),
+):
+    return global_search_rows(connection, payload, session_id=principal.session_id, user_id=principal.user_id)
+
+
 app.include_router(converted_previews.router)
 from . import physical_bulk, physical_placement, physical_runs, physical_scan_labels, physical_scanning
 from . import physical_finder
@@ -306,15 +320,6 @@ async def completed_creation_handler(_,error:CompletedCreation):
     model=RecordRead if error.kind=="record" else AggregationRead
     return JSONResponse(status_code=201,content=model.model_validate(error.response).model_dump(mode="json"))
 
-
-@app.post("/api/v1/full-text-search", response_model=None, tags=["search"])
-@operation_policy("resource_scoped", "record.view", "record.view")
-def full_text_search(
-    payload: GlobalSearchRequest,
-    principal: Principal = Depends(principal_from_request),
-    connection: Connection = Depends(get_connection, scope="function"),
-):
-    return global_search_rows(connection, payload, session_id=principal.session_id, user_id=principal.user_id)
 
 EVENT_SOURCES = {
     "api", "web_ui", "bulk_import", "background_worker", "scheduled_job",
@@ -862,10 +867,11 @@ def advanced_search_aggregations(
                        max_results=settings_cache.for_connection(connection)["SEARCH_RESULT_LIMIT"])
 
 
-@app.get("/api/v1/aggregations/{aggregation_id}", response_model=AggregationRead, tags=["aggregations"])
+@app.get("/api/v1/aggregations/{aggregation_id}", response_model=AggregationDetailRead, tags=["aggregations"])
 @operation_policy("resource_scoped", "aggregation.view", "aggregation.view")
 def get_aggregation(aggregation_id: int, connection: Connection = Depends(get_connection, scope="function")):
     aggregation = get_or_404(connection, "aggregations", aggregation_id)
+    physical_spaces.add_box_access(connection, aggregation)
     audit_governance_view_if_used(connection, "aggregation", aggregation)
     return aggregation
 

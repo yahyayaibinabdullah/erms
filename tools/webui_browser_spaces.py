@@ -667,6 +667,7 @@ def check_spaces(page):
                     root_button = page.button(code+" · "+name,selector)
                     page.one('[data-location-art="site"]',scope=root_button)
                     page.activate(root_button)
+                    page.wait.until(staleness_of(root_button))
                     page.one('[data-location-art="site"]',scope=selector)
                     assert page.driver.execute_script("""
                         const [panel, rtl] = arguments;
@@ -694,7 +695,9 @@ def check_spaces(page):
                     page.activate(page.one(".q-tab",wording("by_box"),selector))
                     query = page.field(wording("loc_box_query"))
                     page.one("[data-register-box]", scope=selector)
+                    first_box = page.wait.until(lambda _: page.visible("[data-box-choice]", selector))[0]
                     query.send_keys("BX000",Keys.ENTER)
+                    page.wait.until(staleness_of(first_box))
                     page.wait.until(lambda _:len(page.visible("[data-box-choice]",selector))>=2)
                     if placed_code not in selector.text:
                         button("next",selector)
@@ -723,6 +726,7 @@ def check_spaces(page):
                         return next(iter(codes-before),None)
                     created_code = page.wait.until(new_code)
                     if side == "assigned":
+                        assigned_code = created_code
                         button("loc_assign",selector)
                         home = page.one("[data-box-placement]")
                         page.button(wording("close"),home).send_keys(Keys.ENTER)
@@ -759,6 +763,41 @@ def check_spaces(page):
                 page.wait.until(lambda _:page.button(page.t("common.action.save"),movement).is_enabled())
                 page.click(page.t("common.action.save"),movement)
                 page.wait.until(lambda _:staleness_of(movement)(page.driver) or not movement.is_displayed())
+                page.one('button[data-metadata-box="current"]', placed_code)
+                def check_metadata_boxes(inherited):
+                    metadata = page.one(".resource-details-dialog .q-card")
+                    page.activate(page.one(".q-item__label", page.t("resource_details.advanced_metadata"), metadata))
+                    for side, number, location in (("current", placed_code, wording("awaiting_placement")),
+                                                   ("assigned", assigned_code, address)):
+                        selector = f'.q-expansion-item button[data-metadata-box="{side}"]'
+                        link = page.one(selector, number, metadata)
+                        cell = link.find_element(By.XPATH, "ancestor::*[contains(@class,'detail-field')][1]")
+                        page.driver.execute_script("arguments[0].scrollIntoView({block:'center'})", cell)
+                        page.wait.until(lambda _: location in plain(cell.text))
+                        if inherited:
+                            page.wait.until(lambda _: "PACK-"+language in plain(cell.text))
+                        assert page.driver.execute_script("""
+                            const [link, rtl] = arguments;
+                            const icon = link.querySelector('.q-icon').getBoundingClientRect();
+                            const code = link.querySelector('[dir=ltr]');
+                            const rect = code.getBoundingClientRect();
+                            return getComputedStyle(code).direction === 'ltr' &&
+                                (rtl ? icon.left >= rect.right - 1 : icon.right <= rect.left + 1);
+                        """, link, language == "ar")
+                        link.send_keys(Keys.ENTER)
+                        box_dialog = page.one("[data-space-box-details]")
+                        assert number in box_dialog.text and location in box_dialog.text
+                        button("close", box_dialog)
+                    page.capture(("record-" if inherited else "")+"metadata-boxes-"+language, target=cell)
+                    metadata.find_element(By.CSS_SELECTOR, "button").send_keys(Keys.ENTER)
+                    page.wait.until(lambda _: not page.visible(".resource-details-dialog .q-card"))
+
+                check_metadata_boxes(False)
+                page.activate(page.one('.resource-contents-section button[aria-label="Open record"]'))
+                page.wait.until(lambda _: any("2026/047/"+language.upper() in h.text
+                                              for h in page.visible(".resource-detail-header")))
+                page.click(page.t("resource_details.details"),page.one(".resource-detail-header"))
+                check_metadata_boxes(True)
                 page.reload()
                 page.activate(page.one("button.erms-nav-link",wording("title")))
                 page.wait.until(lambda _:page.visible("[data-space-summary] [data-space-open]") or page.visible("[data-space-tab]"))

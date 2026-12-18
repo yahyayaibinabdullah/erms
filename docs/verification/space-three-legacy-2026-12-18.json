@@ -1,0 +1,2290 @@
+{
+  "reference": "space-wizard-action-reference-2026-12-18.json",
+  "scope": "API only",
+  "unit": "ms",
+  "api_overall": {
+    "count": 1819,
+    "median": 10.62,
+    "p95": 64.36,
+    "maximum": 847.21
+  },
+  "metrics": {
+    "API/reader/scan recovery": {
+      "count": 6,
+      "median": 14.48,
+      "p95": 46.12,
+      "maximum": 46.12
+    },
+    "API/reader/scan inventory": {
+      "count": 9,
+      "median": 28.87,
+      "p95": 72.95,
+      "maximum": 72.95
+    },
+    "API/reader/root": {
+      "count": 9,
+      "median": 8.02,
+      "p95": 18.04,
+      "maximum": 18.04
+    },
+    "API/reader/children": {
+      "count": 6,
+      "median": 7.27,
+      "p95": 7.78,
+      "maximum": 7.78
+    },
+    "API/reader/slot grid": {
+      "count": 9,
+      "median": 9.85,
+      "p95": 10.48,
+      "maximum": 10.48
+    },
+    "API/reader/shelf grid": {
+      "count": 15,
+      "median": 5.41,
+      "p95": 51.23,
+      "maximum": 51.23
+    },
+    "API/reader/last_child": {
+      "count": 3,
+      "median": 8.13,
+      "p95": 8.43,
+      "maximum": 8.43
+    },
+    "API/reader/last_root": {
+      "count": 3,
+      "median": 10.63,
+      "p95": 13.77,
+      "maximum": 13.77
+    },
+    "API/reader/leaf": {
+      "count": 3,
+      "median": 3.21,
+      "p95": 3.58,
+      "maximum": 3.58
+    },
+    "API/reader/place search": {
+      "count": 15,
+      "median": 10.2,
+      "p95": 41.21,
+      "maximum": 41.21
+    },
+    "API/reader/place browse": {
+      "count": 15,
+      "median": 12.31,
+      "p95": 28.0,
+      "maximum": 28.0
+    },
+    "API/reader/place empty": {
+      "count": 3,
+      "median": 6.84,
+      "p95": 8.44,
+      "maximum": 8.44
+    },
+    "API/reader/place selected": {
+      "count": 3,
+      "median": 9.03,
+      "p95": 9.24,
+      "maximum": 9.24
+    },
+    "API/reader/replacement choices": {
+      "count": 27,
+      "median": 3.84,
+      "p95": 6.6,
+      "maximum": 7.14
+    },
+    "API/reader/all box choices": {
+      "count": 33,
+      "median": 3.17,
+      "p95": 3.94,
+      "maximum": 5.81
+    },
+    "API/reader/empty box search": {
+      "count": 3,
+      "median": 2.6,
+      "p95": 2.69,
+      "maximum": 2.69
+    },
+    "API/reader/placed boxes": {
+      "count": 9,
+      "median": 56.61,
+      "p95": 78.6,
+      "maximum": 78.6
+    },
+    "API/reader/Manual scan": {
+      "count": 3,
+      "median": 29.28,
+      "p95": 29.82,
+      "maximum": 29.82
+    },
+    "API/reader/Manual partial": {
+      "count": 198,
+      "median": 11.21,
+      "p95": 23.64,
+      "maximum": 45.28
+    },
+    "API/reader/Manual reference": {
+      "count": 81,
+      "median": 10.3,
+      "p95": 15.15,
+      "maximum": 20.27
+    },
+    "API/reader/Manual unassigned": {
+      "count": 159,
+      "median": 10.23,
+      "p95": 16.36,
+      "maximum": 127.37
+    },
+    "API/reader/Manual branches": {
+      "count": 51,
+      "median": 8.33,
+      "p95": 11.99,
+      "maximum": 16.19
+    },
+    "API/reader/Manual address": {
+      "count": 39,
+      "median": 19.44,
+      "p95": 58.5,
+      "maximum": 183.88
+    },
+    "API/reader/Manual no match": {
+      "count": 3,
+      "median": 10.76,
+      "p95": 12.19,
+      "maximum": 12.19
+    },
+    "API/reader/picker Sites": {
+      "count": 3,
+      "median": 8.32,
+      "p95": 8.44,
+      "maximum": 8.44
+    },
+    "API/reader/box directory": {
+      "count": 18,
+      "median": 7.5,
+      "p95": 153.37,
+      "maximum": 153.37
+    },
+    "API/reader/box prefix": {
+      "count": 18,
+      "median": 13.92,
+      "p95": 38.55,
+      "maximum": 38.55
+    },
+    "API/reader/finder repeated room names": {
+      "count": 9,
+      "median": 152.01,
+      "p95": 273.23,
+      "maximum": 273.23
+    },
+    "API/reader/finder boxes": {
+      "count": 18,
+      "median": 131.52,
+      "p95": 192.51,
+      "maximum": 192.51
+    },
+    "API/reader/finder no match": {
+      "count": 3,
+      "median": 131.5,
+      "p95": 132.34,
+      "maximum": 132.34
+    },
+    "API/reader/finder box scan": {
+      "count": 3,
+      "median": 7.26,
+      "p95": 8.29,
+      "maximum": 8.29
+    },
+    "API/reader/empty box directory": {
+      "count": 3,
+      "median": 3.63,
+      "p95": 6.32,
+      "maximum": 6.32
+    },
+    "API/reader/staged box": {
+      "count": 3,
+      "median": 8.68,
+      "p95": 9.8,
+      "maximum": 9.8
+    },
+    "API/reader/registration Sites": {
+      "count": 3,
+      "median": 3.76,
+      "p95": 5.11,
+      "maximum": 5.11
+    },
+    "API/reader/registration Site search": {
+      "count": 3,
+      "median": 4.68,
+      "p95": 5.85,
+      "maximum": 5.85
+    },
+    "API/reader/translated registration Site": {
+      "count": 3,
+      "median": 5.16,
+      "p95": 5.29,
+      "maximum": 5.29
+    },
+    "API/reader/shelves by translated Site": {
+      "count": 15,
+      "median": 9.68,
+      "p95": 28.43,
+      "maximum": 28.43
+    },
+    "API/reader/no registration Site match": {
+      "count": 3,
+      "median": 6.1,
+      "p95": 6.41,
+      "maximum": 6.41
+    },
+    "API/reader/all current boxes": {
+      "count": 33,
+      "median": 14.27,
+      "p95": 62.03,
+      "maximum": 63.78
+    },
+    "API/reader/current boxes at shelf": {
+      "count": 3,
+      "median": 34.07,
+      "p95": 35.13,
+      "maximum": 35.13
+    },
+    "API/reader/selected box": {
+      "count": 3,
+      "median": 12.5,
+      "p95": 14.13,
+      "maximum": 14.13
+    },
+    "API/reader/Site holdings": {
+      "count": 9,
+      "median": 36.99,
+      "p95": 38.77,
+      "maximum": 38.77
+    },
+    "API/reader/Holdings boxes": {
+      "count": 33,
+      "median": 29.47,
+      "p95": 39.09,
+      "maximum": 42.91
+    },
+    "API/reader/Holdings by location": {
+      "count": 33,
+      "median": 26.71,
+      "p95": 79.89,
+      "maximum": 87.56
+    },
+    "API/reader/Holdings totals": {
+      "count": 3,
+      "median": 26.72,
+      "p95": 28.32,
+      "maximum": 28.32
+    },
+    "API/reader/Holdings waiting total": {
+      "count": 3,
+      "median": 5.06,
+      "p95": 6.98,
+      "maximum": 6.98
+    },
+    "API/reader/Holdings empty": {
+      "count": 3,
+      "median": 10.9,
+      "p95": 11.61,
+      "maximum": 11.61
+    },
+    "API/reader/Holdings aggregations": {
+      "count": 36,
+      "median": 32.61,
+      "p95": 44.45,
+      "maximum": 49.67
+    },
+    "API/reader/Holdings waiting": {
+      "count": 63,
+      "median": 4.44,
+      "p95": 10.93,
+      "maximum": 11.88
+    },
+    "API/reader/Holdings members": {
+      "count": 6,
+      "median": 27.45,
+      "p95": 44.4,
+      "maximum": 44.4
+    },
+    "API/reader/empty holdings": {
+      "count": 3,
+      "median": 7.98,
+      "p95": 8.34,
+      "maximum": 8.34
+    },
+    "API/reader/present boxes": {
+      "count": 9,
+      "median": 38.51,
+      "p95": 46.65,
+      "maximum": 46.65
+    },
+    "API/reader/members": {
+      "count": 6,
+      "median": 23.44,
+      "p95": 42.85,
+      "maximum": 42.85
+    },
+    "API/reader/accompanying": {
+      "count": 9,
+      "median": 25.53,
+      "p95": 39.09,
+      "maximum": 39.09
+    },
+    "API/reader/boxes": {
+      "count": 9,
+      "median": 4.45,
+      "p95": 5.57,
+      "maximum": 5.57
+    },
+    "API/reader/history": {
+      "count": 15,
+      "median": 60.97,
+      "p95": 93.88,
+      "maximum": 93.88
+    },
+    "API/reader/contacts Archive contact": {
+      "count": 15,
+      "median": 3.59,
+      "p95": 21.71,
+      "maximum": 21.71
+    },
+    "API/reader/roles SPACE-BENCH": {
+      "count": 3,
+      "median": 3.6,
+      "p95": 3.69,
+      "maximum": 3.69
+    },
+    "API/reader/packing-roles ": {
+      "count": 3,
+      "median": 3.89,
+      "p95": 4.13,
+      "maximum": 4.13
+    },
+    "API/reader/creating-roles ": {
+      "count": 3,
+      "median": 3.4,
+      "p95": 3.67,
+      "maximum": 3.67
+    },
+    "API/reader/security ": {
+      "count": 3,
+      "median": 3.16,
+      "p95": 8.38,
+      "maximum": 8.38
+    },
+    "API/reader/contacts No matching name": {
+      "count": 3,
+      "median": 3.1,
+      "p95": 3.38,
+      "maximum": 3.38
+    },
+    "API/reader/grant roles": {
+      "count": 3,
+      "median": 3.73,
+      "p95": 4.15,
+      "maximum": 4.15
+    },
+    "API/reader/grants": {
+      "count": 3,
+      "median": 3.41,
+      "p95": 3.77,
+      "maximum": 3.77
+    },
+    "API/reader/Site summary": {
+      "count": 3,
+      "median": 27.64,
+      "p95": 28.1,
+      "maximum": 28.1
+    },
+    "API/reader/Site properties": {
+      "count": 3,
+      "median": 5.62,
+      "p95": 5.74,
+      "maximum": 5.74
+    },
+    "API/reader/Site capacity": {
+      "count": 3,
+      "median": 23.21,
+      "p95": 23.69,
+      "maximum": 23.69
+    },
+    "API/reader/Box details": {
+      "count": 3,
+      "median": 3.54,
+      "p95": 4.64,
+      "maximum": 4.64
+    },
+    "API/reader/contiguous recommendations": {
+      "count": 18,
+      "median": 16.9,
+      "p95": 20.67,
+      "maximum": 20.67
+    },
+    "API/reader/recommend 40 boxes with 56 members": {
+      "count": 3,
+      "median": 285.95,
+      "p95": 422.86,
+      "maximum": 422.86
+    },
+    "API/reader/bulk selection direct empty": {
+      "count": 3,
+      "median": 8.28,
+      "p95": 10.81,
+      "maximum": 10.81
+    },
+    "API/reader/bulk selection large subtree": {
+      "count": 3,
+      "median": 26.68,
+      "p95": 37.78,
+      "maximum": 37.78
+    },
+    "API/reader/bulk selection single shelf": {
+      "count": 3,
+      "median": 11.03,
+      "p95": 13.81,
+      "maximum": 13.81
+    },
+    "API/denied/scan recovery": {
+      "count": 3,
+      "median": 7.86,
+      "p95": 12.48,
+      "maximum": 12.48
+    },
+    "API/denied/scan inventory": {
+      "count": 3,
+      "median": 7.07,
+      "p95": 12.6,
+      "maximum": 12.6
+    },
+    "API/denied/root": {
+      "count": 3,
+      "median": 10.65,
+      "p95": 14.13,
+      "maximum": 14.13
+    },
+    "API/denied/children": {
+      "count": 3,
+      "median": 8.47,
+      "p95": 10.58,
+      "maximum": 10.58
+    },
+    "API/denied/slot grid": {
+      "count": 3,
+      "median": 8.3,
+      "p95": 8.37,
+      "maximum": 8.37
+    },
+    "API/denied/shelf grid": {
+      "count": 3,
+      "median": 8.01,
+      "p95": 9.28,
+      "maximum": 9.28
+    },
+    "API/denied/last_child": {
+      "count": 3,
+      "median": 7.83,
+      "p95": 8.13,
+      "maximum": 8.13
+    },
+    "API/denied/last_root": {
+      "count": 3,
+      "median": 8.52,
+      "p95": 9.87,
+      "maximum": 9.87
+    },
+    "API/denied/leaf": {
+      "count": 3,
+      "median": 7.08,
+      "p95": 8.73,
+      "maximum": 8.73
+    },
+    "API/denied/place search": {
+      "count": 3,
+      "median": 19.42,
+      "p95": 19.6,
+      "maximum": 19.6
+    },
+    "API/denied/place browse": {
+      "count": 3,
+      "median": 15.11,
+      "p95": 15.3,
+      "maximum": 15.3
+    },
+    "API/denied/place empty": {
+      "count": 3,
+      "median": 19.16,
+      "p95": 19.49,
+      "maximum": 19.49
+    },
+    "API/denied/place selected": {
+      "count": 3,
+      "median": 15.72,
+      "p95": 16.02,
+      "maximum": 16.02
+    },
+    "API/denied/replacement choices": {
+      "count": 3,
+      "median": 10.14,
+      "p95": 10.65,
+      "maximum": 10.65
+    },
+    "API/denied/all box choices": {
+      "count": 3,
+      "median": 9.14,
+      "p95": 16.12,
+      "maximum": 16.12
+    },
+    "API/denied/empty box search": {
+      "count": 3,
+      "median": 5.54,
+      "p95": 5.72,
+      "maximum": 5.72
+    },
+    "API/denied/placed boxes": {
+      "count": 3,
+      "median": 17.48,
+      "p95": 29.67,
+      "maximum": 29.67
+    },
+    "API/denied/Manual scan": {
+      "count": 3,
+      "median": 18.08,
+      "p95": 18.61,
+      "maximum": 18.61
+    },
+    "API/denied/Manual partial": {
+      "count": 3,
+      "median": 12.2,
+      "p95": 12.67,
+      "maximum": 12.67
+    },
+    "API/denied/Manual reference": {
+      "count": 3,
+      "median": 11.12,
+      "p95": 12.24,
+      "maximum": 12.24
+    },
+    "API/denied/Manual unassigned": {
+      "count": 3,
+      "median": 7.87,
+      "p95": 8.17,
+      "maximum": 8.17
+    },
+    "API/denied/Manual branches": {
+      "count": 3,
+      "median": 7.6,
+      "p95": 7.91,
+      "maximum": 7.91
+    },
+    "API/denied/Manual address": {
+      "count": 3,
+      "median": 10.62,
+      "p95": 11.14,
+      "maximum": 11.14
+    },
+    "API/denied/Manual no match": {
+      "count": 3,
+      "median": 5.32,
+      "p95": 5.55,
+      "maximum": 5.55
+    },
+    "API/denied/picker Sites": {
+      "count": 3,
+      "median": 7.37,
+      "p95": 7.95,
+      "maximum": 7.95
+    },
+    "API/denied/box directory": {
+      "count": 3,
+      "median": 5.64,
+      "p95": 6.6,
+      "maximum": 6.6
+    },
+    "API/denied/box prefix": {
+      "count": 3,
+      "median": 5.76,
+      "p95": 6.18,
+      "maximum": 6.18
+    },
+    "API/denied/finder repeated room names": {
+      "count": 3,
+      "median": 6.54,
+      "p95": 6.68,
+      "maximum": 6.68
+    },
+    "API/denied/finder boxes": {
+      "count": 3,
+      "median": 6.14,
+      "p95": 6.61,
+      "maximum": 6.61
+    },
+    "API/denied/finder no match": {
+      "count": 3,
+      "median": 5.89,
+      "p95": 7.66,
+      "maximum": 7.66
+    },
+    "API/denied/finder box scan": {
+      "count": 3,
+      "median": 4.12,
+      "p95": 4.32,
+      "maximum": 4.32
+    },
+    "API/denied/empty box directory": {
+      "count": 3,
+      "median": 3.26,
+      "p95": 4.1,
+      "maximum": 4.1
+    },
+    "API/denied/staged box": {
+      "count": 3,
+      "median": 7.95,
+      "p95": 8.77,
+      "maximum": 8.77
+    },
+    "API/denied/registration Sites": {
+      "count": 3,
+      "median": 5.75,
+      "p95": 6.15,
+      "maximum": 6.15
+    },
+    "API/denied/registration Site search": {
+      "count": 3,
+      "median": 4.03,
+      "p95": 4.28,
+      "maximum": 4.28
+    },
+    "API/denied/translated registration Site": {
+      "count": 3,
+      "median": 3.87,
+      "p95": 4.2,
+      "maximum": 4.2
+    },
+    "API/denied/shelves by translated Site": {
+      "count": 3,
+      "median": 7.92,
+      "p95": 8.06,
+      "maximum": 8.06
+    },
+    "API/denied/no registration Site match": {
+      "count": 3,
+      "median": 3.65,
+      "p95": 4.34,
+      "maximum": 4.34
+    },
+    "API/denied/all current boxes": {
+      "count": 3,
+      "median": 8.31,
+      "p95": 10.17,
+      "maximum": 10.17
+    },
+    "API/denied/current boxes at shelf": {
+      "count": 3,
+      "median": 4.11,
+      "p95": 11.85,
+      "maximum": 11.85
+    },
+    "API/denied/selected box": {
+      "count": 3,
+      "median": 10.88,
+      "p95": 11.09,
+      "maximum": 11.09
+    },
+    "API/denied/Site holdings": {
+      "count": 3,
+      "median": 3.71,
+      "p95": 5.93,
+      "maximum": 5.93
+    },
+    "API/denied/Holdings boxes": {
+      "count": 3,
+      "median": 3.07,
+      "p95": 3.59,
+      "maximum": 3.59
+    },
+    "API/denied/Holdings by location": {
+      "count": 3,
+      "median": 3.64,
+      "p95": 3.67,
+      "maximum": 3.67
+    },
+    "API/denied/Holdings totals": {
+      "count": 3,
+      "median": 3.41,
+      "p95": 3.7,
+      "maximum": 3.7
+    },
+    "API/denied/Holdings waiting total": {
+      "count": 3,
+      "median": 3.82,
+      "p95": 4.33,
+      "maximum": 4.33
+    },
+    "API/denied/Holdings empty": {
+      "count": 3,
+      "median": 3.36,
+      "p95": 3.65,
+      "maximum": 3.65
+    },
+    "API/denied/Holdings aggregations": {
+      "count": 3,
+      "median": 3.55,
+      "p95": 3.6,
+      "maximum": 3.6
+    },
+    "API/denied/Holdings waiting": {
+      "count": 3,
+      "median": 7.1,
+      "p95": 7.76,
+      "maximum": 7.76
+    },
+    "API/denied/Holdings members": {
+      "count": 3,
+      "median": 4.82,
+      "p95": 4.98,
+      "maximum": 4.98
+    },
+    "API/denied/empty holdings": {
+      "count": 3,
+      "median": 3.92,
+      "p95": 4.05,
+      "maximum": 4.05
+    },
+    "API/denied/present boxes": {
+      "count": 3,
+      "median": 4.52,
+      "p95": 5.61,
+      "maximum": 5.61
+    },
+    "API/denied/members": {
+      "count": 3,
+      "median": 5.44,
+      "p95": 5.59,
+      "maximum": 5.59
+    },
+    "API/denied/accompanying": {
+      "count": 3,
+      "median": 3.58,
+      "p95": 3.9,
+      "maximum": 3.9
+    },
+    "API/denied/boxes": {
+      "count": 3,
+      "median": 4.25,
+      "p95": 4.88,
+      "maximum": 4.88
+    },
+    "API/denied/history": {
+      "count": 3,
+      "median": 4.36,
+      "p95": 4.92,
+      "maximum": 4.92
+    },
+    "API/denied/contacts Archive contact": {
+      "count": 3,
+      "median": 4.45,
+      "p95": 4.76,
+      "maximum": 4.76
+    },
+    "API/denied/roles SPACE-BENCH": {
+      "count": 3,
+      "median": 4.4,
+      "p95": 4.93,
+      "maximum": 4.93
+    },
+    "API/denied/packing-roles ": {
+      "count": 3,
+      "median": 4.34,
+      "p95": 4.63,
+      "maximum": 4.63
+    },
+    "API/denied/creating-roles ": {
+      "count": 3,
+      "median": 4.75,
+      "p95": 5.04,
+      "maximum": 5.04
+    },
+    "API/denied/security ": {
+      "count": 3,
+      "median": 3.75,
+      "p95": 3.81,
+      "maximum": 3.81
+    },
+    "API/denied/contacts No matching name": {
+      "count": 3,
+      "median": 3.4,
+      "p95": 3.45,
+      "maximum": 3.45
+    },
+    "API/denied/grant roles": {
+      "count": 3,
+      "median": 4.75,
+      "p95": 4.88,
+      "maximum": 4.88
+    },
+    "API/denied/grants": {
+      "count": 3,
+      "median": 4.83,
+      "p95": 5.0,
+      "maximum": 5.0
+    },
+    "API/denied/Site summary": {
+      "count": 3,
+      "median": 5.44,
+      "p95": 5.61,
+      "maximum": 5.61
+    },
+    "API/denied/Site properties": {
+      "count": 3,
+      "median": 5.8,
+      "p95": 5.81,
+      "maximum": 5.81
+    },
+    "API/denied/Site capacity": {
+      "count": 3,
+      "median": 5.28,
+      "p95": 5.53,
+      "maximum": 5.53
+    },
+    "API/denied/Box details": {
+      "count": 3,
+      "median": 4.92,
+      "p95": 5.18,
+      "maximum": 5.18
+    },
+    "API/denied/contiguous recommendations": {
+      "count": 3,
+      "median": 5.02,
+      "p95": 5.22,
+      "maximum": 5.22
+    },
+    "API/denied/recommend 40 boxes with 56 members": {
+      "count": 3,
+      "median": 5.81,
+      "p95": 6.94,
+      "maximum": 6.94
+    },
+    "API/denied/bulk selection direct empty": {
+      "count": 3,
+      "median": 5.71,
+      "p95": 5.85,
+      "maximum": 5.85
+    },
+    "API/denied/bulk selection large subtree": {
+      "count": 3,
+      "median": 5.67,
+      "p95": 5.76,
+      "maximum": 5.76
+    },
+    "API/denied/bulk selection single shelf": {
+      "count": 3,
+      "median": 5.94,
+      "p95": 7.4,
+      "maximum": 7.4
+    },
+    "API/reader/Site transfers": {
+      "count": 33,
+      "median": 10.98,
+      "p95": 22.33,
+      "maximum": 23.75
+    },
+    "API/reader/Site transfer status": {
+      "count": 3,
+      "median": 12.32,
+      "p95": 15.79,
+      "maximum": 15.79
+    },
+    "API/reader/Site import review": {
+      "count": 27,
+      "median": 11.86,
+      "p95": 20.57,
+      "maximum": 26.54
+    },
+    "API/reader/Site import review, 78,525 spaces": {
+      "count": 6,
+      "median": 716.93,
+      "p95": 847.21,
+      "maximum": 847.21
+    },
+    "API/denied/Site import review": {
+      "count": 3,
+      "median": 4.9,
+      "p95": 4.97,
+      "maximum": 4.97
+    },
+    "API/reader/physical requests custodians": {
+      "count": 15,
+      "median": 8.08,
+      "p95": 97.79,
+      "maximum": 97.79
+    },
+    "API/reader/physical requests receiving places": {
+      "count": 15,
+      "median": 72.82,
+      "p95": 89.57,
+      "maximum": 89.57
+    },
+    "API/reader/physical requests absent receiving place": {
+      "count": 3,
+      "median": 72.38,
+      "p95": 75.86,
+      "maximum": 75.86
+    },
+    "API/reader/physical requests loans due back": {
+      "count": 3,
+      "median": 10.56,
+      "p95": 12.93,
+      "maximum": 12.93
+    },
+    "API/reader/physical requests items archive": {
+      "count": 9,
+      "median": 23.18,
+      "p95": 27.8,
+      "maximum": 27.8
+    },
+    "API/reader/physical requests items broad": {
+      "count": 9,
+      "median": 24.09,
+      "p95": 38.17,
+      "maximum": 38.17
+    },
+    "API/reader/physical requests picker description": {
+      "count": 9,
+      "median": 20.21,
+      "p95": 36.62,
+      "maximum": 36.62
+    },
+    "API/reader/physical requests picker title": {
+      "count": 9,
+      "median": 18.09,
+      "p95": 21.61,
+      "maximum": 21.61
+    },
+    "API/reader/physical requests picker media": {
+      "count": 36,
+      "median": 21.39,
+      "p95": 29.35,
+      "maximum": 30.12
+    },
+    "API/reader/physical requests picker number": {
+      "count": 3,
+      "median": 16.7,
+      "p95": 19.91,
+      "maximum": 19.91
+    },
+    "API/reader/physical requests picker roots": {
+      "count": 3,
+      "median": 23.23,
+      "p95": 55.99,
+      "maximum": 55.99
+    },
+    "API/reader/physical requests picker branch": {
+      "count": 6,
+      "median": 21.33,
+      "p95": 23.44,
+      "maximum": 23.44
+    },
+    "API/reader/physical requests picker username": {
+      "count": 15,
+      "median": 6.4,
+      "p95": 12.28,
+      "maximum": 12.28
+    },
+    "API/reader/physical requests picker blocked recipients": {
+      "count": 66,
+      "median": 23.3,
+      "p95": 27.72,
+      "maximum": 36.15
+    },
+    "API/reader/physical requests picker eligible": {
+      "count": 3,
+      "median": 34.21,
+      "p95": 36.79,
+      "maximum": 36.79
+    },
+    "API/reader/physical requests picker email": {
+      "count": 3,
+      "median": 6.5,
+      "p95": 7.57,
+      "maximum": 7.57
+    },
+    "API/reader/physical requests items absent": {
+      "count": 3,
+      "median": 7.06,
+      "p95": 8.13,
+      "maximum": 8.13
+    },
+    "API/reader/physical requests recipients": {
+      "count": 15,
+      "median": 3.46,
+      "p95": 4.99,
+      "maximum": 4.99
+    },
+    "API/reader/physical requests mine": {
+      "count": 9,
+      "median": 23.03,
+      "p95": 24.57,
+      "maximum": 24.57
+    },
+    "API/reader/physical requests staff": {
+      "count": 9,
+      "median": 22.03,
+      "p95": 24.63,
+      "maximum": 24.63
+    },
+    "API/reader/physical requests staff filtered": {
+      "count": 3,
+      "median": 17.36,
+      "p95": 18.05,
+      "maximum": 18.05
+    },
+    "API/reader/physical requests closed": {
+      "count": 3,
+      "median": 7.32,
+      "p95": 21.89,
+      "maximum": 21.89
+    },
+    "API/denied/physical requests custodians": {
+      "count": 3,
+      "median": 3.52,
+      "p95": 3.64,
+      "maximum": 3.64
+    },
+    "API/denied/physical requests receiving places": {
+      "count": 3,
+      "median": 2.5,
+      "p95": 2.65,
+      "maximum": 2.65
+    },
+    "API/denied/physical requests absent receiving place": {
+      "count": 3,
+      "median": 2.62,
+      "p95": 2.92,
+      "maximum": 2.92
+    },
+    "API/denied/physical requests loans due back": {
+      "count": 3,
+      "median": 42.23,
+      "p95": 49.69,
+      "maximum": 49.69
+    },
+    "API/denied/physical requests items archive": {
+      "count": 3,
+      "median": 6.03,
+      "p95": 7.68,
+      "maximum": 7.68
+    },
+    "API/denied/physical requests items broad": {
+      "count": 3,
+      "median": 3.48,
+      "p95": 4.61,
+      "maximum": 4.61
+    },
+    "API/denied/physical requests picker description": {
+      "count": 3,
+      "median": 4.21,
+      "p95": 6.51,
+      "maximum": 6.51
+    },
+    "API/denied/physical requests picker title": {
+      "count": 3,
+      "median": 3.17,
+      "p95": 3.3,
+      "maximum": 3.3
+    },
+    "API/denied/physical requests picker media": {
+      "count": 3,
+      "median": 3.75,
+      "p95": 4.73,
+      "maximum": 4.73
+    },
+    "API/denied/physical requests picker number": {
+      "count": 3,
+      "median": 3.29,
+      "p95": 3.52,
+      "maximum": 3.52
+    },
+    "API/denied/physical requests picker roots": {
+      "count": 3,
+      "median": 3.26,
+      "p95": 3.84,
+      "maximum": 3.84
+    },
+    "API/denied/physical requests picker branch": {
+      "count": 3,
+      "median": 3.12,
+      "p95": 3.17,
+      "maximum": 3.17
+    },
+    "API/denied/physical requests picker username": {
+      "count": 3,
+      "median": 2.88,
+      "p95": 3.33,
+      "maximum": 3.33
+    },
+    "API/denied/physical requests picker blocked recipients": {
+      "count": 3,
+      "median": 3.3,
+      "p95": 3.66,
+      "maximum": 3.66
+    },
+    "API/denied/physical requests picker eligible": {
+      "count": 3,
+      "median": 3.26,
+      "p95": 3.46,
+      "maximum": 3.46
+    },
+    "API/denied/physical requests picker email": {
+      "count": 3,
+      "median": 3.27,
+      "p95": 3.36,
+      "maximum": 3.36
+    },
+    "API/denied/physical requests items absent": {
+      "count": 3,
+      "median": 3.15,
+      "p95": 3.23,
+      "maximum": 3.23
+    },
+    "API/denied/physical requests recipients": {
+      "count": 3,
+      "median": 3.0,
+      "p95": 3.23,
+      "maximum": 3.23
+    },
+    "API/denied/physical requests mine": {
+      "count": 3,
+      "median": 15.76,
+      "p95": 16.36,
+      "maximum": 16.36
+    },
+    "API/denied/physical requests staff": {
+      "count": 3,
+      "median": 44.79,
+      "p95": 45.47,
+      "maximum": 45.47
+    },
+    "API/denied/physical requests staff filtered": {
+      "count": 3,
+      "median": 53.54,
+      "p95": 440.02,
+      "maximum": 440.02
+    },
+    "API/denied/physical requests closed": {
+      "count": 3,
+      "median": 51.07,
+      "p95": 54.8,
+      "maximum": 54.8
+    },
+    "API/reader/freeze room inventory": {
+      "count": 1,
+      "median": 262.35,
+      "p95": 262.35,
+      "maximum": 262.35
+    },
+    "API/reader/completed inventory": {
+      "count": 15,
+      "median": 77.02,
+      "p95": 382.69,
+      "maximum": 382.69
+    },
+    "API/denied/completed inventory": {
+      "count": 3,
+      "median": 13.01,
+      "p95": 19.35,
+      "maximum": 19.35
+    },
+    "API/reader/inherited location preview": {
+      "count": 3,
+      "median": 72.75,
+      "p95": 365.31,
+      "maximum": 365.31
+    },
+    "API/reader/six-box placement preview": {
+      "count": 3,
+      "median": 79.46,
+      "p95": 85.19,
+      "maximum": 85.19
+    },
+    "API/reader/one box scan": {
+      "count": 3,
+      "median": 17.05,
+      "p95": 17.7,
+      "maximum": 17.7
+    },
+    "API/reader/badge history": {
+      "count": 9,
+      "median": 4.82,
+      "p95": 6.53,
+      "maximum": 6.53
+    },
+    "API/reader/empty badge history": {
+      "count": 3,
+      "median": 4.98,
+      "p95": 5.32,
+      "maximum": 5.32
+    },
+    "API/denied/badge history": {
+      "count": 3,
+      "median": 4.14,
+      "p95": 4.46,
+      "maximum": 4.46
+    },
+    "API/denied/empty badge history": {
+      "count": 3,
+      "median": 3.61,
+      "p95": 3.67,
+      "maximum": 3.67
+    }
+  },
+  "comparison": {
+    "API/denied/Box details": {
+      "previous_ms": 3.55,
+      "delta_ms": 1.37,
+      "p95_delta_ms": 1.57
+    },
+    "API/denied/Holdings aggregations": {
+      "previous_ms": 3.85,
+      "delta_ms": -0.3,
+      "p95_delta_ms": -0.57
+    },
+    "API/denied/Holdings boxes": {
+      "previous_ms": 3.98,
+      "delta_ms": -0.91,
+      "p95_delta_ms": -0.46
+    },
+    "API/denied/Holdings by location": {
+      "previous_ms": 3.77,
+      "delta_ms": -0.13,
+      "p95_delta_ms": -0.18
+    },
+    "API/denied/Holdings empty": {
+      "previous_ms": 3.74,
+      "delta_ms": -0.38,
+      "p95_delta_ms": -0.33
+    },
+    "API/denied/Holdings members": {
+      "previous_ms": 4.66,
+      "delta_ms": 0.16,
+      "p95_delta_ms": 0.07
+    },
+    "API/denied/Holdings totals": {
+      "previous_ms": 3.85,
+      "delta_ms": -0.44,
+      "p95_delta_ms": -0.21
+    },
+    "API/denied/Holdings waiting": {
+      "previous_ms": 7.16,
+      "delta_ms": -0.06,
+      "p95_delta_ms": -0.03
+    },
+    "API/denied/Holdings waiting total": {
+      "previous_ms": 3.58,
+      "delta_ms": 0.24,
+      "p95_delta_ms": 0.08
+    },
+    "API/denied/Manual address": {
+      "previous_ms": 14.54,
+      "delta_ms": -3.92,
+      "p95_delta_ms": -3.61
+    },
+    "API/denied/Manual branches": {
+      "previous_ms": 9.63,
+      "delta_ms": -2.03,
+      "p95_delta_ms": -3.77
+    },
+    "API/denied/Manual no match": {
+      "previous_ms": 6.51,
+      "delta_ms": -1.19,
+      "p95_delta_ms": -1.07
+    },
+    "API/denied/Manual partial": {
+      "previous_ms": 11.71,
+      "delta_ms": 0.49,
+      "p95_delta_ms": 0.71
+    },
+    "API/denied/Manual reference": {
+      "previous_ms": 13.1,
+      "delta_ms": -1.98,
+      "p95_delta_ms": -0.86
+    },
+    "API/denied/Manual scan": {
+      "previous_ms": 15.47,
+      "delta_ms": 2.61,
+      "p95_delta_ms": 3.02
+    },
+    "API/denied/Manual unassigned": {
+      "previous_ms": 11.64,
+      "delta_ms": -3.77,
+      "p95_delta_ms": -6.18
+    },
+    "API/denied/Site capacity": {
+      "previous_ms": 3.38,
+      "delta_ms": 1.9,
+      "p95_delta_ms": 2.09
+    },
+    "API/denied/Site holdings": {
+      "previous_ms": 4.27,
+      "delta_ms": -0.56,
+      "p95_delta_ms": -5.35
+    },
+    "API/denied/Site import review": {
+      "previous_ms": 4.95,
+      "delta_ms": -0.05,
+      "p95_delta_ms": -2.04
+    },
+    "API/denied/Site properties": {
+      "previous_ms": 3.81,
+      "delta_ms": 1.99,
+      "p95_delta_ms": 1.97
+    },
+    "API/denied/Site summary": {
+      "previous_ms": 3.57,
+      "delta_ms": 1.87,
+      "p95_delta_ms": 1.82
+    },
+    "API/denied/accompanying": {
+      "previous_ms": 3.65,
+      "delta_ms": -0.07,
+      "p95_delta_ms": -0.55
+    },
+    "API/denied/all box choices": {
+      "previous_ms": 5.41,
+      "delta_ms": 3.73,
+      "p95_delta_ms": 10.06
+    },
+    "API/denied/all current boxes": {
+      "previous_ms": 11.5,
+      "delta_ms": -3.19,
+      "p95_delta_ms": -4.39
+    },
+    "API/denied/badge history": {
+      "previous_ms": 4.81,
+      "delta_ms": -0.67,
+      "p95_delta_ms": -3.17
+    },
+    "API/denied/box directory": {
+      "previous_ms": 6.25,
+      "delta_ms": -0.61,
+      "p95_delta_ms": 0.34
+    },
+    "API/denied/box prefix": {
+      "previous_ms": 6.31,
+      "delta_ms": -0.55,
+      "p95_delta_ms": -2.82
+    },
+    "API/denied/boxes": {
+      "previous_ms": 3.59,
+      "delta_ms": 0.66,
+      "p95_delta_ms": 1.17
+    },
+    "API/denied/bulk selection direct empty": {
+      "previous_ms": 3.67,
+      "delta_ms": 2.04,
+      "p95_delta_ms": 2.03
+    },
+    "API/denied/bulk selection large subtree": {
+      "previous_ms": 3.44,
+      "delta_ms": 2.23,
+      "p95_delta_ms": 2.0
+    },
+    "API/denied/bulk selection single shelf": {
+      "previous_ms": 3.68,
+      "delta_ms": 2.26,
+      "p95_delta_ms": 3.67
+    },
+    "API/denied/children": {
+      "previous_ms": 4.13,
+      "delta_ms": 4.34,
+      "p95_delta_ms": 6.17
+    },
+    "API/denied/completed inventory": {
+      "previous_ms": 5.48,
+      "delta_ms": 7.53,
+      "p95_delta_ms": 12.62
+    },
+    "API/denied/contacts Archive contact": {
+      "previous_ms": 3.64,
+      "delta_ms": 0.81,
+      "p95_delta_ms": -4.73
+    },
+    "API/denied/contacts No matching name": {
+      "previous_ms": 3.02,
+      "delta_ms": 0.38,
+      "p95_delta_ms": 0.35
+    },
+    "API/denied/contiguous recommendations": {
+      "previous_ms": 3.7,
+      "delta_ms": 1.32,
+      "p95_delta_ms": 1.37
+    },
+    "API/denied/creating-roles ": {
+      "previous_ms": 3.04,
+      "delta_ms": 1.71,
+      "p95_delta_ms": 1.59
+    },
+    "API/denied/current boxes at shelf": {
+      "previous_ms": 8.73,
+      "delta_ms": -4.62,
+      "p95_delta_ms": 2.18
+    },
+    "API/denied/empty badge history": {
+      "previous_ms": 4.81,
+      "delta_ms": -1.2,
+      "p95_delta_ms": -2.71
+    },
+    "API/denied/empty box directory": {
+      "previous_ms": 5.08,
+      "delta_ms": -1.82,
+      "p95_delta_ms": -1.1
+    },
+    "API/denied/empty box search": {
+      "previous_ms": 5.24,
+      "delta_ms": 0.3,
+      "p95_delta_ms": 0.29
+    },
+    "API/denied/empty holdings": {
+      "previous_ms": 3.69,
+      "delta_ms": 0.23,
+      "p95_delta_ms": 0.33
+    },
+    "API/denied/finder box scan": {
+      "previous_ms": 5.36,
+      "delta_ms": -1.24,
+      "p95_delta_ms": -3.19
+    },
+    "API/denied/finder boxes": {
+      "previous_ms": 6.79,
+      "delta_ms": -0.65,
+      "p95_delta_ms": -0.79
+    },
+    "API/denied/finder no match": {
+      "previous_ms": 6.92,
+      "delta_ms": -1.03,
+      "p95_delta_ms": 0.72
+    },
+    "API/denied/finder repeated room names": {
+      "previous_ms": 7.07,
+      "delta_ms": -0.53,
+      "p95_delta_ms": -2.61
+    },
+    "API/denied/grant roles": {
+      "previous_ms": 3.4,
+      "delta_ms": 1.35,
+      "p95_delta_ms": 1.38
+    },
+    "API/denied/grants": {
+      "previous_ms": 3.19,
+      "delta_ms": 1.64,
+      "p95_delta_ms": 1.7
+    },
+    "API/denied/history": {
+      "previous_ms": 3.68,
+      "delta_ms": 0.68,
+      "p95_delta_ms": 1.2
+    },
+    "API/denied/last_child": {
+      "previous_ms": 6.02,
+      "delta_ms": 1.81,
+      "p95_delta_ms": 2.07
+    },
+    "API/denied/last_root": {
+      "previous_ms": 5.49,
+      "delta_ms": 3.03,
+      "p95_delta_ms": 3.83
+    },
+    "API/denied/leaf": {
+      "previous_ms": 5.41,
+      "delta_ms": 1.67,
+      "p95_delta_ms": 3.22
+    },
+    "API/denied/members": {
+      "previous_ms": 4.63,
+      "delta_ms": 0.81,
+      "p95_delta_ms": 0.91
+    },
+    "API/denied/no registration Site match": {
+      "previous_ms": 5.72,
+      "delta_ms": -2.07,
+      "p95_delta_ms": -2.56
+    },
+    "API/denied/packing-roles ": {
+      "previous_ms": 3.04,
+      "delta_ms": 1.3,
+      "p95_delta_ms": 1.53
+    },
+    "API/denied/physical requests absent receiving place": {
+      "previous_ms": 3.44,
+      "delta_ms": -0.82,
+      "p95_delta_ms": -1.47
+    },
+    "API/denied/physical requests closed": {
+      "previous_ms": 8.32,
+      "delta_ms": 42.75,
+      "p95_delta_ms": 46.04
+    },
+    "API/denied/physical requests custodians": {
+      "previous_ms": 3.46,
+      "delta_ms": 0.06,
+      "p95_delta_ms": -0.87
+    },
+    "API/denied/physical requests items absent": {
+      "previous_ms": 2.89,
+      "delta_ms": 0.26,
+      "p95_delta_ms": 0.21
+    },
+    "API/denied/physical requests items archive": {
+      "previous_ms": 3.47,
+      "delta_ms": 2.56,
+      "p95_delta_ms": 3.53
+    },
+    "API/denied/physical requests items broad": {
+      "previous_ms": 3.04,
+      "delta_ms": 0.44,
+      "p95_delta_ms": 1.47
+    },
+    "API/denied/physical requests loans due back": {
+      "previous_ms": 53.43,
+      "delta_ms": -11.2,
+      "p95_delta_ms": -4.96
+    },
+    "API/denied/physical requests mine": {
+      "previous_ms": 17.39,
+      "delta_ms": -1.63,
+      "p95_delta_ms": -1.49
+    },
+    "API/denied/physical requests picker blocked recipients": {
+      "previous_ms": 3.18,
+      "delta_ms": 0.12,
+      "p95_delta_ms": 0.36
+    },
+    "API/denied/physical requests picker branch": {
+      "previous_ms": 2.84,
+      "delta_ms": 0.28,
+      "p95_delta_ms": 0.09
+    },
+    "API/denied/physical requests picker description": {
+      "previous_ms": 2.96,
+      "delta_ms": 1.25,
+      "p95_delta_ms": 3.44
+    },
+    "API/denied/physical requests picker eligible": {
+      "previous_ms": 3.14,
+      "delta_ms": 0.12,
+      "p95_delta_ms": 0.13
+    },
+    "API/denied/physical requests picker email": {
+      "previous_ms": 2.86,
+      "delta_ms": 0.41,
+      "p95_delta_ms": 0.28
+    },
+    "API/denied/physical requests picker media": {
+      "previous_ms": 2.88,
+      "delta_ms": 0.87,
+      "p95_delta_ms": 1.67
+    },
+    "API/denied/physical requests picker number": {
+      "previous_ms": 2.89,
+      "delta_ms": 0.4,
+      "p95_delta_ms": 0.45
+    },
+    "API/denied/physical requests picker roots": {
+      "previous_ms": 2.91,
+      "delta_ms": 0.35,
+      "p95_delta_ms": 0.5
+    },
+    "API/denied/physical requests picker title": {
+      "previous_ms": 2.89,
+      "delta_ms": 0.28,
+      "p95_delta_ms": 0.25
+    },
+    "API/denied/physical requests picker username": {
+      "previous_ms": 2.91,
+      "delta_ms": -0.03,
+      "p95_delta_ms": 0.27
+    },
+    "API/denied/physical requests receiving places": {
+      "previous_ms": 3.37,
+      "delta_ms": -0.87,
+      "p95_delta_ms": -1.42
+    },
+    "API/denied/physical requests recipients": {
+      "previous_ms": 2.86,
+      "delta_ms": 0.14,
+      "p95_delta_ms": 0.2
+    },
+    "API/denied/physical requests staff": {
+      "previous_ms": 55.17,
+      "delta_ms": -10.38,
+      "p95_delta_ms": -10.74
+    },
+    "API/denied/physical requests staff filtered": {
+      "previous_ms": 53.94,
+      "delta_ms": -0.4,
+      "p95_delta_ms": 385.88
+    },
+    "API/denied/picker Sites": {
+      "previous_ms": 9.11,
+      "delta_ms": -1.74,
+      "p95_delta_ms": -1.79
+    },
+    "API/denied/place browse": {
+      "previous_ms": 11.45,
+      "delta_ms": 3.66,
+      "p95_delta_ms": 3.48
+    },
+    "API/denied/place empty": {
+      "previous_ms": 12.49,
+      "delta_ms": 6.67,
+      "p95_delta_ms": 6.56
+    },
+    "API/denied/place search": {
+      "previous_ms": 11.79,
+      "delta_ms": 7.63,
+      "p95_delta_ms": 6.6
+    },
+    "API/denied/place selected": {
+      "previous_ms": 11.06,
+      "delta_ms": 4.66,
+      "p95_delta_ms": 4.84
+    },
+    "API/denied/placed boxes": {
+      "previous_ms": 16.1,
+      "delta_ms": 1.38,
+      "p95_delta_ms": 13.1
+    },
+    "API/denied/present boxes": {
+      "previous_ms": 3.62,
+      "delta_ms": 0.9,
+      "p95_delta_ms": 1.78
+    },
+    "API/denied/recommend 40 boxes with 56 members": {
+      "previous_ms": 3.72,
+      "delta_ms": 2.09,
+      "p95_delta_ms": 2.74
+    },
+    "API/denied/registration Site search": {
+      "previous_ms": 5.12,
+      "delta_ms": -1.09,
+      "p95_delta_ms": -1.5
+    },
+    "API/denied/registration Sites": {
+      "previous_ms": 5.07,
+      "delta_ms": 0.68,
+      "p95_delta_ms": 0.94
+    },
+    "API/denied/replacement choices": {
+      "previous_ms": 5.79,
+      "delta_ms": 4.35,
+      "p95_delta_ms": 4.34
+    },
+    "API/denied/roles SPACE-BENCH": {
+      "previous_ms": 3.32,
+      "delta_ms": 1.08,
+      "p95_delta_ms": 1.09
+    },
+    "API/denied/root": {
+      "previous_ms": 5.44,
+      "delta_ms": 5.21,
+      "p95_delta_ms": 8.68
+    },
+    "API/denied/scan inventory": {
+      "previous_ms": 3.7,
+      "delta_ms": 3.37,
+      "p95_delta_ms": 7.63
+    },
+    "API/denied/scan recovery": {
+      "previous_ms": 4.09,
+      "delta_ms": 3.77,
+      "p95_delta_ms": 6.68
+    },
+    "API/denied/security ": {
+      "previous_ms": 3.13,
+      "delta_ms": 0.62,
+      "p95_delta_ms": 0.42
+    },
+    "API/denied/selected box": {
+      "previous_ms": 11.31,
+      "delta_ms": -0.43,
+      "p95_delta_ms": -0.69
+    },
+    "API/denied/shelf grid": {
+      "previous_ms": 4.46,
+      "delta_ms": 3.55,
+      "p95_delta_ms": 3.12
+    },
+    "API/denied/shelves by translated Site": {
+      "previous_ms": 11.03,
+      "delta_ms": -3.11,
+      "p95_delta_ms": -4.53
+    },
+    "API/denied/slot grid": {
+      "previous_ms": 3.86,
+      "delta_ms": 4.44,
+      "p95_delta_ms": 4.51
+    },
+    "API/denied/staged box": {
+      "previous_ms": 11.03,
+      "delta_ms": -3.08,
+      "p95_delta_ms": -3.73
+    },
+    "API/denied/translated registration Site": {
+      "previous_ms": 4.78,
+      "delta_ms": -0.91,
+      "p95_delta_ms": -0.87
+    },
+    "API/reader/Box details": {
+      "previous_ms": 4.06,
+      "delta_ms": -0.52,
+      "p95_delta_ms": -0.6
+    },
+    "API/reader/Holdings aggregations": {
+      "previous_ms": 34.53,
+      "delta_ms": -1.92,
+      "p95_delta_ms": -3.72
+    },
+    "API/reader/Holdings boxes": {
+      "previous_ms": 33.11,
+      "delta_ms": -3.64,
+      "p95_delta_ms": -3.93
+    },
+    "API/reader/Holdings by location": {
+      "previous_ms": 38.78,
+      "delta_ms": -12.07,
+      "p95_delta_ms": 33.22
+    },
+    "API/reader/Holdings empty": {
+      "previous_ms": 9.8,
+      "delta_ms": 1.1,
+      "p95_delta_ms": 1.22
+    },
+    "API/reader/Holdings members": {
+      "previous_ms": 23.18,
+      "delta_ms": 4.27,
+      "p95_delta_ms": 11.06
+    },
+    "API/reader/Holdings totals": {
+      "previous_ms": 37.71,
+      "delta_ms": -10.99,
+      "p95_delta_ms": -10.53
+    },
+    "API/reader/Holdings waiting": {
+      "previous_ms": 3.66,
+      "delta_ms": 0.78,
+      "p95_delta_ms": 0.81
+    },
+    "API/reader/Holdings waiting total": {
+      "previous_ms": 7.69,
+      "delta_ms": -2.63,
+      "p95_delta_ms": -0.87
+    },
+    "API/reader/Manual address": {
+      "previous_ms": 17.32,
+      "delta_ms": 2.12,
+      "p95_delta_ms": 14.94
+    },
+    "API/reader/Manual branches": {
+      "previous_ms": 69.71,
+      "delta_ms": -61.38,
+      "p95_delta_ms": -73.06
+    },
+    "API/reader/Manual no match": {
+      "previous_ms": 12.88,
+      "delta_ms": -2.12,
+      "p95_delta_ms": -0.85
+    },
+    "API/reader/Manual partial": {
+      "previous_ms": 15.63,
+      "delta_ms": -4.42,
+      "p95_delta_ms": -5.33
+    },
+    "API/reader/Manual reference": {
+      "previous_ms": 10.66,
+      "delta_ms": -0.36,
+      "p95_delta_ms": 0.59
+    },
+    "API/reader/Manual scan": {
+      "previous_ms": 41.41,
+      "delta_ms": -12.13,
+      "p95_delta_ms": -15.02
+    },
+    "API/reader/Manual unassigned": {
+      "previous_ms": 13.21,
+      "delta_ms": -2.98,
+      "p95_delta_ms": -1.33
+    },
+    "API/reader/Site capacity": {
+      "previous_ms": 30.21,
+      "delta_ms": -7.0,
+      "p95_delta_ms": -7.32
+    },
+    "API/reader/Site holdings": {
+      "previous_ms": 50.86,
+      "delta_ms": -13.87,
+      "p95_delta_ms": -18.98
+    },
+    "API/reader/Site import review": {
+      "previous_ms": 8.84,
+      "delta_ms": 3.02,
+      "p95_delta_ms": 8.72
+    },
+    "API/reader/Site import review, 78,525 spaces": {
+      "previous_ms": 967.06,
+      "delta_ms": -250.13,
+      "p95_delta_ms": -405.71
+    },
+    "API/reader/Site properties": {
+      "previous_ms": 6.23,
+      "delta_ms": -0.61,
+      "p95_delta_ms": -0.64
+    },
+    "API/reader/Site summary": {
+      "previous_ms": 32.33,
+      "delta_ms": -4.69,
+      "p95_delta_ms": -9.48
+    },
+    "API/reader/Site transfer status": {
+      "previous_ms": 6.2,
+      "delta_ms": 6.12,
+      "p95_delta_ms": 7.66
+    },
+    "API/reader/Site transfers": {
+      "previous_ms": 6.5,
+      "delta_ms": 4.48,
+      "p95_delta_ms": 10.64
+    },
+    "API/reader/accompanying": {
+      "previous_ms": 20.65,
+      "delta_ms": 4.88,
+      "p95_delta_ms": 15.36
+    },
+    "API/reader/all box choices": {
+      "previous_ms": 4.12,
+      "delta_ms": -0.95,
+      "p95_delta_ms": -0.71
+    },
+    "API/reader/all current boxes": {
+      "previous_ms": 14.22,
+      "delta_ms": 0.05,
+      "p95_delta_ms": 11.42
+    },
+    "API/reader/badge history": {
+      "previous_ms": 16.74,
+      "delta_ms": -11.92,
+      "p95_delta_ms": -31.09
+    },
+    "API/reader/box directory": {
+      "previous_ms": 9.22,
+      "delta_ms": -1.72,
+      "p95_delta_ms": 141.68
+    },
+    "API/reader/box prefix": {
+      "previous_ms": 7.49,
+      "delta_ms": 6.43,
+      "p95_delta_ms": 29.72
+    },
+    "API/reader/boxes": {
+      "previous_ms": 4.9,
+      "delta_ms": -0.45,
+      "p95_delta_ms": -0.26
+    },
+    "API/reader/bulk selection direct empty": {
+      "previous_ms": 9.18,
+      "delta_ms": -0.9,
+      "p95_delta_ms": -0.36
+    },
+    "API/reader/bulk selection large subtree": {
+      "previous_ms": 32.02,
+      "delta_ms": -5.34,
+      "p95_delta_ms": 2.45
+    },
+    "API/reader/bulk selection single shelf": {
+      "previous_ms": 10.6,
+      "delta_ms": 0.43,
+      "p95_delta_ms": 0.74
+    },
+    "API/reader/children": {
+      "previous_ms": 10.23,
+      "delta_ms": -2.96,
+      "p95_delta_ms": -5.14
+    },
+    "API/reader/completed inventory": {
+      "previous_ms": 65.95,
+      "delta_ms": 11.07,
+      "p95_delta_ms": 298.8
+    },
+    "API/reader/contacts Archive contact": {
+      "previous_ms": 4.07,
+      "delta_ms": -0.48,
+      "p95_delta_ms": 11.18
+    },
+    "API/reader/contacts No matching name": {
+      "previous_ms": 3.44,
+      "delta_ms": -0.34,
+      "p95_delta_ms": -0.07
+    },
+    "API/reader/contiguous recommendations": {
+      "previous_ms": 23.3,
+      "delta_ms": -6.4,
+      "p95_delta_ms": -7.23
+    },
+    "API/reader/creating-roles ": {
+      "previous_ms": 3.95,
+      "delta_ms": -0.55,
+      "p95_delta_ms": -0.78
+    },
+    "API/reader/current boxes at shelf": {
+      "previous_ms": 47.52,
+      "delta_ms": -13.45,
+      "p95_delta_ms": -16.24
+    },
+    "API/reader/empty badge history": {
+      "previous_ms": 7.77,
+      "delta_ms": -2.79,
+      "p95_delta_ms": -5.6
+    },
+    "API/reader/empty box directory": {
+      "previous_ms": 3.66,
+      "delta_ms": -0.03,
+      "p95_delta_ms": 2.01
+    },
+    "API/reader/empty box search": {
+      "previous_ms": 3.81,
+      "delta_ms": -1.21,
+      "p95_delta_ms": -1.3
+    },
+    "API/reader/empty holdings": {
+      "previous_ms": 7.41,
+      "delta_ms": 0.57,
+      "p95_delta_ms": 0.14
+    },
+    "API/reader/finder box scan": {
+      "previous_ms": 5.91,
+      "delta_ms": 1.35,
+      "p95_delta_ms": 2.25
+    },
+    "API/reader/finder boxes": {
+      "previous_ms": 46.36,
+      "delta_ms": 85.16,
+      "p95_delta_ms": 132.18
+    },
+    "API/reader/finder no match": {
+      "previous_ms": 45.33,
+      "delta_ms": 86.17,
+      "p95_delta_ms": 86.66
+    },
+    "API/reader/finder repeated room names": {
+      "previous_ms": 42.96,
+      "delta_ms": 109.05,
+      "p95_delta_ms": 223.97
+    },
+    "API/reader/freeze room inventory": {
+      "previous_ms": 125.18,
+      "delta_ms": 137.17,
+      "p95_delta_ms": 137.17
+    },
+    "API/reader/grant roles": {
+      "previous_ms": 4.53,
+      "delta_ms": -0.8,
+      "p95_delta_ms": -0.55
+    },
+    "API/reader/grants": {
+      "previous_ms": 5.0,
+      "delta_ms": -1.59,
+      "p95_delta_ms": -1.37
+    },
+    "API/reader/history": {
+      "previous_ms": 67.83,
+      "delta_ms": -6.86,
+      "p95_delta_ms": -16.12
+    },
+    "API/reader/inherited location preview": {
+      "previous_ms": 82.79,
+      "delta_ms": -10.04,
+      "p95_delta_ms": -213.92
+    },
+    "API/reader/last_child": {
+      "previous_ms": 9.97,
+      "delta_ms": -1.84,
+      "p95_delta_ms": -1.75
+    },
+    "API/reader/last_root": {
+      "previous_ms": 13.25,
+      "delta_ms": -2.62,
+      "p95_delta_ms": -0.39
+    },
+    "API/reader/leaf": {
+      "previous_ms": 3.4,
+      "delta_ms": -0.19,
+      "p95_delta_ms": -0.09
+    },
+    "API/reader/members": {
+      "previous_ms": 20.58,
+      "delta_ms": 2.86,
+      "p95_delta_ms": 14.73
+    },
+    "API/reader/no registration Site match": {
+      "previous_ms": 10.29,
+      "delta_ms": -4.19,
+      "p95_delta_ms": -4.09
+    },
+    "API/reader/one box scan": {
+      "previous_ms": 15.96,
+      "delta_ms": 1.09,
+      "p95_delta_ms": -13.27
+    },
+    "API/reader/packing-roles ": {
+      "previous_ms": 4.04,
+      "delta_ms": -0.15,
+      "p95_delta_ms": 0.0
+    },
+    "API/reader/physical requests absent receiving place": {
+      "previous_ms": 103.55,
+      "delta_ms": -31.17,
+      "p95_delta_ms": -38.24
+    },
+    "API/reader/physical requests closed": {
+      "previous_ms": 5.08,
+      "delta_ms": 2.24,
+      "p95_delta_ms": 13.07
+    },
+    "API/reader/physical requests custodians": {
+      "previous_ms": 6.26,
+      "delta_ms": 1.82,
+      "p95_delta_ms": 88.4
+    },
+    "API/reader/physical requests items absent": {
+      "previous_ms": 11.55,
+      "delta_ms": -4.49,
+      "p95_delta_ms": -3.57
+    },
+    "API/reader/physical requests items archive": {
+      "previous_ms": 27.6,
+      "delta_ms": -4.42,
+      "p95_delta_ms": -13.99
+    },
+    "API/reader/physical requests items broad": {
+      "previous_ms": 28.36,
+      "delta_ms": -4.27,
+      "p95_delta_ms": 0.44
+    },
+    "API/reader/physical requests loans due back": {
+      "previous_ms": 12.03,
+      "delta_ms": -1.47,
+      "p95_delta_ms": -18.59
+    },
+    "API/reader/physical requests mine": {
+      "previous_ms": 30.4,
+      "delta_ms": -7.37,
+      "p95_delta_ms": -9.36
+    },
+    "API/reader/physical requests picker blocked recipients": {
+      "previous_ms": 30.13,
+      "delta_ms": -6.83,
+      "p95_delta_ms": -25.67
+    },
+    "API/reader/physical requests picker branch": {
+      "previous_ms": 23.3,
+      "delta_ms": -1.97,
+      "p95_delta_ms": -1.36
+    },
+    "API/reader/physical requests picker description": {
+      "previous_ms": 22.51,
+      "delta_ms": -2.3,
+      "p95_delta_ms": 9.24
+    },
+    "API/reader/physical requests picker eligible": {
+      "previous_ms": 43.82,
+      "delta_ms": -9.61,
+      "p95_delta_ms": -12.11
+    },
+    "API/reader/physical requests picker email": {
+      "previous_ms": 7.37,
+      "delta_ms": -0.87,
+      "p95_delta_ms": -0.3
+    },
+    "API/reader/physical requests picker media": {
+      "previous_ms": 21.78,
+      "delta_ms": -0.39,
+      "p95_delta_ms": 2.21
+    },
+    "API/reader/physical requests picker number": {
+      "previous_ms": 17.06,
+      "delta_ms": -0.36,
+      "p95_delta_ms": 0.13
+    },
+    "API/reader/physical requests picker roots": {
+      "previous_ms": 23.57,
+      "delta_ms": -0.34,
+      "p95_delta_ms": 24.31
+    },
+    "API/reader/physical requests picker title": {
+      "previous_ms": 19.14,
+      "delta_ms": -1.05,
+      "p95_delta_ms": -2.18
+    },
+    "API/reader/physical requests picker username": {
+      "previous_ms": 3.62,
+      "delta_ms": 2.78,
+      "p95_delta_ms": 3.68
+    },
+    "API/reader/physical requests receiving places": {
+      "previous_ms": 106.19,
+      "delta_ms": -33.37,
+      "p95_delta_ms": -39.38
+    },
+    "API/reader/physical requests recipients": {
+      "previous_ms": 4.02,
+      "delta_ms": -0.56,
+      "p95_delta_ms": -2.68
+    },
+    "API/reader/physical requests staff": {
+      "previous_ms": 27.23,
+      "delta_ms": -5.2,
+      "p95_delta_ms": -6.77
+    },
+    "API/reader/physical requests staff filtered": {
+      "previous_ms": 20.25,
+      "delta_ms": -2.89,
+      "p95_delta_ms": -5.15
+    },
+    "API/reader/picker Sites": {
+      "previous_ms": 13.2,
+      "delta_ms": -4.88,
+      "p95_delta_ms": -8.14
+    },
+    "API/reader/place browse": {
+      "previous_ms": 60.46,
+      "delta_ms": -48.15,
+      "p95_delta_ms": -66.58
+    },
+    "API/reader/place empty": {
+      "previous_ms": 14.04,
+      "delta_ms": -7.2,
+      "p95_delta_ms": -15.38
+    },
+    "API/reader/place search": {
+      "previous_ms": 64.1,
+      "delta_ms": -53.9,
+      "p95_delta_ms": -58.47
+    },
+    "API/reader/place selected": {
+      "previous_ms": 17.4,
+      "delta_ms": -8.37,
+      "p95_delta_ms": -10.32
+    },
+    "API/reader/placed boxes": {
+      "previous_ms": 68.01,
+      "delta_ms": -11.4,
+      "p95_delta_ms": -8.53
+    },
+    "API/reader/present boxes": {
+      "previous_ms": 36.69,
+      "delta_ms": 1.82,
+      "p95_delta_ms": 5.2
+    },
+    "API/reader/recommend 40 boxes with 56 members": {
+      "previous_ms": 394.56,
+      "delta_ms": -108.61,
+      "p95_delta_ms": -35.43
+    },
+    "API/reader/registration Site search": {
+      "previous_ms": 6.04,
+      "delta_ms": -1.36,
+      "p95_delta_ms": -0.92
+    },
+    "API/reader/registration Sites": {
+      "previous_ms": 6.56,
+      "delta_ms": -2.8,
+      "p95_delta_ms": -2.09
+    },
+    "API/reader/replacement choices": {
+      "previous_ms": 3.96,
+      "delta_ms": -0.12,
+      "p95_delta_ms": -2.77
+    },
+    "API/reader/roles SPACE-BENCH": {
+      "previous_ms": 3.68,
+      "delta_ms": -0.08,
+      "p95_delta_ms": -0.23
+    },
+    "API/reader/root": {
+      "previous_ms": 9.88,
+      "delta_ms": -1.86,
+      "p95_delta_ms": -5.98
+    },
+    "API/reader/scan inventory": {
+      "previous_ms": 925.08,
+      "delta_ms": -896.21,
+      "p95_delta_ms": -1081.14
+    },
+    "API/reader/scan recovery": {
+      "previous_ms": 10.07,
+      "delta_ms": 4.41,
+      "p95_delta_ms": 1.28
+    },
+    "API/reader/security ": {
+      "previous_ms": 3.38,
+      "delta_ms": -0.22,
+      "p95_delta_ms": 4.7
+    },
+    "API/reader/selected box": {
+      "previous_ms": 18.7,
+      "delta_ms": -6.2,
+      "p95_delta_ms": -7.52
+    },
+    "API/reader/shelf grid": {
+      "previous_ms": 6.61,
+      "delta_ms": -1.2,
+      "p95_delta_ms": 43.86
+    },
+    "API/reader/shelves by translated Site": {
+      "previous_ms": 36.02,
+      "delta_ms": -26.34,
+      "p95_delta_ms": -88.43
+    },
+    "API/reader/six-box placement preview": {
+      "previous_ms": 88.5,
+      "delta_ms": -9.04,
+      "p95_delta_ms": -222.34
+    },
+    "API/reader/slot grid": {
+      "previous_ms": 11.99,
+      "delta_ms": -2.14,
+      "p95_delta_ms": -49.52
+    },
+    "API/reader/staged box": {
+      "previous_ms": 12.25,
+      "delta_ms": -3.57,
+      "p95_delta_ms": -2.7
+    },
+    "API/reader/translated registration Site": {
+      "previous_ms": 7.43,
+      "delta_ms": -2.27,
+      "p95_delta_ms": -2.37
+    }
+  },
+  "failures": [
+    "API/reader/finder boxes median increased by 85.16 ms",
+    "API/reader/finder no match median increased by 86.17 ms",
+    "API/reader/finder repeated room names median increased by 109.05 ms",
+    "API/reader/freeze room inventory median increased by 137.17 ms"
+  ],
+  "over_target": [],
+  "cleanup": {
+    "database": "erms_search_perf_04e721d6ae6a4b839a208aeecf25bb7a",
+    "dropped": true
+  },
+  "environment": {
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "cpu_count": 8,
+    "postgres": "PostgreSQL 18.4 (Postgres.app) on aarch64-apple-darwin23.6.0, compiled by Apple clang version 15.0.0 (clang-1500.3.9.4), 64-bit",
+    "jit_available": false,
+    "aggregations": 51003,
+    "records": 153009,
+    "post_load_idle_seconds": 0
+  }
+}

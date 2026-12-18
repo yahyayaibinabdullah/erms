@@ -128,7 +128,8 @@ def test_page_batch_preserves_evidence_scores_and_capabilities(client, record):
     assert all(component["snippet"] is None for component in refreshed_item["matching_components"])
 
 
-def test_metadata_and_additional_file_candidates_keep_overlap_evidence_and_order(client, record):
+@pytest.mark.parametrize("missing_document", [False, True])
+def test_metadata_and_additional_file_candidates_keep_overlap_evidence_and_order(client, record, missing_document):
     from .test_application_settings import save
     _grant_phase3_privileges()
     assert save(client, {"FULL_TEXT_SEARCH_ENABLED": True}).status_code == 200
@@ -146,6 +147,9 @@ def test_metadata_and_additional_file_candidates_keep_overlap_evidence_and_order
     expression = SearchExpression.model_validate({"full_text": {"query": "Example OR contentonly"}})
     with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as connection:
         connection.execute("SELECT set_config('app.user_id','1',true)")
+        if missing_document:
+            deleted = connection.execute("DELETE FROM record_search_documents WHERE record_id=%s", (records[1]["id"],))
+            assert deleted.rowcount == 1
         legacy = _global_retained_current_rows(connection, "records", expression, [row["id"] for row in records])
         expected = sorted([(row["id"], row["score"]) for row in legacy], key=lambda row: (-row[1], row[0]))
     payload = {"tab_id": str(uuid4()), "result_types": ["records"],

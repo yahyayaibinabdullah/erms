@@ -1,6 +1,7 @@
 """Observe host load and buffer diagnostic files outside timed search work."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from unittest.mock import patch
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,38 @@ import time
 import psutil
 import psycopg
 from psycopg.rows import dict_row
+
+
+def local_db_cpu(connection):
+    """Read CPU time only for a local database process."""
+    if not connection.info.host.startswith("/") and connection.info.host not in ("localhost", "127.0.0.1", "::1"):
+        return None
+    try:
+        usage = psutil.Process(connection.info.backend_pid).cpu_times()
+        return usage.user + usage.system
+    except psutil.Error:
+        return None
+
+
+@contextmanager
+def route_setup_time(sample):
+    """Measure the route setup inside the request on FastAPI versions that defer it."""
+    from fastapi import routing
+    router = getattr(routing, "_IncludedRouter", None)
+    build = getattr(router, "_build_effective_context", None)
+    if build is None:
+        yield
+        return
+    sample["route_setup_ms"] = 0
+
+    def timed_build(*args, **kwargs):
+        start = time.perf_counter()
+        result = build(*args, **kwargs)
+        sample["route_setup_ms"] += (time.perf_counter() - start) * 1000
+        return result
+
+    with patch.object(router, "_build_effective_context", timed_build):
+        yield
 
 
 @contextmanager

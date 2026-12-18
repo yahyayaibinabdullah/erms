@@ -8,6 +8,7 @@ from unittest.mock import patch
 import psycopg
 from fastapi.testclient import TestClient
 from psycopg.rows import dict_row
+from tools.physical_space_measurements import explain, maintenance, timed_request
 
 
 def seed(connection):
@@ -101,6 +102,7 @@ def exercise(url, output, repeats):
     samples=[]
     expectations={}
     plans={}
+    statements={}
     with psycopg.connect(url,row_factory=dict_row) as db, TestClient(app) as client:
         sites=[r["id"] for r in db.execute("SELECT id FROM spaces WHERE space_type='site' ORDER BY storage_order,id")]
         rooms=[r["id"] for r in db.execute("SELECT id FROM spaces WHERE parent_id=%s ORDER BY storage_order,id",(sites[0],))]
@@ -167,7 +169,9 @@ def exercise(url, output, repeats):
             SELECT %s::uuid,'aggregation',id,true,current_space_id,'unscanned' FROM aggregations WHERE id=ANY(%s)
             UNION ALL SELECT %s,'box',id,true,current_space_id,'unscanned' FROM physical_boxes WHERE id=ANY(%s)""",
             (survey,packed,survey,placed))
+        db.execute("ANALYZE physical_scan_items")
         db.commit()
+        observations={"after_load":maintenance(db)}
         for identity in ("reader","denied"):
             client.cookies.clear()
             login=client.post("/api/v1/auth/login",json={"email":identity+"@performance.invalid","password":PASSWORD})
@@ -235,10 +239,16 @@ def exercise(url, output, repeats):
                 page_size = page_limit(label, endpoint)
                 for page in range(max(1,ceil(len(expected)/page_size)) if status==200 else 1):
                     for repeat in range(repeats):
-                        started=perf_counter()
-                        response=client.get(base+endpoint,params={**params,"limit":page_size,"offset":page*page_size})
-                        elapsed=perf_counter()-started
-                        samples.append(dict(identity=identity,query=label,page=page,seconds=elapsed,repeat=repeat))
+                        criteria={**params,"limit":page_size,"offset":page*page_size}
+                        if label=="place search":
+                            response=timed_request(lambda: client.get(base+endpoint,params=criteria),
+                                label,repeat,samples,statements,page=page,identity=identity)
+                            samples[-1]["params"]=criteria
+                        else:
+                            started=perf_counter()
+                            response=client.get(base+endpoint,params=criteria)
+                            elapsed=perf_counter()-started
+                            samples.append(dict(identity=identity,query=label,page=page,seconds=elapsed,repeat=repeat))
                         assert response.status_code==status,(identity,label,status,response.status_code,response.text)
                         if status==200:
                             data=response.json()
@@ -338,6 +348,8 @@ def exercise(url, output, repeats):
             # Collect the plans outside the timed requests and use the same actor.
             actor = db.execute("SELECT id FROM users WHERE email=%s", (identity+"@performance.invalid",)).fetchone()
             db.execute("SELECT set_config('app.user_id',%s,true)", (str(actor["id"]),))
+            assert statements
+            explain(db,statements,plans)
             queries = []
             execute = psycopg.Connection.execute
 
@@ -363,7 +375,7 @@ def exercise(url, output, repeats):
                 ("scan recovery",f"/sites/{sites[0]}/scan-sessions",{}),
                 ("scan inventory",f"/scan-sessions/{survey}",{}),
                 ("replacement choices","/bulk/box-options",{"unplaced":True}),
-                ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf"}),
+                ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf","site_code":"ST1"}),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]}),
                 ("placed boxes","/box-options",{"side":"assigned","q":"ST1/"}),
                 ("Manual scan","/box-options",{"side":"assigned","q":box_scan}),
@@ -417,11 +429,13 @@ def exercise(url, output, repeats):
         from tools.site_transfer_performance import review_pages
         review_pages(client,db,base,PASSWORD,sites[0],repeats,samples,plans,expectations)
         request_pages(client,db,PASSWORD,packed,repeats,samples,plans,expectations)
+        observations["before_freeze"]=maintenance(db)
         completed_survey_pages(client,db,base,PASSWORD,sites[0],rooms[0],
             [("aggregation",k) for k in sorted(packed)]+[("box",k) for k in sorted(placed)],
             repeats,samples,plans,expectations)
         from tools.physical_movement_performance import exercise as movement_previews
         movement_previews(client,db,PASSWORD,sites[0],shelves,placed,packed[0],repeats,samples,plans,expectations)
+        observations["after_preview"]=maintenance(db)
         badge_pages(client, db, PASSWORD, repeats, samples, plans, expectations)
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
@@ -430,7 +444,7 @@ def exercise(url, output, repeats):
         sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
-        plans=plans),indent=2))
+        maintenance=observations,plans=plans),indent=2))
     assert not failures,"Space requests exceeded three seconds. See space-tree.json."
 
 
@@ -498,16 +512,26 @@ def completed_survey_pages(client,db,base,password,site,room,expected,repeats,sa
         assert r.status_code==200,r.text
         return r.json()
     login("reader")
-    sid=str(uuid4())
-    path=f"{base}/scan-sessions/{sid}"
-    state=ok(client.put(f"{base}/sites/{site}/scan-sessions/{sid}",json=dict(action="inventory",subtree=True)))
+    statements={}
+    actor=db.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()["id"]
+    db.execute("SELECT set_config('app.user_id',%s,true)",(str(actor),))
     space=ok(client.post(f"{base}/labels/space/{room}"))["payload"]
     def scan(code,version):
         return ok(client.post(path+"/input",json=dict(value=code,version=version,event_id=str(uuid4()),
             observed_at=datetime.now(timezone.utc).isoformat())))
-    started=perf_counter()
-    state=scan(space,state["version"])
-    samples.append(dict(identity="reader",query="freeze room inventory",page=0,repeat=0,seconds=perf_counter()-started))
+    for repeat in range(repeats):
+        sid=str(uuid4())
+        path=f"{base}/scan-sessions/{sid}"
+        state=ok(client.put(f"{base}/sites/{site}/scan-sessions/{sid}",json=dict(action="inventory",subtree=True)))
+        state=timed_request(lambda: scan(space,state["version"]),"freeze room inventory",repeat,samples,statements)
+        samples[-1]["params"]=dict(site=site,room=room,subtree=True,limit=25)
+        assert state["step"]=="items" and not state["limited"] and state["has_more"]
+        assert state["unscanned"]==len(expected)==108
+        assert [(i["kind"],i["id"]) for i in state["items"]]==expected[:25]
+        if repeat+1<repeats:
+            ok(client.post(path+"/step",json=dict(action="cancel",version=state["version"])))
+    assert {key[-1] for key in statements}=={"manifest","inventory page"}
+    explain(db,statements,plans)
     state=ok(client.post(path+"/step",json=dict(action="finish",version=state["version"])))
     badge=ok(client.post(base+"/labels/worker"))["payload"]
     state=scan(badge,state["version"])
