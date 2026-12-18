@@ -46,6 +46,25 @@ def test_modes_cross_site_and_retry(client):
         assert (row["current_space_id"],row["assigned_space_id"])==expected
 
 
+def test_packed_box_takes_priority_over_old_home_and_absent_item_stays_away(client,aggregation):
+    site,role,(a,b,d,e)=setup_storage(client,count=4)
+    _set_aggregation_acl(aggregation["id"],role,{"aggregation.view","aggregation.location.change"})
+    old,packed=[ok(move_box(client,register(client,site),current_space_id=s,assigned_space_id=s)) for s in (a,b)]
+    path=f"/api/v1/aggregations/{aggregation['id']}"
+    ok(client.post(path+"/location",headers={"If-Match":str(ok(client.get(path))["version"])},
+                   json=dict(current_box_id=packed["id"],assigned_box_id=old["id"],reason="Pack for storage")))
+    ok(commit(client,reviewed(client,payload([old,packed],[d,e]))))
+    unit=ok(client.get(path))
+    assert unit["current_box_id"]==unit["assigned_box_id"]==packed["id"]
+    assert unit["current_space_id"]==unit["assigned_space_id"]==e
+    ok(client.post(path+"/location",headers={"If-Match":str(unit["version"])},
+                   json=dict(current_space_id=-2,reason="Missing at inventory")))
+    ok(commit(client,reviewed(client,payload([packed],[a]))))
+    unit=ok(client.get(path))
+    assert unit["current_space_id"]==-2 and unit["current_box_id"] is None
+    assert unit["assigned_space_id"]==a and unit["assigned_box_id"]==packed["id"]
+
+
 def test_race_rolls_back_every_item_and_event(client):
     site,_,places=setup_storage(client,count=3)
     groups=[[register(client,site) for _ in range(2)] for _ in range(2)]

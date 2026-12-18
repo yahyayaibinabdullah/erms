@@ -139,10 +139,10 @@ async def test_by_box_keeps_arabic_search_label_without_registration_access(user
 
     await user.open("/view-boxes")
     user.find(marker="pick").click()
-    await user.should_see(kind=ui.toggle)
+    await user.should_see(kind=ui.tabs)
     with user:
-        next(iter(user.find(ui.toggle).elements)).set_value("box")
-    await user.should_see(kind=ui.input, content=messages["spaces.ui.search_box_address"])
+        next(iter(user.find(ui.tabs).elements)).set_value("box")
+    await user.should_see(kind=ui.input, content=messages["spaces.ui.loc_box_query"])
     await user.should_not_see(kind=ui.button, content=messages["spaces.ui.register_box"])
     assert any(call.args[1].endswith("/box-registration-options") for call in api.request.await_args_list)
 
@@ -174,9 +174,9 @@ async def test_register_in_by_box_when_no_site_exists(user, existing):
 
     await user.open("/box-before-site")
     user.find(marker="open-picker").click()
-    await user.should_see(kind=ui.toggle)
+    await user.should_see(kind=ui.tabs)
     with user:
-        next(iter(user.find(ui.toggle).elements)).set_value("box")
+        next(iter(user.find(ui.tabs).elements)).set_value("box")
     await user.should_see(kind=ui.button, content=space_text("register_box"))
     user.find(kind=ui.button, content=space_text("register_box")).click()
     await user.should_see("OFFICE · Sending office")
@@ -186,6 +186,8 @@ async def test_register_in_by_box_when_no_site_exists(user, existing):
     confirm.mark("register-role-box")
     user.find(marker="register-role-box").click()
     await user.should_see("BX000042")
+    assert selection["current_box_id"].value is None
+    user.find(kind=ui.button, content=space_text("loc_confirm_pack")).click()
     assert selection["current_box_id"].value == 42 and selection["current_space_id"].value is None
 
 
@@ -216,6 +218,7 @@ async def test_location_choice_explains_what_clearing_changes(user, language, ha
         current = space_text("same_current_location")
         assigned = space_text("same_assigned_location")
         clear = space_text("clear_location")
+        use = space_text("loc_use")
     assigned_hint = assigned if has_parent else None
     if has_parent:
         assert controls["assigned_space_id"].props["display-value"] == "Main / Shelf 7"
@@ -239,6 +242,8 @@ async def test_location_choice_explains_what_clearing_changes(user, language, ha
     with user:
         choices[current if has_parent else clear].mark("other-choice")
     user.find(marker="other-choice").click()
+    assert controls["current_space_id"].value == -2
+    user.find(kind=ui.button, content=use).click()
     assert controls["current_space_id"].value is None
     assert controls["current_space_id"].props.get("hint") == (current if has_parent else None)
     with user:
@@ -979,3 +984,202 @@ async def test_capacity_illustrates_the_selected_level_and_only_visible_occupanc
         assert picture.name == base + "|0 0 116 94"
         view["show"](dict(counts, occupied=None, reserved=None, available=None, full=None))
         assert picture.name == unoccupied + "|0 0 116 94"
+
+
+@pytest.mark.parametrize("mode", ["temporary", "permanent"])
+async def test_box_placement_requires_review_and_physical_confirmation(user, mode):
+    from frontend.webui.physical_location_controls import box_placement_dialog
+
+    api = AsyncMock()
+    saved = asyncio.Event()
+    box = dict(id=2, code="BX000002")
+    target = dict(
+        id=42,
+        code="SL01",
+        name="Slot 1",
+        site_name="Archive",
+        address="AW/SL01",
+        is_terminal=True,
+        space_type="slot",
+        box_usage="required",
+        ceiling="TS",
+    )
+    impact = dict(
+        version=7,
+        review_token="approval",
+        packed=1,
+        affected_members=1,
+        prior_homes=1,
+        replaced_homes=int(mode == "permanent"),
+        current_address="AW/SL01",
+        assigned_address="AW/SL01",
+        members=[dict(present=True, code="AG1", old_address="OLD/SH01")],
+    )
+    api.request.side_effect = [impact, {}]
+
+    @ui.page("/review-placement")
+    def page():
+        ui.button(
+            "Open",
+            on_click=lambda: box_placement_dialog(
+                api,
+                box,
+                str,
+                AsyncMock(side_effect=saved.set),
+                destination=target,
+                members=dict(packed_count=1, reserved_count=1),
+            ),
+        )
+
+    await user.open("/review-placement")
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see("AW/SL01")
+    with user:
+        buttons = {b.props.get("data-placement-mode"): b for b in user.find(ui.button).elements}
+        assert buttons["temporary"].props["aria-checked"] == "true"
+        assert buttons["permanent"].props["aria-checked"] == "false"
+        buttons[mode].mark("mode")
+    user.find(marker="mode").click()
+    await user.should_see(space_text("loc_keep" if mode == "temporary" else "loc_replace"))
+    assert buttons[mode].props["aria-checked"] == "true"
+    user.find(kind=ui.textarea).type("Received")
+    user.find(kind=ui.button, content=space_text("loc_review")).click()
+    await user.should_see("OLD/SH01")
+    save = next(e for e in user.find(ui.button).elements if "data-placement-save" in e.props)
+    assert not save.enabled
+    user.find(kind=ui.checkbox).click()
+    assert save.enabled
+    save.mark("save")
+    user.find(marker="save").click()
+    await asyncio.wait_for(saved.wait(), timeout=2)
+    review, commit = api.request.await_args_list
+    payload = review.kwargs["json"]
+    assert payload["placement_mode"] == mode
+    assert (payload.get("assigned_space_id") == 42) == (mode == "permanent")
+    assert commit.kwargs["json"] == dict(payload, physical_confirmed=True, review_token="approval")
+    assert commit.kwargs["headers"]["If-Match"] == "7"
+
+
+async def test_pack_from_assigned_changes_current_only_and_keeps_search_page(user):
+    api = AsyncMock()
+    controls = {}
+    box = dict(id=5, code="BX000005", address=None, space_id=None, can_place=True)
+
+    def reply(method, path, params):
+        if path.endswith("/box-registration-options") or path.endswith("/placement-options"):
+            return dict(items=[], has_more=False)
+        result = dict(
+            box, external_reference="Last" if params.get("offset") else "Filtered" if params.get("q") else "First"
+        )
+        return dict(
+            items=[dict(result, restriction="no_box_home" if params["side"] == "assigned" else None)],
+            has_more=not params.get("offset"),
+        )
+
+    api.request.side_effect = reply
+
+    @ui.page("/pack-from-assigned")
+    def page():
+        with ui.column() as form:
+            controls.update(
+                movement_fields(
+                    api, dict(id=15, assigned_space_id=9, assigned_address="Old/SH"), unit=True, error_text=str
+                )
+            )
+        next(e for e in form.descendants() if e.props.get("data-location-picker") == "assigned-space").mark("open")
+
+    await user.open("/pack-from-assigned")
+    user.find(marker="open").click()
+    await user.should_see(kind=ui.tabs)
+    with user:
+        next(iter(user.find(ui.tabs).elements)).set_value("box")
+    await user.should_see("BX000005")
+    user.find(kind=ui.input, content=space_text("loc_box_query")).type("BX000")
+    user.find(kind=ui.button, content=space_text("find_location")).click()
+    await user.should_see("Filtered")
+    user.find(kind=ui.input, content=space_text("loc_box_query")).type("9")
+    with user:
+        next(e for e in user.find(ui.button).elements if e.props.get("aria-label") == space_text("next")).mark(
+            "next-page"
+        )
+    user.find(marker="next-page").click()
+    await user.should_see("Last")
+    user.find(kind=ui.button, content=space_text("loc_pack")).click()
+    await user.should_see(space_text("loc_confirm_pack"))
+    user.find(kind=ui.button, content=space_text("loc_confirm_pack")).click()
+    assert controls["current_box_id"].value == 5 and controls["current_space_id"].value is None
+    assert controls["assigned_space_id"].value == 9 and controls["assigned_box_id"].value is None
+    assert any(
+        call.kwargs["params"].get("offset") == 4 and call.kwargs["params"]["q"] == "BX000"
+        for call in api.request.await_args_list
+    )
+    assert all(call.args[0] == "GET" for call in api.request.await_args_list)
+
+
+async def test_home_picker_keeps_this_box_slot_and_blocks_a_different_box(user):
+    from frontend.webui.aggregation_location_picker import choose_placement
+
+    api = AsyncMock()
+    selected = asyncio.get_running_loop().create_future()
+    box = dict(id=2, code="BX000002", current_space_id=42)
+    site = dict(
+        id=1,
+        code="AW",
+        name="Archive",
+        address="AW",
+        is_terminal=False,
+        space_type="site",
+        child_type="slot",
+        child_count=2,
+        box_usage="required",
+        ceiling="TS",
+    )
+    own = dict(
+        id=42,
+        code="SL01",
+        name="Slot 1",
+        address="AW/SL01",
+        is_terminal=True,
+        space_type="slot",
+        available=0,
+        slot_box=None,
+        active=True,
+        box_usage="required",
+        ceiling="TS",
+    )
+    other = dict(own, id=43, code="SL02", name="Slot 2", address="AW/SL02", slot_box="BX000003")
+    api.request.side_effect = [dict(items=[site], has_more=False), dict(items=[own, other], has_more=False)]
+
+    @ui.page("/assign-box-home")
+    def page():
+        async def open_picker():
+            await choose_placement(
+                api,
+                "Assigned location",
+                {"side": "assigned"},
+                box,
+                None,
+                selected.set_result,
+                str,
+                destination_box=box,
+            )
+
+        ui.button("Open", on_click=open_picker)
+
+    def choice(label):
+        return next(b for b in user.find(ui.button).elements if b.props.get("aria-label") == label)
+
+    await user.open("/assign-box-home")
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see("Archive")
+    choice("AW · Archive").mark("site")
+    user.find(marker="site").click()
+    await user.should_see("SL02")
+    assert not choice("SL02 · Slot 2").enabled
+    choice("SL01 · Slot 1").mark("own")
+    user.find(marker="own").click()
+    await user.should_see("AW/SL01")
+    assert not selected.done()
+    user.find(kind=ui.button, content=space_text("loc_use")).click()
+    assert await asyncio.wait_for(selected, timeout=2) == own
+    assert [call.kwargs["params"]["limit"] for call in api.request.await_args_list] == [6, 12]

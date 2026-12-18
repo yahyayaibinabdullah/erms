@@ -10,7 +10,7 @@ from psycopg.errors import ExclusionViolation
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from .continuity_lock import acquire_continuity_shared_lock
-from .dashboard_visibility import visibility_ctes
+from .dashboard_visibility import RECIPIENT_AUTHORITY_CTES, visibility_ctes
 from .database import get_consistent_connection
 from .operation_policy import operation_policy
 from .physical_scan_labels import actor
@@ -203,6 +203,107 @@ def require_creator(c):
         fail(403, "request_access")
 
 
+def item_options(c, args, include_unavailable, classification_id, parent_id):
+    branch = classification_id is not None or parent_id is not None
+    if parent_id is not None:
+        if not c.execute(
+            "SELECT current_user_can_view_aggregation(%s) AS ok", (parent_id,)
+        ).fetchone()["ok"]:
+            unavailable()
+        source = "a.parent_aggregation_id=%(parent)s"
+        args["parent"] = parent_id
+    elif classification_id is not None:
+        source = """a.parent_aggregation_id IS NULL AND a.classification_id=%(classification)s
+            AND EXISTS (SELECT FROM classifications cl JOIN classification_schemes cs
+                ON cs.id=cl.classification_scheme_id WHERE cl.id=a.classification_id
+                AND cl.is_terminal AND cs.date_published<=now())"""
+        args["classification"] = classification_id
+    else:
+        source = "TRUE"
+    scope = visibility_ctes(
+        candidate_resource="aggregations", ordinary_access=True, request_items=True
+    )
+    # A visible parent can lead to a requestable child. Only the tree needs these parents.
+    access = "TRUE" if branch and include_unavailable else "v.can_request"
+    if not include_unavailable:
+        access += " AND EXISTS (SELECT FROM physical_request_binding(v.id))"
+    args["show_blocked"] = include_unavailable
+    query = (
+        "WITH RECURSIVE candidate_ids AS (SELECT a.id FROM aggregations a WHERE "
+        + source
+        + """ AND a.medium IN ('physical','mixed') AND a.disposition_status<>10
+            AND (%(selected)s::bigint IS NULL OR a.id=%(selected)s)
+            AND (%(medium)s::text IS NULL OR a.medium=%(medium)s)
+            AND (a.aggregation_number ILIKE %(q)s OR a.title ILIKE %(q)s OR a.description ILIKE %(q)s)
+            AND disposition_private.physical_item_remaining('aggregations',a.id)), """
+        + scope
+        + """, page AS MATERIALIZED (
+            SELECT a.id,a.aggregation_number,a.title,a.medium,v.can_request,count(*) OVER () AS total,
+                   CASE WHEN a.title NOT ILIKE %(q)s AND a.aggregation_number NOT ILIKE %(q)s
+                        THEN left(a.description,180) END AS description
+            FROM authorized_aggregations v JOIN aggregations a ON a.id=v.id WHERE """
+        + access
+        + """ ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
+        SELECT p.id,p.aggregation_number,p.title,p.medium,p.description,p.total,
+               concat_ws(' · ',p.aggregation_number,p.title) AS name,
+               CASE WHEN NOT %(show_blocked)s THEN NULL
+                    WHEN NOT coalesce(p.can_request,false)
+                    THEN 'not_requestable'
+                    WHEN NOT EXISTS (SELECT FROM physical_request_binding(p.id))
+                    THEN 'location_required' END AS blocked
+        FROM page p ORDER BY p.aggregation_number,p.id"""
+    )
+    return c.execute(query, args).fetchall()
+
+
+def recipient_options(c, args, aggregation_ids, eligible_only):
+    people = """SELECT id,name,email FROM users WHERE status='active' AND account_type='person' AND
+            (%(selected)s::bigint IS NULL OR id=%(selected)s) AND
+            (name ILIKE %(q)s OR email ILIKE %(q)s)"""
+    order = " ORDER BY name,id LIMIT %(limit)s OFFSET %(offset)s"
+    if not aggregation_ids:
+        return c.execute(
+            "SELECT *,count(*) OVER () AS total FROM (" + people + ") p" + order, args
+        ).fetchall()
+
+    # Check the caller before evaluating a recipient. Do not disclose which item failed.
+    args.update(items=aggregation_ids, eligible_only=eligible_only)
+    requester = visibility_ctes(
+        candidate_resource="aggregations", ordinary_access=True, request_items=True
+    )
+    recipient = visibility_ctes(
+        candidate_resource="aggregations", ordinary_access=True, shared_authority=True
+    )
+    # All active people with the same current roles have the same view grants.
+    # Use one member per role set to check the complete selection.
+    query = f"""WITH RECURSIVE candidate_ids AS MATERIALIZED (
+        SELECT DISTINCT unnest(%(items)s::bigint[]) AS id
+    ), {requester}, permitted AS MATERIALIZED (
+        SELECT count(*)=(SELECT count(*) FROM candidate_ids) AS ok
+        FROM authorized_aggregations v JOIN aggregations a USING(id)
+        WHERE v.can_request AND a.medium IN ('physical','mixed')
+          AND disposition_private.physical_item_remaining('aggregations',a.id)
+    ), people AS MATERIALIZED (
+        SELECT p.*,coalesce(array_agg(DISTINCT r.role_id ORDER BY r.role_id)
+            FILTER (WHERE r.role_id IS NOT NULL),'{{}}') AS roles
+        FROM ({people}) p LEFT JOIN user_role_assignments r ON r.user_id=p.id
+            AND r.valid_from<=CURRENT_TIMESTAMP
+            AND (r.valid_until IS NULL OR r.valid_until>CURRENT_TIMESTAMP)
+        WHERE (SELECT ok FROM permitted) GROUP BY p.id,p.name,p.email
+    ), access_groups AS MATERIALIZED (
+        SELECT roles, (WITH RECURSIVE {RECIPIENT_AUTHORITY_CTES}, {recipient}
+           SELECT count(*)=(SELECT count(*) FROM candidate_ids)
+           FROM authorized_aggregations) AS eligible
+        FROM (SELECT roles,min(id) AS member_id FROM people GROUP BY roles) role_group
+    )
+    SELECT id,name,email,count(*) OVER () AS total,
+        CASE WHEN NOT eligible THEN 'recipient_blocked' END AS blocked
+    FROM people JOIN access_groups USING(roles)
+    WHERE eligible OR NOT %(eligible_only)s
+    ORDER BY eligible DESC,name,id LIMIT %(limit)s OFFSET %(offset)s"""
+    return c.execute(query, args).fetchall()
+
+
 @router.get("/selectors/{kind}")
 @operation_policy("relationship_scoped")
 def options(
@@ -212,33 +313,55 @@ def options(
     selected: Positive | None = None,
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
+    include_unavailable: bool = False,
+    classification_id: Positive | None = None,
+    parent_id: Positive | None = None,
+    medium: Literal["physical", "mixed"] | None = None,
+    aggregation_ids: list[Positive] | None = Query(None),
+    eligible_only: bool = False,
 ):
     c = connection
     require_creator(c)
     args = dict(q=pattern(q), selected=selected, limit=limit + 1, offset=offset)
+    if (
+        classification_id
+        and parent_id
+        or kind == "recipients"
+        and (classification_id or parent_id or medium)
+        or kind == "items"
+        and (aggregation_ids or eligible_only)
+    ):
+        fail(422, "request_step")
     if kind == "recipients":
-        query = """SELECT id,name FROM users WHERE status='active' AND account_type='person' AND
-            (%(selected)s::bigint IS NULL OR id=%(selected)s) AND name ILIKE %(q)s ORDER BY name,id"""
+        rows = recipient_options(c, args, aggregation_ids, eligible_only)
     else:
-        scope = visibility_ctes(
-            candidate_resource="aggregations", ordinary_access=True, request_items=True
-        )
-        query = (
-            """WITH RECURSIVE located(id) AS (
-            SELECT id FROM aggregations WHERE current_space_id IS NOT NULL OR assigned_space_id IS NOT NULL OR current_box_id IS NOT NULL
-            UNION ALL SELECT a.id FROM located p JOIN aggregations a ON a.parent_aggregation_id=p.id
-                WHERE a.current_space_id IS NULL AND a.assigned_space_id IS NULL AND a.current_box_id IS NULL
-        ), candidate_ids AS (SELECT a.id FROM located JOIN aggregations a USING(id) WHERE medium IN ('physical','mixed')
-            AND (%(selected)s::bigint IS NULL OR id=%(selected)s) AND
-            (aggregation_number ILIKE %(q)s OR title ILIKE %(q)s)), """
-            + scope
-            + """
-            SELECT a.id,concat_ws(' · ',a.aggregation_number,a.title) AS name FROM authorized_aggregations v
-            JOIN aggregations a ON a.id=v.id WHERE v.can_request AND EXISTS (SELECT FROM physical_request_binding(v.id))
-            ORDER BY a.aggregation_number,a.id"""
-        )
-    rows = c.execute(query + " LIMIT %(limit)s OFFSET %(offset)s", args).fetchall()
-    return dict(items=rows[:limit], has_more=len(rows) > limit)
+        args["medium"] = medium
+        rows = item_options(c, args, include_unavailable, classification_id, parent_id)
+    total = rows[0]["total"] if rows else 0
+    for row in rows:
+        del row["total"]
+    return dict(items=rows[:limit], total=total, has_more=len(rows) > limit)
+
+
+class Selection(ApiModel):
+    aggregation_ids: list[Positive] = Field(min_length=1)
+    recipient_id: Positive
+
+
+@router.post("/check-selection")
+@operation_policy("relationship_scoped")
+def check_selection(p: Selection, connection: Database):
+    require_creator(connection)
+    # Give one result for the selection. Do not identify a restricted item.
+    ok = connection.execute(
+        """SELECT bool_and(physical_request_people_allowed(current_user_id(),%s,item)
+                    AND EXISTS (SELECT FROM physical_request_binding(item))) AS ok
+           FROM unnest(%s::bigint[]) AS ids(item)""",
+        (p.recipient_id, p.aggregation_ids),
+    ).fetchone()["ok"]
+    if not ok:
+        unavailable()
+    return {"eligible": True}
 
 
 STAFF_SCOPE = """staff_sites AS MATERIALIZED (
@@ -274,15 +397,11 @@ def queue(
         AND space_site_access(g.site_id,g.permission_code)) AS ok""").fetchone()["ok"]
     ):
         fail(403, "request_access")
-    own = (
-        "current_user_id() IN (h.requester_id,l.recipient_id)"
-        if scope == "mine"
-        else STAFF
-    )
+    own = "mine" if scope == "mine" else "staff"
     acl = visibility_ctes(
         candidate_resource="aggregations",
         ordinary_access=True,
-        fulfil_items=scope == "staff",
+        fulfil_items=True,
     )
     order = (
         ("a.title" if sort == "title" else "l." + sort)
@@ -297,13 +416,19 @@ def queue(
         + ", "
         + STAFF_SCOPE
         + """
-        , visible AS MATERIALIZED (SELECT l.id FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
-         JOIN authorized_aggregations v ON v.id=l.aggregation_id WHERE """
+        , scoped AS MATERIALIZED (SELECT l.id,current_user_id() IN (h.requester_id,l.recipient_id) AS mine, """
+        + STAFF
+        + """ AS staff FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
+         JOIN authorized_aggregations v ON v.id=l.aggregation_id
+         WHERE (%(state)s::text IS NULL OR l.state=%(state)s)),
+         visible AS MATERIALIZED (SELECT id FROM scoped WHERE """
         + own
-        + """
-         AND (%(state)s::text IS NULL OR l.state=%(state)s))
-        SELECT (SELECT count(*) FROM visible) AS total,coalesce((SELECT jsonb_agg(to_jsonb(page)) FROM (
-            SELECT l.id,l.request_id,l.state,l.starts_at,l.due_at,(l.due_at<now() AND l.received_at IS NULL) AS overdue,a.aggregation_number,a.title FROM visible v
+        + """)
+        SELECT EXISTS (SELECT FROM space_sites WHERE publication='published') AS has_published_site,
+            (SELECT count(*) FROM scoped WHERE mine) AS mine_count,
+            (SELECT count(*) FROM scoped WHERE staff) AS staff_count,
+            (SELECT count(*) FROM visible) AS total,coalesce((SELECT jsonb_agg(to_jsonb(page)) FROM (
+            SELECT l.id,l.request_id,l.state,l.starts_at,l.ends_at,l.due_at,(l.due_at<now() AND l.received_at IS NULL) AS overdue,a.aggregation_number,a.title FROM visible v
             JOIN physical_request_lines l USING(id) JOIN aggregations a ON a.id=l.aggregation_id
             ORDER BY """
         + order

@@ -249,6 +249,8 @@ def unit_change(c,identity,proposed,version,reason,command_id=None):
 
 
 class BoxPlacement(ApiModel):
+    placement_mode: Literal["temporary", "permanent"] | None = None
+    physical_confirmed: bool = False
     review_token: str | None = None
     current_space_id: int | None = Field(None,gt=0)
     assigned_space_id: int | None = Field(None,gt=0)
@@ -258,6 +260,12 @@ class BoxPlacement(ApiModel):
     def has_location(self):
         if not self.model_fields_set.intersection(("current_space_id","assigned_space_id")):
             raise ValueError("Select a location to change.")
+        if self.placement_mode and self.current_space_id is None:
+            raise ValueError("Select a destination for the box.")
+        if self.placement_mode == "temporary" and "assigned_space_id" in self.model_fields_set:
+            raise ValueError("Temporary placement keeps the assigned home.")
+        if self.placement_mode == "permanent" and self.current_space_id != self.assigned_space_id:
+            raise ValueError("Permanent placement requires the same destination for both locations.")
         return self
 
 
@@ -287,22 +295,25 @@ def box_scope(c,box_id,requested,*,lock):
     return box,new
 
 
-def box_members(c,box,new):
+def box_members(c,box,new,mode):
+    """A permanent placement includes packed units even when the box is already there."""
     current = box["current_space_id"]!=new["current_space_id"]
     home = box["assigned_space_id"]!=new["assigned_space_id"]
-    return c.execute("""SELECT a.id,a.version,a.current_box_id,a.assigned_box_id FROM aggregations a
+    return c.execute("""SELECT a.id,a.version,a.current_box_id,a.assigned_box_id,
+                a.assigned_space_id,l.assigned_id AS old_home
+            FROM aggregations a CROSS JOIN LATERAL physical_location_ids(a.id) l
             WHERE (%s AND a.current_box_id=%s) OR (%s AND a.assigned_box_id=%s) ORDER BY a.id""",
-            (current,box["id"],home,box["id"])).fetchall()
+            (current or mode=="permanent",box["id"],home,box["id"])).fetchall()
 
 
-def box_review_token(c,box,new,members):
+def box_review_token(c,box,new,members,mode=None):
     state=c.execute("""WITH RECURSIVE paths AS (
           SELECT id,parent_id,version,site_id,hierarchy_id FROM spaces WHERE id=ANY(%s)
           UNION SELECT s.id,s.parent_id,s.version,s.site_id,s.hierarchy_id FROM paths p JOIN spaces s ON s.id=p.parent_id)
           SELECT p.id,p.version,h.version AS template_version,c.box_limit,c.terminal_limit,c.publication,c.box_usage
           FROM paths p JOIN space_hierarchies h ON h.id=p.hierarchy_id JOIN space_sites c ON c.id=p.site_id ORDER BY p.id""",
           ([v for v in [box["current_space_id"],box["assigned_space_id"],*new.values()] if v],)).fetchall()
-    return hashlib.sha256(json.dumps([box["id"],box["version"],new,members,state],sort_keys=True,default=str).encode()).hexdigest()
+    return hashlib.sha256(json.dumps([box["id"],box["version"],new,members,state,mode],sort_keys=True,default=str).encode()).hexdigest()
 
 
 def write_box_locations(c,box,new,*,replacement=False):
@@ -316,14 +327,29 @@ def write_box_locations(c,box,new,*,replacement=False):
 
 @router.post("/boxes/{box_id}/placement-preview")
 @operation_policy("resource_scoped","aggregation.location.change")
-def preview_box(box_id:int,payload:BoxPlacement,connection:Database):
+def preview_box(box_id:int,payload:BoxPlacement,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=50)):
     box,new=box_scope(connection,box_id,payload.model_dump(exclude_unset=True),lock=False)
-    members=box_members(connection,box,new)
+    members=box_members(connection,box,new,payload.placement_mode)
     for member in members:
         authorize_unit(connection,member["id"],lock=False)
-    return dict(version=box["version"],affected_members=len(members),members=connection.execute(
-        "SELECT id,aggregation_number AS code FROM aggregations WHERE id=ANY(%s) ORDER BY id LIMIT 50",
-        ([m["id"] for m in members],)).fetchall(),review_token=box_review_token(connection,box,new,members),**location_snapshot(connection,new))
+    # Use the effective home. A child can inherit it from a parent outside this box.
+    rows=connection.execute("""WITH allowed AS MATERIALIZED (
+            SELECT id FROM space_sites WHERE space_site_access(id,'aggregation.location.change'))
+        SELECT a.id,a.aggregation_number AS code,a.current_box_id IS NOT DISTINCT FROM %(box)s AS present,
+            CASE WHEN l.assigned_id<0 OR s.site_id IN (SELECT id FROM allowed)
+                 THEN physical_location_address(l.assigned_id) END AS old_address,
+            coalesce(s.site_id NOT IN (SELECT id FROM allowed),false) AS restricted
+        FROM aggregations a CROSS JOIN LATERAL physical_location_ids(a.id) l
+        LEFT JOIN spaces s ON s.id=l.assigned_id AND s.id>0
+        WHERE a.id=ANY(%(ids)s) ORDER BY a.id LIMIT %(limit)s OFFSET %(offset)s""",
+        dict(box=box_id,ids=[m["id"] for m in members],offset=offset,limit=limit)).fetchall()
+    return dict(version=box["version"],affected_members=len(members),members=rows,
+        packed=sum(m["current_box_id"]==box_id for m in members),
+        prior_homes=sum((m["old_home"] or 0)>0 for m in members),
+        replaced_homes=sum((m["old_home"] or 0)>0 and m["old_home"]!=new["assigned_space_id"]
+            and (m["assigned_box_id"]==box_id or payload.placement_mode=="permanent") for m in members),
+        review_token=box_review_token(connection,box,new,members,payload.placement_mode),
+        **location_snapshot(connection,new))
 
 
 @router.post("/boxes/{box_id}/placement")
@@ -337,8 +363,10 @@ def place_box(box_id:int,payload:BoxPlacement,connection:Database,
         return command.previous
     if box["version"]!=version:
         raise HTTPException(412,detail="The box has changed")
-    members=box_members(connection,box,new)
-    if not payload.review_token or payload.review_token!=box_review_token(connection,box,new,members):
+    if payload.placement_mode and not payload.physical_confirmed:
+        raise HTTPException(422,detail="Confirm the physical placement of the box")
+    members=box_members(connection,box,new,payload.placement_mode)
+    if not payload.review_token or payload.review_token!=box_review_token(connection,box,new,members,payload.placement_mode):
         raise HTTPException(409,detail="Review the current placement and contents")
     for member in members:
         authorize_unit(connection,member["id"],lock=True)
@@ -353,7 +381,11 @@ def place_box(box_id:int,payload:BoxPlacement,connection:Database,
                     raise HTTPException(409,detail="Unpack the box before removing its location")
                 changes[k]=new[k]
                 changes[side+"_box_id"]=box_id
-        unit_change(connection,member["id"],changes,member["version"],payload.reason)
+        if payload.placement_mode=="permanent" and member["current_box_id"]==box_id:
+            if member["assigned_box_id"]!=box_id or member["assigned_space_id"]!=new["assigned_space_id"]:
+                changes.update(assigned_box_id=box_id,assigned_space_id=new["assigned_space_id"])
+        if changes:
+            unit_change(connection,member["id"],changes,member["version"],payload.reason)
     command.finish(result)
     return result
 
@@ -394,12 +426,12 @@ def picker_context(c, aggregation_id, side, security_level_id):
 @router.get("/placement-options")
 @operation_policy("relationship_scoped")
 def placement_options(connection:Database,request:Request,q:str=Query("",max_length=200),kind:str|None=None,
-                      site_id:int|None=None,site_code:str=Query("",max_length=100),parent_id:int|None=None,browse:bool=False,selected_id:int|None=None,
+                      site_id:int|None=None,site_code:str=Query("",max_length=100),parent_id:int|None=None,browse:bool=False,selected_id:int|None=None,include_branches:bool=False,
                       offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100),
                       side:Annotated[str,Query(pattern="^(current|assigned)$")]="current",
                       aggregation_id:int|None=None,security_level_id:int|None=None):
     params={"q":_escape_like(q.strip()),"empty":not q.strip(),"site":site_id,"site_code":site_code.strip(),"parent":parent_id,
-            "id":selected_id,"kind":kind,"browse":browse,"limit":limit+1,"offset":offset}
+            "id":selected_id,"kind":kind,"browse":browse,"branches":include_branches,"side":side,"limit":limit+1,"offset":offset}
     params["language"] = preferred_language(connection, request)
     params.update(picker_context(connection,aggregation_id,side,security_level_id) if aggregation_id or security_level_id else {"rank":None,"unit":None})
     # Select one page before computing availability and the access to its contents.
@@ -408,6 +440,8 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
     ), page AS MATERIALIZED (
         SELECT s.id,s.parent_id,s.code,coalesce(labels.node->>'name',s.name) AS name,s.storage_order,s.space_type,s.site_id,
             h.levels[cardinality(h.levels)] AS terminal,s.security_level_id,cfg.box_usage,
+            h.levels[array_position(h.levels,s.space_type)+1] AS child_type,
+            coalesce(labels.site->>'name',root.name) AS site_name,
             CASE WHEN %(browse)s THEN ARRAY[s.storage_order::bigint,s.id] ELSE (
             WITH RECURSIVE ancestors(id,parent_id,ordering) AS (
                 SELECT s.id,s.parent_id,ARRAY[s.storage_order::bigint,s.id]
@@ -422,7 +456,7 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
         WHERE (%(site)s::bigint IS NULL OR s.site_id=%(site)s)
           AND (%(site_code)s='' OR lower(root.code)=lower(%(site_code)s))
           AND (%(id)s::bigint IS NULL OR s.id=%(id)s)
-          AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE s.space_type=h.levels[cardinality(h.levels)] END)
+          AND (CASE WHEN %(browse)s THEN s.parent_id IS NOT DISTINCT FROM %(parent)s::bigint ELSE %(branches)s OR s.space_type=h.levels[cardinality(h.levels)] END)
           AND (%(kind)s::text IS NULL OR s.space_type=%(kind)s)
           AND (%(empty)s OR s.code ILIKE %(q)s OR s.name ILIKE %(q)s OR labels.node->>'name' ILIKE %(q)s
                OR root.name ILIKE %(q)s OR labels.site->>'name' ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s)
@@ -435,7 +469,12 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
         WHERE p.space_type=p.terminal
     ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
         candidate_resource="aggregations",ordinary_access=True)+"""
-    SELECT p.*,sl.name AS ceiling,coalesce(sl.level_number<%(rank)s::integer,false) AS security_blocked,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
+    SELECT p.*,
+        CASE WHEN p.space_type<>p.terminal THEN (SELECT count(*) FROM spaces child WHERE child.parent_id=p.id) END AS child_count,
+        CASE WHEN p.space_type='slot' THEN (SELECT b.code FROM physical_boxes b WHERE
+            CASE WHEN %(side)s='current' THEN b.current_space_id=p.id ELSE b.assigned_space_id=p.id END
+            AND b.replaced_by_id IS NULL LIMIT 1) END AS slot_box,
+        sl.name AS ceiling,coalesce(sl.level_number<%(rank)s::integer,false) AS security_blocked,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
         EXISTS(SELECT FROM claims c WHERE c.space_id=p.id AND c.id=%(unit)s::bigint) AS has_claim,
         NOT (EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
         CASE WHEN p.space_type=p.terminal AND NOT EXISTS(SELECT FROM claims c WHERE c.space_id=p.id
@@ -476,11 +515,11 @@ def box_registration_options(connection: Database, request: Request, q: str = Qu
 
 @router.get("/box-options")
 @operation_policy("relationship_scoped")
-def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$"),q:str=Query("",max_length=200),
-                selected_id:int|None=None,space_id:int|None=None,aggregation_id:int|None=None,security_level_id:int|None=None,
+def box_options(connection:Database,request:Request,side:str=Query(pattern="^(current|assigned)$"),q:str=Query("",max_length=200),
+                selected_id:int|None=None,space_id:int|None=None,without_home:bool=False,aggregation_id:int|None=None,security_level_id:int|None=None,
                 offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
     params = picker_context(connection,aggregation_id,side,security_level_id)
-    params.update(side=side,q=_escape_like(q.strip()),empty=not q.strip(),exact=q.strip(),selected=selected_id,
+    params.update(side=side,q=_escape_like(q.strip()),empty=not q.strip(),language=preferred_language(connection,request),without_home=without_home,selected=selected_id,
                   space=space_id,limit=limit+1,offset=offset)
     params["scan"] = None
     if q.strip().upper().startswith("W1-B-"):
@@ -491,7 +530,11 @@ def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$
     rows=connection.execute(f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
         packing_roles AS MATERIALIZED (SELECT physical_box_roles('aggregation.location.change') AS id),
         page AS MATERIALIZED (
-            SELECT b.id,b.code,b.{side}_space_id AS space_id,b.site_id AS registration_site,
+            SELECT b.id,b.code,b.external_reference,b.{side}_space_id AS space_id,b.site_id AS registration_site,
+                CASE WHEN b.site_id=p.id THEN coalesce(registration.translations->%(language)s->>'name',
+                    registration.translations->split_part(%(language)s,'-',1)->>'name',registration.name) END AS site_name,
+                (b.current_space_id IS NULL OR EXISTS(SELECT FROM spaces cur JOIN allowed a ON a.id=cur.site_id
+                    WHERE cur.id=b.current_space_id)) AS can_place,
                 b.current_space_id,b.assigned_space_id,cfg.box_usage,coalesce(s.security_level_id,registration.security_level_id) AS security_level_id,s.space_type,
                 space_full_address(s.id) AS address
             FROM physical_boxes b LEFT JOIN spaces registration ON registration.id=b.site_id LEFT JOIN spaces s ON s.id=b.{side}_space_id
@@ -499,13 +542,13 @@ def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$
             WHERE (p.id IS NOT NULL OR (b.site_id IS NULL AND b.registering_role_id IN (SELECT id FROM packing_roles)))
               AND b.replaced_by_id IS NULL AND (%(selected)s::bigint IS NULL OR b.id=%(selected)s)
               AND (%(space)s::bigint IS NULL OR s.id=%(space)s)
-              AND (s.id IS NOT NULL OR %(side)s='current' OR lower(b.code)=lower(%(exact)s) OR b.id=%(selected)s OR %(scan)s::uuid IS NOT NULL)
-              AND (%(empty)s OR b.code ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s OR
+              AND (NOT %(without_home)s OR b.assigned_space_id IS NULL)
+              AND (%(empty)s OR b.code ILIKE %(q)s OR b.external_reference ILIKE %(q)s OR space_full_address(s.id) ILIKE %(q)s OR
                    b.id IN (SELECT entity_id FROM physical_scan_labels WHERE kind='box' AND retired_at IS NULL
                      AND identifier=%(scan)s::uuid))
             ORDER BY b.code,b.id LIMIT %(limit)s OFFSET %(offset)s
         ), members AS MATERIALIZED (
-            SELECT p.id AS box_id,a.id FROM page p JOIN aggregations a ON a.current_box_id=p.id OR a.assigned_box_id=p.id
+            SELECT p.id AS box_id,a.id,a.current_box_id=p.id AS packed FROM page p JOIN aggregations a ON a.current_box_id=p.id OR a.assigned_box_id=p.id
         ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM members),
         {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)},
         capacities AS (
@@ -517,7 +560,13 @@ def box_options(connection:Database,side:str=Query(pattern="^(current|assigned)$
                     SELECT FROM authorized_aggregations v WHERE v.id=m.id)) AS readable
             FROM page p
         )
-        SELECT p.id,p.code,p.space_id,p.address,CASE WHEN c.readable AND c.remaining IS NOT NULL THEN greatest(0,c.remaining - c.has_claim::integer) END AS remaining,
+        SELECT p.id,p.code,p.space_id,p.address,p.external_reference,p.site_name,p.can_place,
+            CASE WHEN p.can_place THEN p.current_space_id END AS current_space_id,
+            c.remaining<=0 AS blocked_full,
+            EXISTS(SELECT FROM members m WHERE m.box_id=p.id AND m.packed AND m.id=%(unit)s::bigint) AS already_packed,
+            CASE WHEN c.readable THEN (SELECT count(*) FROM members m WHERE m.box_id=p.id AND m.packed) END AS packed,
+            CASE WHEN c.readable THEN c.remaining+(SELECT count(*) FROM members m WHERE m.box_id=p.id AND m.id IS DISTINCT FROM %(unit)s::bigint) END AS box_limit,
+            CASE WHEN c.readable AND c.remaining IS NOT NULL THEN greatest(0,c.remaining - c.has_claim::integer) END AS remaining,
             CASE WHEN p.space_id IS NULL AND %(side)s='assigned' THEN 'no_box_home'
                  WHEN p.box_usage='not_used' THEN 'boxes_prohibited'
                  WHEN sl.level_number<%(rank)s::integer THEN 'security_blocked'
@@ -736,19 +785,25 @@ def box_contents(box_id:int,connection:Database,request:Request,offset:int=Query
             a.assigned_box_id=%(box)s AS home FROM authorized_aggregations v JOIN aggregations a USING(id)
         ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
         SELECT page.*,summary.* FROM (
-            SELECT count(*) AS total, EXISTS(
+            SELECT count(*) AS total,
+                count(*) FILTER(WHERE m.current_box_id=%(box)s) AS packed_count,
+                count(*) FILTER(WHERE m.current_box_id=%(box)s AND loc.assigned_id>0) AS reserved_count, EXISTS(
                 SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
-            ) AS restricted FROM authorized_aggregations
+            ) AS restricted FROM authorized_aggregations v JOIN aggregations m ON m.id=v.id
+            CROSS JOIN LATERAL physical_location_ids(m.id) loc
         ) summary LEFT JOIN page ON true ORDER BY page.code,page.id""",
         {"box":box_id,"limit":limit,"offset":offset}).fetchall()
     total, restricted = rows[0]["total"], rows[0]["restricted"]
+    counts = {k:None if restricted else rows[0][k] for k in ("packed_count","reserved_count")}
     rows = [row for row in rows if row["id"] is not None]
     for row in rows:
         row.pop("total")
         row.pop("restricted")
+        for key in counts:
+            row.pop(key)
     if locations:
         from .physical_holdings import _locations
         for item in rows:
             item["kind"] = "aggregation"
         _locations(connection, rows, preferred_language(connection,request))
-    return {"items":rows,"total":total,"restricted":restricted,"has_more":offset+limit<total}
+    return {"items":rows,**counts,"total":total,"restricted":restricted,"has_more":offset+limit<total}

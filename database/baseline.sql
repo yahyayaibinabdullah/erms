@@ -112,6 +112,7 @@ INSERT INTO schema_migrations(version) VALUES
  ('150_box_external_reference'),
  ('151_space_wizard_operations'),
  ('152_site_export_download_period'),
- ('153_site_export_deadlines');
+ ('153_site_export_deadlines'),
+ ('154_space_load_validation');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

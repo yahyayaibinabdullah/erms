@@ -425,6 +425,45 @@ def test_loose_storage_capacity_and_site_box_policy(client,aggregation):
             c.execute("UPDATE aggregations SET security_level_id=(SELECT id FROM security_levels ORDER BY level_number DESC LIMIT 1) WHERE id=%s",(aggregation["id"],))
 
 
+def test_inherited_security_checks_cover_current_and_reserved_shelves(client, aggregation):
+    import pytest
+
+    _, role, (current, home, empty) = setup_storage(client, slots=False, count=3)
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    path = f"/api/v1/aggregations/{aggregation['id']}"
+    move = client.post(
+        path + "/location",
+        headers={"If-Match": str(client.get(path).json()["version"])},
+        json={"current_space_id": current, "assigned_space_id": home, "reason": "Reserve a different shelf"},
+    )
+    assert move.status_code == 200, move.text
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db, db.transaction(force_rollback=True):
+        child = db.execute("""
+            INSERT INTO aggregations(aggregation_number,title,parent_aggregation_id,medium,owning_org_unit_id)
+            SELECT 'INH','Inherited location',id,medium,owning_org_unit_id
+            FROM aggregations WHERE id=%s RETURNING id""", (aggregation["id"],)).fetchone()[0]
+        db.execute("""
+            INSERT INTO records(record_number,title,aggregation_id,medium,owning_org_unit_id)
+            SELECT 'INH-1','Enclosed record',id,'physical',owning_org_unit_id
+            FROM aggregations WHERE id=%s""", (child,))
+        assert db.execute(
+            "SELECT current_id,assigned_id FROM physical_location_ids(%s)", (child,)
+        ).fetchone() == (current, home)
+        db.execute("SET CONSTRAINTS ALL IMMEDIATE")
+        db.execute("SET CONSTRAINTS ALL DEFERRED")
+        # Raise the parent first. The security level of a child cannot exceed that of its parent.
+        high = db.execute("SELECT id FROM security_levels ORDER BY level_number DESC LIMIT 1").fetchone()[0]
+        for unit in (aggregation["id"], child):
+            db.execute("UPDATE aggregations SET security_level_id=%s WHERE id=%s", (high, unit))
+        db.execute("UPDATE records SET security_level_id=%s WHERE aggregation_id=%s", (high, child))
+        db.execute("SELECT physical_check_space_load(%s)", (empty,))
+        for shelf in (current, home):
+            with pytest.raises(psycopg.errors.CheckViolation, match="Stored material exceeds"), db.transaction():
+                db.execute("SELECT physical_check_space_load(%s)", (shelf,))
+        with pytest.raises(psycopg.errors.CheckViolation, match="Stored material exceeds"), db.transaction():
+            db.execute("SET CONSTRAINTS physical_record_ceiling IMMEDIATE")
+
+
 def test_new_inheriting_child_invalidates_review_and_hold_survives_move(client,aggregation):
     site,role,(first,second)=setup_storage(client,slots=False)
     path=f"/api/v1/aggregations/{aggregation['id']}"
@@ -522,7 +561,9 @@ def test_pack_before_placement_then_receive_box(client, aggregation):
     assert option["id"] == box["id"] and option["space_id"] is None and option["restriction"] is None
     option, = search("assigned", q=box["code"])
     assert option["restriction"] == "no_box_home"
-    assert not search("assigned")
+    assert search("assigned", q=box["code"][:-1].lower())[0]["id"] == box["id"]
+    assert search("assigned", without_home=True)[0]["id"] == box["id"]
+    assert search("assigned", q=box_label)[0]["id"] == box["id"]
     assert change(path,assigned_box_id=box["id"]).status_code in (404,422)
     assert change(path,current_box_id=box["id"],current_space_id=home).status_code == 422
     preview = client.post(path+"/location-preview", json={"current_box_id":box["id"]})
@@ -779,7 +820,6 @@ def test_first_home_checks_packed_contents_and_transfers_control(client, aggrega
     assert client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"][0]["id"] == box["id"]
 
 
-
 def test_other_role_cannot_open_or_register_box(client):
     from .test_physical_space_foundation import manager
 
@@ -798,3 +838,78 @@ def test_other_role_cannot_open_or_register_box(client):
     assert client.delete(path,headers=request_id()).status_code == 404
     own = client.post(BASE+"/boxes",json={"registering_role_id":other},headers=request_id()).json()
     assert client.delete(BASE+"/boxes/"+str(own["id"]),headers=request_id()).status_code == 204
+
+
+def test_manual_receipt_and_permanent_home(client, aggregation):
+    site, role, (old, arrival) = setup_storage(client, slots=False)
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    unit = f"/api/v1/aggregations/{aggregation['id']}"
+    box = client.post(
+        f"{BASE}/sites/{site['id']}/boxes", json={"external_reference": "Old-File/07"}, headers=request_id()
+    ).json()
+    other = register(client, site)
+    path = f"{BASE}/boxes/{box['id']}"
+
+    def options(**query):
+        response = client.get(BASE + "/box-options", params=dict(side="assigned", **query))
+        assert response.status_code == 200, response.text
+        return response.json()["items"]
+
+    assert options(q="file/0")[0]["id"] == box["id"]
+    assert not options(q="%")
+    for i, item in enumerate((box, other)):
+        assert options(q="bx", offset=i, limit=1)[0]["id"] == item["id"]
+    for change in ({"assigned_space_id": old}, {"current_box_id": box["id"]}):
+        result = client.post(
+            unit + "/location",
+            json={**change, "reason": "Prepare shipment"},
+            headers={"If-Match": str(client.get(unit).json()["version"])},
+        )
+        assert result.status_code == 200, result.text
+    assert client.get(unit).json()["assigned_space_id"] == old
+    temporary = dict(placement_mode="temporary", current_space_id=arrival)
+    assert move_box(client, box, **temporary).status_code == 422
+    assert (
+        move_box(client, box, **temporary, assigned_space_id=arrival, physical_confirmed=True).status_code == 422
+    )
+    received = move_box(client, box, **temporary, physical_confirmed=True)
+    assert received.status_code == 200, received.text
+    assert options(selected_id=box["id"])[0]["current_space_id"] == arrival
+    row = client.get(unit).json()
+    assert (row["current_space_id"], row["assigned_space_id"], row["assigned_box_id"]) == (arrival, old, None)
+    permanent = dict(placement_mode="permanent", current_space_id=arrival, assigned_space_id=arrival)
+    impact = client.post(path + "/placement-preview", json={**permanent, "reason": "Keep here"}).json()
+    assert impact["replaced_homes"] == impact["packed"] == 1
+    assert impact["members"][0]["old_address"].endswith("/SH1")
+    assert move_box(client, received.json(), **permanent).status_code == 422
+    placed = move_box(client, received.json(), **permanent, physical_confirmed=True)
+    assert placed.status_code == 200, placed.text
+    row = client.get(unit).json()
+    assert row["current_box_id"] == row["assigned_box_id"] == box["id"]
+    assert row["current_space_id"] == row["assigned_space_id"] == arrival
+    assert options(q="/sh2")[0]["id"] == box["id"]
+    assert not options(without_home=True, selected_id=box["id"])
+
+
+def test_permanent_placement_preserves_absent_current_location(client, aggregation):
+    site, role, (old, target) = setup_storage(client)
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    box = move_box(client, register(client, site), current_space_id=old, assigned_space_id=old).json()
+    path = f"{BASE}/boxes/{box['id']}"
+    url = f"/api/v1/aggregations/{aggregation['id']}"
+    result = client.post(
+        url + "/location",
+        headers={"If-Match": str(client.get(url).json()["version"])},
+        json={"current_space_id": -2, "assigned_box_id": box["id"], "reason": "Keep the assigned box"},
+    )
+    assert result.status_code == 200, result.text
+    payload = dict(
+        current_space_id=target, assigned_space_id=target, placement_mode="permanent", reason="Move box"
+    )
+    review = client.post(path + "/placement-preview", json=payload).json()
+    assert review["affected_members"] == 1 and review["packed"] == 0 and not review["members"][0]["present"]
+    placed = move_box(client, box, **payload, physical_confirmed=True)
+    assert placed.status_code == 200, placed.text
+    row = client.get(url).json()
+    assert row["current_space_id"] == -2 and row["current_box_id"] is None
+    assert row["assigned_box_id"] == box["id"] and row["assigned_space_id"] == target

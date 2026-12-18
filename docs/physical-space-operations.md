@@ -48,7 +48,11 @@ authorized deployment.
    It updates the standard English and Arabic success templates if no one changed them.
    For custom templates and pending drafts, check the instructions in the
    [Settings upgrade guide](application-settings-upgrade.md#site-export-download-period).
-10. Use the matching API and WebUI. On a new database, use the current schema.
+10. Apply [migration 154](../database/migrations/154_space_load_validation.sql).
+    It replaces the function that checks the load of a space. It keeps the existing
+    locations, reservations, capacity limits, and security rules. This change needs
+    no service restart or server configuration change.
+11. Use the matching API and WebUI. On a new database, use the current schema.
    For both installation types, run the [Site notification seed](../database/seeds/space-wizard-notification-producers.sql)
    on the selected database. Run `tools/configure_hold_notifications.py` with
    `--feature space-wizard`, `--administrator-id` and `--operational-owner`.
@@ -285,31 +289,70 @@ If the Site is known, open its **Holdings** tab and select **Register box**.
 Enter the external reference if you have one. Select **Register box** to get
 the new code. The list opens at the new box under **Awaiting placement**.
 
-To pack the box, open the aggregation’s **Current location**, select **Change**,
-then **By box**. Enter the
-box code or scan its label. Select the box, enter a reason, review the change, and
-save. Wathiq shows the box code and **Awaiting box placement**. The assigned home
-keeps its reservation. You can also open the box from **Holdings**, select **Pack
-aggregation**, and scan the aggregation label.
+### Pack before the storage address is known
 
-If the box is new, select **Register empty box** in **By box**. Select a registering role or a
-known Site and confirm. Wathiq gives the box a tracking code immediately. For **Assigned location**,
-select **Assign a home to this box**, choose its space, enter a reason, review the placement, and save.
-Then save the aggregation. If you cancel the aggregation form, you can find the
-registered box again by its code.
+1. Open the aggregation. At **Current location**, select **Change** and **By box**.
+2. Enter part of the box code or its external reference. For example, enter
+   `BX000` to find accessible boxes that contain this text in their code.
+   You can also enter part of the current address or scan the active label.
+3. If necessary, select **Register empty box**. Select the registering role when
+   the receiving Site is unknown. Otherwise, select the Site. Confirm registration.
+4. Select **Pack into this box** for a box that awaits placement. Check the code
+   and the existing home. Enter the reason and select **Confirm packing**.
+5. Review and save the aggregation. Its current location shows the box code and
+   **Awaiting box placement**. The assigned home keeps its reservation.
 
-At arrival, open the box and select **Place box**. Set its current location to the
-receiving shelf or slot. Review the contents and save. Wathiq updates the current
-address of the box and each packed aggregation together. The receiving space can
-belong to another Site. The box keeps its code and scan label. For a temporary move,
-change only the current location. For a permanent move, also change the assigned home.
+You can also start from **Assigned location**. Search there for the assigned address.
+A box without a home appears even when you enter only part of the code.
+**Pack into this box** changes the current location only. **Assign home** reserves
+a location for the box. Choose a location, enter a reason, and select **Review home**.
+Check the address and select **Save box home**. Use the selected location and save
+the aggregation to assign it to this box. If you cancel the aggregation change,
+the registered box and any saved box reservation remain.
+
+### Place a box at the receiving store
+
+Open the box in **Physical spaces**. Select **Place box**. Choose a storage location.
+Use **View contents** to check the aggregations and their existing homes.
+
+- Use **Place temporarily** until you know the permanent address. The box and
+  the packed items move together. Their home reservations stay in place.
+- Use **Place permanently** to give the box and all packed items the same current
+  and assigned address. This replaces their previous homes. You can use the same
+  space where you put the box temporarily.
+
+Enter a reason. Select **Review placement**. Check each affected item. If an item
+belongs to the box but is away, a home change updates only its assigned location.
+Confirm that the box and its contents are at the destination. Select the placement
+action. If the box or its contents changed, review the new information before you try again.
+
+For a reservation without a physical move, use **Other location choices** and
+**Assign a home to this box**. This does not assign the box to items that only
+have a current membership. A box keeps its tracking code and scan label when it moves.
+
+#### Example for Amana Wathaiq
+
+An office packs an aggregation into `BX000002` before the store selects a slot.
+The aggregation has a reservation at `HQ/RM01/SH03`. The following example assumes
+that the store first uses a temporary slot and then keeps the box there.
+
+| Action | Current location of the aggregation | Assigned location of the aggregation |
+| --- | --- | --- |
+| The office confirms packing and saves the aggregation. | `BX000002` awaiting placement | `HQ/RM01/SH03` |
+| The store puts the box in a slot and selects **Place temporarily**. | `BX000002` at `AW/RM02/SH01/SL04` | `HQ/RM01/SH03` |
+| The store selects **Place permanently** at the same slot. | `BX000002` at `AW/RM02/SH01/SL04` | `BX000002` at `AW/RM02/SH01/SL04` |
+
+Only the last step releases the reservation at the office. If the store knows
+the permanent slot on arrival, it can select **Place permanently** immediately.
+Use the existing manual procedure for dispatch and receipt.
 
 ### Assign storage space
 
-Select **By space** to browse a Site or search for a space. For loose storage, use a terminal space at a Site that
-permits it. The full address identifies the space and the BX code identifies the container.
-Use the move mode to change the current location, change home to change the assigned
-location, or relocate to change both after physical confirmation.
+Use **By space** to open a Site. Select a card to open the next level. Select
+an ancestor code to go back. You can also search by code, name, or address.
+Use **Filters** to specify a Site code or a space type. Use the arrows to change
+pages. Select a box or a permitted direct storage location. Check the full address
+and select **Use location**. Save the aggregation to apply the change.
 
 For a group, request suitable contiguous spaces. Check the units, physical order, and each
 destination in the preview. Confirm only after the displayed move is correct. If another
@@ -328,6 +371,38 @@ can still display its containing aggregation’s location. Open **Edit metadata*
 reason, and save. Wathiq also checks that the parent, contents, and drafts permit Digital.
 If you change between Physical and Mixed, the current and assigned locations and boxes stay in place.
 
+## Request physical items
+
+Open **Records management → Physical requests**. Select **Request physical items**.
+If no Site is published, you can still open existing requests. A Site administrator
+must publish a Site before you can make a new request.
+
+1. Enter part of the aggregation number, title, or description. Select a result to add
+   it. Use **See all matches** to page through more results. Filter by medium or
+   select **Requestable only**. To use the classification
+   scheme, select **Browse**. Expand a classification and then a parent aggregation.
+   Select the items you need and select **Use selection**. A disabled result needs
+   a qualifying storage location or permission. A box that awaits placement does
+   not supply a Site for a loan.
+2. Check **Recipient**. Your name is already selected. To request items for another
+   person, remove your name. Enter a name, username, or email address. If you have
+   organization browse access, you can also select **Change** and expand a unit and
+   a role. To select yourself again, use **Use myself**. The recipient must have
+   access to each item. In **See all matches**, select **Eligible recipients only**
+   to limit the results to people who can receive all selected items. Confirm your
+   choice with **Use selection**.
+3. Select **Continue**. Enter the start and end of the delivery window in the time
+   zone shown. Set a later return time. Enter the purpose and any delivery instructions.
+4. Select **Review request**. Use **Edit** to correct a section. Select **Submit request**.
+
+Use **My requests** for items you requested or will receive. Search by title or
+aggregation number. Apply a status to narrow the results. Select a row to see its
+progress and actions. The Site can approve each item separately. When you change an
+item, check its existing recipient and give a reason. The item needs a new decision.
+
+Authorized staff can use **Staff queue** to review items or select several items for
+the same handling action. Check the recipient and each label before you confirm.
+
 ## Use a scanner
 
 To print an aggregation label, open **Advanced → Metadata and review → Print label**.
@@ -336,9 +411,91 @@ space or aggregation label, select **Retire identifier**. Read the confirmation.
 Select **Cancel** to keep the label active. Confirm retirement to disable the barcode
 and the QR code on every old copy. Then print the replacement label.
 
-Use a 2D scanner that decodes QR and Code 128 and sends keyboard input with an Enter suffix.
-Set the device's keyboard layout to match the workstation. Open the required action in the
-workbench and focus the scan field. Wait for the application to accept each scan.
+Use a 2D imager that reads both QR Code and Code 128. Select USB or Bluetooth
+HID keyboard mode. HID means *Human Interface Device*. In this mode, the scanner
+types the code into the field that has focus. Set the scanner to send the code
+without a prefix and then send one Enter key.
+
+Set the scanner and the workstation to the same keyboard layout. Check this
+setting when you switch between English and Arabic. To test the setup, print
+a test space label at actual size. In a blank text editor, scan each symbol
+separately. Both lines must match the printed identifier, including the
+Latin letters and hyphens. Each scan must move the cursor to the next line.
+Use a space label for this test to keep worker badge codes private.
+
+Open the required action in the workbench and focus the scan field. Wait
+for the application to accept each scan.
+
+Open **Physical spaces**. Select a space in a published Site. Select **Scan physical
+holdings**. The heading identifies the space from which you opened the scanner.
+Scan the actual space or destination label when the dialog requests it.
+
+Select **Print my badge** to get your worker label. For example, the barcode
+and QR code can contain `W1-W-550E8400E29B41D4A716446655440000`.
+Wathiq generates this identifier and links it to your account. A reprint uses the
+same active identifier. At **Your badge**, scan your Wathiq badge. Your employee
+number or username cannot replace the code.
+
+### Issue, print, or replace a worker badge
+
+If you administer users, open **Users**. Open the active person's details.
+Check the name and email address before you use **Worker badge**.
+
+| Task | Procedure |
+| --- | --- |
+| First issue | Select **Issue badge**. Check the person and confirm. Opening User details does not issue a badge. |
+| Check the code | Compare the last four digits. Select **Show code** only if necessary. Select **Hide code** when you finish. |
+| Print or reprint | Select **Print badge**. Check the name and preview. Select **Print**. One A4 sheet contains four copies. Each copy has the same barcode and QR code. Use this action for a worn badge. |
+| Replace a lost badge | Select **Replace badge**. Enter a reason without the code. Select **Cancel** to keep the current badge. Confirm replacement to disable all old copies immediately. Print the new badge. |
+| Check earlier issues | If you have audit access, select **Badge history**. Check the date, actor, and reason for replacement. Earlier badges can have no recorded issue date. |
+
+The worker can also use **Print my badge** to print the same active code.
+Only the signed-in worker can use that badge to confirm a scan. If the badge
+changes during a scan, resume the operation and scan the new badge before confirmation.
+
+### Move or assign items
+
+Select a movement type before you scan the destination.
+
+| Movement type | Current location | Assigned home |
+| --- | --- | --- |
+| **Move now** | Move the items to the destination. | Keep the existing reservations. |
+| **Reassign home** | Keep the present location and custody. | Reserve the destination. Release the previous reservation. |
+| **Relocate permanently** | Move the items to the destination. | Make the destination their new home. |
+
+**Relocate permanently** has the same effect as **Place box → Place permanently**.
+For example, use **Move now** to receive a packed box on a temporary shelf.
+When you decide to keep it there, select **Relocate permanently** and scan that same shelf.
+Each packed aggregation gets the shelf and box as its home. This also replaces a previous
+reservation in another box. An absent item assigned to this box keeps its actual location
+and custody. Only its reservation changes.
+
+1. Scan the destination. You can also type the label code and select **Continue**.
+2. Scan each box or aggregation for this destination. Check the list. For another group,
+   select **Scan another destination**. Use **Continue scanning items** to return to the
+   previous group before you scan a new destination.
+3. Select **Finish scanning items**. Scan your own badge.
+4. Enter the reason and select **Review**. Check the addresses, box memberships, and reservations.
+   Use **Edit** to correct the reason. Review the change again.
+5. For permanent relocation, confirm that the items are at their new locations.
+   Select **Confirm move** or **Confirm reassignment**. Check the receipt.
+
+### Take inventory
+
+1. Select **This space only** to check direct contents. The initial choice,
+   **Include sub-spaces**, also checks the spaces below it.
+2. Scan the space. Scan each box and each aggregation you can verify.
+   A scan of a box confirms only the box. Mark the inventory incomplete if necessary.
+3. Finish scanning and scan your badge. Compare **As expected**, **Not scanned**, and
+   **Found elsewhere**. The totals include all pages that you can access.
+   Check any restrictions, unresolved scans, and changes to the expected contents.
+4. Select **Save inventory**. This saves observations only. Use a separate authorized
+   correction if a location is wrong.
+
+Close the dialog to keep an active session for later. Select **Cancel this operation**
+and confirm to discard the session. After completion, select **New scan** or **Close**.
+
+### Scanner sequences
 
 | Action | Worker sequence |
 | --- | --- |

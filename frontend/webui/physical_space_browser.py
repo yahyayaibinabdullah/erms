@@ -856,7 +856,7 @@ class SpaceBrowser:
                     from .physical_bulk_dialogs import replacement
                     action_style = 'outline no-caps no-wrap padding="5px 9px"'
                     ui.button(t("replace_box"), icon="swap_horiz", on_click=partial(replacement,self,box,detail,revision)).props(action_style)
-                    ui.button(t("place_box"), icon="place", on_click=lambda:self.place_box_dialog(box,detail,revision)).props(action_style + " data-place-box")
+                    ui.button(t("place_box"), icon="place", on_click=lambda:self.place_box_dialog(box,detail,revision,first_members)).props(action_style + " data-place-box")
                     if box["can_pack_current"] or box["assigned_space_id"]:
                         ui.button(t("pack_item"), icon="add_box", on_click=lambda:self.pack_dialog(box,detail,revision)).props(action_style)
                 if box["can_delete"]:
@@ -931,7 +931,7 @@ class SpaceBrowser:
                 save.disable()
         dialog.open()
 
-    def place_box_dialog(self, box, detail, revision):
+    def place_box_dialog(self, box, detail, revision, members=None):
         from .physical_location_controls import box_placement_dialog
 
         async def refresh_holdings():
@@ -941,7 +941,7 @@ class SpaceBrowser:
                     self.holdings.group = "boxes"
                 await self.details("holdings")
 
-        box_placement_dialog(self.api, box, self.error_text, refresh_holdings)
+        box_placement_dialog(self.api, box, self.error_text, refresh_holdings, members=members)
 
     @staticmethod
     def display_change(field,value):

@@ -195,7 +195,7 @@ def open_movement_dialog(api, item, error_message, on_saved):
                         ui.label(item["title"]).props("dir=auto").classes("min-w-0 break-words")
         with ui.column().classes("w-full min-h-0 flex-nowrap gap-4 overflow-y-auto px-5 py-4"):
             with ui.column().classes("w-full gap-3") as edit_fields:
-                controls = movement_fields(api, item, unit=True, error_text=error_message)
+                controls = movement_fields(api, item, unit=True, error_text=error_message, reason_field=lambda:reason)
                 if (item.get("current_space_id") or 0) > 0 or item.get("effective_current_location"):
                     ui.button(t("accompanying"), on_click=lambda: choose_accompanying(
                         api, item["id"], selected, feedback, error_message)).props("flat")

@@ -110,7 +110,8 @@ def render_aggregation_storage(api, spec, controls, initial_values, locked_field
             "text-sm text-slate-600"
         ).bind_visibility_from(parent, "value", backward=lambda key: key is not None)
         for side in ("current", "assigned"):
-            pair = placement_control(api, initial_values, side, parent=parent, security=controls.get("security_level_id"), error_text=error_message)
+            pair = placement_control(api, initial_values, side, parent=parent, security=controls.get("security_level_id"),
+                                     error_text=error_message, fields=controls, reason_field=lambda:controls.get("location_reason"))
             controls.update(pair)
             if locked_fields.intersection(pair):
                 for control in pair.values():

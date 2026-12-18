@@ -8,6 +8,36 @@ from unittest.mock import patch
 import psycopg
 
 
+def check_empty_shelves(db, destinations):
+    """Measure only the load checks. The connection can still have earlier counts."""
+    assert len(set(destinations)) == 6
+
+    def counters():
+        return db.execute(
+            """SELECT relname, seq_scan, seq_tup_read, idx_tup_fetch
+               FROM pg_stat_xact_user_tables
+               WHERE schemaname='public' AND relname IN ('aggregations','records')
+               ORDER BY relname"""
+        ).fetchall()
+
+    with db.transaction():
+        assert db.execute("SHOW track_counts").fetchone()["track_counts"] == "on"
+        before = counters()
+        db.execute(
+            """SELECT public.physical_check_space_load(id)
+               FROM unnest(%s::bigint[]) AS shelf(id)""",
+            (destinations,),
+        ).fetchall()
+        reads = counters()
+    for start, stop in zip(before, reads, strict=True):
+        assert start["relname"] == stop["relname"]
+        for key in ("seq_scan", "seq_tup_read", "idx_tup_fetch"):
+            stop[key] -= start[key]
+    assert [row["relname"] for row in reads] == ["aggregations", "records"]
+    assert all(row["seq_scan"] == row["seq_tup_read"] == row["idx_tup_fetch"] == 0 for row in reads), reads
+    return reads
+
+
 def exercise(
     client, db, password, site, shelves, boxes, root, repeats, samples, plans, expectations
 ):
@@ -31,6 +61,17 @@ def exercise(
         )
     )
     db.commit()
+    destinations = shelves[-6:]
+    before = check_empty_shelves(db, destinations)
+    # The first statistics sample precedes the 56 packed items and 100 children.
+    db.execute("""ANALYZE public.aggregations, public.physical_boxes, public.spaces,
+                  public.space_sites, public.space_hierarchies""")
+    db.commit()
+    expectations["empty shelf validation"] = {
+        "destinations": destinations,
+        "before_analyze": before,
+        "after_analyze": check_empty_shelves(db, destinations),
+    }
     client.cookies.clear()
     client.headers.pop("X-CSRF-Token", None)
     client.post(
@@ -74,7 +115,7 @@ def exercise(
     selected = boxes[1:7]
     mappings = [
         dict(kind="box", id=box, destination_id=shelf)
-        for box, shelf in zip(selected, shelves[-6:], strict=True)
+        for box, shelf in zip(selected, destinations, strict=True)
     ]
     group = dict(
         mode="relocate",

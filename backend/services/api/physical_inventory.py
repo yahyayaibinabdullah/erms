@@ -4,7 +4,10 @@ from .dashboard_visibility import visibility_ctes
 ACCESS = visibility_ctes(candidate_resource="aggregations", ordinary_access=True)
 BOX_READ = """(b.current_space_id IS NULL OR physical_readable_space(b.current_space_id) IS NOT NULL)
     AND (b.assigned_space_id IS NULL OR physical_readable_space(b.assigned_space_id) IS NOT NULL)
-    AND (b.current_space_id IS NOT NULL OR b.assigned_space_id IS NOT NULL OR physical_site_readable(b.site_id))"""
+    AND (b.current_space_id IS NOT NULL OR b.assigned_space_id IS NOT NULL OR physical_site_readable(b.site_id)
+         OR (b.site_id IS NULL AND b.registering_role_id IN (
+             SELECT physical_box_roles('spaces.administer') UNION SELECT physical_box_roles('spaces.view')
+             UNION SELECT physical_box_roles('aggregation.location.change'))))"""
 
 MANIFEST = """WITH RECURSIVE tree(id) AS (
     SELECT %(space_id)s::bigint UNION ALL SELECT s.id FROM spaces s JOIN tree ON tree.id=s.parent_id WHERE %(subtree)s),
@@ -53,7 +56,10 @@ ROWS = """WITH RECURSIVE candidate_ids AS MATERIALIZED (SELECT entity_id AS id F
 def page(c,s,offset,limit):
     args=dict(id=s["id"],done=s["step"]=="done",offset=offset,limit=limit+1,mode=s["mode"],action=s["action"])
     row=c.execute(ROWS+""", totals AS (
-        SELECT count(*) FILTER(WHERE observed_at IS NOT NULL AND NOT
+        SELECT count(*) FILTER (WHERE outcome='found') AS found,
+        count(*) FILTER (WHERE outcome='unscanned') AS unscanned,
+        count(*) FILTER (WHERE outcome='elsewhere') AS elsewhere,
+        count(*) FILTER(WHERE observed_at IS NOT NULL AND NOT
         (%(action)s='move' AND kind='aggregation' AND EXISTS(SELECT FROM visible b WHERE b.kind='box' AND
           (b.entity_id=v.group_box_id OR (%(mode)s IN ('move','relocate') AND b.entity_id=v.current_box_id)
             OR (%(mode)s IN ('home','relocate') AND b.entity_id=v.assigned_box_id))))) AS count,

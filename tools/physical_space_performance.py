@@ -51,8 +51,8 @@ def seed(connection):
         WHERE r.parent_id=%s AND r.storage_order=1""",(ids[-1],))
     connection.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)",
                        (str(reader),))
-    connection.execute("""INSERT INTO physical_boxes(site_id) SELECT %s FROM generate_series(1,105)
-        UNION ALL SELECT %s""",(ids[0],ids[1]))
+    connection.execute("""INSERT INTO physical_boxes(site_id,external_reference) SELECT %s,'Manual-'||n FROM generate_series(1,105) n
+        UNION ALL SELECT %s,NULL""",(ids[0],ids[1]))
     connection.execute("""INSERT INTO physical_boxes(registering_role_id) SELECT %s FROM generate_series(1,105)""",(manager,))
     room=connection.execute("SELECT min(id) AS id FROM spaces WHERE parent_id=%s",(ids[0],)).fetchone()["id"]
     shelves=connection.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
@@ -74,9 +74,9 @@ def seed(connection):
         SELECT %s,'ARCHIVE-000','Case files',classification_id,owning_org_unit_id,'physical',
             security_level_id,%s,%s,%s,%s FROM aggregations WHERE id=1""",(root,shelf,shelf,box,box))
     connection.execute("""INSERT INTO aggregations(id,aggregation_number,title,parent_aggregation_id,owning_org_unit_id,medium,
-            security_level_id,current_space_id,assigned_space_id,current_box_id,assigned_box_id)
+            security_level_id,current_space_id,assigned_space_id,current_box_id,assigned_box_id,description)
         SELECT %s+n,'ARCHIVE-'||lpad(n::text,3,'0'),'Case file '||n,%s,a.owning_org_unit_id,'physical',
-            a.security_level_id,%s,%s,%s,%s FROM aggregations a CROSS JOIN generate_series(1,55) n WHERE a.id=%s""",
+            a.security_level_id,%s,%s,%s,%s,'Folio example' FROM aggregations a CROSS JOIN generate_series(1,55) n WHERE a.id=%s""",
         (root,root,shelf,shelf,box,box,root))
     connection.execute("DELETE FROM aggregation_acl_grants WHERE aggregation_id=%s",(root,))
     connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
@@ -150,6 +150,8 @@ def exercise(url, output, repeats):
             ("Holdings members", f"/boxes/{placed[0]}/members", {"locations":True}, packed),
         )
         def page_limit(label, endpoint):
+            if label.startswith("Manual "):
+                return 6 if endpoint=="/placement-options" else 4
             if label.startswith("Holdings ") and label != "Holdings members":
                 return 5
             if label in ("slot grid","shelf grid"):
@@ -188,7 +190,14 @@ def exercise(url, output, repeats):
                 ("replacement choices","/bulk/box-options",{"unplaced":True},sorted(box_ids+staged) if identity=="reader" else [],200),
                 ("all box choices","/bulk/box-options",{},sorted(box_ids+staged+placed) if identity=="reader" else [],200),
                 ("empty box search","/bulk/box-options",{"q":"no such box"},[],200),
-                ("placed boxes","/box-options",{"side":"assigned"},placed if identity=="reader" else [],200),
+                ("placed boxes","/box-options",{"side":"assigned","q":"ST1/"},placed if identity=="reader" else [],200),
+                ("Manual scan","/box-options",{"side":"assigned","q":box_scan},placed[:1] if identity=="reader" else [],200),
+                ("Manual partial","/box-options",{"side":"assigned","q":"bx000"},current_boxes if identity=="reader" else [],200),
+                ("Manual reference","/box-options",{"side":"current","q":"anual-"},sorted(box_ids) if identity=="reader" else [],200),
+                ("Manual unassigned","/box-options",{"side":"assigned","without_home":True},sorted(staged+box_ids) if identity=="reader" else [],200),
+                ("Manual branches","/placement-options",{"include_branches":True,"kind":"room"},rooms if identity=="reader" else [],200),
+                ("Manual address","/box-options",{"side":"assigned","q":"RM1/SH"},placed if identity=="reader" else [],200),
+                ("Manual no match","/box-options",{"side":"assigned","q":"no-such-box"},[],200),
                 ("picker Sites","/placement-options",{"side":"current","browse":True},sites[:1] if identity=="reader" else [],200),
                 ("box directory","/boxes",{},directory if identity=="reader" else [],200),
                 ("box prefix","/boxes",{"q":"BX000"},directory if identity=="reader" else [],200),
@@ -236,6 +245,10 @@ def exercise(url, output, repeats):
                             key={"grants":"permission_code","grant roles":"role_id"}.get(label,"id")
                             actual = [r[key] for r in data["items"]]
                             wanted = expected[page*page_size:(page+1)*page_size]
+                            if label == "scan inventory":
+                                # Each page must show the outcome totals for the complete visible inventory.
+                                assert data["unscanned"] == len(expected) == 108
+                                assert data["found"] == data["elsewhere"] == data["count"] == 0
                             if endpoint.endswith(("/history", "/holdings")):
                                 assert data["space"]["id"] == int(endpoint.split("/")[2])
                                 assert "occupied" not in data["space"]
@@ -352,7 +365,14 @@ def exercise(url, output, repeats):
                 ("replacement choices","/bulk/box-options",{"unplaced":True}),
                 ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf"}),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]}),
-                ("placed boxes","/box-options",{"side":"assigned"}),
+                ("placed boxes","/box-options",{"side":"assigned","q":"ST1/"}),
+                ("Manual scan","/box-options",{"side":"assigned","q":box_scan}),
+                ("Manual partial","/box-options",{"side":"assigned","q":"bx000"}),
+                ("Manual reference","/box-options",{"side":"current","q":"anual-"}),
+                ("Manual unassigned","/box-options",{"side":"assigned","without_home":True}),
+                ("Manual branches","/placement-options",{"include_branches":True,"kind":"room"}),
+                ("Manual address","/box-options",{"side":"assigned","q":"RM1/SH"}),
+                ("Manual no match","/box-options",{"side":"assigned","q":"no-such-box"}),
                 ("box directory","/boxes",{}),
                 ("finder repeated room names","/find",{"q":"Room 99"}),
                 ("finder boxes","/find",{"q":"BX000"}),
@@ -402,6 +422,7 @@ def exercise(url, output, repeats):
             repeats,samples,plans,expectations)
         from tools.physical_movement_performance import exercise as movement_previews
         movement_previews(client,db,PASSWORD,sites[0],shelves,placed,packed[0],repeats,samples,plans,expectations)
+        badge_pages(client, db, PASSWORD, repeats, samples, plans, expectations)
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
@@ -411,6 +432,57 @@ def exercise(url, output, repeats):
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
         plans=plans),indent=2))
     assert not failures,"Space requests exceeded three seconds. See space-tree.json."
+
+
+def badge_pages(client, db, password, repeats, samples, plans, expectations):
+    """Check all badge history pages, an empty history, and denied access."""
+    ids = {row["email"].split("@")[0]: row["id"] for row in db.execute(
+        "SELECT email,id FROM users WHERE email IN ('reader@performance.invalid','denied@performance.invalid')"
+    )}
+    # The inventory check issued the first badge. Add two full pages and a partial page.
+    actor = ids["reader"]
+    first = db.execute("""SELECT id FROM event_history WHERE entity_type='user' AND entity_id=%s
+                          AND operation='WORKER_BADGE_ISSUED'""", (actor,)).fetchone()["id"]
+    db.execute("SELECT set_config('app.user_id',%s,true),set_config('app.event_source','seeding',true)", (str(actor),))
+    expected = [first] + [row["id"] for row in db.execute("""
+        SELECT append_domain_event('user',%s,'WORKER_BADGE_REPLACED','{}'::jsonb,'Fixture replacement') AS id
+        FROM generate_series(1,24)""", (actor,))]
+    expected.reverse()
+    # Change only the disposable test profile after its other measurements.
+    db.execute("""DELETE FROM profile_privileges pp USING profiles p, privileges v
+                  WHERE pp.profile_id=p.id AND pp.privilege_id=v.id AND p.code='SPACE-TEST-NONE'
+                  AND v.code IN ('identity.users.administer','audit.view')""")
+    db.commit()
+    for identity in ("reader", "denied"):
+        client.cookies.clear()
+        client.headers.pop("X-CSRF-Token", None)
+        client.post("/api/v1/auth/login", json={"email": identity+"@performance.invalid",
+                                                "password": password}).raise_for_status()
+        client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
+        for target, query, events in ((actor, "badge history", expected), (ids["denied"], "empty badge history", [])):
+            path = f"/api/v1/users/{target}/worker-badge/history"
+            key = identity + "/" + query
+            expectations[key] = events if identity == "reader" else {"status": 403}
+            for offset in range(0, max(1, len(events)) if identity == "reader" else 1, 10):
+                params = {"limit": 10, "offset": offset}
+                for repeat in range(repeats):
+                    started = perf_counter()
+                    response = client.get(path, params=params)
+                    samples.append(dict(identity=identity, query=query, page=offset//10, repeat=repeat,
+                                        seconds=perf_counter()-started))
+                    if identity == "denied":
+                        assert response.status_code == 403
+                        continue
+                    response.raise_for_status()
+                    result = response.json()
+                    assert [row["id"] for row in result["items"]] == events[offset:offset+10]
+                    assert result["has_more"] == (offset+10 < len(events))
+                if identity == "reader":
+                    from backend.services.api.worker_badges import EVENTS
+                    plans[f"{key}/{offset}"] = db.execute(f"""EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON)
+                        SELECT id, operation, occurred_at, actor_name, reason FROM event_history
+                        WHERE {EVENTS} ORDER BY occurred_at DESC, id DESC LIMIT %s OFFSET %s""",
+                        (target, 11, offset)).fetchone()["QUERY PLAN"]
 
 
 def completed_survey_pages(client,db,base,password,site,room,expected,repeats,samples,plans,expectations):
@@ -488,6 +560,7 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
     people=[r["id"] for r in db.execute("SELECT id FROM users WHERE name ILIKE 'Archive contact %%' ORDER BY name,id")]
     shelves=[row["id"] for row in db.execute("""SELECT s.id FROM spaces s JOIN space_sites st ON st.id=s.site_id
         WHERE st.publication='published' AND s.space_type='shelf' ORDER BY space_full_address(s.id),s.id""")]
+    classification=db.execute("SELECT classification_id FROM aggregations WHERE id=%s",(items[0],)).fetchone()["classification_id"]
     for who in ("reader","denied"):
         login(who)
         visible=who=="reader"
@@ -498,6 +571,16 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
             ("loans due back","",{"scope":"staff","state":"on_loan"},[],200 if visible else 403),
             ("items archive","/selectors/items",{"q":"archive"},items if visible else [],200),
             ("items broad","/selectors/items",{},items if visible else [],200),
+            ("picker description","/selectors/items",{"q":"folio example","include_unavailable":True},items[1:],200),
+            ("picker title","/selectors/items",{"q":"case file","include_unavailable":True},items,200),
+            ("picker media","/selectors/items",{"q":"archive","medium":"physical"},items,200),
+            ("picker number","/selectors/items",{"q":"ARCHIVE-055","include_unavailable":True},items[-1:],200),
+            ("picker roots","/selectors/items",{"classification_id":classification,"include_unavailable":True},items[:1],200),
+            ("picker branch","/selectors/items",{"parent_id":items[0],"include_unavailable":True},items[1:],200),
+            ("picker username","/selectors/recipients",{"q":"contact"},people,200),
+            ("picker blocked recipients","/selectors/recipients",{"q":"contact","aggregation_ids":items},people,200),
+            ("picker eligible","/selectors/recipients",{"q":"reader@performance.invalid","aggregation_ids":items,"eligible_only":True},[reader],200),
+            ("picker email","/selectors/recipients",{"q":"reader@performance.invalid"},[reader],200),
             ("items absent","/selectors/items",{"q":"physical-absent"},[],200),
             ("recipients","/selectors/recipients",{"q":"Archive contact"},people,200),
             ("mine","",{"scope":"mine"},lines if visible else [],200),
@@ -508,8 +591,10 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                 expected,status=[],403
             key=who+"/physical requests/"+label
             expectations[key]=expected
-            for page in range(max(1,ceil(len(expected)/25))):
-                params=dict(**criteria,offset=page*25,limit=25)
+            size=50 if label in ("picker branch","picker roots") else 5 if label in (
+                "picker media","picker eligible","picker blocked recipients") else 25
+            for page in range(max(1,ceil(len(expected)/size))):
+                params=dict(**criteria,offset=page*size,limit=size)
                 for rep in range(repeats):
                     start=perf_counter()
                     response=client.get(path+endpoint,params=params)
@@ -517,15 +602,22 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                     assert response.status_code==status,(key,response.text)
                     if status==200:
                         data=response.json()
-                        assert [r["id"] for r in data["items"]]==expected[page*25:(page+1)*25],key
+                        assert [r["id"] for r in data["items"]]==expected[page*size:(page+1)*size],key
+                        if label.startswith("picker "):
+                            assert data["total"]==len(expected),key
+                        if label=="picker blocked recipients":
+                            assert all(r["blocked"]=="recipient_blocked" for r in data["items"])
+                        if label.startswith("picker ") and endpoint.endswith("/items"):
+                            assert all(not r["blocked"] for r in data["items"])
+                            assert data["has_more"] == ((page+1)*size<len(expected))
                         if not endpoint:
                             assert data["total"]==len(expected)
             queries=[]
             execute=psycopg.Connection.execute
             def capture(conn,query,params=None,**kwargs):
-                if isinstance(query,str) and ("candidate_ids AS" in query or "WITH permitted AS MATERIALIZED" in query or "SELECT id,name FROM users WHERE status=" in query):
+                if isinstance(query,str) and ("candidate_ids AS" in query or "WITH permitted AS MATERIALIZED" in query or "SELECT id,name,email FROM users WHERE status=" in query):
                     queries.append((query,params))
                 return execute(conn,query,params,**kwargs)
             with patch.object(psycopg.Connection,"execute",capture):
-                client.get(path+endpoint,params=dict(**criteria,limit=25))
+                client.get(path+endpoint,params=dict(**criteria,limit=size))
             plans[key]=[db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in queries]

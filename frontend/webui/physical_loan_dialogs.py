@@ -7,7 +7,8 @@ from nicegui import ui
 
 from .api_client import ApiError
 from .disposition.screens import date_filter
-from .physical_request_screen import BASE, tr
+from .physical_request_views import BASE, CARD, FOOT, ICONS, heading, item_card, tr
+from .physical_request_wizard import required_note
 from .physical_scan_workbench import FRAME, error_text, label_button
 from .physical_space_messages import space_text as t
 
@@ -44,11 +45,11 @@ def choose(page, rows):
     with (
         page.container,
         ui.dialog() as dialog,
-        ui.card().classes("w-[560px] max-w-full"),
+        ui.card().classes(CARD),
     ):
-        ui.label(tr("handle_selected")).classes("text-lg font-semibold")
+        heading(dialog, tr("handle_selected"), "inventory_2")
         for row in rows:
-            ui.label(row["aggregation_number"] + " · " + row["title"]).props("dir=auto")
+            item_card(row)
         options = [k for k in allowed(rows[0]) if all(k in allowed(r) for r in rows)]
         if not options:
             ui.label(tr("no_common_action"))
@@ -58,7 +59,9 @@ def choose(page, rows):
                 dialog.close()
                 form(page, rows, k)
 
-            ui.button(tr(action), on_click=select).props("outline no-caps")
+            ui.button(tr(action), icon=ICONS[action], on_click=select).props(
+                "outline no-caps"
+            )
         ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
     dialog.open()
 
@@ -75,11 +78,11 @@ def form(page, rows, action):
     with (
         page.container,
         ui.dialog() as dialog,
-        ui.card().props(f"data-loan-form={action}").classes("w-[640px] max-w-full"),
+        ui.card().props(f"data-loan-form={action}").classes(CARD),
     ):
-        ui.label(tr(action)).classes("text-lg font-semibold")
+        heading(dialog, tr(action), ICONS[action])
         for row in rows:
-            ui.label(row["aggregation_number"] + " · " + row["title"]).props("dir=auto")
+            item_card(row)
             if action == "handover":
                 verified[row["id"]] = ui.checkbox(
                     tr("verify_recipient") + " · " + row["recipient"]
@@ -93,9 +96,18 @@ def form(page, rows, action):
                     )
                 )
 
+        required_note()
+        mandatory = {"reason", "condition", "next_action"}
+
         def field(key):
+            required = key in mandatory
             inputs[key] = (
-                ui.textarea(tr(key)).props("outlined dense autogrow").classes("w-full")
+                ui.textarea(tr(key) + (" *" if required else ""))
+                .props(
+                    "outlined dense autogrow"
+                    + (" aria-required=true" if required else "")
+                )
+                .classes("w-full")
             )
 
         field("reason")
@@ -118,7 +130,7 @@ def form(page, rows, action):
                 f"{BASE}/lines/{rows[0]['id']}/handling-options/spaces",
             )
         if action == "extend":
-            deadline = page.date_input("requested_extension")
+            deadline = page.date_input("requested_extension", required=True)
         if action in ("approve_extension", "reject_extension", "recall"):
             for row in rows:
                 ui.label(tr("due_at") + " · " + page.format_time(row["due_at"]))
@@ -128,7 +140,7 @@ def form(page, rows, action):
                         + " · "
                         + page.format_time(row["requested_extension"])
                     )
-        error = ui.label().props("role=alert").classes("text-negative")
+        error = ui.label().props("role=alert").classes("text-negative empty:hidden")
 
         def update(data):
             scan.update(data)
@@ -252,9 +264,10 @@ def form(page, rows, action):
                 control.set_visibility(False)
 
         async def confirm():
-            if not (inputs["reason"].value or "").strip() or any(
-                not v.value for v in verified.values()
-            ):
+            if any(
+                not (inputs[key].value or "").strip()
+                for key in mandatory & inputs.keys()
+            ) or any(not v.value for v in verified.values()):
                 error.text = t("value_required")
                 return
             payload = {k: v.value for k, v in inputs.items() if v.value}
@@ -304,7 +317,9 @@ def form(page, rows, action):
                 if len(rows) == 1:
                     await page.show(rows[0]["id"])
 
-        with ui.row().classes("w-full justify-end"):
+        with ui.row().classes(FOOT):
             ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
-            save = ui.button(tr("confirm"), on_click=confirm).props("no-caps")
+            save = ui.button(tr("confirm"), icon="check", on_click=confirm).props(
+                "no-caps unelevated"
+            )
     dialog.open()

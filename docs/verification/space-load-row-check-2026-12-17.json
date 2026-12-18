@@ -1,0 +1,98 @@
+{
+  "targets": [
+    10754,
+    10755,
+    10756,
+    10757,
+    10758,
+    10759
+  ],
+  "rows": {
+    "all_rows": 51159,
+    "physical": 156
+  },
+  "old_statistics": {
+    "stats": [
+      {
+        "attname": "medium",
+        "n_distinct": 1.0,
+        "null_frac": 0.0
+      },
+      {
+        "attname": "parent_aggregation_id",
+        "n_distinct": 1.0,
+        "null_frac": 0.97756666
+      }
+    ],
+    "before": [
+      {
+        "relname": "aggregations",
+        "seq_scan": 18,
+        "seq_tup_read": 306966,
+        "idx_tup_fetch": 0
+      },
+      {
+        "relname": "records",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      }
+    ],
+    "after": [
+      {
+        "relname": "aggregations",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      },
+      {
+        "relname": "records",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      }
+    ]
+  },
+  "new_statistics": {
+    "stats": [
+      {
+        "attname": "medium",
+        "n_distinct": 2.0,
+        "null_frac": 0.0
+      },
+      {
+        "attname": "parent_aggregation_id",
+        "n_distinct": 2.0,
+        "null_frac": 0.9752
+      }
+    ],
+    "before": [
+      {
+        "relname": "aggregations",
+        "seq_scan": 18,
+        "seq_tup_read": 18,
+        "idx_tup_fetch": 0
+      },
+      {
+        "relname": "records",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      }
+    ],
+    "after": [
+      {
+        "relname": "aggregations",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      },
+      {
+        "relname": "records",
+        "seq_scan": 0,
+        "seq_tup_read": 0,
+        "idx_tup_fetch": 0
+      }
+    ]
+  }
+}

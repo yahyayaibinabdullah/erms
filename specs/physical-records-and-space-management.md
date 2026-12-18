@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.11, 16 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.15, 17 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,19 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.15 adds worker badge administration to User details. It keeps one active
+identifier for the worker across self-service and administration.
+
+Revision 1.14 specifies the illustrated scanner dialogs. It aligns permanent relocation
+with permanent box placement for all packed aggregations.
+
+Revision 1.13 specifies manual packing, temporary placement, and permanent placement.
+It also specifies the three illustrated location dialogs. These changes use the existing
+location permissions. They do not introduce a box transfer workflow.
+
+Revision 1.12 specifies the Physical requests queues, selectors, and review steps.
+See sections 8 and 11.2.
 
 Revision 1.11 adds the campus illustration for Site storage capacity. See section 11.1.
 
@@ -381,6 +394,37 @@ present member in the same transaction. Check the destination and all affected
 contents again. Record packing and receipt in movement history. An unplaced box
 with contents cannot be deleted or used as an empty replacement.
 
+**Manual receipt.** Staff can pack a box before the receiving store selects a space.
+Do not require a destination or an assigned home to record this physical fact.
+A box can arrive before staff decide where to keep it. Do not create a dispatch,
+receipt, approval, or transfer case from a location change. A future bulk intermediate
+transfer process can control these steps and the related evidence.
+
+In **Place box**, show the box code, destination, packed contents, and home
+reservations. Permit the worker to inspect the contents by page. Apply the same
+visibility rules as in box details. Show restricted contents without protected counts.
+Let the worker select an eligible terminal space with the illustrated hierarchy.
+Show the Site, space name, full address, security ceiling, and storage rule.
+
+| Selection | Current location | Assigned location |
+| --- | --- | --- |
+| **Place temporarily** (default) | Move the box and its present members to the destination. | Keep all homes and reservations. Keep an empty home empty. |
+| **Place permanently** | Move the box and its present members to the destination. | Set the same destination for the box and each packed aggregation. Set the box as each packed aggregation's assigned box. Replace the previous homes. |
+| **Assign a home to this box** | Keep all current locations. | Move the box reservation and the homes of its assigned members only. |
+
+A member assigned to this box can be elsewhere. When the box home changes, update
+that member's home. Never record the member as present because of a home change.
+Apply the existing custody restrictions. Permit permanent placement at the current
+address after temporary placement. Do not require staff to unpack and repack.
+
+Require a reason. Show the affected members, their previous homes, the effect on
+reservations, and any absent assigned members before the write. Page the list.
+Require physical confirmation for temporary and permanent placement. A return to
+the edit step clears confirmation. Check access, version, destination, membership,
+security, custody, and capacity again. Reject a stale review. Write all changes
+and their movement events in one transaction. Keep independent controls to clear
+a location when no membership depends on it.
+
 Give each physical box a permanent ID, scan identifier, and instance-wide tracking code. Use
 `BX` followed by a sequence of at least six digits, for example `BX000001`. Continue from
 `BX999999` to `BX1000000`. Allocate codes safely when users create boxes at the same time.
@@ -526,14 +570,36 @@ Provide one picker for current location and one for assigned location. Each sele
 sets the space and box together. **By space** starts at the published Sites that the
 worker can use. Open each level in physical storage order. At the last level, offer
 direct storage if the Site permits it and list the eligible boxes for that side.
-**By box** lists boxes in code order. Search by box code or address, or scan its label.
-Selecting a box supplies its space automatically. For current location, include
-registered boxes awaiting placement. For assigned location, an exact lookup can show
-a disabled box with the explanation **This box has no assigned home yet**. Support bounded remote search by
-code, name, and address. Filter by Site code and space type. Page each branch independently. Keep the
-selection across searches and fetch a selected ID directly when needed. Show the full path,
-effective ceiling, availability, inheritance, and permitted reason for a disabled option. Use
-intermediate spaces for navigation. Offer a terminal space and **Missing**. For a child,
+Show the aggregation number when available. Use **By space** and **By box** tabs.
+Use the level illustrations from Storage capacity and the open box illustration
+for packing. Use the same component for a box destination without the box tab.
+Show a path back to each visited level and the parent name, ceiling, and box rule.
+Show six spaces or twelve slots per page in a responsive grid. Show a local code
+in a branch and the full address in search results. Support partial code, name,
+and address searches. Filter by Site code and space type. Permit navigation from
+a matching intermediate level. Show availability and the reason for a blocked choice.
+
+**By box** lists accessible active boxes in code order, four per page. Both sides
+include boxes without a home on an empty or partial search. Match part of a code,
+external box reference, or the address for that side. Ignore differences in case.
+Match a complete active barcode or QR identifier. Show the box code, reference
+when present, and the applicable address or placement state. Show the capacity
+only when permitted. A full box does not accept another member.
+
+Page each branch and search on the server. Use the last submitted criteria for
+paging. Start a new search on the first page. Keep the selected location across
+searches. **Use location** copies the selection to the form. **Cancel** discards
+the selection. Keep codes in left-to-right order in both English and Arabic.
+
+Offer **Pack into this box** for a box that has no current space. When an assigned
+home is absent, offer **Assign home** and the permitted current packing action.
+Packing from either tab affects current location only. Show the previous home
+and the effect on capacity when available. **Confirm packing** sets the current
+fields on the aggregation form. Use the same reason for the aggregation save.
+Never put an unhomed box into the assigned field. A worker can reserve an empty
+slot for an eligible box from the assigned picker. A home reservation requires
+its own review and save. It remains if the worker cancels the aggregation change.
+Offer a terminal space and **Missing**. For a child,
 also offer **Same as the containing aggregation’s current location** or **Same as the
 containing aggregation’s assigned location** in the corresponding selector. When editing a
 root aggregation, offer **Clear this location**. The custody workflow sets **Outside registered spaces**.
@@ -550,7 +616,7 @@ When registering at a known Site, offer a published, active
 Site that allows boxes and accepts the aggregation's security level. Require the
 existing Site administration and location-change permissions. Show the Site before
 the worker confirms registration. Give the box its usual tracking code. For current
-location, select the eligible box immediately. For assigned location, let the worker
+location, open the packing review for the new box. For assigned location, let the worker
 select and save the box's assigned home first. Saving the aggregation confirms its
 box membership. Cancelling the aggregation form preserves the registered box.
 
@@ -627,6 +693,18 @@ history after final destruction.
 | **Reassign home** | Change assigned location. Leave current placement and custody as recorded. |
 | **Relocate permanently** | Change both locations after physical confirmation. |
 
+Apply the **Place box → Place permanently** rule to manual and scanned permanent
+relocation. Set both locations of the box and each packed aggregation to the destination.
+Set the packed box as each present aggregation's assigned box. Replace any old reservation,
+including a reservation in another selected box. Apply this rule if the box has no previous
+home or is already at the destination. Use the reviewed grouping if the worker explicitly
+packs an aggregation into a selected box.
+
+For an absent aggregation assigned to the box, change only its home reservation.
+Keep its actual location and custody. If its current box is also in the group, its
+current box determines both locations. Count each aggregation once. Show the effective
+changes before confirmation. Reject a permanent relocation without physical confirmation.
+
 Select items, a source space, or its subtree. Specify whether the source matches current
 location, assigned location, or both. The destination can be in the same hierarchy or a
 different hierarchy. For an intermediate destination, map each unit to a terminal space.
@@ -701,6 +779,31 @@ identify the same active user. Record the authenticated actor and verified worke
 Reject a mismatch. A badge cannot sign a user in, grant authority, or approve a request.
 Supervised attribution to another worker is outside this release.
 
+Use **Print my badge** to issue or reprint the active worker label. Both symbols
+contain `W1-W-` followed by the 32 hexadecimal digits of a generated UUID.
+The server links the UUID to the worker's user ID. Keep the worker's name,
+username, and employee number out of the encoded value.
+
+#### Worker badge administration — SPM-06
+
+User administrators can issue, inspect, print, and replace the badge of an active person.
+Use the [Worker badge section in User details](organization-structure-browser.md#103-actions).
+Opening the page must not issue a badge. An administrator and the worker use the same
+label register. Print four identical copies on one A4 sheet. Each copy contains the
+worker's name, QR code, Code 128 barcode, and readable identifier.
+
+Reprint a damaged badge with its current code. To replace a badge, require confirmation
+and a reason of 1 to 500 characters. Reject a blank reason or a badge code in the reason.
+Retire the old identifier and issue its replacement in one transaction. Reject concurrent
+changes to the same badge version. Refresh the masked view if the version changes.
+Reject the old code on all copies, including at confirmation of a pending scan.
+Check the signed-in worker and all operation permissions as before.
+
+Record `WORKER_BADGE_ISSUED` for a first issue, including the first **Print my badge**.
+Record `WORKER_BADGE_REPLACED` for a replacement. Retain the actor, time, and replacement
+reason in user event history. Exclude the badge codes. A reprint does not issue a badge.
+Keep existing labels valid. Omit the issue date if no issue event exists.
+
 ### 7.1 Inventory — SPM-07
 
 Start a direct-space or subtree inventory. Capture the expected manifest and its version from
@@ -719,6 +822,12 @@ action with a reason.
 The default mode is **Move now**. Scan the destination and the selected items. Review the
 sources, destination mapping, mode, and conflicts. Apply all rules in section 6 at
 confirmation. A storage scan cannot check out an item or receive a loan return.
+
+Use **Scan another destination** to start the next group. Until the worker scans a new
+destination, permit a return to the previous group. Preserve the earlier mappings.
+Show each current and assigned location before and after the change. Mark a retained
+location as unchanged. Require a reason for the reviewed change. For permanent relocation,
+require the worker to confirm physical placement in addition to the badge check.
 
 ### 7.3 Additional scan actions
 
@@ -757,6 +866,25 @@ Manufacturer documentation describes each interface.
 [Example 2D scanner](https://prod-www.zebra.com/us/en/products/spec-sheets/scanners/general-purpose-scanners/handheld/ds4600-dpe.html)
 
 #### 7.4.2 Common application interaction
+
+For **Move or assign items** and **Take inventory**, show the selected space name and
+code. Show four steps. The first step is **Destination** or **Space**. The next steps
+are **Items**, **Your badge**, and **Review**. Identify the active and completed steps.
+Use the approved illustrations for the destination, inventory, items, badge, and receipt.
+Mirror the layout in Arabic. Keep codes and addresses in left-to-right order.
+
+Show three movement choices with their effects on current location and assigned home.
+For inventory, show **This space only** and **Include sub-spaces**. Select the latter
+initially. Set the mode or scope before the first scan. Keep the input ready for a
+keyboard scanner. Permit manual entry. Show the scanned items and their count from
+the item step. Keep the operation controls available when the list scrolls.
+
+For inventory review, count the visible items in each outcome across all pages.
+Show unresolved scans and incomplete, limited, or changed inventories separately.
+Explain that inventory does not change locations. Permit the worker to resume scanning
+before confirmation. Require a new badge check after the worker resumes scanning.
+Closing the dialog keeps a staged session. Ask for confirmation before cancellation.
+After confirmation, show a receipt and a choice to close or start another scan.
 
 1. Sign in and select the operation. Wathiq shows the next expected scan and puts focus in the
    scan input.
@@ -799,6 +927,12 @@ delivery or collection window, proposed return date, instructions, and recipient
 existing privileges, resource permissions, type access, and clearance in search, selection,
 scans, and direct API requests. Check the recipient's access. An approved loan grants no access
 to content.
+
+For a new request, show the signed-in requester as the initial recipient. The requester
+can select a different recipient. This does not change the requester. For an amendment,
+start with the recipient and aggregation of the selected item. Keep the selection during
+navigation between steps. Check the items and the recipient before the delivery step.
+Repeat the checks at submission. The initial selection gives no additional access.
 
 Allow requests for physical aggregations and the surviving physical holdings of mixed
 aggregations. Section 5.3 applies to open requests and dispatch. Exclude digital-only
@@ -1176,6 +1310,41 @@ Never download a complete tree or user list to render one selection. For any new
 its scope, key, freshness, invalidation, failure behavior, and user and language isolation.
 Check repeated navigation, abandoned requests, and freshness after changes.
 
+#### Physical requests
+
+Show the number of matching items on each permitted queue tab. Apply the submitted
+aggregation number or title and the status filter before counting and paging.
+Show the request number, aggregation title and number, status, delivery window, and
+return deadline. Mark overdue items. Open the item from its row or request number.
+Show its state, progress, terms, and permitted actions together. Keep group handling
+in the staff queue.
+
+Show **Request physical items** to a user with the creation privilege. If no Site is
+published, disable this button and explain why. Keep existing requests accessible.
+Publication alone does not make an item eligible.
+
+1. **Items & recipient**. Search by part of an aggregation number, title, or description.
+   In the quick results, show only physical or mixed items with view and request access.
+   Disable an item without a qualifying location. Give the reason. Browse a published
+   classification scheme through classifications, root aggregations, and their children.
+   A visible parent can supply a path to a child even if the parent is not selectable.
+   Keep selections across branches. Apply them together or discard the changes.
+   An amendment applies to one item. Search active people by name, email address, or
+   username (the part before the at sign). Use the organization browser under its
+   existing permission. Follow an organizational unit to a role and its users.
+   Let the requester clear the choice or select **Use myself**.
+   Show up to three quick matches. Show the total and let the requester open
+   **See all matches**. Show five matches per page. Filter aggregations by medium
+   and by **Requestable only**. Filter people by **Eligible recipients only**.
+   Check the recipient against all selected items. Disable a person who cannot
+   receive them all. Do not identify which items that person cannot view.
+   Keep selections across pages. Use the last submitted filters for paging.
+2. **Delivery**. Show the working time zone. Collect the delivery window and proposed
+   return. Require the purpose for a new request. Delivery instructions are optional.
+   Require a reason for an amendment.
+3. **Review**. Show the selected items, recipient and delivery data. Allow edits before
+   submission. Show that each item has a separate decision.
+
 ### 11.3 Location migration and existing consumers
 
 Replace the text columns `aggregations.current_location` and `aggregations.assigned_location`
@@ -1249,10 +1418,10 @@ the phase that owns each requirement.
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
 | SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
-| SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. |
+| SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |
-| SPM-09 Requests | Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Recheck physical existence before request and dispatch. |
+| SPM-09 Requests | Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Recheck physical existence before request and dispatch. |
 | SPM-10 Deadlines | Test four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |

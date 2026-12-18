@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="pack" viewBox="0 0 116 94">
+    <g stroke="#225b8a" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+      <path fill="#cee2f4" stroke="none" d="M2 72 37 58 114 70 84 92 14 84Z"/>
+      <path fill="#8ec8f3" d="M9 34 34 20 104 29 79 47Z"/>
+      <path fill="#4c95c8" d="M9 34 34 20 34 55 9 72Z"/>
+      <path fill="#ffd98c" d="M28 49V12l4-2 22 3 5 5 38 6v36Z"/>
+      <path fill="#f1f9ff" d="M24 53V18l4-2 65 10v36Z"/>
+      <path fill="#d0e9fb" d="M20 55V21l4-2 65 11v35Z"/>
+      <path fill="#fff" d="M16 58V24l4-2 65 11v35Z"/>
+      <path fill="#8fcdf6" d="M13 61V27l4-2 23 3.6 4 4.4 37 5.4v35Z"/>
+      <path fill="#69afe5" d="M78 45 103 29v39L78 84Z"/>
+      <path fill="#e5f4ff" d="M10 34 78 45v39L10 73Z"/>
+      <path fill="#b3ddff" d="M7 33 79 44v7L7 40Z"/>
+      <path fill="#438bc2" d="M79 44 105 28v7L79 51Z"/>
+      <path fill="#256399" d="M36 47 54 50v5l-18-3Z"/>
+      <path fill="#fff" stroke-width="1.1" d="M26 55 63 61v15l-37-6Z"/>
+      <path d="M31 60v7m4-6v7m3-6v7m5-6v7m4-7v7m4-6v7m3-6v7m4-6v6" stroke-width="1.35"/>
+      <path stroke="#f8fbff" d="M85 52l13-8m-13 12 13-8" stroke-width="2.2"/>
+    </g>
+  </symbol>
+</svg>

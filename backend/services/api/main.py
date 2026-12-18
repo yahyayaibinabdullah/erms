@@ -92,6 +92,7 @@ from .resource_authorization import (
     require_resource_operation,
 )
 from .user_management import router as user_management_router
+from .worker_badges import router as worker_badges_router
 from .classification_management import router as classification_management_router
 from .scheme_transfer.routes import router as scheme_transfer_router
 from .browse import router as browse_router
@@ -243,6 +244,7 @@ app.include_router(messaging_realtime_router)
 app.include_router(notification_administration_router)
 app.include_router(number_suggestions_router)
 app.include_router(user_management_router)
+app.include_router(worker_badges_router)
 app.include_router(authentication_router)
 app.include_router(scheme_transfer_router)
 app.include_router(classification_management_router)

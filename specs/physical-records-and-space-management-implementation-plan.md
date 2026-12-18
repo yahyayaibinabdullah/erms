@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.7, 16 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.8, 17 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -11,6 +11,9 @@ Implement the
 Its requirement IDs and approved decisions define the scope. Follow the nine phases in order.
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
+
+Revision 1.8 aligns Phase 4 permanent relocation with box placement. Phase 5 uses
+the same rule and the approved illustrated movement and inventory dialogs.
 
 Revision 1.7 updates the space detail layout in Phase 2 and export deadlines in Phase 8.
 
@@ -177,7 +180,11 @@ SPM-11 to SPM-13.
    control. Test a denied role, a failed placement, and a successful handover.
    For a box registered at a known Site, use that Site to check permission, security, and box capacity. The
    box stops current location inheritance. On arrival, update the box and present
-   members together. Keep each member’s assigned home.
+   members together. Default to temporary placement. Keep each member’s assigned
+   home in this mode. For permanent placement, require physical confirmation and
+   set both locations for the box and its packed members. Change only the home of
+   an absent assigned member. Test a change from temporary to permanent storage
+   at the same address. Check the affected members again at confirmation.
    Accept an optional external box reference at each registration entry point. Show
    it in box details, where the box administrator can edit or clear it. Verify that
    an edit records an event and preserves the box code and scan identifier.
@@ -192,6 +199,9 @@ SPM-11 to SPM-13.
    deactivated space. Use the same checks for concurrent admissions and direct writes.
 3. Connect individual commands to aggregation forms, bounded selectors, box details, and the
    **Holdings** tab. Use one picker per side for both a box and its space.
+   Verify illustrated branch navigation and partial box searches on both sides.
+   Verify that packing from the assigned picker updates only the current fields.
+   Verify cancellation, retention of the submitted filter, and the separate home save.
    Browse Sites first, search by address, or search and scan a box code. Test
    packing before placement, an assigned box without a home, and receipt of a packed box.
    Show actual present and assigned items, readable full addresses, box
@@ -258,6 +268,8 @@ SPM-18.
 1. Extend the individual commands to a group. Show the source criterion, mode, exact terminal
    mapping, inherited effects, membership, reservations, and conflicts. Support cross-Site
    moves without changing the actual custody of absent items.
+   For permanent relocation, use the packed box for both locations. Test a missing home,
+   a different previous home, two selected boxes, and placement at the current address.
 2. Find contiguous empty spaces using physical storage order, actual demand, box grouping,
    authorized candidates, and known capacity. Keep gaps in the order. Show a no-fit result when
    necessary. A preview makes no reservation.
@@ -279,14 +291,21 @@ same-slot replacement. Verify preview and fresh results in both UI directions.
 
 1. Add QR and Code 128 labels, identifier resolution, retirement checks, and reprint. Resolve a
    worker badge against the signed-in active user. Keep authorization checks independent of
-   badge resolution.
+   badge resolution. Use the same register for **Print my badge** and
+   [Worker badge](organization-structure-browser.md#103-actions) in User details.
+   Check access, reprint, replacement, and event privacy. Test a pending scan
+   after an administrator replaces the badge.
 2. Build one scan workbench with an explicit step, focused keyboard or manual input, staged
    items, count, feedback, own-badge check, review, and separate confirmation. An Enter suffix
    ends one scan. Recover sessions and retry safely after a lost response.
+   Check the four steps and five illustrations in English and Arabic. Verify manual
+   entry, narrow layouts, destination changes, cancellation, and the completion receipt.
+   Test refusal of permanent relocation without explicit physical confirmation.
 3. Implement direct and subtree inventory with a versioned expected manifest. Exclude destroyed
    physical items. Record incomplete or restricted surveys, concurrent moves, box-only
    observations, and discrepancies. Use governed commands for corrections and Missing
    declarations.
+   Verify that outcome totals cover all visible pages. Exclude inaccessible items.
 4. Connect scanned movements to Phase 4 group assignments. Deduplicate a box and its contents.
    Verify multi-destination mappings and whole-group rollback. Support label reprint and
    physical box replacement. Apply the event access and retention rules to scan evidence.

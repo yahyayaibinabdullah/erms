@@ -1,6 +1,5 @@
 """Select registered storage locations and box memberships."""
 from functools import partial
-from uuid import uuid4
 
 from nicegui import ui
 
@@ -156,14 +155,14 @@ def parent_location_label(side):
     return t("same_current_location" if side == "current" else "same_assigned_location")
 
 
-def movement_fields(api, item, *, unit, error_text):
+def movement_fields(api, item, *, unit, error_text, reason_field=None):
     controls = {}
     for side, label in (("current", "entity_metadata.field.current_location"),
                         ("assigned", "entity_metadata.field.assigned_location")):
         space_key = f"{side}_space_id"
         if unit:
             from .aggregation_location_picker import placement_control
-            controls.update(placement_control(api, item, side, error_text=error_text))
+            controls.update(placement_control(api, item, side, error_text=error_text, fields=controls, reason_field=reason_field))
         else:
             controls[space_key] = location_control(
                 api, render_message(label), side=side, unit=False,
@@ -201,47 +200,6 @@ def show_custody(custody):
                 ui.label(custody[field]).props("dir=auto")
 
 
-def box_placement_dialog(api, box, error_text, on_saved, *, assigned_only=False):
-    with ui.dialog() as dialog, ui.card().props("data-box-placement").classes("w-[560px] max-w-full"):
-        ui.label(t("place_box")+" · "+box["code"]).classes("text-lg font-semibold")
-        if assigned_only:
-            key = "assigned_space_id"
-            controls = {key: location_control(api, render_message("entity_metadata.field.assigned_location"),
-                        side="assigned", unit=False, value=box.get(key), error_text=error_text)}
-        else:
-            controls = movement_fields(api, box, unit=False, error_text=error_text)
-        reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
-        feedback=ui.label()
-        reviewed={}
-        def body():
-            return {**changed_locations(controls,box),"reason":(reason.value or "").strip()}
-        async def preview():
-            try:
-                proposal=body()
-                result=await api.request("POST",f"{BASE}/boxes/{box['id']}/placement-preview",json=proposal)
-                reviewed.update(proposal=proposal,version=result["version"],token=result["review_token"],key=str(uuid4()))
-                feedback.set_text(t("affected_members")+" · "+str(result["affected_members"])+" "+", ".join(m["code"] for m in result["members"]))
-                save.enable()
-            except ApiError as err:
-                save.disable()
-                feedback.set_text(error_text(err))
-        async def submit():
-            if reviewed.get("proposal")!=body():
-                await preview()
-                return
-            save.disable()
-            try:
-                await api.request("POST",f"{BASE}/boxes/{box['id']}/placement",json={**body(),"review_token":reviewed["token"]},
-                   headers={"If-Match":str(reviewed["version"]),"Idempotency-Key":reviewed["key"]})
-            except ApiError as err:
-                feedback.set_text(error_text(err))
-                save.enable()
-                return
-            dialog.close()
-            await on_saved()
-        with ui.row():
-            ui.button(t("close"),on_click=dialog.close).props("flat")
-            ui.button(t("review_move"),on_click=preview)
-            save=ui.button(render_message("common.action.save"),on_click=submit)
-            save.disable()
-    dialog.open()
+def box_placement_dialog(api, box, error_text, on_saved, *, assigned_only=False, destination=None, members=None):
+    from .box_placement_dialog import open_placement
+    open_placement(api, box, error_text, on_saved, assigned_only=assigned_only, destination=destination, members=members)

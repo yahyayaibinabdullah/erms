@@ -286,11 +286,30 @@ database was removed.
 
 ### Place a box and pack its contents
 
-Open **Holdings** at a Site. Select the box and choose **Place box**. Select a current
-space, an assigned home, or both. Search by code, name, or full address, or browse one
-branch at a time. The Site code and space type can narrow the search.
-Enter a reason, review the affected members, and save. A changed box or changed membership
-requires a new review. An empty box in a slot counts as physically present.
+The [location picker](../frontend/webui/aggregation_location_picker.py) serves
+both sides of an aggregation and the destination of a box. The
+[common views](../frontend/webui/physical_location_views.py) use the capacity
+illustrations and a separate packing illustration. The picker uses server pages
+of six spaces, twelve slots, or four boxes. A branch shows the local code.
+Search results show the full address. The assigned search includes unhomed boxes.
+The picker reads the current option again before packing from the assigned side.
+
+The [box dialog](../frontend/webui/box_placement_dialog.py) defaults to temporary
+placement. The [placement API](../backend/services/api/physical_placement.py)
+uses the existing preview and placement routes. A temporary request supplies
+`current_space_id`. A permanent request supplies the same positive ID for both
+spaces. The `placement_mode` value selects the rule. Both modes require
+`physical_confirmed` at save. Independent home edits retain the side-specific contract.
+The review token includes the mode, destination, versions, effective old homes, and
+affected membership. The API checks the token in the locked transaction.
+A review page contains at most 50 members. The dialog requests ten at a time.
+No migration or transfer case is necessary.
+
+SPM-06 and SPM-11 to SPM-13 have [API tests](../backend/services/api/tests/test_physical_placement.py),
+[interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py),
+and a [browser check](../tools/webui_browser_spaces.py) in English and Arabic.
+See the [manual placement procedure](physical-space-operations.md#place-a-box-at-the-receiving-store)
+and the [verification record](verification/manual-placement-2026-12-17.md).
 
 Open the placed box and choose **Pack aggregation**. Select the aggregation and choose
 which membership to change. Choose both to record the box as the present container and
@@ -485,6 +504,41 @@ Select an operation or reopen one of your recent sessions. Closing the window pr
 **Cancel this operation** closes the session without changing a location. The server checks the signed-in
 user and Site access again whenever a session opens.
 
+### Illustrated movement and inventory dialogs, 17 December 2026
+
+See the [scanner checks](verification/physical-scanner-2026-12-17.md) and
+[operator instructions](physical-space-operations.md#use-a-scanner).
+The [workbench](../frontend/webui/physical_scan_workbench.py) keeps one scan field for
+consecutive keyboard inputs. It creates a session on the first submission. Each input
+has a separate event ID. A retry uses the original event ID. The confirmation has its
+own command ID.
+
+The [badge service](../backend/services/api/physical_scan_labels.py) stores the
+UUID in `physical_scan_labels.identifier`. The row has `kind = 'worker'` and
+`entity_id = users.id`. It permits one active identifier for that account.
+
+The [scanner views](../frontend/webui/physical_scan_views.py) show the active step,
+mode or scope, results, review, and receipt. The
+[illustrations](../frontend/webui/static/physical-spaces/scanner.svg) load when the
+worker opens the scanner. The [inventory query](../backend/services/api/physical_inventory.py)
+counts each outcome from the same authorized rows as the evidence page.
+
+The [scanner API](../backend/services/api/physical_scanning.py) requires
+`physical_confirmed` for a permanent move. A missing value defaults to false.
+The [group assignment](../backend/services/api/physical_bulk.py) uses the selected
+packed box for both locations in this mode. It preserves the actual location of
+an absent member. These changes use the existing tables and permissions.
+
+### Scanner coverage by requirement
+
+The [worker badge checks](verification/worker-badges-2026-12-17.md) cover SPM-06
+in [User details](../frontend/webui/worker_badges.py) and in the scanner. Both
+use the [label register](../backend/services/api/physical_scan_labels.py).
+The [administration routes](../backend/services/api/worker_badges.py) check
+`identity.users.administer`. The history route checks `audit.view`. The
+active label and its version are checked under the same transaction lock as
+first issue. The change uses the existing label and event tables.
+
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
 | SPM-06. Identify a space, aggregation, box, or worker | The label register maps an opaque identifier to one entity. Space labels show the full address. Box labels show the permanent box code and scan identifier. Box details show the current and assigned addresses. QR and Code 128 encode the same value. A worker prints their own badge. A retired identifier cannot resolve again. | The label tests decode both symbols independently, check all four box-label copies, reprint a label, replace a box, retire a space identifier, and reject a different worker's badge. |
@@ -569,6 +623,37 @@ details. Search and paging apply only to items the signed-in user can view.
 | SPM-10, return terms | Approval records either a fixed deadline or the Site's loan duration in days. For the duration option, reserve through the end of the delivery window plus that duration. Phase 7 calculates the due time from actual dispatch. | The approval tests check the Site default, the fixed deadline, and the item's unchanged physical location. |
 | SPM-10, notifications | Each request event writes the intended deliveries in the same transaction. The messaging worker sends them through the in-app message service. It checks access again at delivery and retries pending deliveries. | The notification test checks recipients, stored messages, and replay. |
 | SPM-12, history and destruction | Each decision writes an aggregation event for the item and the global Audit Trail. It records the actor, reason, line version, and agreed terms. The request access rule also applies to the event. Final destruction removes the operational line and its notices. The existing finalizer reduces the event to the permitted facts. | The access tests check a signed-in person outside the Site scope. The destruction tests check physical confirmation and final destruction. |
+
+### Request page and selectors, 16 December 2026
+
+SPM-09 uses [the queue](../frontend/webui/physical_request_screen.py),
+[the request form](../frontend/webui/physical_request_wizard.py) and
+[the selectors](../frontend/webui/physical_request_picker.py). The form uses the
+classification browser from record creation and the organization browser from role
+assignment. The organization browser requires `organization.browse`. The active user
+search also matches the username in the email address. The first selection uses the
+session user for a new request and the stored recipient for an amendment.
+
+The [request API](../backend/services/api/physical_requests.py) returns the publication
+indicator and the two scope counts with the queue page. The item selector retains
+its eligible-only default. The request form asks for unavailable matches and their
+reasons. It pages branches separately. The full search uses five results per page.
+The API checks item access for the requester before it checks recipient eligibility.
+The [visibility queries](../backend/services/api/dashboard_visibility.py) use the same
+view checks for people with the same set of current roles. The query returns one
+eligibility result per person. It does not return a list of restricted items.
+The selection check makes no change to a request.
+Submission repeats the checks in the write transaction. No schema change is necessary.
+
+The [API checks](../backend/services/api/tests/test_physical_requests.py) cover the
+search fields, access changes, branches, and unavailable items. The
+[browser workflow](../tools/webui_browser_spaces.py) checks English and Arabic from
+selection through reshelving. The [large fixture](../tools/physical_space_performance.py)
+checks selector pages, queue filters, and denied calls.
+The [interaction tests](../frontend/webui/interaction/tests/test_physical_request_picker.py)
+check amendments, late responses and changes to the selected items. See the
+[verification record](verification/physical-requests-2026-12-16.md) for the results
+and performance measurements.
 
 ### Upgrade and activate notifications
 

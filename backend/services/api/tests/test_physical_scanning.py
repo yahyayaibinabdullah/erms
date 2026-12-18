@@ -38,6 +38,8 @@ class Work:
 
     def save(self,token,reason="Survey"):
         body=dict(version=self.state["version"],reason=reason,token=token,command_id=str(uuid4()))
+        if self.state["mode"]=="relocate":
+            body["physical_confirmed"]=True
         self.state=ok(self.c.post(self.path+"/confirm",json=body))
         assert ok(self.c.post(self.path+"/confirm",json=body))==self.state
 
@@ -61,6 +63,8 @@ def test_inventory_preserves_placement_and_separates_box_evidence(client,aggrega
     assert w.add(container["payload"]).status_code==409
     assert w.take("unrecognized")["unresolved"]==1
     assert ok(client.get(w.path))["count"]==1
+    page=ok(client.get(w.path,params={"offset":1,"limit":1}))
+    assert len(page["items"])==1 and (page["found"],page["unscanned"],page["elsewhere"])==(1,1,0)
     w.finish()
     assert w.add(dest["payload"]).status_code==409
     w.take(badge["payload"])
@@ -78,8 +82,12 @@ def test_multiple_destinations_and_atomic_failure(client):
     site,_,(a,b)=setup_storage(client)
     boxes=[register(client,site) for _ in range(3)]
     w=Work(client,site,"move")
+    assert w.post("step",action="resume").status_code==409
     for i,d in enumerate((a,b)):
         if i:
+            w.state=ok(w.post("step",action="destination"))
+            w.state=ok(w.post("step",action="resume"))
+            assert w.state["step"]=="items" and w.state["count"]==1
             w.state=ok(w.post("step",action="destination"))
         w.take(label(client,"space",d)["payload"])
         w.take(label(client,"box",boxes[i]["id"])["payload"])
@@ -207,6 +215,8 @@ def test_other_worker_badge_and_owner_scope(client):
     site,_,(a,b)=setup_storage(client)
     current=label(client,"worker")["payload"]
     assert current!=different
+    assert current=="W1-W-"+UUID(current[5:]).hex.upper()
+    assert label(client,"worker")["payload"]==current
     w=Work(client,site,"inventory")
     w.take(label(client,"space",a)["payload"])
     w.finish()
@@ -238,6 +248,7 @@ def test_restricted_manifest_hides_identity_and_counts(client,aggregation):
     w=Work(client,site,"inventory")
     w.take(label(client,"space",a)["payload"])
     assert w.state["items"]==[] and w.state["limited"] and w.state["count"]==0
+    assert w.state["found"]==w.state["unscanned"]==w.state["elsewhere"]==0
     assert w.take(code)["feedback"]=="scan_unavailable"
     assert w.state["items"]==[]
     w.finish()
@@ -378,3 +389,55 @@ def test_scan_arrival_of_packed_transport_box(client,aggregation):
     received = ok(client.get(path))
     assert received["current_space_id"] == slot and received["current_box_id"] == box["id"]
     assert received["assigned_space_id"] is None and received["assigned_box_id"] is None
+
+    # Make the temporary destination the home without a second physical move.
+    session = Work(client,site,"move",mode="relocate")
+    session.take(label(client,"space",slot)["payload"])
+    session.take(label(client,"box",box["id"])["payload"])
+    session.finish()
+    session.take(label(client,"worker")["payload"])
+    proposal = session.review()
+    member = next(r for r in proposal["effects"]["items"] if r["kind"]=="aggregation")
+    assert member["after"]["assigned_box_code"]==box["code"]
+    refused = session.post("confirm",reason="Survey",token=proposal["token"],command_id=str(uuid4()))
+    assert refused.status_code==409 and refused.json()["detail"]["code"]=="confirm_physical"
+    assert ok(client.get(path))["assigned_box_id"] is None
+    session.save(proposal["token"])
+    placed = ok(client.get(path))
+    assert placed["assigned_space_id"]==placed["current_space_id"]==slot
+    assert placed["assigned_box_id"]==placed["current_box_id"]==box["id"]
+
+
+def test_relocate_packed_box_directly_from_registration(client,aggregation):
+    def before_site(owner):
+        response=client.post(BASE+"/boxes",json={"registering_role_id":owner},headers={"Idempotency-Key":str(uuid4())})
+        assert response.status_code==201,response.text
+        return response.json()
+
+    other=ok(client.get(BASE+"/setup-options/creating-roles"))["items"][0]["id"]
+    denied=label(client,"box",before_site(other)["id"])["payload"]
+    site, role, (slot,) = setup_storage(client,count=1)
+    assert other!=role
+    _set_aggregation_acl(aggregation["id"],role,{"aggregation.view","aggregation.location.change"})
+    box = before_site(role)
+    assert box["site_id"] is None
+    path = f"/api/v1/aggregations/{aggregation['id']}"
+    ok(client.post(path+"/location",headers={"If-Match":str(ok(client.get(path))["version"])},
+                   json={"current_box_id":box["id"],"reason":"Pack before placement"}))
+    session = Work(client,site,"move",mode="relocate")
+    session.take(label(client,"space",slot)["payload"])
+    assert session.add(denied).status_code==404
+    session.take(label(client,"box",box["id"])["payload"])
+    assert session.state["count"]==1 and session.state["items"][0]["code"]==box["code"]
+    assert [b["id"] for b in session.state["box_choices"]]==[box["id"]]
+    session.take(label(client,"aggregation",aggregation["id"])["payload"])
+    assert session.state["count"]==1
+    session.finish()
+    session.take(label(client,"worker")["payload"])
+    preview = session.review()
+    assert len(preview["effects"]["items"])==2
+    assert ok(client.get(path))["assigned_box_id"] is None
+    session.save(preview["token"])
+    unit = ok(client.get(path))
+    assert unit["assigned_box_id"]==unit["current_box_id"]==box["id"]
+    assert unit["assigned_space_id"]==unit["current_space_id"]==slot

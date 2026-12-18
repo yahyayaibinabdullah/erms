@@ -3,7 +3,7 @@
 **Status:** Implemented  
 **Project:** ERMS  
 **Prepared:** 18 September 2026  
-**Revision:** 1.5
+**Revision:** 1.6
 
 ## Approved full-page redesign — 29 September 2026
 
@@ -345,6 +345,12 @@ The page initially shows:
 - user event history.
 
 Additional user metadata may be added without expanding the Users listing.
+Below the account fields, show **Worker badge** for an active person if the
+viewer has `identity.users.administer`. Show the applicable illustration for
+a first issue or an active badge. Load this section independently. Show the
+status, masked code, and issue date when available. Only the prefix and the
+last four hexadecimal digits are visible in the masked code.
+
 The session page size is configurable and defaults to five. The table provides
 Previous and Next controls plus filter and sort controls. Filtering, sorting,
 and paging are performed by bounded API queries; the User details page must
@@ -368,6 +374,19 @@ currently available user actions:
 - add and remove role assignments;
 - revoke eligible login sessions; and
 - view event history.
+
+In **Worker badge**, show **Issue badge** if the person has no badge. Ask for
+confirmation. For an active badge, show **Show code**, **Print badge**, and
+**Replace badge**. Change **Show code** to **Hide code** while the code is
+visible. Keep codes left to right in both languages. Mask the code again on
+navigation and when another badge action opens. Show the person's name in the
+print preview. Give a warning that replacement disables all old copies. Let
+the administrator cancel before issue or replacement. See the
+[badge rules](physical-records-and-space-management.md#worker-badge-administration--spm-06).
+
+Show **Badge history** for an issued badge when the viewer also has `audit.view`.
+Request ten events per page, newest first. Show the action, actor, time, and
+replacement reason. Show an empty state for a badge with no recorded events.
 
 Unavailable actions remain visible but disabled when that improves layout
 consistency and communicates the applicable state rule. The page must not

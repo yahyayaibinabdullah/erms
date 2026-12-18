@@ -373,3 +373,134 @@ print(json.dumps({'viewer':viewer,'role':anchor}))
                 page.button(page.t('webui.show_memberships.button.close_4c7a508f'),dialog).send_keys(Keys.ENTER)
                 page.wait.until(lambda _:not page.driver.find_elements('css selector','.q-dialog'))
                 page.errors()
+
+
+def check_worker_badges(page):
+    """Check the badge with two different people on the disposable stack."""
+    import re
+    from tools.webui_browser_shell import record_resize_notifications
+
+    def press(action):
+        button = page.one(f"button[data-badge-{action}]")
+        page.wait.until(lambda _: page.driver.execute_script("""
+            const modal=arguments[0].closest('.q-dialog');
+            return !modal || modal.getAnimations({subtree:true}).every(a=>a.playState!=='running');
+        """, button))
+        page.activate(button)
+
+    def capture(step, target):
+        card = page.one(target)
+        if target == "[data-worker-badge]":
+            page.wait.until(lambda _: not page.visible(".q-dialog"))
+            page.wait.until(lambda _: page.driver.execute_script(
+                "return arguments[0].querySelector('use')?.getBBox().width > 0", card))
+        if step in ("issue", "replace"):
+            assert plain(card.text).count(page.t("worker_badge." + step)) == 2, card.text
+        page.wait.until(lambda _: page.driver.execute_script("""
+            const container=arguments[0].closest('.q-dialog') || arguments[0];
+            return document.fonts.status==='loaded' &&
+                container.getAnimations({subtree:true}).every(a=>a.playState!=='running');
+        """, card))
+        assert page.driver.execute_script("return arguments[0].scrollWidth<=arguments[0].clientWidth+1", card)
+        card.screenshot(str(page.args.output / f"worker-badge-{step}-{page.language}.png"))
+
+    def details(email):
+        start = len(page.events())
+        page.drawer("users")
+        card = page.wait.until(lambda _: next((row for row in page.visible(".governance-list-card")
+                                                if email in plain(row.text)), False))
+        page.activate(next(b for b in page.visible("button", card) if b.text == "open_in_new"))
+        page.wait.until(lambda _: page.visible("[data-worker-badge] button"))
+        reads = [e for e in page.events()[start:] if e["path"].endswith("/worker-badge")]
+        assert len(reads) == 1 and reads[0]["status"] == 200, reads
+
+    def close(label):
+        page.click(page.t(label), page.one(".q-dialog .q-card"))
+        page.wait.until(lambda _: not page.visible(".q-dialog .q-card"))
+
+    for language, email in (("en", "viewer@test.invalid"), ("ar", "officer@test.invalid")):
+        if language != page.language:
+            page.settings()
+            page.language_change(language)
+        with page.check("worker badge issue, reprint, replacement, history and fresh navigation"):
+            details(email)
+            page.see(page.t("worker_badge.none"))
+            capture("empty", "[data-worker-badge]")
+            press("issue")
+            capture("issue", "[data-badge-confirm]")
+            press("save")
+            page.see(page.t("worker_badge.issued"))
+            assert "•" in page.one("[data-badge-code]").text
+            capture("active", "[data-worker-badge]")
+            press("show")
+            page.one("[data-badge-hide]")
+            value = page.one("[data-badge-code]").text
+            assert re.fullmatch("W1-W-[A-F0-9]{32}", value)
+            assert page.one("[data-badge-code]").get_attribute("dir") == "ltr"
+            press("hide")
+            page.one("[data-badge-show]")
+            assert "•" in page.one("[data-badge-code]").text
+            press("print")
+            assert page.one("[data-badge-print-code]").text == value
+            capture("print", "[data-badge-preview]")
+            close("common.action.cancel")
+            press("replace")
+            assert not page.one("[data-badge-save]").is_enabled()
+            close("common.action.cancel")
+            press("replace")
+            reason = page.one("textarea[data-badge-reason],[data-badge-reason] textarea")
+            reason.click()
+            page.check_dialog_field_layout(page.one("[data-badge-confirm]"))
+            reason.send_keys("   ")
+            assert not page.one("[data-badge-save]").is_enabled()
+            note = "Lost badge" if language == "en" else "فقد الموظف البطاقة"
+            reason.send_keys(note)
+            page.wait.until(lambda _: page.one("[data-badge-save]").is_enabled())
+            page.check_dialog_field_layout(page.one("[data-badge-confirm]"))
+            capture("replace", "[data-badge-confirm]")
+            page.errors()
+            size = page.driver.get_window_size()
+            try:
+                page.driver.set_window_size(480, 850)
+                page.check_dialog_field_layout(page.one("[data-badge-confirm]"))
+                capture("narrow", "[data-badge-confirm]")
+            finally:
+                page.driver.set_window_size(size["width"], size["height"])
+            page.wait.until(lambda _: page.one("[data-badge-confirm]").size["width"] >= 510)
+            record_resize_notifications(page)
+            press("save")
+            page.see(page.t("worker_badge.replaced"))
+            press("history")
+            page.see(note)
+            page.see(page.t("audit.event.worker_badge_issued"))
+            capture("history", "[data-badge-events]")
+            press("close")
+            page.wait.until(lambda _: not page.visible(".q-dialog .q-card"))
+            press("show")
+            page.one("[data-badge-hide]")
+            changed = page.one("[data-badge-code]").text
+            assert changed != value
+            details(email)
+            assert "•" in page.one("[data-badge-code]").text
+            press("print")
+            assert page.one("[data-badge-print-code]").text == changed
+            # Inspect the real print sheet in the disposable browser. Do not use a printer.
+            page.driver.execute_script("""
+                document.addEventListener('load', function checkSheet(event) {
+                    const frame = event.target;
+                    if (frame.tagName !== 'IFRAME' || !frame.srcdoc.includes('<article>')) return;
+                    document.removeEventListener('load', checkSheet, true);
+                    const sheet = frame.contentDocument;
+                    frame.contentWindow.print = () => {
+                        window.badgeCopies = [...sheet.querySelectorAll('article')].map(
+                            copy => [copy.innerText, copy.querySelectorAll('img').length, sheet.documentElement.dir]);
+                        frame.contentWindow.onafterprint();
+                    };
+                }, true);
+            """)
+            press("send")
+            copies = page.wait.until(lambda _: page.driver.execute_script("return window.badgeCopies"))
+            assert len(copies) == 4 and all(changed in text and images == 2 and direction == (
+                "rtl" if language == "ar" else "ltr") for text, images, direction in copies)
+            page.driver.execute_script("delete window.badgeCopies")
+            page.errors()

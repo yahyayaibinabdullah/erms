@@ -3,7 +3,7 @@ from base64 import b64encode
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Response
 from reportlab.graphics.barcode import createBarcodeDrawing
 
 from .entity_localization import localized_projection, preferred_language_for_user
@@ -57,13 +57,40 @@ def identity(c, kind, key):
     return row
 
 
-def active_id(c, kind, key):
-    # Serialize first printing and replacement for this entity.
+def lock_label(c, kind, key):
+    """Serialize first printing and replacement for this entity."""
     c.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s,93150))",(f"{kind}/{key}",))
+
+
+def lock_worker(c, user_id):
+    row = c.execute(
+        """SELECT name FROM users WHERE id=%s AND status='active'
+           AND account_type='person' FOR SHARE""", (user_id,),
+    ).fetchone()
+    if not row:
+        unavailable()
+    return row["name"]
+
+
+def issue_badge(c, user_id, reason=None):
+    """Record the issue and its actor. Keep the code out of the event."""
+    uid = c.execute(
+        "INSERT INTO physical_scan_labels(kind,entity_id) VALUES ('worker',%s) RETURNING identifier",
+        (user_id,),
+    ).fetchone()["identifier"]
+    operation = "WORKER_BADGE_REPLACED" if reason else "WORKER_BADGE_ISSUED"
+    c.execute("SELECT append_domain_event('user',%s,%s,'{}'::jsonb,%s)", (user_id, operation, reason))
+    return uid
+
+
+def active_id(c, kind, key):
+    lock_label(c, kind, key)
     row = c.execute("SELECT identifier FROM physical_scan_labels WHERE kind=%s AND entity_id=%s AND retired_at IS NULL",
                     (kind,key)).fetchone()
     if row:
         return row["identifier"]
+    if kind == "worker":
+        return issue_badge(c, key)
     first = None
     if kind in ("box","space"):
         table = "physical_boxes" if kind == "box" else "spaces"
@@ -108,6 +135,11 @@ def packing_item(box_id:int, connection:Database, label:str=Query(min_length=1,m
 def printable(c, kind, key):
     fields=identity(c,kind,key)
     uid=active_id(c,kind,key)
+    return label_symbols(kind, uid, fields)
+
+
+def label_symbols(kind, uid, fields):
+    """Make both symbols from the same active identifier."""
     payload=f"W1-{TYPES[kind]}-{uid.hex.upper()}"
     def symbol(name, **opts):
         drawing=createBarcodeDrawing(name,value=payload,**opts)
@@ -119,8 +151,12 @@ def printable(c, kind, key):
 
 @router.post("/labels/worker")
 @operation_policy("authenticated_only")
-def own_badge(connection:Database):
-    return printable(connection,"worker",actor(connection)["id"])
+def own_badge(connection:Database, response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    user = actor(connection)
+    name = lock_worker(connection, user["id"])
+    uid = active_id(connection, "worker", user["id"])
+    return label_symbols("worker", uid, dict(code=name, address=None))
 
 
 @router.post("/labels/{kind}/{entity_id}")

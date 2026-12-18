@@ -3391,6 +3391,38 @@
     "is_html": false
   },
   {
+    "message_key": "audit.event.worker_badge_issued",
+    "context_group": "audit.events",
+    "default_text": "Badge issued",
+    "semantic_meaning": "Worker badge in User details. Badge issued",
+    "common_locations": [
+      "User details, Worker badge",
+      "User history",
+      "Audit Trail"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge issued",
+    "is_html": false
+  },
+  {
+    "message_key": "audit.event.worker_badge_replaced",
+    "context_group": "audit.events",
+    "default_text": "Badge replaced",
+    "semantic_meaning": "Worker badge in User details. Badge replaced",
+    "common_locations": [
+      "User details, Worker badge",
+      "User history",
+      "Audit Trail"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge replaced",
+    "is_html": false
+  },
+  {
     "message_key": "audit.event.workflow_stage_changed",
     "context_group": "audit.event",
     "default_text": "Workflow stage changed to {stage}",
@@ -39721,6 +39753,818 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.loc_after",
+    "context_group": "spaces.ui",
+    "default_text": "After packing",
+    "semantic_meaning": "Manual box placement and location selection. After packing",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "After packing",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_assign",
+    "context_group": "spaces.ui",
+    "default_text": "Assign home",
+    "semantic_meaning": "Manual box placement and location selection. Assign home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_away",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned to this box but away",
+    "semantic_meaning": "Manual box placement and location selection. Assigned to this box but away",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned to this box but away",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_away_hint",
+    "context_group": "spaces.ui",
+    "default_text": "The assigned home changes for absent members. Their current locations stay the same.",
+    "semantic_meaning": "Manual box placement and location selection. The assigned home changes for absent members. Their current locations stay the same.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The assigned home changes for absent members. Their current locations stay the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_back",
+    "context_group": "spaces.ui",
+    "default_text": "Back",
+    "semantic_meaning": "Manual box placement and location selection. Back",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Back",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_box_query",
+    "context_group": "spaces.ui",
+    "default_text": "Box code, reference, address or scan",
+    "semantic_meaning": "Manual box placement and location selection. Box code, reference, address or scan",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box code, reference, address or scan",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_change",
+    "context_group": "spaces.ui",
+    "default_text": "Change location",
+    "semantic_meaning": "Manual box placement and location selection. Change location",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_clear_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Remove the box location only if no aggregation depends on it.",
+    "semantic_meaning": "Manual box placement and location selection. Remove the box location only if no aggregation depends on it.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Remove the box location only if no aggregation depends on it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_confirm",
+    "context_group": "spaces.ui",
+    "default_text": "I confirm that the box and its contents are at this location.",
+    "semantic_meaning": "Manual box placement and location selection. I confirm that the box and its contents are at this location.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I confirm that the box and its contents are at this location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_confirm_pack",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm packing",
+    "semantic_meaning": "Manual box placement and location selection. Confirm packing",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm packing",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Storage location",
+    "semantic_meaning": "Manual box placement and location selection. Storage location",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Storage location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_direct",
+    "context_group": "spaces.ui",
+    "default_text": "Direct storage",
+    "semantic_meaning": "Manual box placement and location selection. Direct storage",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Direct storage",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_done_permanent",
+    "context_group": "spaces.ui",
+    "default_text": "Box placed permanently",
+    "semantic_meaning": "Manual box placement and location selection. Box placed permanently",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box placed permanently",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_done_temporary",
+    "context_group": "spaces.ui",
+    "default_text": "Box placed temporarily",
+    "semantic_meaning": "Manual box placement and location selection. Box placed temporarily",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box placed temporarily",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_empty",
+    "context_group": "spaces.ui",
+    "default_text": "Empty",
+    "semantic_meaning": "Manual box placement and location selection. Empty",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Empty",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_existing",
+    "context_group": "spaces.ui",
+    "default_text": "Existing assigned home",
+    "semantic_meaning": "Manual box placement and location selection. Existing assigned home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Existing assigned home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_filters",
+    "context_group": "spaces.ui",
+    "default_text": "Filters",
+    "semantic_meaning": "Manual box placement and location selection. Filters",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Filters",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_fraction",
+    "context_group": "spaces.ui",
+    "default_text": "{count} of {limit} packed",
+    "semantic_meaning": "Manual box placement and location selection. {count} of {limit} packed",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer",
+      "limit": "integer"
+    },
+    "rendered_example": "1 of 4 packed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_go_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "Go to boxes",
+    "semantic_meaning": "Manual box placement and location selection. Go to boxes",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Go to boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_hide",
+    "context_group": "spaces.ui",
+    "default_text": "Hide details",
+    "semantic_meaning": "Manual box placement and location selection. Hide details",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hide details",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_home_notice",
+    "context_group": "spaces.ui",
+    "default_text": "Reserve a home for the box. Its current location stays the same. Only assigned members follow the new home.",
+    "semantic_meaning": "Manual box placement and location selection. Reserve a home for the box. Its current location stays the same. Only assigned members follow the new home.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reserve a home for the box. Its current location stays the same. Only assigned members follow the new home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_how",
+    "context_group": "spaces.ui",
+    "default_text": "How will this box be stored?",
+    "semantic_meaning": "Manual box placement and location selection. How will this box be stored?",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "How will this box be stored?",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_independent",
+    "context_group": "spaces.ui",
+    "default_text": "The reservation remains if you cancel the aggregation change.",
+    "semantic_meaning": "Manual box placement and location selection. The reservation remains if you cancel the aggregation change.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The reservation remains if you cancel the aggregation change.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_keep",
+    "context_group": "spaces.ui",
+    "default_text": "Existing reservations stay in place. Aggregations without a home will still have no assigned home.",
+    "semantic_meaning": "Manual box placement and location selection. Existing reservations stay in place. Aggregations without a home will still have no assigned home.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Existing reservations stay in place. Aggregations without a home will still have no assigned home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_no_home",
+    "context_group": "spaces.ui",
+    "default_text": "No assigned home",
+    "semantic_meaning": "Manual box placement and location selection. No assigned home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No assigned home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_only_current",
+    "context_group": "spaces.ui",
+    "default_text": "Packing changes the current location only.",
+    "semantic_meaning": "Manual box placement and location selection. Packing changes the current location only.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Packing changes the current location only.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_optional",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes optional",
+    "semantic_meaning": "Manual box placement and location selection. Boxes optional",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes optional",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_pack",
+    "context_group": "spaces.ui",
+    "default_text": "Pack into this box",
+    "semantic_meaning": "Manual box placement and location selection. Pack into this box",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack into this box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_pack_notice",
+    "context_group": "spaces.ui",
+    "default_text": "Only the current location changes. The existing home stays reserved.",
+    "semantic_meaning": "Manual box placement and location selection. Only the current location changes. The existing home stays reserved.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Only the current location changes. The existing home stays reserved.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_pack_now",
+    "context_group": "spaces.ui",
+    "default_text": "Pack now. Choose a location when the box arrives.",
+    "semantic_meaning": "Manual box placement and location selection. Pack now. Choose a location when the box arrives.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack now. Choose a location when the box arrives.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_packed",
+    "context_group": "spaces.ui",
+    "default_text": "Packed aggregations",
+    "semantic_meaning": "Manual box placement and location selection. Packed aggregations",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Packed aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_permanent",
+    "context_group": "spaces.ui",
+    "default_text": "Place permanently",
+    "semantic_meaning": "Manual box placement and location selection. Place permanently",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place permanently",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_permanent_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Use this location as the current and assigned home of the box and its contents.",
+    "semantic_meaning": "Manual box placement and location selection. Use this location as the current and assigned home of the box and its contents.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use this location as the current and assigned home of the box and its contents.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_pick_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Choose where you will put the box.",
+    "semantic_meaning": "Manual box placement and location selection. Choose where you will put the box.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose where you will put the box.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_remove",
+    "context_group": "spaces.ui",
+    "default_text": "Remove selection",
+    "semantic_meaning": "Manual box placement and location selection. Remove selection",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Remove selection",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_replace",
+    "context_group": "spaces.ui",
+    "default_text": "The box and all packed aggregations will share the new home. This replaces their previous home reservations.",
+    "semantic_meaning": "Manual box placement and location selection. The box and all packed aggregations will share the new home. This replaces their previous home reservations.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The box and all packed aggregations will share the new home. This replaces their previous home reservations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_replaced",
+    "context_group": "spaces.ui",
+    "default_text": "Previous homes to replace",
+    "semantic_meaning": "Manual box placement and location selection. Previous homes to replace",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Previous homes to replace",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_reserve",
+    "context_group": "spaces.ui",
+    "default_text": "Assign a box to reserve this empty slot.",
+    "semantic_meaning": "Manual box placement and location selection. Assign a box to reserve this empty slot.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign a box to reserve this empty slot.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_reserved",
+    "context_group": "spaces.ui",
+    "default_text": "Existing home reservations",
+    "semantic_meaning": "Manual box placement and location selection. Existing home reservations",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Existing home reservations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_results",
+    "context_group": "spaces.ui",
+    "default_text": "Search results",
+    "semantic_meaning": "Manual box placement and location selection. Search results",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search results",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_retained",
+    "context_group": "spaces.ui",
+    "default_text": "Home reservations to keep",
+    "semantic_meaning": "Manual box placement and location selection. Home reservations to keep",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Home reservations to keep",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_review",
+    "context_group": "spaces.ui",
+    "default_text": "Review placement",
+    "semantic_meaning": "Manual box placement and location selection. Review placement",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_review_home",
+    "context_group": "spaces.ui",
+    "default_text": "Review home",
+    "semantic_meaning": "Manual box placement and location selection. Review home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_review_pack",
+    "context_group": "spaces.ui",
+    "default_text": "Review packing",
+    "semantic_meaning": "Check the aggregation and the box before packing.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review packing",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_save_home",
+    "context_group": "spaces.ui",
+    "default_text": "Save box home",
+    "semantic_meaning": "Manual box placement and location selection. Save box home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Save box home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_select",
+    "context_group": "spaces.ui",
+    "default_text": "Select",
+    "semantic_meaning": "Manual box placement and location selection. Select",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_staged",
+    "context_group": "spaces.ui",
+    "default_text": "Save the aggregation to complete packing.",
+    "semantic_meaning": "Manual box placement and location selection. Save the aggregation to complete packing.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Save the aggregation to complete packing.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_stale",
+    "context_group": "spaces.ui",
+    "default_text": "The box or its contents changed. Review the placement again.",
+    "semantic_meaning": "Manual box placement and location selection. The box or its contents changed. Review the placement again.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The box or its contents changed. Review the placement again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_temporary",
+    "context_group": "spaces.ui",
+    "default_text": "Place temporarily",
+    "semantic_meaning": "Manual box placement and location selection. Place temporarily",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place temporarily",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_temporary_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Update the current location. Keep assigned homes.",
+    "semantic_meaning": "Manual box placement and location selection. Update the current location. Keep assigned homes.",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Update the current location. Keep assigned homes.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_unassigned",
+    "context_group": "spaces.ui",
+    "default_text": "Boxes without a home",
+    "semantic_meaning": "Manual box placement and location selection. Boxes without a home",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Boxes without a home",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_unchanged",
+    "context_group": "spaces.ui",
+    "default_text": "Unchanged",
+    "semantic_meaning": "Manual box placement and location selection. Unchanged",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unchanged",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_use",
+    "context_group": "spaces.ui",
+    "default_text": "Use location",
+    "semantic_meaning": "Manual box placement and location selection. Use location",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_view",
+    "context_group": "spaces.ui",
+    "default_text": "View contents",
+    "semantic_meaning": "Manual box placement and location selection. View contents",
+    "common_locations": [
+      "Aggregation location picker",
+      "Place box dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View contents",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.location_load_failed",
     "context_group": "spaces.ui",
     "default_text": "The locations could not be loaded.",
@@ -40431,20 +41275,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.picker_filters",
-    "context_group": "spaces.ui",
-    "default_text": "Search filters",
-    "semantic_meaning": "Physical storage. Search filters",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Search filters",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.place_box",
     "context_group": "spaces.ui",
     "default_text": "Place box",
@@ -40909,6 +41739,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_actions",
+    "context_group": "spaces.ui",
+    "default_text": "Item actions",
+    "semantic_meaning": "Physical request workflow. Item actions",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Item actions",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_active_person",
+    "context_group": "spaces.ui",
+    "default_text": "Select an active user.",
+    "semantic_meaning": "Physical request workflow. Select an active user.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select an active user.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_add",
     "context_group": "spaces.ui",
     "default_text": "Add item",
@@ -40920,6 +41778,48 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Add item",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_all_matches",
+    "context_group": "spaces.ui",
+    "default_text": "See all matches",
+    "semantic_meaning": "Physical request workflow. See all matches",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "See all matches",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_all_media",
+    "context_group": "spaces.ui",
+    "default_text": "All media",
+    "semantic_meaning": "Physical request workflow. All media",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All media",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_all_people",
+    "context_group": "spaces.ui",
+    "default_text": "All recipients",
+    "semantic_meaning": "Physical request workflow. All recipients",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All recipients",
     "is_html": false
   },
   {
@@ -41035,6 +41935,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_browse",
+    "context_group": "spaces.ui",
+    "default_text": "Browse",
+    "semantic_meaning": "Physical request workflow. Browse",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_cancel",
     "context_group": "spaces.ui",
     "default_text": "Cancel request item",
@@ -41060,6 +41974,62 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Cancelled",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_change",
+    "context_group": "spaces.ui",
+    "default_text": "Change",
+    "semantic_meaning": "Physical request workflow. Change",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_check",
+    "context_group": "spaces.ui",
+    "default_text": "Review",
+    "semantic_meaning": "Physical request workflow. Review",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_check_failed",
+    "context_group": "spaces.ui",
+    "default_text": "Check the items and the recipient. Each item needs an eligible storage location, and the recipient must have access to all items.",
+    "semantic_meaning": "Physical request workflow. Check the items and the recipient. Each item needs an eligible storage location, and the recipient must have access to all items.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check the items and the recipient. Each item needs an eligible storage location, and the recipient must have access to all items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_clear_filters",
+    "context_group": "spaces.ui",
+    "default_text": "Clear filters",
+    "semantic_meaning": "Physical request workflow. Clear filters",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Clear filters",
     "is_html": false
   },
   {
@@ -41119,6 +42089,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_continue",
+    "context_group": "spaces.ui",
+    "default_text": "Continue",
+    "semantic_meaning": "Physical request workflow. Continue",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Continue",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_custodian",
     "context_group": "spaces.ui",
     "default_text": "Current custodian",
@@ -41130,6 +42114,48 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Current custodian",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_dates_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Choose a return date after the delivery window ends.",
+    "semantic_meaning": "Physical request workflow. Choose a return date after the delivery window ends.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose a return date after the delivery window ends.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_delivery",
+    "context_group": "spaces.ui",
+    "default_text": "Delivery",
+    "semantic_meaning": "Physical request workflow. Delivery",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_details",
+    "context_group": "spaces.ui",
+    "default_text": "Request details",
+    "semantic_meaning": "Physical request workflow. Request details",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Request details",
     "is_html": false
   },
   {
@@ -41158,6 +42184,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Discrepancies",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_dismiss",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel",
+    "semantic_meaning": "Physical request workflow. Cancel",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancel",
     "is_html": false
   },
   {
@@ -41200,6 +42240,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Return deadline",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_eligible_only",
+    "context_group": "spaces.ui",
+    "default_text": "Eligible recipients only",
+    "semantic_meaning": "Physical request workflow. Eligible recipients only",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Eligible recipients only",
     "is_html": false
   },
   {
@@ -41270,6 +42324,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Title or aggregation number",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_final_warning",
+    "context_group": "spaces.ui",
+    "default_text": "This action closes this item. Other items in the request stay unchanged.",
+    "semantic_meaning": "Physical request workflow. This action closes this item. Other items in the request stay unchanged.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This action closes this item. Other items in the request stay unchanged.",
     "is_html": false
   },
   {
@@ -41385,6 +42453,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_instructions_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Delivery point, floor or collection details",
+    "semantic_meaning": "Physical request workflow. Delivery point, floor or collection details",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery point, floor or collection details",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_item",
     "context_group": "spaces.ui",
     "default_text": "Aggregation",
@@ -41396,6 +42478,48 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_item_results",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregation search results",
+    "semantic_meaning": "Physical request workflow. Aggregation search results",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregation search results",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_items",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregations",
+    "semantic_meaning": "Physical request workflow. Aggregations",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_items_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Number, title or description",
+    "semantic_meaning": "Physical request workflow. Number, title or description",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Number, title or description",
     "is_html": false
   },
   {
@@ -41413,6 +42537,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_loan",
+    "context_group": "spaces.ui",
+    "default_text": "Loan",
+    "semantic_meaning": "Physical request workflow. Loan",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Loan",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_location_required",
+    "context_group": "spaces.ui",
+    "default_text": "A current or assigned storage location at a published Site is required.",
+    "semantic_meaning": "Physical request workflow. A current or assigned storage location at a published Site is required.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "A current or assigned storage location at a published Site is required.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_manager",
     "context_group": "spaces.ui",
     "default_text": "Responsible administrator",
@@ -41427,6 +42579,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_matches",
+    "context_group": "spaces.ui",
+    "default_text": "Matches",
+    "semantic_meaning": "Physical request workflow. Matches",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Matches",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_mine",
     "context_group": "spaces.ui",
     "default_text": "My requests",
@@ -41438,6 +42604,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "My requests",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mixed",
+    "context_group": "spaces.ui",
+    "default_text": "Mixed",
+    "semantic_meaning": "Physical request workflow. Mixed",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Mixed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_myself",
+    "context_group": "spaces.ui",
+    "default_text": "Use myself",
+    "semantic_meaning": "Physical request workflow. Use myself",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use myself",
     "is_html": false
   },
   {
@@ -41469,6 +42663,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_no_available",
+    "context_group": "spaces.ui",
+    "default_text": "None of these items can be requested.",
+    "semantic_meaning": "Physical request workflow. None of these items can be requested.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "None of these items can be requested.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_no_common_action",
     "context_group": "spaces.ui",
     "default_text": "Select items that are ready for the same action.",
@@ -41480,6 +42688,76 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select items that are ready for the same action.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_no_matches",
+    "context_group": "spaces.ui",
+    "default_text": "No matches. Try another search or browse the hierarchy.",
+    "semantic_meaning": "Physical request workflow. No matches. Try another search or browse the hierarchy.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matches. Try another search or browse the hierarchy.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_no_sites",
+    "context_group": "spaces.ui",
+    "default_text": "No Sites are published",
+    "semantic_meaning": "Physical request workflow. No Sites are published",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No Sites are published",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_no_sites_help",
+    "context_group": "spaces.ui",
+    "default_text": "You can view existing requests. You can make a new request when a Site is published.",
+    "semantic_meaning": "Physical request workflow. You can view existing requests. You can make a new request when a Site is published.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You can view existing requests. You can make a new request when a Site is published.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_not_requestable",
+    "context_group": "spaces.ui",
+    "default_text": "You cannot request this item.",
+    "semantic_meaning": "Physical request workflow. You cannot request this item.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You cannot request this item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_offer",
+    "context_group": "spaces.ui",
+    "default_text": "New dates proposed",
+    "semantic_meaning": "Physical request workflow. New dates proposed",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New dates proposed",
     "is_html": false
   },
   {
@@ -41511,6 +42789,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_optional",
+    "context_group": "spaces.ui",
+    "default_text": "(optional)",
+    "semantic_meaning": "Physical request workflow. (optional)",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "(optional)",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_optional_custodian",
     "context_group": "spaces.ui",
     "default_text": "Custodian (defaults to you)",
@@ -41539,6 +42831,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_org_help",
+    "context_group": "spaces.ui",
+    "default_text": "Browse the organization structure to select a recipient.",
+    "semantic_meaning": "Physical request workflow. Browse the organization structure to select a recipient.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse the organization structure to select a recipient.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_overdue",
     "context_group": "spaces.ui",
     "default_text": "Return overdue",
@@ -41550,6 +42856,62 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Return overdue",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_participants",
+    "context_group": "spaces.ui",
+    "default_text": "Items & recipient",
+    "semantic_meaning": "Physical request workflow. Items & recipient",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Items & recipient",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_people_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Name, username or email address",
+    "semantic_meaning": "Physical request workflow. Name, username or email address",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Name, username or email address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_people_results",
+    "context_group": "spaces.ui",
+    "default_text": "Recipient search results",
+    "semantic_meaning": "Physical request workflow. Recipient search results",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Recipient search results",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_physical",
+    "context_group": "spaces.ui",
+    "default_text": "Physical",
+    "semantic_meaning": "Physical request workflow. Physical",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical",
     "is_html": false
   },
   {
@@ -41648,6 +43010,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Purpose",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_purpose_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Why do you need these items?",
+    "semantic_meaning": "Physical request workflow. Why do you need these items?",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Why do you need these items?",
     "is_html": false
   },
   {
@@ -41777,6 +43153,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_recipient_blocked",
+    "context_group": "spaces.ui",
+    "default_text": "Cannot receive all selected items.",
+    "semantic_meaning": "Physical request workflow. Cannot receive all selected items.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cannot receive all selected items.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_refer",
     "context_group": "spaces.ui",
     "default_text": "Refer for approval",
@@ -41847,6 +43237,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_remove_recipient",
+    "context_group": "spaces.ui",
+    "default_text": "Remove recipient",
+    "semantic_meaning": "Physical request workflow. Remove recipient",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Remove recipient",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_replacement",
     "context_group": "spaces.ui",
     "default_text": "Replacement aggregation",
@@ -41861,6 +43265,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_request",
+    "context_group": "spaces.ui",
+    "default_text": "Request",
+    "semantic_meaning": "Physical request workflow. Request",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Request",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_request_id",
     "context_group": "spaces.ui",
     "default_text": "Request number",
@@ -41872,6 +43290,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Request number",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_requestable",
+    "context_group": "spaces.ui",
+    "default_text": "Requestable only",
+    "semantic_meaning": "Physical request workflow. Requestable only",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Requestable only",
     "is_html": false
   },
   {
@@ -41931,6 +43363,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_return",
+    "context_group": "spaces.ui",
+    "default_text": "Return",
+    "semantic_meaning": "Physical request workflow. Return",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Return",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_return_at",
     "context_group": "spaces.ui",
     "default_text": "Proposed return",
@@ -41984,6 +43430,48 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Start review",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_review_help",
+    "context_group": "spaces.ui",
+    "default_text": "Each item is reviewed separately. The recipient’s access is checked again when you submit the request.",
+    "semantic_meaning": "Physical request workflow. Each item is reviewed separately. The recipient’s access is checked again when you submit the request.",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Each item is reviewed separately. The recipient’s access is checked again when you submit the request.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_review_request",
+    "context_group": "spaces.ui",
+    "default_text": "Review request",
+    "semantic_meaning": "Physical request workflow. Review request",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review request",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_save_changes",
+    "context_group": "spaces.ui",
+    "default_text": "Save changes",
+    "semantic_meaning": "Physical request workflow. Save changes",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Save changes",
     "is_html": false
   },
   {
@@ -42043,6 +43531,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_show_available",
+    "context_group": "spaces.ui",
+    "default_text": "Show requestable items",
+    "semantic_meaning": "Physical request workflow. Show requestable items",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Show requestable items",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_site_days",
     "context_group": "spaces.ui",
     "default_text": "Site loan duration in days after dispatch",
@@ -42099,6 +43601,22 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_step",
+    "context_group": "spaces.ui",
+    "default_text": "Step {number} of 3",
+    "semantic_meaning": "Physical request workflow. Step {number} of 3",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "integer"
+    },
+    "rendered_example": "Step 1 of 3",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_submit",
     "context_group": "spaces.ui",
     "default_text": "Submit request",
@@ -42141,17 +43659,17 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.req_title",
+    "message_key": "spaces.ui.req_tree_help",
     "context_group": "spaces.ui",
-    "default_text": "Aggregation title",
-    "semantic_meaning": "Physical request workflow. Aggregation title",
+    "default_text": "Browse the classification scheme to select aggregations.",
+    "semantic_meaning": "Physical request workflow. Browse the classification scheme to select aggregations.",
     "common_locations": [
       "Physical requests"
     ],
     "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Aggregation title",
+    "rendered_example": "Browse the classification scheme to select aggregations.",
     "is_html": false
   },
   {
@@ -42197,6 +43715,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_use_selection",
+    "context_group": "spaces.ui",
+    "default_text": "Use selection",
+    "semantic_meaning": "Physical request workflow. Use selection",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use selection",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_verify_home",
     "context_group": "spaces.ui",
     "default_text": "I verified the return location and box",
@@ -42222,6 +43754,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "I verified the recipient",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_window",
+    "context_group": "spaces.ui",
+    "default_text": "Delivery window",
+    "semantic_meaning": "Physical request workflow. Delivery window",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery window",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_you",
+    "context_group": "spaces.ui",
+    "default_text": "You",
+    "semantic_meaning": "Physical request workflow. You",
+    "common_locations": [
+      "Physical requests"
+    ],
+    "translator_guidance": "Use the records management meaning of the term. A request item is one physical aggregation.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You",
     "is_html": false
   },
   {
@@ -43194,20 +44754,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.scan_subtree",
-    "context_group": "spaces.ui",
-    "default_text": "Include all spaces below the scanned space",
-    "semantic_meaning": "Physical storage. Include all spaces below the scanned space",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Include all spaces below the scanned space",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.scan_unavailable",
     "context_group": "spaces.ui",
     "default_text": "This code is unavailable or you cannot access it.",
@@ -43264,20 +44810,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.scan_worker",
-    "context_group": "spaces.ui",
-    "default_text": "Verified worker",
-    "semantic_meaning": "Physical storage. Verified worker",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Verified worker",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.scan_wrong_type",
     "context_group": "spaces.ui",
     "default_text": "This label is for a different type of item.",
@@ -43292,17 +44824,731 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.search_box_address",
+    "message_key": "spaces.ui.scanner_badge",
     "context_group": "spaces.ui",
-    "default_text": "Box code, label or address",
-    "semantic_meaning": "Physical storage. Box code, label or address",
+    "default_text": "Your badge",
+    "semantic_meaning": "Physical holdings scanner. Your badge",
     "common_locations": [
-      "Physical spaces"
+      "Scan physical holdings dialog"
     ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Box code, label or address",
+    "rendered_example": "Your badge",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_badge_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Use your own staff badge to verify your identity before review.",
+    "semantic_meaning": "Physical holdings scanner. Use your own staff badge to verify your identity before review.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use your own staff badge to verify your identity before review.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_badge_label",
+    "context_group": "spaces.ui",
+    "default_text": "Staff badge",
+    "semantic_meaning": "Physical holdings scanner. Staff badge",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Staff badge",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_badge_title",
+    "context_group": "spaces.ui",
+    "default_text": "Scan your badge",
+    "semantic_meaning": "Physical holdings scanner. Scan your badge",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan your badge",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_changes",
+    "context_group": "spaces.ui",
+    "default_text": "Location changes",
+    "semantic_meaning": "Physical holdings scanner. Location changes",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Location changes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_check",
+    "context_group": "spaces.ui",
+    "default_text": "I confirm the items are at the new locations.",
+    "semantic_meaning": "Physical holdings scanner. I confirm the items are at the new locations.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I confirm the items are at the new locations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_code",
+    "context_group": "spaces.ui",
+    "default_text": "Scan or type a code",
+    "semantic_meaning": "Physical holdings scanner. Scan or type a code",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan or type a code",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_confirm_home",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm reassignment",
+    "semantic_meaning": "Physical holdings scanner. Confirm reassignment",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm reassignment",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_confirm_move",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm move",
+    "semantic_meaning": "Physical holdings scanner. Confirm move",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm move",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_continue",
+    "context_group": "spaces.ui",
+    "default_text": "Continue",
+    "semantic_meaning": "Physical holdings scanner. Continue",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Continue",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Destination",
+    "semantic_meaning": "Physical holdings scanner. Destination",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_destination_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the label of the storage space where the items will go.",
+    "semantic_meaning": "Physical holdings scanner. Scan the label of the storage space where the items will go.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the label of the storage space where the items will go.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_destination_label",
+    "context_group": "spaces.ui",
+    "default_text": "Destination label",
+    "semantic_meaning": "Physical holdings scanner. Destination label",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination label",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_destination_title",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the destination",
+    "semantic_meaning": "Physical holdings scanner. Scan the destination",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_discard_hint",
+    "context_group": "spaces.ui",
+    "default_text": "You cannot resume a cancelled operation. No changes will be saved.",
+    "semantic_meaning": "Physical holdings scanner. You cannot resume a cancelled operation. No changes will be saved.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You cannot resume a cancelled operation. No changes will be saved.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_discard_title",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel this operation?",
+    "semantic_meaning": "Physical holdings scanner. Cancel this operation?",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancel this operation?",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_empty",
+    "context_group": "spaces.ui",
+    "default_text": "Scanned boxes and aggregations will appear here.",
+    "semantic_meaning": "Physical holdings scanner. Scanned boxes and aggregations will appear here.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scanned boxes and aggregations will appear here.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_expected",
+    "context_group": "spaces.ui",
+    "default_text": "As expected",
+    "semantic_meaning": "Physical holdings scanner. As expected",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "As expected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_home_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Reserve a new home. Leave the item where it is.",
+    "semantic_meaning": "Physical holdings scanner. Reserve a new home. Leave the item where it is.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reserve a new home. Leave the item where it is.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_home_label",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the space to reserve as the new home.",
+    "semantic_meaning": "Physical holdings scanner. Scan the space to reserve as the new home.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the space to reserve as the new home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_home_review",
+    "context_group": "spaces.ui",
+    "default_text": "The new home replaces the old reservation. The current location stays the same.",
+    "semantic_meaning": "Physical holdings scanner. The new home replaces the old reservation. The current location stays the same.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The new home replaces the old reservation. The current location stays the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_home_saved",
+    "context_group": "spaces.ui",
+    "default_text": "New homes reserved",
+    "semantic_meaning": "Physical holdings scanner. New homes reserved",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New homes reserved",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_inventory_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Scan each label you can see. A box scan counts only the box.",
+    "semantic_meaning": "Physical holdings scanner. Scan each label you can see. A box scan counts only the box.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan each label you can see. A box scan counts only the box.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_inventory_note",
+    "context_group": "spaces.ui",
+    "default_text": "Inventory saves observations only. All locations stay the same.",
+    "semantic_meaning": "Physical holdings scanner. Inventory saves observations only. All locations stay the same.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inventory saves observations only. All locations stay the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_inventory_saved",
+    "context_group": "spaces.ui",
+    "default_text": "Inventory saved",
+    "semantic_meaning": "Physical holdings scanner. Inventory saved",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inventory saved",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_inventory_title",
+    "context_group": "spaces.ui",
+    "default_text": "Scan each box and aggregation",
+    "semantic_meaning": "Physical holdings scanner. Scan each box and aggregation",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan each box and aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_item_label",
+    "context_group": "spaces.ui",
+    "default_text": "Box or aggregation label",
+    "semantic_meaning": "Physical holdings scanner. Box or aggregation label",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box or aggregation label",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_items",
+    "context_group": "spaces.ui",
+    "default_text": "Items",
+    "semantic_meaning": "Physical holdings scanner. Items",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_items_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Scan each box or aggregation for this destination.",
+    "semantic_meaning": "Physical holdings scanner. Scan each box or aggregation for this destination.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan each box or aggregation for this destination.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_items_title",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the items",
+    "semantic_meaning": "Physical holdings scanner. Scan the items",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_mode",
+    "context_group": "spaces.ui",
+    "default_text": "Movement type",
+    "semantic_meaning": "Physical holdings scanner. Movement type",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Movement type",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_move_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Change the current location. Keep the assigned home.",
+    "semantic_meaning": "Physical holdings scanner. Change the current location. Keep the assigned home.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change the current location. Keep the assigned home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_move_review",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned homes and their reservations stay the same.",
+    "semantic_meaning": "Physical holdings scanner. Assigned homes and their reservations stay the same.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned homes and their reservations stay the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_move_saved",
+    "context_group": "spaces.ui",
+    "default_text": "Locations updated",
+    "semantic_meaning": "Physical holdings scanner. Locations updated",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Locations updated",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_new",
+    "context_group": "spaces.ui",
+    "default_text": "New scan",
+    "semantic_meaning": "Physical holdings scanner. New scan",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New scan",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_only",
+    "context_group": "spaces.ui",
+    "default_text": "This space only",
+    "semantic_meaning": "Physical holdings scanner. This space only",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This space only",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_only_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Count items stored directly in the scanned space.",
+    "semantic_meaning": "Physical holdings scanner. Count items stored directly in the scanned space.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Count items stored directly in the scanned space.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_only_label",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the label of the space you want to check.",
+    "semantic_meaning": "Physical holdings scanner. Scan the label of the space you want to check.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the label of the space you want to check.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_relocate_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Move the item and make the destination its new home.",
+    "semantic_meaning": "Physical holdings scanner. Move the item and make the destination its new home.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move the item and make the destination its new home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_relocate_review",
+    "context_group": "spaces.ui",
+    "default_text": "The destination becomes the current location and the new home. Each packed aggregation gets the same home as its box.",
+    "semantic_meaning": "Physical holdings scanner. The destination becomes the current location and the new home. Each packed aggregation gets the same home as its box.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The destination becomes the current location and the new home. Each packed aggregation gets the same home as its box.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_review",
+    "context_group": "spaces.ui",
+    "default_text": "Review",
+    "semantic_meaning": "Physical holdings scanner. Review",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_save",
+    "context_group": "spaces.ui",
+    "default_text": "Save inventory",
+    "semantic_meaning": "Physical holdings scanner. Save inventory",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Save inventory",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_scanned",
+    "context_group": "spaces.ui",
+    "default_text": "Scanned items",
+    "semantic_meaning": "Physical holdings scanner. Scanned items",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scanned items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_scope",
+    "context_group": "spaces.ui",
+    "default_text": "Inventory scope",
+    "semantic_meaning": "Physical holdings scanner. Inventory scope",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Inventory scope",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_space",
+    "context_group": "spaces.ui",
+    "default_text": "Space",
+    "semantic_meaning": "Physical holdings scanner. Space",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_space_label",
+    "context_group": "spaces.ui",
+    "default_text": "Space barcode or QR code",
+    "semantic_meaning": "Physical holdings scanner. Space barcode or QR code",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Space barcode or QR code",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_tree",
+    "context_group": "spaces.ui",
+    "default_text": "Include sub-spaces",
+    "semantic_meaning": "Physical holdings scanner. Include sub-spaces",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Include sub-spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_tree_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Count items here and in all spaces below it.",
+    "semantic_meaning": "Physical holdings scanner. Count items here and in all spaces below it.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Count items here and in all spaces below it.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_tree_label",
+    "context_group": "spaces.ui",
+    "default_text": "Scan the space label to include all its sub-spaces in this inventory.",
+    "semantic_meaning": "Physical holdings scanner. Scan the space label to include all its sub-spaces in this inventory.",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan the space label to include all its sub-spaces in this inventory.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_unscanned",
+    "context_group": "spaces.ui",
+    "default_text": "Not scanned",
+    "semantic_meaning": "Physical holdings scanner. Not scanned",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Not scanned",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_verified",
+    "context_group": "spaces.ui",
+    "default_text": "Badge verified",
+    "semantic_meaning": "Physical holdings scanner. Badge verified",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge verified",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scanner_verify",
+    "context_group": "spaces.ui",
+    "default_text": "Verify badge",
+    "semantic_meaning": "Physical holdings scanner. Verify badge",
+    "common_locations": [
+      "Scan physical holdings dialog"
+    ],
+    "translator_guidance": "Use storage terms. A home is an assigned location.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Verify badge",
     "is_html": false
   },
   {
@@ -72369,6 +74615,360 @@
       "error": "text"
     },
     "rendered_example": "Could not read an uploaded file: <error>",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.active",
+    "context_group": "worker_badge",
+    "default_text": "Active",
+    "semantic_meaning": "Worker badge in User details. Active",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Active",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.changed",
+    "context_group": "worker_badge",
+    "default_text": "The badge changed. Check the current badge and try again.",
+    "semantic_meaning": "Worker badge in User details. The badge changed. Check the current badge and try again.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The badge changed. Check the current badge and try again.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.close",
+    "context_group": "worker_badge",
+    "default_text": "Close",
+    "semantic_meaning": "Worker badge in User details. Close",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Close",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.date",
+    "context_group": "worker_badge",
+    "default_text": "Issued {date}",
+    "semantic_meaning": "Worker badge in User details. Issued {date}",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "date": "text"
+    },
+    "rendered_example": "Issued 8 Dec 2026, 09:15 AM",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.hide",
+    "context_group": "worker_badge",
+    "default_text": "Hide code",
+    "semantic_meaning": "Worker badge in User details. Hide code",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hide code",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.history",
+    "context_group": "worker_badge",
+    "default_text": "Badge history",
+    "semantic_meaning": "Worker badge in User details. Badge history",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge history",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.invalid_reason",
+    "context_group": "worker_badge",
+    "default_text": "Enter a reason without the badge code.",
+    "semantic_meaning": "Worker badge in User details. Enter a reason without the badge code.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a reason without the badge code.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.issue",
+    "context_group": "worker_badge",
+    "default_text": "Issue badge",
+    "semantic_meaning": "Worker badge in User details. Issue badge",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Issue badge",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.issue_hint",
+    "context_group": "worker_badge",
+    "default_text": "Wathiq will generate a unique code for this user. Only this user can confirm scans with it after signing in.",
+    "semantic_meaning": "Worker badge in User details. Wathiq will generate a unique code for this user. Only this user can confirm scans with it after signing in.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq will generate a unique code for this user. Only this user can confirm scans with it after signing in.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.issued",
+    "context_group": "worker_badge",
+    "default_text": "Badge issued. You can now print it.",
+    "semantic_meaning": "Worker badge in User details. Badge issued. You can now print it.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge issued. You can now print it.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.no_history",
+    "context_group": "worker_badge",
+    "default_text": "There are no recorded badge events.",
+    "semantic_meaning": "Worker badge in User details. There are no recorded badge events.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "There are no recorded badge events.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.none",
+    "context_group": "worker_badge",
+    "default_text": "Not issued",
+    "semantic_meaning": "Worker badge in User details. Not issued",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Not issued",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.none_hint",
+    "context_group": "worker_badge",
+    "default_text": "Issue a badge so this user can confirm scans of physical holdings.",
+    "semantic_meaning": "Worker badge in User details. Issue a badge so this user can confirm scans of physical holdings.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Issue a badge so this user can confirm scans of physical holdings.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.print",
+    "context_group": "worker_badge",
+    "default_text": "Print badge",
+    "semantic_meaning": "Worker badge in User details. Print badge",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Print badge",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.print_hint",
+    "context_group": "worker_badge",
+    "default_text": "4 copies on one {size} sheet. The code stays the same.",
+    "semantic_meaning": "Worker badge in User details. 4 copies on one {size} sheet. The code stays the same.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "size": "text"
+    },
+    "rendered_example": "4 copies on one A4 sheet. The code stays the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.print_now",
+    "context_group": "worker_badge",
+    "default_text": "Print",
+    "semantic_meaning": "Worker badge in User details. Print",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Print",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.reason",
+    "context_group": "worker_badge",
+    "default_text": "Reason for replacement",
+    "semantic_meaning": "Worker badge in User details. Reason for replacement",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reason for replacement",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.reason_example",
+    "context_group": "worker_badge",
+    "default_text": "For example, the worker lost the badge",
+    "semantic_meaning": "Worker badge in User details. For example, the worker lost the badge",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "For example, the worker lost the badge",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.replace",
+    "context_group": "worker_badge",
+    "default_text": "Replace badge",
+    "semantic_meaning": "Worker badge in User details. Replace badge",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replace badge",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.replaced",
+    "context_group": "worker_badge",
+    "default_text": "Badge replaced. All copies of the old badge are invalid.",
+    "semantic_meaning": "Worker badge in User details. Badge replaced. All copies of the old badge are invalid.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Badge replaced. All copies of the old badge are invalid.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.retry",
+    "context_group": "worker_badge",
+    "default_text": "Retry",
+    "semantic_meaning": "Worker badge in User details. Retry",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retry",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.show",
+    "context_group": "worker_badge",
+    "default_text": "Show code",
+    "semantic_meaning": "Worker badge in User details. Show code",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Show code",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.title",
+    "context_group": "worker_badge",
+    "default_text": "Worker badge",
+    "semantic_meaning": "Worker badge in User details. Worker badge",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Worker badge",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.warning",
+    "context_group": "worker_badge",
+    "default_text": "All old copies will stop working.",
+    "semantic_meaning": "Worker badge in User details. All old copies will stop working.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All old copies will stop working.",
+    "is_html": false
+  },
+  {
+    "message_key": "worker_badge.warning_detail",
+    "context_group": "worker_badge",
+    "default_text": "Wathiq will issue a new code immediately. If the badge is worn, reprint it instead.",
+    "semantic_meaning": "Worker badge in User details. Wathiq will issue a new code immediately. If the badge is worn, reprint it instead.",
+    "common_locations": [
+      "User details, Worker badge"
+    ],
+    "translator_guidance": "Use the term for the staff badge. Keep any date or paper size parameter.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Wathiq will issue a new code immediately. If the badge is worn, reprint it instead.",
     "is_html": false
   }
 ]

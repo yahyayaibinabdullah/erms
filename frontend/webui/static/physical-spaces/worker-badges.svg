@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<g id="wb-label" stroke="#24557c" fill="#fff" stroke-width="1.6">
+<rect width="46" height="22" rx="2.2"/>
+<path d="M5 4v14M8 4v14M13 4v14M18 4v14M21 4v14M25 4v14M28 4v14M35 4v14M40 4v14"/>
+<path d="M11 4v14M16 4v14M32 4v14M38 4v14" stroke-width="2.5"/>
+</g><symbol id="wb-issued" viewBox="0 0 208 144">
+<ellipse cx="98" cy="130" rx="80" ry="7" fill="#cce0f1"/>
+<g stroke="#215882" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-8 89 84)">
+<path d="M48 3h14l31 42-10 7Zm44 45-9-7 35-34h14z" fill="#57a8de"/>
+<rect x="19" y="41" width="136" height="81" rx="7" fill="#99ccf1"/>
+<rect x="23" y="38" width="136" height="81" rx="7" fill="#f5fbff"/>
+<path d="M24 57V45q0-6 6-6h122q6 0 6 6v12Z" fill="#4299ce"/>
+<rect x="79" y="33" width="23" height="14" rx="3" fill="#ffc466"/>
+<rect x="33" y="66" width="40" height="42" rx="4" fill="#c7e5fb"/>
+<circle cx="53" cy="80" r="8" fill="#64a9dc"/>
+<path d="M39 103a14 12 0 0 1 28 0Z" fill="#64a9dc"/>
+<path d="M87 70h46M87 78h33" stroke-width="3"/>
+<use href="#wb-label" x="86" y="87"/>
+</g>
+<g stroke="#165b69" stroke-width="2"><circle cx="158" cy="95" r="24" fill="#35b69b"/><path d="M146 95l8 8 16-17" stroke="white" stroke-linejoin="round" stroke-linecap="round" stroke-width="5" fill="none"/></g>
+</symbol><symbol id="wb-new" viewBox="0 0 208 144">
+<ellipse cx="98" cy="130" rx="80" ry="7" fill="#cce0f1"/>
+<g stroke="#215882" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="rotate(-8 89 84)">
+<path d="M48 3h14l31 42-10 7Zm44 45-9-7 35-34h14z" fill="#57a8de"/>
+<rect x="19" y="41" width="136" height="81" rx="7" fill="#99ccf1"/>
+<rect x="23" y="38" width="136" height="81" rx="7" fill="#f5fbff"/>
+<path d="M24 57V45q0-6 6-6h122q6 0 6 6v12Z" fill="#4299ce"/>
+<rect x="79" y="33" width="23" height="14" rx="3" fill="#ffc466"/>
+<rect x="33" y="66" width="40" height="42" rx="4" fill="#c7e5fb"/>
+<circle cx="53" cy="80" r="8" fill="#64a9dc"/>
+<path d="M39 103a14 12 0 0 1 28 0Z" fill="#64a9dc"/>
+<path d="M87 70h46M87 78h33" stroke-width="3"/>
+<use href="#wb-label" x="86" y="87"/>
+</g>
+<g fill="#f6fbff" stroke="#215882" stroke-width="2"><circle cx="155" cy="96" r="24"/><path d="M144 96h22M155 85v22" stroke-width="5" stroke-linecap="round"/></g></symbol>
+</svg>

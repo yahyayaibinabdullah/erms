@@ -85,6 +85,18 @@ five-row viewport, paging, sortable columns, and role/status/validity filters.
 Both tables use a compact 190px height. There is no View All link. Permanent
 deletion is not exposed.
 
+### Worker badge
+
+Open **Users** and select **Open** for an active person. The **Worker badge**
+section appears below the account fields if you can administer users.
+Select **Issue badge** for a first issue. If the badge is active, use **Show code**
+to check the identifier and **Hide code** to mask it again.
+
+Select **Print badge** to print the same code. Use **Replace badge** only if
+all old copies must stop working. Users with audit access can also select
+**Badge history** to see who issued or replaced the badge and why.
+See the [badge procedure](physical-space-operations.md#issue-print-or-replace-a-worker-badge).
+
 ## Browse-enabled selectors
 
 Organization-unit, role, and user lookup controls retain their searchable select

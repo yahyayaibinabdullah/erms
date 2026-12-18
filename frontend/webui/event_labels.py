@@ -144,6 +144,8 @@ EVENT_MESSAGE_KEYS = {
     "TRANSIENT_USER_DATA_REMOVED": "audit.event.transient_user_data_removed",
     "UPDATE": "audit.event.update",
     "VITAL_STATUS_CHANGED": "audit.event.vital_status_changed",
+    "WORKER_BADGE_ISSUED": "audit.event.worker_badge_issued",
+    "WORKER_BADGE_REPLACED": "audit.event.worker_badge_replaced",
 }
 
 

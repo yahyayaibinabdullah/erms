@@ -745,6 +745,11 @@ with psycopg.connect(url) as c:
             self.report['complete'] = True
             return
 
+        if self.args.scope == 'worker-badges':
+            from tools.webui_browser_organization import check_worker_badges
+            check_worker_badges(self)
+            self.report['complete'] = True
+            return
         if self.args.scope == 'organization':
             from tools.webui_browser_organization import check_organization
             check_organization(self)
@@ -861,7 +866,7 @@ with psycopg.connect(url) as c:
 def main():
     parser=argparse.ArgumentParser()
     for name in ('browser','url','api','api-python'):parser.add_argument('--'+name,required=True)
-    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
+    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
     parser.add_argument('--office-fixtures', type=Path)
     parser.add_argument('--pdf-workbook')
     parser.add_argument('--pdf-baseline', action='store_true')

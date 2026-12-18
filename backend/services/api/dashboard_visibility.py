@@ -2,12 +2,13 @@
 
 Keep differential tests against current_user_can_view_* when those predicates
 change. Nothing here persists authorization results or accepts a caller-supplied
-identity: every set belongs to current_user_id() on this request's connection.
+identity. Resource results always belong to current_user_id(). The request
+picker also checks a role set from the database for recipient eligibility.
 Disposed statuses 10/11/12 are excluded for every dashboard caller. Canonical
 authorization elsewhere can still permit controlled retained-resource access.
 """
 
-AUTHORITY_CTES = """
+_AUTHORITY = """
 org_tree AS (
     SELECT unit.id,unit.parent_org_unit_id,unit.date_deactivated IS NULL AS active,
            unit.file_administrator_role_id,unit.id AS file_administrator_unit_id
@@ -26,7 +27,7 @@ org_tree AS (
       FROM user_role_assignments assignment JOIN roles role ON role.id=assignment.role_id
       JOIN security_levels level ON level.id=role.security_level_id
  LEFT JOIN org_tree unit ON unit.id=role.org_unit_id
-     WHERE assignment.user_id=current_user_id() AND assignment.valid_from<=CURRENT_TIMESTAMP
+     WHERE assignment.user_id={account_id} AND assignment.valid_from<=CURRENT_TIMESTAMP
        AND (assignment.valid_until IS NULL OR assignment.valid_until>=CURRENT_TIMESTAMP)
        AND role.date_deactivated IS NULL
        AND CASE WHEN role.is_system THEN role.account_type_restriction='service' AND role.org_unit_id IS NULL
@@ -38,7 +39,7 @@ org_tree AS (
     SELECT DISTINCT privilege.code FROM effective_roles role
       JOIN profile_privileges membership ON membership.profile_id=role.profile_id
       JOIN privileges privilege ON privilege.id=membership.privilege_id
-      JOIN users account ON account.id=current_user_id() AND account.status='active'
+      JOIN users account ON account.id={account_id} AND account.status='active'
 ), authority AS MATERIALIZED (
     SELECT max(level_number) AS clearance,
            max(level_number) FILTER (WHERE is_information_governance) AS governance_clearance
@@ -65,6 +66,9 @@ org_tree AS (
        AND administrator.org_unit_id=unit.file_administrator_unit_id
        AND NOT administrator.is_system AND administrator.account_type_restriction IS DISTINCT FROM 'service'
 )"""
+
+AUTHORITY_CTES = _AUTHORITY.format(account_id="current_user_id()")
+RECIPIENT_AUTHORITY_CTES = _AUTHORITY.format(account_id="role_group.member_id")
 
 
 _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (

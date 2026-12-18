@@ -1,5 +1,6 @@
 """Collect framed scanner input. Review and confirmation are separate actions."""
 import asyncio
+from datetime import datetime, timezone
 from functools import partial
 from html import escape
 import json
@@ -11,7 +12,6 @@ from .api_client import ApiError
 from .i18n_catalogue import render_message, strip_diagnostic_metadata
 from .locale_services import current_locale_context
 from .physical_space_context import dialog_footer, dialog_title, space_identity
-from .physical_bulk_dialogs import show_review
 from .physical_location_controls import display_location
 from .physical_space_messages import SPACE_MESSAGE_KEYS, space_text as t
 
@@ -77,6 +77,17 @@ def label_print_sheet(label, kind, heading, lines, language):
     )
 
 
+async def print_registered_label(label, kind, heading, lines=()):
+    try:
+        lang, _ = current_locale_context()
+    except RuntimeError:
+        lang = "en"
+    doc = label_print_sheet(label, kind, heading, lines, lang)
+    await ui.run_javascript("""const f=document.createElement('iframe');f.style.cssText='position:fixed;width:1px;height:1px;border:0';
+        f.onload=()=>{f.contentWindow.onafterprint=()=>f.remove();f.contentWindow.focus();f.contentWindow.print();};
+        f.srcdoc="""+json.dumps(doc)+";document.body.appendChild(f);")
+
+
 def print_dialog(label, retire=None, on_retired=None):
     is_space = bool(label.get("space_type"))
     heading = label.get("name") or label["code"]
@@ -96,16 +107,6 @@ def print_dialog(label, retire=None, on_retired=None):
                 ui.image(label["qr"]).props("fit=contain").classes("w-24 h-24")
             ui.image(label["bars"]).props("fit=contain").classes("w-full h-16")
             ui.label(label["payload"]).props("dir=ltr data-scan-identifier").classes("w-full text-center font-mono text-xs break-all")
-
-        async def print_now():
-            try:
-                lang, _ = current_locale_context()
-            except RuntimeError:
-                lang = "en"
-            doc = label_print_sheet(label, kind, heading, lines, lang)
-            await ui.run_javascript("""const f=document.createElement('iframe');f.style.cssText='position:fixed;width:1px;height:1px;border:0';
-                f.onload=()=>{f.contentWindow.onafterprint=()=>f.remove();f.contentWindow.focus();f.contentWindow.print();};
-                f.srcdoc="""+json.dumps(doc)+";document.body.appendChild(f);")
 
         with dialog_footer():
             if retire:
@@ -136,7 +137,7 @@ def print_dialog(label, retire=None, on_retired=None):
                         confirm = ui.button(t("scan_retire"),color="negative",on_click=confirm_retire).props("no-caps")
                 ui.button(t("scan_retire"),on_click=warning.open).props("flat no-caps").classes("me-auto")
             ui.button(t("close"),on_click=dialog.close).props("flat no-caps")
-            ui.button(t("scan_print"),icon="print",on_click=print_now).props("no-caps")
+            ui.button(t("scan_print"),icon="print",on_click=partial(print_registered_label, label, kind, heading, lines)).props("no-caps")
     dialog.on("hide", dialog.delete)
     dialog.open()
 
@@ -162,208 +163,383 @@ def label_button(api,kind,key,fallback,*,can_retire=False):
     return ui.button(t("scan_badge_print" if kind=="worker" else "scan_print"),icon="qr_code",on_click=open_label).props("flat dense")
 
 
-async def workbench(browser,node):
-    api=browser.api
-    site=f"{BASE}/sites/{node['site_id']}/scan-sessions"
-    state={}
-    reviewed={}
-    lock=asyncio.Lock()
-    options=["reprint"]
+async def workbench(browser, node):
+    """Keep one input for successive frames. The server owns each staged operation."""
+    from . import physical_scan_views as view
+    from .physical_location_views import BODY, FLAT, FOOT, LINE, MUTED, OUTLINE, PRIMARY, action_row, note
+
+    site = f"{BASE}/sites/{node['site_id']}/scan-sessions"
+    state = {}
+    reviewed = {}
+    lock = asyncio.Lock()
+    page = 0
+    options = ["reprint"]
     if node["can_move"]:
-        options+=["move","replace"]
+        options = ["move", "replace", *options]
     if node["can_administer"]:
-        options.insert(0,"inventory")
+        options.insert(0, "inventory")
 
     def path():
-        return BASE+"/scan-sessions/"+state["id"]
+        return BASE + "/scan-sessions/" + state["id"]
 
-    def message(exc):
-        feedback.set_text(error_text(exc,browser.error_text))
+    def feedback(text="", error=False):
+        status.set_text(text)
+        status.classes(replace="w-full px-6 pb-2 shrink-0 text-sm font-medium " + ("text-negative" if error else "text-teal-800"))
+        status.set_visibility(bool(text))
 
-    async def request(method,url,**kwargs):
+    async def request(method, url, **kwargs):
         try:
-            return await api.request(method,url,**kwargs)
+            return await browser.api.request(method, url, **kwargs)
         except ApiError as exc:
-            message(exc)
+            if dialog.value:
+                feedback(error_text(exc, browser.error_text), True)
             return None
 
-    def show(result):
-        if not result or not dialog.value:
+    def mode():
+        if state["action"] == "inventory":
+            return "tree" if state["subtree"] else "only"
+        return state["mode"]
+
+    def choose(value):
+        if lock.locked() or "id" in state:
             return
-        state.clear()
-        state.update(result)
-        chooser.set_visibility(False)
-        recent_host.set_visibility(False)
-        board.set_visibility(True)
-        step=state["step"]
-        caption.set_text(t("scan_action_"+state["action"])+" · "+t("scan_step_"+step))
-        frame.set_visibility(step in ("space","items","old_box","new_box","badge"))
-        if frame.visible:
-            frame.run_method("focus")
-        reason.set_visibility(step=="review" and state["action"] in ("move","replace"))
-        incomplete.set_visibility(step=="items" and state["action"]=="inventory")
-        detail.clear()
-        proof.clear()
-        reviewed.clear()
-        with detail:
-            if state["space_address"]:
-                ui.label(state["space_address"]).props("dir=ltr")
-            if state["action"]=="move":
-                ui.label(t(state["mode"]))
-            if state["worker"]:
-                ui.label(t("scan_worker")+" · "+state["worker"])
-            ui.label(t("scan_count")+" · "+str(state["count"])).props("data-scan-count")
-            flags(state)
-            for r in state["items"]:
-                with ui.row().classes("w-full items-center gap-3"):
-                    ui.label(r["code"]).props("dir=ltr").classes("font-mono")
-                    if r.get("box_code"):
-                        ui.label(r["box_code"]).props("dir=ltr")
-                    if step=="items" and state["action"]=="move" and r["kind"]=="aggregation" and state["box_choices"]:
-                        options={b["id"]:b["code"] for b in state["box_choices"]}
-                        ui.select(options,value=r["group_box_id"] if r["group_box_id"] in options else None,
-                            label=t("group_in_box"),on_change=partial(pack,r["id"])).props("outlined clearable").classes("min-w-48")
-                    if r["outcome"]:
-                        ui.badge(t("scan_"+r["outcome"]))
-                    for address in dict.fromkeys((r["expected_address"],r["address"],r["destination"])):
-                        if address:
-                            ui.label(display_location(address)).props("dir=ltr")
-                if step=="done" and state["action"]=="inventory" and r["kind"]=="aggregation" and r["outcome"] in ("elsewhere","unscanned") and node["can_move"]:
-                    ui.button(t("scan_correct"),on_click=partial(correct_location,browser,state["id"],r["id"])).props("flat")
-            if page_no[0] or state["has_more"]:
-                browser.pager(page_no[0],state["has_more"],load_page)
-            with ui.row():
-                if step=="items":
-                    ui.button(t("scan_finish"),on_click=partial(transition,"finish"))
-                    if state["action"]=="move":
-                        ui.button(t("scan_another"),on_click=partial(transition,"destination")).props("outline")
-                if step=="review":
-                    ui.button(t("review"),on_click=preview)
-                    if state["action"]!="replace":
-                        ui.button(t("scan_resume_items"),on_click=partial(transition,"resume")).props("flat")
-                if step not in ("done","cancelled"):
-                    ui.button(t("scan_discard"),on_click=partial(transition,"cancel")).props("flat")
-            if state.get("label"):
-                print_dialog(state["label"])
-        if result.get("feedback"):
-            feedback.set_text(t(result["feedback"]))
+        if state["action"] == "inventory":
+            state["subtree"] = value == "tree"
+        else:
+            state["mode"] = value
+        paint()
 
-    def flags(data):
-        for k in ("limited","manifest_changed","incomplete"):
-            if data.get(k):
-                ui.label(t("scan_"+k)).classes("text-amber-900")
-        if data.get("unresolved"):
-            ui.label(t("scan_unresolved")+" · "+str(data["unresolved"]))
+    def begin(action):
+        if action not in options or state:
+            return
+        state.update(action=action, mode="move", subtree=action=="inventory", count=0, items=[], worker=None,
+                     space_address=None, step={"replace":"old_box", "reprint":"items"}.get(action, "space"))
+        frame.set_value("")
+        reason.set_value("")
+        incomplete.set_value(False)
+        paint()
 
-    async def pack(unit,event):
+    async def load_page(number):
         async with lock:
-            show(await request("PUT",path()+f"/packing/{unit}",json=dict(box_id=event.value,version=state["version"])))
+            result = await request("GET", path(), params={"offset":25 * number})
+            if result:
+                await show(result, number)
+
+    async def pack(unit, event):
+        async with lock:
+            result = await request("PUT", path() + f"/packing/{unit}",
+                                   json=dict(box_id=event.value, version=state["version"]))
+            if result:
+                if page:
+                    result = await request("GET", path(), params={"offset":25 * page})
+                await show(result, page)
 
     async def transition(action):
         async with lock:
-            page_no[0]=0
-            result=await request("POST",path()+"/step",json=dict(version=state["version"],action=action,incomplete=bool(incomplete.value)))
-            show(result)
+            if not dialog.value:
+                return
+            if "id" not in state:
+                if action == "cancel":
+                    await reset()
+                return
+            result = await request("POST", path() + "/step", json=dict(
+                version=state["version"], action=action, incomplete=bool(incomplete.value)))
+            if result and action == "cancel":
+                await reset()
+            else:
+                await show(result)
+
+    async def discard():
+        if "id" not in state and not frame.value:
+            await reset()
+            return
+        with ui.dialog() as warning, ui.card().classes("w-[430px] max-w-full gap-3"):
+            dialog_title(warning, t("scanner_discard_title"), "warning_amber")
+            ui.label(t("scanner_discard_hint"))
+            async def accept():
+                warning.close()
+                await transition("cancel")
+            with dialog_footer():
+                ui.button(render_message("common.action.cancel"), on_click=warning.close).props("flat no-caps autofocus")
+                ui.button(t("scan_discard"), color="negative", on_click=accept).props(PRIMARY + " data-scan-discard")
+        warning.on("hide", warning.delete)
+        warning.open()
 
     async def framed(event):
+        await submit(event.args)
+
+    async def typed():
+        value = (frame.value or "").strip()
+        if value:
+            frame.set_value("")
+            await submit(dict(value=value, observed_at=datetime.now(timezone.utc).isoformat()))
+
+    async def submit(observation):
         async with lock:
-            if not state or not dialog.value:
+            if not dialog.value or not state or not hero.visible:
                 return
-            body=dict(event.args,event_id=str(uuid4()),version=state["version"])
-            try:
-                result=await api.request("POST",path()+"/input",json=body)
-            except ApiError as exc:
-                if exc.status_code not in (0,502,503,504):
-                    message(exc)
+            if "id" not in state:
+                data = {k:state[k] for k in ("action", "mode", "subtree")}
+                session = await request("PUT", site + "/" + str(uuid4()), json=data)
+                if not session or not dialog.value:
                     return
-                result=await request("POST",path()+"/input",json=body)
-            page_no[0]=0
-            show(result)
+                state.update(session)
+                paint()
+            body = dict(observation, event_id=str(uuid4()), version=state["version"])
+            try:
+                result = await browser.api.request("POST", path() + "/input", json=body)
+            except ApiError as exc:
+                if not dialog.value:
+                    return
+                if exc.status_code not in (0, 502, 503, 504):
+                    feedback(error_text(exc, browser.error_text), True)
+                    frame.run_method("focus")
+                    return
+                result = await request("POST", path() + "/input", json=body)
+            await show(result)
+
+    def requires_check():
+        return state["action"] == "move" and state["mode"] == "relocate"
 
     async def preview():
         async with lock:
-            submitted=dict(version=state["version"],reason=reason.value or "")
-            result=await request("POST",path()+"/review",json=submitted)
-            if not result or not dialog.value:
-                return
-            reviewed.update(submitted,token=result["token"],command_id=str(uuid4()))
-            proof.clear()
-            with proof:
-                if result.get("effects"):
-                    if state["action"]=="replace":
-                        ui.label(result["effects"]["old_code"]+" → "+result["effects"]["replacement_code"]).props("dir=ltr")
-                    show_review(result["effects"])
-                flags(result)
-                ui.button(t("scan_confirm"),on_click=save).props("data-scan-confirm")
+            await get_review()
+
+    async def get_review():
+        submitted = dict(version=state["version"], reason=reason.value or "")
+        if state["action"] in ("move", "replace") and not submitted["reason"].strip():
+            feedback(t("scan_reason"), True)
+            return
+        result = await request("POST", path() + "/review", json=submitted)
+        if not result or not dialog.value:
+            return
+        reviewed.update(submitted, token=result["token"], command_id=str(uuid4()))
+        feedback()
+        reason.props("readonly")
+        if result.get("effects"):
+            detail.clear()
+            with detail:
+                view.effects(result["effects"])
+        else:
+            flags.clear()
+            with flags:
+                view.flags({**state, **result})
+            flags.set_visibility(bool(list(flags)))
+        check.set_visibility(requires_check())
+        check.set_value(False)
+        actions()
+
+    def edit():
+        reviewed.clear()
+        paint()
 
     async def save():
         async with lock:
-            if not reviewed or reviewed["reason"]!=(reason.value or "") or reviewed["version"]!=state["version"]:
-                feedback.set_text(t("scan_changed"))
+            if not reviewed or reviewed["reason"] != (reason.value or "") or reviewed["version"] != state["version"]:
+                feedback(t("scan_changed"), True)
                 return
-            result=await request("POST",path()+"/confirm",json=reviewed.copy())
-            if result:
-                proof.clear()
-                show(result)
-                if result["step"]=="done":
-                    feedback.set_text(t("scan_step_done"))
+            if requires_check() and not check.value:
+                feedback(t("confirm_physical"), True)
+                return
+            payload = dict(reviewed, physical_confirmed=requires_check() and check.value)
+            result = await request("POST", path() + "/confirm", json=payload)
+            await show(result)
 
-    async def load_page(n):
-        async with lock:
-            page_no[0]=n
-            result=await request("GET",path(),params={"offset":25*n})
-            show(result)
+    async def show(result, number=0):
+        nonlocal page
+        if not result or not dialog.value:
+            return
+        page = number
+        state.clear()
+        state.update(result)
+        reviewed.clear()
+        if state["incomplete"]:
+            incomplete.set_value(True)
+        paint()
+        if state["step"] == "review" and state["action"] == "inventory":
+            await get_review()
+        if state.get("label"):
+            print_dialog(state["label"])
+
+    def actions():
+        footer.clear()
+        step = state["step"]
+        action = state["action"]
+        with footer:
+            if step in ("done", "cancelled"):
+                ui.button(t("scanner_new"), icon="qr_code_scanner", on_click=reset).props(FLAT)
+                ui.button(t("close"), icon="check", on_click=dialog.close).props(PRIMARY)
+                return
+            ui.button(t("scan_discard"), on_click=discard, color="blue-grey-8").props(FLAT)
+            with action_row().classes("items-center gap-2 ms-auto justify-end"):
+                if step == "items":
+                    if action == "move":
+                        another = bool(state["count"])
+                        ui.button(t("scan_another" if another else "loc_change"), icon="add" if another else "edit",
+                                  on_click=partial(transition,"destination")).props(OUTLINE)
+                    finish = ui.button(t("scan_finish"), on_click=partial(transition,"finish")).props(PRIMARY)
+                    finish.set_enabled("id" in state and (action == "inventory" or bool(state["count"])))
+                elif step == "review":
+                    if action != "replace":
+                        ui.button(t("scan_resume_items"), on_click=partial(transition,"resume")).props(OUTLINE)
+                    if not reviewed:
+                        ui.button(t("scanner_review"), on_click=preview).props(PRIMARY)
+                    else:
+                        label = "scan_confirm"
+                        if action in ("move", "replace"):
+                            ui.button(t("edit"), icon="edit", on_click=edit).props(FLAT)
+                        if action == "inventory":
+                            label = "scanner_save"
+                        if action == "move":
+                            label = "scanner_confirm_home" if state["mode"] == "home" else "scanner_confirm_move"
+                        confirm = ui.button(t(label), icon="check", on_click=save).props(PRIMARY + " data-scan-confirm")
+                        if requires_check():
+                            confirm.bind_enabled_from(check, "value")
+                else:
+                    if step=="space" and action=="move" and state["space_address"]:
+                        ui.button(t("scan_resume_items"), on_click=partial(transition,"resume")).props(OUTLINE)
+                    label = "scanner_verify" if step == "badge" else "scanner_continue"
+                    with ui.button(t(label), on_click=typed).props(PRIMARY).bind_enabled_from(
+                            frame, "value", lambda v: bool(v and v.strip())):
+                        ui.icon("arrow_forward", size="18px").classes("ms-2 rtl:rotate-180")
+
+    def paint():
+        # Keep the client language when the option that sent the event is removed.
+        with board:
+            paint_step()
+
+    def paint_step():
+        step, action = state["step"], state["action"]
+        guided = action in ("inventory", "move")
+        inventory = action == "inventory"
+        title.set_text(t("scan_action_" + action))
+        kicker.set_visibility(True)
+        chooser.set_visibility(False)
+        board.set_visibility(True)
+        footer.set_visibility(True)
+        steps.clear()
+        if guided and step != "cancelled":
+            with steps:
+                view.progress(step, inventory)
+        context.clear()
+        with context:
+            if step == "done":
+                view.receipt(state)
+            if guided and step == "space" and "id" not in state:
+                view.choices(inventory, mode(), choose)
+            else:
+                view.metadata(state)
+            if step == "review" and action == "move":
+                note(t("scanner_" + mode() + "_review"), warning=requires_check())
+        hero.set_visibility(step in ("space", "items", "old_box", "new_box", "badge"))
+        if hero.visible:
+            pic, heading, hint, field = view.prompt(step, action, mode(), bool(state["count"]))
+            art.set_name(view.picture(pic))
+            instruction.set_text(t(heading))
+            guidance.set_text(t(hint))
+            frame.set_label(t(field))
+            frame.run_method("focus")
+        feedback_key = state.get("feedback")
+        feedback(t(feedback_key) if feedback_key and feedback_key != "scan_accepted" else "", True)
+        flags.clear()
+        with flags:
+            view.flags(state)
+        incomplete.set_visibility(inventory and step == "items")
+        reason.set_visibility(step == "review" and action in ("move", "replace"))
+        reason.props(remove="readonly")
+        check.set_visibility(False)
+        flags.set_visibility(bool(list(flags)))
+        detail.clear()
+        with detail:
+            if inventory and step in ("review", "done"):
+                view.totals(state)
+            if step != "cancelled" and (state["items"] or step == "items" or page):
+                correction = partial(correct_location, browser, state["id"]) if (
+                    step == "done" and inventory and node["can_move"]) else None
+                view.listing(state, pack, correction)
+                more = state.get("has_more", False)
+                if inventory and step in ("items", "badge"):
+                    more = state["count"] > 25 * (page + 1)
+                if page or more:
+                    browser.pager(page, more, load_page)
+        detail.set_visibility(bool(list(detail)))
+        actions()
 
     async def reopen(key):
-        page_no[0]=0
-        show(await request("GET",BASE+"/scan-sessions/"+key))
-
-    async def create():
         async with lock:
             if state:
                 return
-            show(await request("PUT",site+"/"+str(uuid4()),json=dict(action=action.value,mode=mode.value,subtree=subtree.value)))
+            reason.set_value("")
+            incomplete.set_value(False)
+            await show(await request("GET", BASE + "/scan-sessions/" + key))
 
-    async def list_previous(n=0):
-        result=await request("GET",site,params={"offset":25*n})
+    async def list_previous(number=0):
+        result = await request("GET", site, params={"offset":25 * number})
         if not result or not dialog.value:
             return
-        recent_host.clear()
-        with recent_host:
-            for s in result["items"]:
-                ui.button(t("scan_action_"+s["action"])+" · "+t("scan_step_"+s["step"])+" · "+browser.format_time(s["created_at"]),
-                          on_click=partial(reopen,s["id"])).props("flat no-caps")
-            if n or result["has_more"]:
-                browser.pager(n,result["has_more"],list_previous)
+        recent.clear()
+        with recent:
+            if result["items"]:
+                ui.label(t("scan_recover")).classes(view.HEADING)
+            for session in result["items"]:
+                label = " · ".join((t("scan_action_"+session["action"]), t("scan_step_"+session["step"]),
+                                    browser.format_time(session["created_at"])))
+                ui.button(label, icon="history", on_click=partial(reopen,session["id"])).props(FLAT)
+            if number or result["has_more"]:
+                browser.pager(number, result["has_more"], list_previous)
 
-    page_no=[0]
-    with ui.dialog() as dialog,ui.card().props("data-scan-workbench").classes("w-[720px] max-w-full"):
-        ui.label(t("scan_workbench")).classes("text-xl font-semibold")
-        feedback=ui.label().props('role=status aria-live=polite').classes("text-primary")
-        with ui.column().classes("w-full") as chooser:
-            action=ui.select({k:t("scan_action_"+k) for k in options},value=options[0],label=t("bulk_mode")).props("outlined").classes("w-full")
-            mode=ui.select({k:t(k) for k in ("move","home","relocate")},value="move",label=t("bulk_mode")).props("outlined").classes("w-full")
-            mode.bind_visibility_from(action,"value",lambda v:v=="move")
-            subtree=ui.checkbox(t("scan_subtree"))
-            subtree.bind_visibility_from(action,"value",lambda v:v=="inventory")
-            with ui.row():
-                ui.button(t("scan_begin"),on_click=create)
-                label_button(api,"worker",None,browser.error_text)
-            ui.label(t("scan_recover")).classes("font-semibold")
-        recent_host=ui.column().classes("w-full")
-        with ui.column().classes("w-full") as board:
-            caption=ui.label().classes("text-lg font-semibold")
-            frame=ui.input(t("scan_input")).props('outlined autocomplete=off input-class="text-left" data-scan-frame').classes("w-full")
-            frame.props(':input-style="{direction: \'ltr\'}"')
-            frame.on("keydown",framed,js_handler=FRAME)
-            reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
-            incomplete=ui.checkbox(t("scan_partial"))
-            detail=ui.column().classes("w-full")
-            proof=ui.column().classes("w-full")
+    async def reset():
+        state.clear()
+        reviewed.clear()
+        steps.clear()
+        with chooser:
+            title.set_text(t("scan_workbench"))
+        kicker.set_visibility(False)
         board.set_visibility(False)
-        ui.button(t("close"),on_click=dialog.close).props("flat")
+        hero.set_visibility(False)
+        footer.set_visibility(False)
+        feedback()
+        chooser.set_visibility(True)
+        await list_previous()
+
+    with ui.dialog() as dialog, ui.card().props("data-scan-workbench").classes(
+            "w-full !max-w-[710px] !max-h-[94vh] flex-nowrap gap-0 p-0 rounded-xl overflow-hidden"):
+        title, kicker = view.header(dialog, node)
+        steps = ui.column().classes("w-full gap-0 shrink-0")
+        with ui.column().classes(BODY) as chooser:
+            ui.label(t("scan_begin")).classes(view.HEADING)
+            with ui.grid(columns=None).classes("w-full grid-cols-1 sm:grid-cols-2 gap-2"):
+                for key in options:
+                    ui.button(t("scan_action_" + key), icon=view.ACTIONS[key], on_click=partial(begin, key)).props(
+                        f"outline no-caps align=left data-scan-action={key}").classes("rounded-lg min-h-[52px]")
+            label_button(browser.api, "worker", None, browser.error_text).props("no-caps")
+            recent = ui.column().classes("w-full gap-1 border-t border-slate-200 pt-3")
+        with ui.column().classes(BODY) as board:
+            context = ui.column().classes("w-full gap-2")
+            with action_row().classes(view.PANEL + " bg-gradient-to-r rtl:bg-gradient-to-l from-sky-50 to-slate-50 flex-col sm:flex-row") as hero:
+                art = view.illustration("destination")
+                with ui.column().classes("w-full sm:flex-1 min-w-0 gap-1"):
+                    instruction = ui.label().classes("font-bold text-lg leading-tight")
+                    guidance = ui.label().classes(MUTED)
+                    frame = ui.input(placeholder=t("scanner_code")).props(
+                        'outlined stack-label autocomplete=off autocapitalize=off spellcheck=false data-scan-frame bg-color=white'
+                    ).classes("w-full mt-2")
+                    frame.props(':input-style="{direction: \'ltr\',textAlign: \'match-parent\'}"')
+                    with frame.add_slot("prepend"):
+                        ui.icon("qr_code_scanner", color="primary", size="22px")
+                    with frame.add_slot("append"):
+                        ui.button(icon="keyboard_return", on_click=typed).props("flat dense round").props["aria-label"] = t("scan_input")
+                    frame.on("keydown", framed, js_handler=FRAME)
+            flags = ui.column().classes("w-full gap-1")
+            detail = ui.column().classes("w-full gap-2")
+            incomplete = ui.checkbox(t("scan_partial"))
+            reason = ui.textarea(t("move_reason") + " *").props("outlined rows=2 maxlength=2000 required data-scan-reason").classes("w-full")
+            check = ui.checkbox(t("scanner_check")).props("data-scan-physical")
+        status = ui.label().props("role=status aria-live=polite").classes("px-6 pb-2 shrink-0")
+        footer = action_row().classes(FOOT)
+    dialog.on("hide", dialog.delete)
     dialog.open()
-    await list_previous()
+    await reset()
 
 
 async def correct_location(browser,session_id,unit):
@@ -378,7 +554,7 @@ async def correct_location(browser,session_id,unit):
     reviewed={}
     with ui.dialog() as dialog,ui.card().classes("w-[580px] max-w-full"):
         ui.label(t("scan_correct")+" · "+row["aggregation_number"]).classes("font-semibold")
-        fields=movement_fields(api,row,unit=True,error_text=browser.error_text)
+        fields=movement_fields(api,row,unit=True,error_text=browser.error_text, reason_field=lambda:reason)
         reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
         feedback=ui.label().props("role=status")
         async def preview():

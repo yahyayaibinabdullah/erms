@@ -417,6 +417,13 @@ maximum was 966 ms. No click exceeded three seconds.
 
 ## Space performance check after each change
 
+The [scanner verification record](verification/physical-scanner-2026-12-17.md)
+links the movement and inventory checks to the large Site measurements.
+The [worker badge record](verification/worker-badges-2026-12-17.md) includes
+the badge history pages on the populated API fixture. Deploy the API and
+WebUI together. Keep the existing worker identifiers. Badge administration
+requires no database migration or new grants.
+
 Run this command from the repository root after each change to space management.
 Use the API, WebUI, and Chrome test environments from the browser checks.
 Keep other test suites idle during the browser measurements.
@@ -436,6 +443,20 @@ and the data in its directory. Do not change a baseline to clear a failure.
    The grid requests 24 children per page. The Holdings check reads five rows
    per page for 52 boxes, 56 aggregations and 105 boxes that await placement.
    It also checks 50 members per page, location details and denied access.
+   The location dialogs request four boxes or six intermediate spaces per page.
+   Check the partial box code, reference, address, scan, boxes without a home,
+   intermediate levels, and empty results. Test each case with and without access.
+   See the [manual placement checks](verification/manual-placement-2026-12-17.md).
+   The six-box preview moves six empty boxes to six different shelves and rolls
+   back the changes. The test adds 56 packed aggregations and 100 children to
+   the initial data. It updates PostgreSQL statistics for the placement tables
+   before it times the preview. It also checks the six empty shelves before and
+   after this update. In `api/space-tree.json`, see `empty shelf validation`
+   under `expected_results`. Check that neither table has a sequential scan
+   or a fetched row during these load checks. The test needs PostgreSQL
+   statistics collection (`track_counts`) on the test server.
+   See the [migration 154 checks](verification/space-load-2026-12-17.md) for the
+   comparison with the previous function.
    The API report keeps the queries,
    expected IDs, measurements, and database plans. The environment report
    includes the PostgreSQL version and JIT availability.

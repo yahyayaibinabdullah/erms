@@ -221,6 +221,8 @@ def check_aggregation_storage_visibility(page, dialog):
     assert page.t("spaces.ui.same_current_location") not in picker.text
     page.activate(page.one(".q-expansion-item__container > .q-item", page.t("spaces.ui.other_locations"), scope=picker))
     page.click(page.t("spaces.ui.mark_missing"), scope=picker)
+    page.wait.until(lambda _: page.one("[data-use-location]", scope=picker).is_enabled())
+    page.click(page.t("spaces.ui.loc_use"), scope=picker)
     page.wait.until(lambda _: not page.visible("[data-location-search]"))
     page.activate(header)
     page.wait.until(lambda _: not fields[0].is_displayed())

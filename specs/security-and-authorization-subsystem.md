@@ -4,7 +4,7 @@
 **Approved:** 19 September 2026
 **Project:** ERMS / wathiq  
 **Prepared:** 19 September 2026  
-**Revision:** 0.9 — bounded historical actor autocomplete and capped Audit Trail search
+**Revision:** 0.10 — worker badge administration in User details
 
 **Approved amendment — 18 November 2026:** The resource-type gate and extended
 governance bypass below form part of the approved updated specification.
@@ -396,14 +396,14 @@ The privilege catalogue includes the following entries.
 | `authorization.administer` | Create and maintain profiles, profile privileges, role-profile assignments, governance-role flags, and child-default ACL administration |
 | `authorization.explain` | Diagnose effective access for another user, subject to the examiner's own resource access and clearance |
 | `security_levels.administer` | Create and maintain the security-level catalogue |
-| `identity.users.administer` | Create, edit, activate, deactivate, suspend, unsuspend, issue temporary passwords for, and eventually delete users |
+| `identity.users.administer` | Create, edit, activate, deactivate, suspend, unsuspend, issue temporary passwords for, and eventually delete users. View badge status, issue a badge, reveal its code, print it, or replace it for an active person. |
 | `identity.sessions.administer` | Inspect and revoke other users' login sessions |
 | `organization.browse` | Browse the organization hierarchy and view concise organizational-unit, role, and user summaries without receiving administration rights |
 | `organization.administer` | Create, edit, activate, deactivate, and eventually delete organizational units and roles; maintain role supervision and assignments |
 | `aggregation_types.administer` | Maintain aggregation types, fields, choices, translations, defaults, and type See/Use role grants |
 | `record_types.administer` | Maintain record types, fields, choices, translations, defaults, and type See/Use role grants |
 | `classifications.administer` | Create, edit, publish, unpublish, activate, deactivate, migrate, and delete classification schemes and classifications |
-| `audit.view` | View the system-wide audit trail and entity histories |
+| `audit.view` | View the system-wide audit trail and entity histories, including worker badge events. History excludes badge codes. |
 
 The resource-type implementation introduced `aggregation_types.administer`
 (**Administer aggregation types**) and `record_types.administer`

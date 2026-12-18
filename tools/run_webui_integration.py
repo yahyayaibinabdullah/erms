@@ -68,7 +68,7 @@ def main():
     parser.add_argument('--fixed-fixture', action='store_true',
                         help='Use dated synthetic records, paged branches and published Arabic for browser baselines')
     parser.add_argument('--browser', choices=['chrome', 'edge', 'firefox', 'safari'])
-    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
+    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
                         help='Subset runs supplement, rather than replace, full browser acceptance')
     parser.add_argument('--maildev', action='store_true',
                         help='Verify local SMTP delivery through the repository-managed MailDev instance')
@@ -207,7 +207,7 @@ def main():
             if args.browser_scope in {'resource-types', 'type-role-removal'}:
                 seed_command += '; from tools.webui_browser_resource_types import seed_language; seed_language()'
             if args.browser_scope in ('physical-spaces','physical-finder','physical-wizard','site-administration','physical-placement','physical-scanning','physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release'):
-                seed_command += '; from tools.webui_browser_spaces import seed_spaces; seed_spaces()'
+                seed_command += f'; from tools.webui_browser_spaces import seed_spaces; seed_spaces(request_browser={args.browser_scope == "physical-requests"})'
             if args.browser_scope in ('physical-wizard','physical-transfer'):
                 seed_command += '; from tools.webui_browser_spaces import enable_site_notices; enable_site_notices()'
             if args.browser_scope in {'disposition', 'application'}:

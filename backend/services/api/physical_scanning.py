@@ -46,6 +46,7 @@ class Review(Version):
 class Confirm(Review):
     token: str=Field(min_length=1,max_length=128)
     command_id: UUID
+    physical_confirmed: bool=False
 
 
 def conflict(code="scan_step"):
@@ -222,6 +223,9 @@ def step(key:UUID,p:Transition,connection:Database):
     check(s,p,"space","items","old_box","new_box","badge","review")
     if p.action=="destination" and s["action"]=="move" and s["step"]=="items":
         s=change(c,s,step="space")
+    elif p.action=="resume" and s["action"]=="move" and s["step"]=="space" and s["space_id"]:
+        # Keep the last destination until the worker scans the next one.
+        s=change(c,s,step="items")
     elif p.action=="cancel":
         s=change(c,s,step="cancelled")
     elif p.action=="resume" and s["step"] in ("review","badge") and s["action"]!="replace":
@@ -277,10 +281,12 @@ def reviewed(c,s,p,*,commit=False):
     if not p.reason.strip():
         conflict("scan_reason")
     if s["action"]=="move":
+        if commit and s["mode"]=="relocate" and not p.physical_confirmed:
+            conflict("confirm_physical")
         group=bulk.Assignment(mode=s["mode"],items=[dict(kind=r["kind"],id=r["id"]) for r in stages],
             grouping={r["id"]:r["group_box_id"] for r in stages if r["kind"]=="aggregation" and r["group_box_id"]},
             mappings=[dict(kind=r["kind"],id=r["id"],destination_id=r["destination_id"]) for r in stages],
-            reason=p.reason,physical_confirmed=True)
+            reason=p.reason,physical_confirmed=commit and p.physical_confirmed)
         operation,args=bulk.run_assignment,(group,)
     else:
         group=bulk.Replacement(replacement_id=s["new_box_id"],reason=p.reason)
@@ -305,7 +311,7 @@ def review(key:UUID,p:Review,connection:Database):
 def confirm(key:UUID,p:Confirm,connection:Database):
     c=connection
     s=session(c,key)
-    fingerprint=bulk.digest(p.model_dump(mode="json"))
+    fingerprint=bulk.digest(p.model_dump(mode="json",exclude=set() if p.physical_confirmed else {"physical_confirmed"}))
     if s["step"]=="done" and s["confirmation_key"]==p.command_id:
         if s["confirmation_digest"]!=fingerprint:
             conflict("scan_changed")

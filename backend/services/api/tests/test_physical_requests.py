@@ -436,3 +436,102 @@ def test_recipient_access_and_stale_review(client, aggregation):
     ok(act(client, line, "review"))
     assert act(client, line, "queue", version=1).status_code == 412
     assert act(client, line, "queue", reason=" ").status_code == 422
+
+
+def test_request_picker_and_selection(client, aggregation):
+    key = aggregation["id"]
+    child = ok(
+        client.post(
+            "/api/v1/aggregations",
+            json=dict(
+                aggregation_number="PICK-123",
+                title="Test archives",
+                parent_aggregation_id=key,
+                description="Find_literal%text",
+                medium=aggregation["medium"],
+            ),
+        )
+    )["id"]
+    missing = ok(
+        client.post(
+            "/api/v1/aggregations",
+            json=dict(
+                aggregation_number="PICK-234",
+                title="Test room",
+                classification_id=1,
+                medium="physical",
+            ),
+        )
+    )["id"]
+    me, other, role, _ = prepare(client, [key])
+    _set_aggregation_acl(child, role, ACL)
+    _set_aggregation_acl(missing, role, ACL)
+
+    def items(**params):
+        return ok(
+            client.get(
+                BASE + "/selectors/items",
+                params=dict(include_unavailable=True, **params),
+            )
+        )["items"]
+
+    assert ok(client.get(BASE))["has_published_site"]
+    assert items(q="find_literal%")[0]["id"] == child
+    assert items(q="find_literal%")[0]["description"] == "Find_literal%text"
+    assert items(q="pick-123")[0]["blocked"] is None
+    assert items(q="pick-123", medium=aggregation["medium"])[0]["id"] == child
+    different = "mixed" if aggregation["medium"] == "physical" else "physical"
+    assert not items(q="pick-123", medium=different)
+    assert items(q="TEST ROOM")[0]["blocked"] == "location_required"
+    assert items(q="PICK-", limit=1, offset=1)[0]["id"] == missing
+    assert items(parent_id=key)[0]["id"] == child
+    assert items(classification_id=1, q="PICK-")[0]["id"] == missing
+    for q in ("second@", "SECOND@test.invalid", "second", "worker"):
+        person = ok(client.get(BASE + "/selectors/recipients", params=dict(q=q)))[
+            "items"
+        ][0]
+        assert person["id"] == other and person["email"] == "second@test.invalid"
+
+    def check(ids):
+        return client.post(
+            BASE + "/check-selection", json=dict(recipient_id=me, aggregation_ids=ids)
+        )
+
+    assert ok(check([key, child]))["eligible"]
+
+    def recipients(**params):
+        return ok(
+            client.get(
+                BASE + "/selectors/recipients",
+                params=dict(aggregation_ids=[key, child], **params),
+            )
+        )
+
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO users(name,email) VALUES('No access','restricted@test.invalid')"
+        )
+        expected = conn.execute(
+            """SELECT id, user_can_view_aggregation(id,%s)
+            AND user_can_view_aggregation(id,%s) AS eligible FROM users
+            WHERE status='active' AND account_type='person' ORDER BY eligible DESC,name,id""",
+            (key, child),
+        ).fetchall()
+    assert recipients(q="restricted")["items"][0]["blocked"] == "recipient_blocked"
+    assert [r["id"] for r in recipients(limit=100)["items"]] == [
+        r["id"] for r in expected
+    ]
+    assert [r["id"] for r in recipients(limit=100, eligible_only=True)["items"]] == [
+        r["id"] for r in expected if r["eligible"]
+    ]
+    assert recipients(limit=1)["total"] == len(expected)
+    assert recipients(limit=1, offset=1)["items"][0]["id"] == expected[1]["id"]
+    assert check([missing]).status_code == 404
+    _set_aggregation_acl(key, role, set())
+    assert not items(selected=key)
+    assert not recipients()["items"]
+    assert (
+        client.get(BASE + "/selectors/items", params=dict(parent_id=key)).status_code
+        == 404
+    )
+    assert check([key]).status_code == 404

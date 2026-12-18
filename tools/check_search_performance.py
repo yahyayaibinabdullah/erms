@@ -495,7 +495,8 @@ def main():
                               else 'disabled only within search execution; previous setting restored'),
                 'data_checksums':c.execute('SHOW data_checksums').fetchone()['data_checksums'],
                 'wal_log_hints':c.execute('SHOW wal_log_hints').fetchone()['wal_log_hints'],
-                'fixture_maintenance':'VACUUM ANALYZE after bulk load; no search warm-up',
+                'fixture_maintenance':('VACUUM ANALYZE after bulk load. Analyze placement tables after adding the physical items.'
+                                       if args.space_tree_only else 'VACUUM ANALYZE after bulk load; no search warm-up'),
                 'post_load_idle_seconds':args.settle_seconds,
                 'diagnostics':'Artifact writes buffered until all requests finish; oracle and EXPLAIN remain between timed requests',
                 'cpu_count':os.cpu_count()},indent=2))

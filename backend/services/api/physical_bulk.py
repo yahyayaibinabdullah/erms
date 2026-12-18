@@ -206,6 +206,9 @@ def owners(group, keys, boxes, units):
             container = a[side+"_box_id"]
             if k in group.grouping:
                 result[k,side] = ("box",group.grouping[k])
+            elif group.mode=="relocate" and a["current_box_id"] in boxes:
+                # The packed box sets both locations, even if another box held the reservation.
+                result[k,side] = ("box",a["current_box_id"])
             elif container in boxes:
                 result[k,side] = ("box",container)
             elif ("aggregation",k) in keys and not membership:

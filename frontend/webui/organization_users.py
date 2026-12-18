@@ -296,6 +296,16 @@ def build_organization_users(
                         with ui.column().classes("gap-1 border-b border-slate-100 pb-1.5"):
                             ui.label(render_message("webui.select_user_details.label.user_id_2afe38aa")).classes("detail-field-label")
                             ui.label(str(person["id"])).classes("font-medium tabular-nums")
+                    privileges = set((principal or {}).get("global_privileges", []))
+                    if (person.get("account_type") == "person" and person.get("status") == "active"
+                            and "identity.users.administer" in privileges):
+                        from .worker_badges import worker_badge
+                        worker_badge(
+                            api, person, render_user_avatar, format_timestamp, error_message,
+                            can_view_history="audit.view" in privileges,
+                            current=lambda: get_principal() is principal and view_token is token
+                            and current_page() == "user-details",
+                        )
                     user_metadata_panel.__exit__(None, None, None)
                 if person.get("account_type") == "service" and can_administer_text_indexers:
                     with ui.row().classes("dashboard-overview-heading w-full items-center"):

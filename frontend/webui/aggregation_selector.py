@@ -11,7 +11,7 @@ from nicegui import ui
 def build_aggregation_selector(
     *, api, bind_remote_scheme_select, error_message, tree_expander_icon,
 ):
-    async def browse_advanced_aggregation(target_control: Any, *, record_creation=False, digital_only=False, resource_kind="aggregation", exclude_id=None, on_select=None, active=lambda: True) -> None:
+    async def browse_advanced_aggregation(target_control: Any, *, record_creation=False, digital_only=False, resource_kind="aggregation", exclude_id=None, on_select=None, active=lambda: True, request_picker=None) -> None:
         dialog = ui.dialog()
         content: Any = None
         scheme_control: Any = None
@@ -22,10 +22,18 @@ def build_aggregation_selector(
         async def load_collection(path: str, *, append: bool = False) -> None:
             requested_scheme = browser['scheme_id']
             collection = browser["collections"].setdefault(path, {"items": [], "next_cursor": None})
-            page = await api.browse_page(
-                path, cursor=collection["next_cursor"] if append else None, limit=50,
-                **({"record_creation": True, "digital_only": digital_only} if record_creation and (path.endswith("/aggregations") or path.startswith("aggregations/")) else {}),
-            )
+            try:
+                if request_picker and (path.endswith("/aggregations") or path.startswith("aggregations/")):
+                    page = await request_picker.load(path, collection["next_cursor"] if append else 0)
+                else:
+                    page = await api.browse_page(
+                        path, cursor=collection["next_cursor"] if append else None, limit=50,
+                        **({"record_creation": True, "digital_only": digital_only} if record_creation and (path.endswith("/aggregations") or path.startswith("aggregations/")) else {}),
+                    )
+            except ApiError as error:
+                if current():
+                    ui.notify(error_message(error), color="negative")
+                return
             if not current() or browser['scheme_id'] != requested_scheme:
                 return
             collection["items"] = [*collection["items"], *page["items"]] if append else list(page["items"])
@@ -99,7 +107,12 @@ def build_aggregation_selector(
                             ui.label(item.get("code") or item.get(node_kind + "_number")).classes(
                                 "text-xs text-slate-500"
                             )
-                        if node_kind == resource_kind and item['id'] != exclude_id:
+                            if request_picker and item.get("blocked"):
+                                from .physical_request_views import tr
+                                ui.label(tr(item["blocked"])).classes("text-xs text-amber-900")
+                        if request_picker and node_kind == "aggregation":
+                            request_picker.option(item, render_tree)
+                        elif node_kind == resource_kind and item['id'] != exclude_id:
                             ui.button(
                                 render_message("webui.render_collection.button.select_c2c58965"), icon="check",
                                 on_click=lambda _, selected=item: select_aggregation(selected),
@@ -136,6 +149,10 @@ def build_aggregation_selector(
         def render_tree() -> None:
             if not current():
                 return
+            if request_picker:
+                footer.clear()
+                with footer:
+                    request_picker.footer(dialog, render_tree)
             content.clear()
             with content:
                 scheme_id = browser.get("scheme_id")
@@ -151,16 +168,24 @@ def build_aggregation_selector(
             await load_collection(f"classification-schemes/{scheme_id}/roots")
             render_tree()
 
-        with dialog, ui.card().classes("w-[760px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)]"):
+        card_style = "w-[760px] max-w-[calc(100vw-32px)] max-h-[calc(100vh-32px)]"
+        if request_picker:
+            card_style = "physical-request-dialog w-full !max-w-[760px] max-h-[90vh] overflow-auto flex-nowrap rounded-xl sm:p-6"
+        with dialog, ui.card().classes(card_style):
             with ui.row().classes("w-full items-center"):
                 ui.label(render_message("webui.browse_advanced_aggregation.label.browse_classification_and_aggregation_hier_26704b25")).classes("text-xl font-semibold")
                 ui.space(); ui.button(icon="close", on_click=dialog.close).props("flat round")
             scheme_control = ui.select({}, label=render_message("webui.browse_advanced_aggregation.select.classification_scheme_84f93d50")).props("outlined dense options-dense use-input input-debounce=0").classes("w-full")
             bind_remote_scheme_select(scheme_control)
             content = ui.column().classes("w-full gap-2 overflow-y-auto max-h-[calc(100vh-150px)]")
+            if request_picker:
+                content.classes("min-h-24 max-h-[45vh] border border-slate-200 rounded-lg p-2",
+                                remove="max-h-[calc(100vh-150px)]")
+                footer = ui.column().classes("w-full gap-2")
+                dialog.props("data-request-tree")
         dialog.open()
         try:
-            schemes = await api.browse_schemes()
+            schemes = await api.browse_schemes(limit=25)
             if not current():
                 return
             scheme_control.options = {item["id"]: f"{item['code']} — {classification_title(item)}" for item in schemes}
