@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.15, 17 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.16, 18 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,9 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.16 specifies when **Hierarchy wizard** appears in **Space actions**.
+See section 3.1.
 
 Revision 1.15 adds worker badge administration to User details. It keeps one active
 identifier for the worker across self-service and administration.
@@ -112,10 +115,19 @@ scan identifier.
 
 ### 3.1 Site hierarchy creation wizard — SPM-14
 
-Open **Hierarchy wizard** on a Site with **no sub-spaces**. Require `spaces.administer`
-globally and at that Site. Any child blocks the wizard, including an empty, deactivated,
-imported, or manually created child. Show the reason and let the administrator browse the Site.
-Check this rule on the server at start and at creation.
+In the Site preview and on **Properties**, show **Hierarchy wizard** under
+**Space actions** only when all three conditions apply.
+
+- The user has `spaces.administer` globally and at this Site.
+- The Site has no sub-spaces. Any child counts, including an empty, deactivated,
+  imported, or manually created child.
+- The Site has at least one configured level below Site. For example, a Site
+  configured for Rooms can have no Rooms yet.
+
+Otherwise, omit the action. Keep **Edit Site levels** available to Site administrators.
+Show the progress of an active operation separately. Check access and the Site
+on the server at start and at creation. If another user adds a child after the
+page loads, explain why the wizard cannot proceed and let the administrator browse the Site.
 
 1. Use the levels selected for this Site. A Site-only hierarchy needs no wizard.
    Keep the configured order. For each
@@ -1426,7 +1438,7 @@ the phase that owns each requirement.
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
 | SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. Check the compact grid, action panel, and placement indicators. Repeat the [space benchmark](../docs/physical-space-release.md#space-performance-check-after-each-change) after each space management change. |
-| SPM-14 Wizard | Verify all seven illustrations, skipped levels, per-parent totals, capacity, the highlighted address, and edited counts in English and Arabic. Try a manual, inactive, imported, or concurrently created child. Check background progress, restart, atomic creation, notification, retry, and leaf deletion under concurrent placement. Verify that a pruned intermediate space remains ineligible. |
+| SPM-14 Wizard | Check all three conditions in section 3.1 in the Site preview and on Properties. Check that the action disappears after creation. Verify all seven illustrations, skipped levels, per-parent totals, capacity, the highlighted address, and edited counts in English and Arabic. Try a manual, inactive, imported, or concurrently created child. Check background progress, restart, atomic creation, notification, retry, and leaf deletion under concurrent placement. Verify that a pruned intermediate space remains ineligible. |
 | SPM-15 Site details | Require name, address, telephone, and a valid system user. Verify number formatting, bounded contact search, retained selection, and absence of new authority. |
 | SPM-16 JSON transfer | Round-trip a complete definition across instances. Test all four export choices, missing and ambiguous matches, replacements, cancellation, code conflicts, upload size, rollback, and retry. Verify more than 50,000 spaces, status after navigation, download access and completion messages. Check fresh IDs, excluded holdings and grants, local history, deactivation, and destination Draft status. |
 | SPM-17 Publication | Test manual and imported Drafts, operational denial through selectors, direct requests and scans, eligible setup, failed and stale publication, valid publication, inherited status, and publisher history. |

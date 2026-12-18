@@ -55,8 +55,16 @@ stays in place. A progress indicator shows while the tab loads. The tree appears
 only in the hierarchy browser. **Back to hierarchy**
 restores the selected space and open branches. Use **Create Site**, **Add**, or **Edit**
 to change the storage structure. Enter the Site name and code once. Select **Levels below Site**.
-Use **Edit Site levels** to review changes to that Site. To build an empty Site, open **Hierarchy wizard**,
-enter the counts, and select **Review spaces**. The [level breakdown](../frontend/webui/physical_space_review.py)
+Use **Edit Site levels** to review changes to that Site.
+The [Space actions panel](../frontend/webui/physical_space_browser.py) uses
+`can_administer`, `has_children`, and `levels` from the selected Site.
+It shows **Hierarchy wizard** only to an administrator if the Site has no children
+and the configured hierarchy includes a level below Site. The preview and
+**Properties** use the same panel. This check needs no extra request.
+The server checks the Site again when the wizard opens and before creation.
+
+In **Hierarchy wizard**, enter the counts and select **Review spaces**.
+The [level breakdown](../frontend/webui/physical_space_review.py)
 uses the configured levels and totals from one preview. It shows up to seven rows and one
 example address. Select a row to change the illustration, capacity, and highlighted code.
 This action makes no new API request. If a count or security level changes during

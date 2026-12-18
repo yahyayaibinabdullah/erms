@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.8, 17 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.9, 18 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -11,6 +11,8 @@ Implement the
 Its requirement IDs and approved decisions define the scope. Follow the nine phases in order.
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
+
+Revision 1.9 adds the visibility checks for the Site wizard to Phase 2.
 
 Revision 1.8 aligns Phase 4 permanent relocation with box placement. Phase 5 uses
 the same rule and the approved illustrated movement and inventory dialogs.
@@ -135,8 +137,10 @@ Use the approved wizard and browser interactions.
    of the eight space types. In Create Site, enter the Site name and code and select its descendant levels. For a child, show its parent. Apply code, physical order,
    security, deactivation, and Site contact and settings rules. Support generated and manual
    spaces. Save updates the selected node and its history. Cancel discards the dialog changes.
-3. Implement the two-step wizard. Check that the Site has no sub-spaces when it starts and when
-   it commits. Use only this Site’s selected levels. Show counts for each included parent type,
+3. Implement the two-step wizard. Show its action only to administrators of an empty Site
+   with at least one level below Site. Use the same rule in the preview and on **Properties**.
+   Check that the Site has no sub-spaces when the wizard starts and when it commits.
+   Use only this Site’s selected levels. Show counts for each included parent type,
    live totals, and security defaults. In **Review spaces**, show one row per level and
    one example address. Connect the selected row to its illustration, capacity, and address
    code. Verify **Edit counts** and both reading directions. Serialize manual and wizard

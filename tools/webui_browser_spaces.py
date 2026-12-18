@@ -43,6 +43,12 @@ def enable_site_notices():
         configure(c, admin, "Archive operations", "space-wizard")
 
 
+def check_site_actions_without_wizard(page, wording):
+    actions = page.one("[data-space-actions]")
+    page.button(wording("edit_site_levels"), actions)
+    assert wording("wizard") not in actions.text
+
+
 def check_spaces(page):
     from tools.check_webui_browser import plain
     from selenium.webdriver.common.action_chains import ActionChains
@@ -576,9 +582,7 @@ def check_spaces(page):
             button("publish")
             button("publish",dialog())
             page.see(wording("published"))
-            button("wizard")
-            page.see(wording("wizard_has_children"))
-            page.wait.until(lambda _:not page.visible(".q-notification"))
+            check_site_actions_without_wizard(page, wording)
         with page.check(language+" place a box and pack a physical aggregation"):
             button("open_details")
             button("holdings")
@@ -1582,11 +1586,14 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
     """Check wizard progress in both languages. Build one large Site."""
     from selenium.webdriver.common.keys import Keys
     from tools.webui_browser_shell import record_resize_notifications
+    from tools.webui_space_tab_timings import wait_for_hierarchy
 
     levels = ["building", "floor", "room", "bay", "row", "shelf", "slot"]
     address = "BL/BL01/F01/RM01/BY01/RW01/SH01/SL01"
+    sites = {}
     for code, types, usage, limit in (("BL", levels, "required", None),
                                       ("AW", levels[2:], "required", None),
+                                      ("ST", [], "optional", 4),
                                       ("EN", ["room", "shelf"], "optional", 4),
                                       ("AR", ["room", "shelf"], "optional", 4)):
         response = page.api.post("/api/v1/physical-spaces/sites", json={
@@ -1595,6 +1602,7 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
             "address":"Archive Road", "telephone":"123", "contact_user_id":contact,
             "box_usage":usage, "terminal_limit":limit, "translations":{"ar":{"name":"أمانة الوثائق"}}})
         response.raise_for_status()
+        sites[code] = response.json()["id"]
 
     def count_fields(form, expected):
         def all_visible(_):
@@ -1602,12 +1610,16 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
             return fields if len(fields) == expected else False
         return page.wait.until(all_visible)
 
-    def open_wizard(code, counts):
+    def select_site(code):
         name = "أمانة الوثائق" if page.language == "ar" else "Amana Wathaiq"
         current = page.one('[data-space-tree] button[aria-current="true"]')
         if current.text != code + " · " + name:
             page.activate(page.one("[data-space-tree] button", code + " · " + name))
         page.wait.until(lambda _: any(node.text == code for node in page.visible("[data-space-summary] [dir=ltr]")))
+        return name
+
+    def open_wizard(code, counts):
+        name = select_site(code)
         button("wizard")
         form = dialog()
         inputs = count_fields(form, len(counts))
@@ -1626,6 +1638,12 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
     for language in ("en", "ar"):
         if language != page.language:
             page.language_change(language, on_settings=False)
+        with page.check("hide the wizard when the Site has no levels below it"):
+            select_site("ST")
+            check_site_actions_without_wizard(page, wording)
+            button("open_details")
+            check_site_actions_without_wizard(page, wording)
+            button("back_tree")
         with page.check("review all levels and select each illustration"):
             form = open_wizard("BL", [1,1,4,10,2,20,48])
             review_levels(address, 78526, levels)
@@ -1687,6 +1705,10 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
             page.wait.until(lambda _:not page.visible(".q-dialog"))
             page.wait.until(lambda _: "RM01" in page.one("[data-space-tree]").text)
             assert not page.visible("[data-wizard-progress]")
+            check_site_actions_without_wizard(page, wording)
+            button("open_details")
+            check_site_actions_without_wizard(page, wording)
+            button("back_tree")
     with page.check("create 78,524 spaces, leave the Site and recover progress"):
         form = open_wizard("AW", [4,10,2,20,48])
         button("generate", form)
@@ -1702,9 +1724,11 @@ def check_wizard(page, role, level, contact, wording, button, dialog, review_lev
         page.wait.until(lambda _: any("78,524" in el.text and "%" in el.text
                                       for el in page.visible("[data-wizard-progress]")))
         page.capture("wizard-running-ar")
+        assert wait_for_hierarchy(page.api, f"/api/v1/physical-spaces/sites/{sites['AW']}/wizard") == 78524
         page.wait.until(lambda _:not page.visible("[data-wizard-progress]"))
         page.wait.until(lambda _: "RM04" in page.one("[data-space-tree]").text)
         assert not page.visible("[data-wizard-tree]")
+        check_site_actions_without_wizard(page, wording)
 
 
 def check_storage_finder(page, role, level, contact, wording):

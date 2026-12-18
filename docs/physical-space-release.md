@@ -78,7 +78,7 @@ including the populated upgrades and the English and Arabic browser journeys.
 | SPM-11 | [Site grants](../backend/services/api/physical_spaces.py), [request access](../backend/services/api/physical_requests.py), and [route policies](../security/operation-policy-registry.json) | [Foundation cases](../backend/services/api/tests/test_physical_space_foundation.py) check grants and administrator lockout. [Requests](../backend/services/api/tests/test_physical_requests.py) and [placement](../backend/services/api/tests/test_physical_placement.py) check effective roles, self-approval, Site scope, and loss of access. |
 | SPM-12 | [Movement events](../database/migrations/138_physical_aggregation_locations.sql) and [custody events](../backend/services/api/physical_loans.py) | [Placement](../backend/services/api/tests/test_physical_placement.py), [loans](../backend/services/api/tests/test_physical_loans.py), and [destruction](../backend/services/api/tests/test_disposition_physical.py) check linked history, access, audit rollback, and evidence retained after destruction. |
 | SPM-13 | [Release rehearsal](../tools/check_physical_space_release.py), [generator resolution](../backend/services/api/code_generation_creation.py), and [WebUI](../frontend/webui/physical_space_browser.py) | [Upgrade and journey](../backend/services/api/tests/physical_space_release_cases.py), [collection reports](../backend/services/api/tests/test_disposition_physical_presentation.py), [browser](../tools/webui_browser_space_release.py), [closure and inheritance](../backend/services/api/tests/test_api.py), and [timing checks](../tools/physical_space_performance.py). See the results below. |
-| SPM-14 | [Site wizard](../backend/services/api/space_setup.py) and [level breakdown](../frontend/webui/physical_space_review.py) | The [physical-wizard browser check](../tools/webui_browser_spaces.py) covers English and Arabic, illustrations, address highlights, capacity, edits, and confirmation. [Setup cases](../backend/services/api/tests/test_space_setup.py) check generation, skipped levels, retry, and concurrent creation. [Transfer cases](../backend/services/api/tests/test_site_transfer.py) check denial after import. |
+| SPM-14 | [Space actions](../frontend/webui/physical_space_browser.py), [Site wizard](../backend/services/api/space_setup.py) and [level breakdown](../frontend/webui/physical_space_review.py) | [Action tests](../frontend/webui/interaction/tests/test_physical_space_editors.py) check administration rights, existing children and configured levels in English and Arabic. The [physical-wizard browser check](../tools/webui_browser_spaces.py) checks the preview and Properties, illustrations, address highlights, capacity, edits, and confirmation. [Setup cases](../backend/services/api/tests/test_space_setup.py) check generation, skipped levels, retry, and concurrent creation. [Transfer cases](../backend/services/api/tests/test_site_transfer.py) check denial after import. |
 | SPM-15 | [Site properties and selectors](../backend/services/api/physical_spaces.py) and [dialogs](../frontend/webui/physical_space_dialogs.py) | [Foundation cases](../backend/services/api/tests/test_physical_space_foundation.py) and [setup cases](../backend/services/api/tests/test_space_setup.py) check required properties, authorizations, and lookup of a selected contact. |
 | SPM-16 | [Site transfer](../backend/services/api/site_transfer.py) and [file format](../specs/site-definition-json.md) | [Transfer cases](../backend/services/api/tests/test_site_transfer.py) cover all four privacy choices, reference replacement, conflict, cancellation, atomic retry, and new Draft identities. [Volume case](../backend/services/api/tests/space_wizard_volume.py) checks 78,525 spaces and creation events. [Transfer work checks](../backend/services/api/tests/test_site_transfer_work.py) cover access, retry and messages. |
 | SPM-17 | [Site setup and publication](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) and [transfer cases](../backend/services/api/tests/test_site_transfer.py) check Draft visibility, publication readiness, and imported Draft restrictions. |
@@ -650,3 +650,93 @@ removed all three temporary databases.
 | All tab selections | 54 | 67 | 115 | 131 |
 | All API requests | 1,063 | 8.45 | 86.11 | 940.99 |
 | Six-box placement preview | 3 | 74.43 | 82.47 | 82.47 |
+
+### Hierarchy wizard action on 18 December 2026
+
+The [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+checked four cases in English and Arabic. An administrator could open the wizard
+on a Site with a Room level and no rooms. The action was absent without Site
+administration rights, after creation of a child, and on a Site with no lower level.
+Administrators could still select **Edit Site levels**.
+
+The [Chrome checks](../tools/webui_browser_spaces.py) verified the preview and
+**Properties** in both languages. The first run reached the 20-second browser
+wait while the worker was still creating 78,524 spaces. The test now waits for
+the worker with the [existing background check](../tools/webui_space_tab_timings.py).
+It then checks the browser with the same 20-second wait. All ten checks passed
+on the repeat run. The test recovered progress after navigation, confirmed the
+processed count, and checked that the wizard action disappeared. Both runs
+removed their disposable databases.
+
+Chrome changed from 159.0.8154.59 to 159.0.8154.108. The runner rejected the
+comparison with the original reference. The following measurements use the
+new browser version on the same Mac. One client used PostgreSQL 18.4 without
+JIT. No other test suite ran during the measurements.
+
+The [reference run](verification/space-wizard-action-reference-2026-12-18.json)
+used revision `23e4c5e8` with the same browser. We used the runner's comparison
+function on the [first run](verification/space-wizard-action-2026-12-18.json)
+with this reference. All 54 browser selections passed. Four API groups failed
+the comparison. No request exceeded three seconds. The runner removed all
+six disposable databases.
+
+| Measurement after the change | Samples | Median (ms) | 95th percentile (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 56 | 70 | 70 |
+| Large Site, Properties with capacity | 6 | 100 | 106 | 106 |
+| Large Site, Holdings | 6 | 104 | 144 | 144 |
+| Large Site, Event history | 6 | 70.5 | 123 | 123 |
+| All tab selections | 54 | 70.5 | 113 | 144 |
+| All space API requests | 1,819 | 10.94 | 80.23 | 840.96 |
+| Six-box placement preview | 3 | 90.72 | 92.91 | 92.91 |
+
+| API group | Samples per run | Reference median (ms) | First median (ms) | Increase (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Find boxes | 18 | 46.36 | 132.60 | 86.24 |
+| Find a space or box with no match | 3 | 45.33 | 132.48 | 87.15 |
+| Find rooms with the same name | 9 | 42.96 | 127.76 | 84.80 |
+| Freeze the room inventory | 1 | 125.18 | 182.33 | 57.15 |
+
+The API tests run separately from the WebUI. The API source hashes matched.
+The three finder plans had the same operations and loop counts. These checks
+did not establish the cause of the timing differences.
+
+The [repeat run](verification/space-wizard-action-repeat-2026-12-18.json)
+used the same reference and thresholds. The median one-minute system load
+during API measurement was 7.7 for the reference, 10.3 for the first run,
+and 39.9 for the repeat. The host has eight CPU cores. The higher load limits
+the comparison. The runner flagged 17 API groups. Only the room inventory
+freeze exceeded the comparison thresholds in both runs. The test measures
+that action once per run. Keep both failed comparisons for investigation.
+
+The repeat had no browser regression. No sample exceeded three seconds.
+The runner removed all three disposable databases.
+
+| Repeat measurement | Samples | Median (ms) | 95th percentile (ms) | Maximum (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Large Site, Properties fields visible | 6 | 63 | 67 | 67 |
+| Large Site, Properties with capacity | 6 | 111 | 145 | 145 |
+| Large Site, Holdings | 6 | 116.5 | 162 | 162 |
+| Large Site, Event history | 6 | 90.5 | 152 | 152 |
+| All tab selections | 54 | 75.5 | 159 | 968 |
+| All space API requests | 1,819 | 18.68 | 126.80 | 2,000.59 |
+
+| Flagged group on repeat | Samples | Reference median (ms) | Repeat median (ms) | Repeat p95 (ms) | Repeat maximum (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| API/denied/physical requests loans due back | 3 | 53.43 | 177.56 | 181.39 | 181.39 |
+| API/denied/physical requests staff | 3 | 55.17 | 154.64 | 155.74 | 155.74 |
+| API/denied/physical requests staff filtered | 3 | 53.94 | 121.17 | 128.84 | 128.84 |
+| API/reader/Site import review, 78,525 spaces | 6 | 967.06 | 1734.23 | 1895.10 | 1895.10 |
+| API/reader/completed inventory | 15 | 65.95 | 195.25 | 289.42 | 289.42 |
+| API/reader/freeze room inventory | 1 | 125.18 | 280.07 | 280.07 | 280.07 |
+| API/reader/history | 15 | 67.83 | 121.48 | 199.92 | 199.92 |
+| API/reader/inherited location preview | 3 | 82.79 | 173.15 | 909.60 | 909.60 |
+| API/reader/physical requests absent receiving place | 3 | 103.55 | 191.58 | 212.15 | 212.15 |
+| API/reader/physical requests picker eligible | 3 | 43.82 | 106.13 | 107.80 | 107.80 |
+| API/reader/physical requests receiving places | 15 | 106.19 | 194.81 | 277.29 | 277.29 |
+| API/reader/place browse | 15 | 60.46 | 115.03 | 185.55 | 185.55 |
+| API/reader/place search | 15 | 64.10 | 133.08 | 168.12 | 168.12 |
+| API/reader/recommend 40 boxes with 56 members | 3 | 394.56 | 646.47 | 694.04 | 694.04 |
+| API/reader/scan inventory | 9 | 925.08 | 1875.59 | 2000.59 | 2000.59 |
+| API/reader/six-box placement preview | 3 | 88.50 | 186.17 | 188.63 | 188.63 |
+| API/reader/staged box | 3 | 12.25 | 153.63 | 207.78 | 207.78 |

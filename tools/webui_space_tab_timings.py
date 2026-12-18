@@ -18,6 +18,11 @@ def _create_site(api, fields, code, order, counts):
                        json={"children_per_parent": counts, "security_level_id": fields["security_level_id"],
                              "hierarchy_version": 1})
     assert request.status_code == 202, request.text
+    return wait_for_hierarchy(api, path)
+
+
+def wait_for_hierarchy(api, path):
+    """Wait for the background job separately from the browser response."""
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
         time.sleep(1)

@@ -112,8 +112,13 @@ and Site management commands.
    enter the text, and save. The tree and selectors show the space name in the user's
    preferred language when available. Staff can search for the translated name, the
    original name, or the space code.
-3. Add spaces manually or start **Hierarchy wizard** on a Site with no sub-spaces.
-   Enter the counts and select **Review spaces**. Check the totals and the Site capacity.
+3. Add spaces manually or use **Space actions → Hierarchy wizard**. The wizard appears
+   in the preview and on **Properties** if you can administer the Site, the Site has
+   no sub-spaces, and **Levels below Site** includes at least one level.
+   For example, if you select Room in **Levels below Site**, the wizard can create
+   the rooms. After you add the first room, use **Add Room** to add more rooms.
+   If Site is the only level, use **Edit Site levels** to configure the levels you need.
+   In the wizard, enter the counts and select **Review spaces**. Check the totals and the Site capacity.
    Select a level to see an illustration and the capacity of one space at that level.
    For example, select **Shelf** to see how many slots it contains. The example address
    highlights the shelf code. Select **Edit counts** to make a correction.

@@ -523,7 +523,8 @@ class SpaceBrowser:
                               value=True).props("dense").classes("resource-advanced-actions w-full", remove="nicegui-expansion"):
                 if site:
                     with detail_action_group(t("hierarchy")).classes("pt-2"):
-                        action(t("wizard"), "account_tree", partial(self.wizard, node))
+                        if not node["has_children"] and len(levels) > 1:
+                            action(t("wizard"), "account_tree", partial(self.wizard, node))
                         action(t("edit_site_levels"), "schema", partial(self.template, node))
                 group = detail_action_group(t("site_management")) if site else ui.column().classes("w-full gap-1")
                 with group.classes("pt-2"):

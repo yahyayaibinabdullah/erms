@@ -435,6 +435,35 @@ async def test_site_levels_explain_when_saving_will_clear_the_limit(user):
     api.request.assert_not_awaited()
 
 
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("admin, has_children, levels, visible", [
+    (True, False, ["site", "room"], True),
+    (False, False, ["site", "room"], False),
+    (True, True, ["site", "room"], False),
+    (True, False, ["site"], False),
+])
+async def test_site_wizard_action(user, language, admin, has_children, levels, visible):
+    api = AsyncMock()
+
+    @ui.page("/site-actions")
+    def page():
+        if language == "ar":
+            catalogue = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+            set_active_messages({row["message_key"]: row["translated_text"]
+                                 for row in json.loads(catalogue.read_text())["items"]})
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, True, Mock())
+        browser.actions(dict(id=7, space_type="site", publication="published", can_administer=admin,
+                             has_children=has_children, levels=levels))
+
+    await user.open("/site-actions")
+    with user:
+        buttons = {button.text for button in user.find(ui.button).elements}
+        assert space_text("scan_print") in buttons
+        assert (space_text("wizard") in buttons) == visible
+        assert (space_text("edit_site_levels") in buttons) == admin
+    api.request.assert_not_awaited()
+
+
 @pytest.mark.parametrize("index", range(len(LEVELS)))
 async def test_open_and_cancel_editor_from_node_actions(user, index):
     api = AsyncMock()
