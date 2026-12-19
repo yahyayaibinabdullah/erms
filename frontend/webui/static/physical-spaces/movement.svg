@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="from" viewBox="0 0 94 84">
+    <path d="M0 71l61 11 32-12-63-10Z" fill="#d7e2ee"/>
+    <g stroke="#1a608f" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9 11l58 8 17-9v56l-17 9-58-8Z" fill="#c0e1ff"/>
+      <path d="M8 66l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 66l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 53)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path d="M8 48l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 48l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 35)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path d="M8 30l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 30l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 17)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path fill="#72b5ec" d="M8 13h4v59H8zM64 21h4v58h-4zM82 11h3v57h-3z"/>
+      <path d="M8 12l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 12l18-9 59 8-18 9z" fill="#c0e1ff"/>
+    </g>
+  </symbol>
+  <symbol id="to" viewBox="0 0 94 84">
+    <path d="M0 71l61 11 32-12-63-10Z" fill="#d7e2ee"/>
+    <g stroke="#1a608f" stroke-width="1.35" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9 11l58 8 17-9v56l-17 9-58-8Z" fill="#c0e1ff"/>
+      <path d="M8 66l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 66l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 53)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path d="M8 48l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 48l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 35)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#f9bc47"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path d="M8 30l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 30l18-9 59 8-18 9z" fill="#c0e1ff"/>
+      <g transform="translate(0 17)">
+        <path d="M11 0l55 7v13l-55-7z" fill="#fff"/>
+        <path d="M66 7l17-8v12l-17 9z" fill="#c0e1ff"/>
+        <g transform="translate(14 1.0)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(30 3.15)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+        <g transform="translate(46 5.3)">
+          <path d="M0 1l13 1.7v10L0 11z" fill="#c0e1ff"/>
+          <path d="M0 3l13 1.7M4.5 6.5l4 .55" fill="none"/>
+        </g>
+      </g>
+      <path fill="#72b5ec" d="M8 13h4v59H8zM64 21h4v58h-4zM82 11h3v57h-3z"/>
+      <path d="M8 12l59 8 18-9v4l-18 9-59-8Z" fill="#72b5ec"/>
+      <path d="M8 12l18-9 59 8-18 9z" fill="#c0e1ff"/>
+    </g>
+  </symbol>
+</svg>

@@ -14,7 +14,7 @@ from .dashboard_visibility import visibility_ctes
 from .entity_localization import localized_projection, preferred_language
 from .crud import get_or_404, update_row
 from .operation_policy import operation_policy
-from .physical_spaces import BOX_FULL, Database
+from .physical_spaces import BOX_FULL, BOX_LIMIT, Database
 from .resource_authorization import require_resource_operation
 from .schemas import ApiModel, NonBlankString
 from .space_commands import SpaceCommand
@@ -144,37 +144,79 @@ def impact_args(identity,old,effective):
     return dict(id=identity,old_pending=old["pending_box"],old_current=old["current_id"],old_assigned=old["assigned_id"],**effective)
 
 
-_SEPARATE = """WITH RECURSIVE children(id) AS (
+def _separate(repacking):
+    """Use the same child and source checks for selection, review and save."""
+    scope = ""
+    source = "a.current_space_id=%(origin)s"
+    if repacking:
+        scope = "JOIN physical_boxes b ON b.id=a.current_box_id"
+        source = f"""a.current_space_id IS NULL AND b.current_space_id IS NULL
+            AND b.replaced_by_id IS NULL AND b.id<>%(target_box)s
+            AND (b.site_id IN ({_MOVABLE_SITES}) OR (b.site_id IS NULL AND
+                b.registering_role_id IN (SELECT physical_box_roles('aggregation.location.change'))))"""
+    return f"""WITH RECURSIVE children(id) AS (
     SELECT id FROM aggregations WHERE parent_aggregation_id=%(root)s
     UNION ALL SELECT a.id FROM children c JOIN aggregations a ON a.parent_aggregation_id=c.id
 ), candidate_ids AS MATERIALIZED (
-    SELECT a.id FROM children c JOIN aggregations a USING(id) WHERE a.current_space_id=%(origin)s
+    SELECT a.id FROM children c JOIN aggregations a USING(id) {scope} WHERE {source}
     AND a.medium IN ('physical','mixed') AND disposition_private.physical_item_remaining('aggregations',a.id)
 ) """
 
 
 @router.get("/aggregations/{aggregation_id}/accompanying-options")
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
-def accompanying_options(aggregation_id:int,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(25,ge=1,le=100)):
-    prepare_unit(connection,aggregation_id,{},lock=False)
-    origin=connection.execute("SELECT current_id FROM physical_location_ids(%s)",(aggregation_id,)).fetchone()["current_id"]
-    if not origin or origin<0:
-        return {"items":[],"has_more":False}
-    rows=connection.execute(_SEPARATE+", "+visibility_ctes(candidate_resource="aggregations",ordinary_access=True)+"""
-        SELECT a.id,a.version,a.aggregation_number AS code,a.title FROM authorized_aggregations v JOIN aggregations a USING(id)
-        ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s""",
-        {"root":aggregation_id,"origin":origin,"limit":limit+1,"offset":offset}).fetchall()
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+def accompanying_options(aggregation_id: int, connection: Database, request: Request,
+                         destination_box_id: int | None = Query(None, gt=0),
+                         offset: int = Query(0, ge=0), limit: int = Query(25, ge=1, le=100)):
+    """Show movable children in the source space or in unplaced boxes."""
+    proposed = {"current_box_id": destination_box_id} if destination_box_id else {}
+    _, _, old, effective = prepare_unit(connection, aggregation_id, proposed, lock=False)
+    origin = old["current_id"]
+    repacking = destination_box_id is not None
+    if repacking:
+        if not old["pending_box"] or not effective["pending_box"] or old["pending_box"] == destination_box_id:
+            return {"items": [], "total": 0, "has_more": False, "origin": None}
+    elif not origin or origin < 0:
+        return {"items": [], "total": 0, "has_more": False, "origin": None}
+    access = visibility_ctes(candidate_resource="aggregations", ordinary_access=True, movement_items=True)
+    source = ("""SELECT NULL::bigint AS id,code AS name,NULL::jsonb AS translations,'box' AS space_type,
+                        'Awaiting box placement' AS address,id AS box_id
+                 FROM physical_boxes WHERE id=%(source_box)s""" if repacking else
+              """SELECT id,name,translations,space_type,space_full_address(id) AS address
+                 FROM spaces WHERE id=%(origin)s""")
+    result = connection.execute(_separate(repacking) + ", " + access + f""",
+        eligible AS MATERIALIZED (SELECT id FROM authorized_aggregations WHERE can_move),
+        page AS (SELECT a.id,a.version,a.aggregation_number AS code,a.title,a.current_box_id
+                 FROM eligible JOIN aggregations a USING(id)
+                 ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
+        SELECT s.*,
+               (SELECT count(*) FROM eligible) AS total,
+               (SELECT jsonb_agg(item ORDER BY code,id) FROM (
+                    SELECT p.id,p.version,p.code,p.title,b.code AS current_box_code
+                    FROM page p LEFT JOIN physical_boxes b ON b.id=p.current_box_id
+               ) item) AS items
+        FROM ({source}) s""",
+        {"root": aggregation_id, "origin": origin, "limit": limit, "offset": offset,
+         "source_box": old["pending_box"], "target_box": destination_box_id}).fetchone()
+    total, items = result.pop("total"), result.pop("items") or []
+    if not repacking:
+        result["name"] = localized_projection(result, preferred_language(connection, request), "name")["name"]
+    result.pop("translations")
+    for item in items:
+        item["current_address"] = result["address"]
+    return {"items": items, "total": total, "has_more": offset + limit < total, "origin": result}
 
 
-def accompanying_moves(c,identity,items,origin,destination,box,*,lock):
+def accompanying_moves(c,identity,items,old,destination,box,*,lock):
     if not items:
         return []
-    if not origin or origin<=0 or not destination or destination<=0 or destination==origin:
+    origin = old["current_id"]
+    repacking = bool(old["pending_box"] and box and box != old["pending_box"] and destination is None)
+    if not repacking and (not origin or origin<=0 or not destination or destination<=0 or destination==origin):
         raise HTTPException(422,detail="Select a new physical location for the accompanying items")
     choices={r["id"]:r["version"] for r in items}
-    rows=c.execute(_SEPARATE+"SELECT id FROM candidate_ids WHERE id=ANY(%(ids)s) ORDER BY id",
-                   {"root":identity,"origin":origin,"ids":sorted(choices)}).fetchall()
+    rows=c.execute(_separate(repacking)+"SELECT id FROM candidate_ids WHERE id=ANY(%(ids)s) ORDER BY id",
+                   {"root":identity,"origin":origin,"target_box":box,"ids":sorted(choices)}).fetchall()
     if len(rows)!=len(choices) or len(items)!=len(choices):
         raise HTTPException(409,detail="Review the accompanying items again")
     for row in rows:
@@ -188,7 +230,7 @@ def unit_preview(c,identity,proposed):
     proposed=dict(proposed)
     accompanying=proposed.pop("accompanying",[])
     original,values,old,effective = prepare_unit(c,identity,proposed,lock=False)
-    selected=accompanying_moves(c,identity,accompanying,old["current_id"],effective["current"],values["current_box_id"],lock=False)
+    selected=accompanying_moves(c,identity,accompanying,old,effective["current"],values["current_box_id"],lock=False)
     # The token covers all changes. Only the count and the page use the view permission.
     preview = c.execute(_IMPACT+"""
         SELECT count(*) FILTER (WHERE visible) AS total,
@@ -229,7 +271,7 @@ def unit_change(c,identity,proposed,version,reason,command_id=None):
         raise HTTPException(412,detail="The aggregation has changed")
     if review_token and unit_preview(c,identity,{**proposed,"accompanying":accompanying})["review_token"]!=review_token:
         raise HTTPException(409,detail="The affected contents have changed. Review the movement again.")
-    selected=accompanying_moves(c,identity,accompanying,old["current_id"],effective["current"],values["current_box_id"],lock=True)
+    selected=accompanying_moves(c,identity,accompanying,old,effective["current"],values["current_box_id"],lock=True)
     args = impact_args(identity,old,effective)
     before = location_snapshot(c,original,dict(current=old["current_id"],assigned=old["assigned_id"],pending_box=old["pending_box"]))
     c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason,))
@@ -743,7 +785,7 @@ def box_detail(box_id:int,connection:Database,request:Request=None):
             SELECT b.site_id FROM physical_boxes b WHERE b.id=%(id)s
             UNION SELECT s.site_id FROM physical_boxes b JOIN spaces s ON s.id IN (b.current_space_id,b.assigned_space_id)
               WHERE b.id=%(id)s)
-    ) SELECT b.*,{BOX_FULL} AS full,physical_box_reference_editable(b) AS can_edit_reference,
+    ) SELECT b.*,{BOX_FULL} AS full,{BOX_LIMIT} AS box_limit,physical_box_reference_editable(b) AS can_edit_reference,
         (SELECT name FROM roles WHERE id=b.registering_role_id AND b.site_id IS NULL) AS registering_role_name,
         CASE WHEN reg.admin OR reg.viewer THEN space_full_address(b.site_id) END AS registration_address,
         physical_location_address(b.current_space_id) AS current_address,physical_location_address(b.assigned_space_id) AS assigned_address,

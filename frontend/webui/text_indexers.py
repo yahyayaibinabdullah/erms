@@ -11,6 +11,7 @@ from nicegui import ui
 from .api_client import ApiError
 from .i18n_catalogue import render_message, render_message_plain
 from .text_indexer_credentials import reveal_text_indexer_key
+from .text_indexer_jobs import attach_job_details
 
 
 def build_text_indexers(
@@ -188,7 +189,8 @@ def build_text_indexers(
                     return render_message_plain("webui.backlog_age.hours", count=seconds // 3600)
                 return render_message_plain("webui.backlog_age.days", count=seconds // 86400)
 
-            with ui.card().classes("detail-surface shadow-none p-5 w-full gap-4"):
+            job_cards = {}
+            with ui.card().classes("detail-surface shadow-none p-5 w-full gap-4") as overview:
                 with ui.row().classes("w-full items-start gap-3"):
                     with ui.element("div").classes("governance-card-icon"):
                         ui.icon(
@@ -226,46 +228,53 @@ def build_text_indexers(
                         (
                             render_message("webui.select_text_indexers.text.active_workers_92ac21cf"), workers.get("active", 0),
                             render_message("webui.select_text_indexers.text.get_stale_registrations_a829ce04", get=workers.get('stale', 0)),
-                            "memory", int(workers.get("active", 0)) == 0,
+                            None, "memory", int(workers.get("active", 0)) == 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.waiting_418a4e06"), queue.get("queued", 0),
                             render_message("webui.select_text_indexers.text.oldest_backlog_age_660985ec", backlog_age=backlog_age(metrics.get('oldest_queued_seconds'))),
-                            "schedule", int(queue.get("queued", 0)) > 0,
+                            "waiting", "schedule", int(queue.get("queued", 0)) > 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.processing_c1ea7da0"), queue.get("leased", 0),
                             render_message("webui.select_text_indexers.text.jobs_with_active_worker_leases_62e4e14b"),
-                            "sync", False,
+                            None, "sync", False,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.failed_documents_a52a6b9e"), health.get("failed_documents", 0),
                             render_message("webui.select_text_indexers.text.get_historical_failed_jobs_get_2_unsupport_d0b683dc", get=health.get('historical_failed_jobs', 0), get_2=queue.get('unsupported', 0)),
-                            "error_outline", int(health.get("failed_documents", 0)) > 0,
+                            None, "error_outline", int(health.get("failed_documents", 0)) > 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.drifted_documents_d9b3b97f"), health.get("drifted_documents", 0),
                             render_message("webui.select_text_indexers.text.missing_or_obsolete_derived_index_10be6549"),
-                            "difference", int(health.get("drifted_documents", 0)) > 0,
+                            None, "difference", int(health.get("drifted_documents", 0)) > 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.stale_documents_47eeb60a"), health.get("stale_documents", 0),
                             render_message("webui.select_text_indexers.text.published_index_is_no_longer_current_2f26941b"),
-                            "update_disabled", int(health.get("stale_documents", 0)) > 0,
+                            None, "update_disabled", int(health.get("stale_documents", 0)) > 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.expired_leases_66660c86"), recovery.get("expired_leases", 0),
                             render_message("webui.select_text_indexers.text.get_lease_loss_attempts_b4b9dd3e", get=recovery.get('lease_lost_attempts', 0)),
-                            "restart_alt", int(recovery.get("expired_leases", 0)) > 0,
+                            None, "restart_alt", int(recovery.get("expired_leases", 0)) > 0,
                         ),
                         (
                             render_message("webui.select_text_indexers.text.blocking_jobs_9ff16656"), health.get("blocking_jobs", 0),
                             render_message("webui.select_text_indexers.text.observed_format_timestamp_2519c007", format_timestamp=format_timestamp(health.get('observed_at'))),
-                            "hourglass_top", int(health.get("blocking_jobs", 0)) > 0,
+                            "blocking", "hourglass_top", int(health.get("blocking_jobs", 0)) > 0,
                         ),
                     )
-                    for label, value, note, icon_name, attention in text_indexer_metrics:
-                        with ui.card().classes(
+                    for label, value, note, view, icon_name, attention in text_indexer_metrics:
+                        if view:
+                            tile = ui.element("button").props(f"type=button data-index-jobs={view}").classes(
+                                "flex flex-col text-start rounded-xl cursor-pointer hover:border-blue-400 focus-visible:ring-2"
+                            )
+                            job_cards[view] = tile
+                        else:
+                            tile = ui.card()
+                        with tile.classes(
                             "shadow-none border border-slate-200 p-3 gap-1"
                             + (" bg-amber-50" if attention else "")
                         ):
@@ -275,8 +284,13 @@ def build_text_indexers(
                                     color="warning" if attention else "primary",
                                 )
                                 ui.label(str(value)).classes("text-2xl font-semibold tabular-nums")
-                            ui.label(label).classes("text-sm font-semibold")
+                                if view:
+                                    ui.space()
+                                    ui.icon("chevron_left" if direction() == "rtl" else "chevron_right",
+                                            color="primary").props("aria-hidden=true")
+                            ui.label(label).classes("text-sm font-semibold" + (" text-primary" if view else ""))
                             ui.label(note).classes("text-xs text-slate-500")
+            attach_job_details(overview, job_cards, api, direction, format_timestamp, backlog_age, error_message)
 
             diagnostics_host = ui.element("div").classes("w-full")
             diagnostics_page = {"offset": 0}

@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.17, 18 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.21, 19 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,15 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.20 extends child selection to moves between boxes that await
+placement. See section 5.
+
+Revision 1.19 specifies the illustrated box list and the capacity of each box
+in section 4.3.
+
+Revision 1.18 specifies the selection of child aggregations in section 5.
+Section 7 specifies the fixed information on an aggregation label.
 
 Revision 1.17 specifies box numbers and access to box details for direct and
 inherited locations. See section 5.
@@ -379,10 +388,38 @@ and that its security ceiling and the Site's box limit permit all packed content
 Complete these checks and the placement in one transaction.
 The receiving Site then controls access. Keep the registering role in the history.
 
-In the **Boxes** tab, search and page the boxes that the user can view. Show the
-code and current full address on each row. Show **Awaiting box placement** when
-the box has no current address. Let the user open the box from anywhere on the
-row or with the keyboard. Show the registration date and time, the Site or
+#### Boxes tab
+
+Show the number of active boxes that the user can view. Show five boxes per
+page in code order. Keep **Find a space or box** above the list. Let the user
+sort by code, assigned address, current address or capacity in either direction.
+Apply access rules and the selected order before page selection. Start a new
+order on page one. Keep the order, submitted filter and page after registration.
+Open the new box without putting its code in the search field.
+
+| Column | Display rule |
+| --- | --- |
+| Box & reference | Show the box code above the external box reference. Show **No reference** if the field is empty. |
+| Assigned location | Show the space name above the full address. Show **Not assigned** if there is no home. |
+| Current location | Show the space name above the full address. If both addresses are the same, show a check and **At assigned location**. If there is no current address, show a clock and **Awaiting box placement**. |
+| Capacity | Show the number of occupied and reserved positions together and the applicable limit. Show **Full** at the limit. Show **Empty** only for zero members. |
+
+For the box bar, count each current member as occupied. Count an assigned
+member as reserved only when it is away. The remaining positions are available.
+Use blue for occupied positions, amber stripes for reservations and light grey
+for available positions. Give the three counts in accessible text. If no Site
+limit applies, show the member count or **Empty** and **No Site limit yet**.
+
+If any member is restricted, show the applicable restriction and **Full**
+when applicable. Omit the bar and the counts. For capacity order, use the
+fraction in use. Group full boxes together. Group other restricted boxes
+separately from boxes without a limit. Never sort by a hidden count.
+Use a closed box illustration for a full or restricted box. Otherwise,
+show folders only when the box has current members.
+
+On narrow screens, put the two locations below the box code and capacity.
+Keep the field labels and the sort controls. Let the user open the box from
+anywhere on the row or with the keyboard. Show the registration date and time, the Site or
 registering role, and the current and assigned locations. For each aggregation
 the user can view, show its number and title. Mark physical presence as
 **Occupied** and an assigned home as **Reserved**. Show both when both apply.
@@ -595,6 +632,43 @@ treatment. Check custody, box membership, reservations, and capacity before savi
 which separately tracked units physically accompany a parent. Apply section 5.3 when
 destruction has removed a physical unit.
 
+#### Move selected child aggregations
+
+Show **Move selected child aggregations** when at least one child is eligible
+and the worker changes the current location in one of these ways.
+
+- From one registered space to a different registered space. Include children
+  that have their own current location in the parent's effective source space.
+- From a box that awaits placement to a different box that awaits placement.
+  Include children packed separately in the parent's source box or in another
+  box that awaits placement. Exclude children already in the destination box.
+  Apply the box access rules even when the box has no Site yet.
+
+Include only physical and mixed descendants that still have physical material.
+Check view and location-change access before the count and page selection.
+Omit missing items and items outside registered spaces. A change to the
+assigned location alone does not qualify. Exclude inherited locations from
+the list. Explain that children that inherit the current location follow
+the parent automatically.
+
+Show the parent number and title, the source and destination illustrations,
+and the name and address of each space. Separate a name from its address with
+a line break or a spaced middle dot. For a move between boxes that await
+placement, show the source and destination box codes and the placement status.
+Show each child's own current box code and status. Keep codes in left-to-right order.
+Show four children per page in aggregation number and ID order. Show the
+title, number and a checkbox for each child. Show paging controls only for
+multiple pages. Keep the selection count across pages.
+
+Start with no selection. **Confirm selection** applies the choices to the
+form. Cancel or close discards the changes to the selection. Clear the
+selection if the destination changes. Show the confirmed children separately
+from other affected items in **Review movement**. **Back** retains the choices.
+Only **Save** changes the locations. Check access, versions, the source,
+the destination and the review token again. Move the selected children to
+the same current space and box as the parent. Keep their assigned values.
+Leave unchecked children at their source. Apply the changes in one transaction.
+
 Provide one picker for current location and one for assigned location. Each selection
 sets the space and box together. **By space** starts at the published Sites that the
 worker can use. Open each level in physical storage order. At the last level, offer
@@ -620,11 +694,37 @@ paging. Start a new search on the first page. Keep the selected location across
 searches. **Use location** copies the selection to the form. **Cancel** discards
 the selection. Keep codes in left-to-right order in both English and Arabic.
 
-Offer **Pack into this box** for a box that has no current space. When an assigned
-home is absent, offer **Assign home** and the permitted current packing action.
-Packing from either tab affects current location only. Show the previous home
-and the effect on capacity when available. **Confirm packing** sets the current
-fields on the aggregation form. Use the same reason for the aggregation save.
+#### Pack an aggregation in a box that awaits placement
+
+Open **By box** first if the current box awaits placement. Keep **By space**
+available. Identify the current box. Use the box illustrations from the box
+list. Use the closed box when the worker cannot see the count. Offer
+**Select this box** for each eligible destination that awaits placement.
+If the box has no assigned home, also offer **Assign home** where permitted.
+
+**Select this box** returns to the aggregation form. Set only the proposed
+current location. Do not open a separate packing review or change the assigned
+home. The worker must save the form to apply the change. In **Change location**,
+show the source and destination with an arrow in the reading direction. Show
+**Change box**, the assigned location, the applicable child selection and
+**No changes saved yet**. A different destination clears the child selection.
+
+Use one **Review movement** for the parent and any selected children. Show
+the route, the projected number packed when the count and limit are available,
+the assigned location and any confirmed children. If the only eligible child
+is unchecked, identify the box where it stays. Keep other affected items in
+a section that the worker can expand. Use **Affected records** only when
+the complete set of other affected items consists of records.
+
+Put the cursor in **Reason for the change**. Keep the field and the cursor
+position when the worker enters or edits text. **Back** retains the reason
+and the selection. A new review must use the latest choices. Enable **Save**
+only after a successful review and a nonblank reason. Use the token from that
+review. Confirm success with the destination code only after the save.
+Closing the form without a save must not move an aggregation.
+
+#### Other location choices
+
 Never put an unhomed box into the assigned field. A worker can reserve an empty
 slot for an eligible box from the assigned picker. A home reservation requires
 its own review and save. It remains if the worker cancels the aggregation change.
@@ -644,8 +744,8 @@ In **By box**, offer registration under a role when the destination is unknown.
 When registering at a known Site, offer a published, active
 Site that allows boxes and accepts the aggregation's security level. Require the
 existing Site administration and location-change permissions. Show the Site before
-the worker confirms registration. Give the box its usual tracking code. For current
-location, open the packing review for the new box. For assigned location, let the worker
+the worker confirms registration. Give the box its usual tracking code. Show the new
+box in the picker. Let the worker select it. For assigned location, let the worker
 select and save the box's assigned home first. Saving the aggregation confirms its
 box membership. Cancelling the aggregation form preserves the registered box.
 
@@ -790,6 +890,11 @@ change a confirmed destination silently.
 Provide QR and Code 128 labels for spaces, aggregations, and registered boxes. Print a readable
 code. Space labels include the full space address. A box can move between Sites, so its
 label shows only the permanent box code, the two scan symbols, and their readable identifier.
+Show only the aggregation number, QR code, Code 128 barcode and readable
+identifier on an aggregation label. Use the same data in the single preview,
+the A4 preview and each printed copy. Omit the title, box number, addresses
+and placement status. A move or a change to a box must keep the active identifier.
+Keep current placement information in the authorized metadata views.
 Show the current and assigned addresses in box details. Encode a version, entity type, and stable
 identifier. Keep titles, security data, credentials, and changeable paths out of the encoded
 value. Resolve the identifier on the server after sign-in and authorization. Block retired
@@ -1435,6 +1540,11 @@ and migration numbers for future work belong to implementation.
 
 ## 13. Requirement-to-verification plan
 
+For SPM-04, verify selection across pages, cancellation, a new destination,
+an empty list, inherited locations, denied access and a stale child version.
+For SPM-06, compare the preview and the four printed copies. Check that
+the same aggregation label is valid before and after box placement.
+
 The table defines the acceptance checks. The [release ledger](../docs/physical-space-release.md)
 links each requirement to its implementation and test evidence. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) identifies
@@ -1445,7 +1555,7 @@ the phase that owns each requirement.
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
 | SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
-| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test different sources, hidden sources, plain text, permitted links and loss of access. |
+| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason focus, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |

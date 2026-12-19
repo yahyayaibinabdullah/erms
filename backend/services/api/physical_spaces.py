@@ -93,10 +93,10 @@ _VISIBLE = """
 
 # Use the same distinct membership and the same Site limit as the admission check.
 # Do not expose the count of members that the user cannot view.
-BOX_FULL = """(SELECT count(*) FROM aggregations
-                     WHERE current_box_id=b.id OR assigned_box_id=b.id) >=
-              (SELECT min(c.box_limit) FROM spaces s JOIN space_sites c ON c.id=s.site_id
-                    WHERE s.id IN (coalesce(b.current_space_id,b.site_id),b.assigned_space_id))"""
+BOX_LIMIT = """(SELECT min(c.box_limit) FROM spaces s JOIN space_sites c ON c.id=s.site_id
+                WHERE s.id IN (coalesce(b.current_space_id,b.site_id),b.assigned_space_id))"""
+BOX_FULL = f"""(SELECT count(*) FROM aggregations
+                      WHERE current_box_id=b.id OR assigned_box_id=b.id) >= {BOX_LIMIT}"""
 
 
 def _check_wizard_idle(connection, site_id):
@@ -191,14 +191,12 @@ def update_box_reference(box_id: int, payload: BoxReference, connection: Databas
 
 @router.get("/boxes")
 @operation_policy("relationship_scoped")
-def list_boxes(connection: Database, q: str = Query("", max_length=200), offset: int = Query(0, ge=0),
+def list_boxes(connection: Database, request: Request,
+               sort: Literal["code", "assigned", "current", "capacity"] = "code", descending: bool = False,
+               q: str = Query("", max_length=200), offset: int = Query(0, ge=0),
                limit: int = Query(25, ge=1, le=100)):
-    rows = connection.execute(READABLE_STORAGE + f"""
-    SELECT b.id,b.code,space_full_address(b.current_space_id) AS current_address,
-           {BOX_FULL} AS full FROM physical_boxes b
-    """ + READABLE_BOX_SCOPE + """ AND starts_with(b.code, upper(%s))
-    ORDER BY b.code,b.id LIMIT %s OFFSET %s""", (q.strip(),limit+1,offset)).fetchall()
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+    from .physical_holdings import directory_page
+    return directory_page(connection, preferred_language(connection, request), q.strip(), sort, descending, offset, limit)
 
 
 @router.delete("/boxes/{box_id}", status_code=204)

@@ -221,6 +221,8 @@ def test_dedicated_routes_reject_user_without_dedicated_privilege(client: TestCl
     assert client.get("/api/v1/text-indexers").status_code == 403
     assert client.get("/api/v1/text-indexers/health").status_code == 403
     assert client.get("/api/v1/text-indexers/diagnostics").status_code == 403
+    for view in ("waiting", "blocking"):
+        assert client.get("/api/v1/text-indexers/jobs", params={"view": view}).status_code == 403
     assert client.post(
         "/api/v1/text-indexers/backfill", json={"batch_size": 1},
     ).status_code == 403
@@ -368,6 +370,115 @@ def test_health_is_privacy_safe_and_backfill_is_bounded_and_idempotent(
         )
     unsupported = client.get("/api/v1/text-indexers/diagnostics").json()
     assert unsupported["failures"]["total"] == 0
-    assert unsupported["unsupported_formats"] == [{
-        "mime_type": "application/x-legacy", "count": 1, "most_recent_at": None,
-    }]
+    observed, = unsupported["unsupported_formats"]
+    assert observed["mime_type"] == "application/x-legacy"
+    assert observed["count"] == 1
+    assert datetime.fromisoformat(observed["most_recent_at"]).tzinfo is not None
+
+
+def _queue_files(client, record, count):
+    from backend.services.api.tests.test_application_settings import save
+    assert save(client, {"CONTENT_INDEXING_SCHEDULING_ENABLED": True, "FULL_TEXT_SEARCH_ENABLED": True}).status_code == 200
+    for index in range(count):
+        response = client.post(
+            f"/api/v1/records/{record['id']}/digital-components/upload",
+            data={"component_order": index + 1},
+            files={"file": (f"private-{index}.txt", b"private content", "text/plain")},
+        )
+        assert response.status_code == 201, response.text
+
+
+def test_job_views_match_health_and_page_with_ties(client, record):
+    url = "/api/v1/text-indexers/jobs"
+    for params in ({}, {"view": "failed"}, {"view": "waiting", "offset": -1},
+                   {"view": "blocking", "limit": 101}, {"view": "waiting", "limit": 0}):
+        assert client.get(url, params=params).status_code == 422
+    assert client.get(url, params={"view": "waiting"}).json()["items"] == []
+    _queue_files(client, record, 13)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        ids = [r[0] for r in c.execute("SELECT id FROM content_indexing_jobs ORDER BY id")]
+        c.execute("UPDATE content_indexing_jobs SET queued_at=now()-interval '29 days'")
+        c.execute("""UPDATE content_indexing_jobs SET status='leased',lease_generation=1,attempt_no=1,
+                     lease_owner='private-worker',lease_token=gen_random_uuid(),
+                     lease_expires_at=now()+CASE WHEN id=%s THEN interval '1 day' ELSE interval '-1 day' END
+                     WHERE id=ANY(%s)""", (ids[1],ids[1:3]))
+        c.execute("UPDATE content_indexing_jobs SET status='unsupported' WHERE id=%s", (ids[-1],))
+        c.execute("UPDATE content_indexing_jobs SET not_before=now()+interval '1 day' WHERE id=%s", (ids[3],))
+    health = client.get("/api/v1/text-indexers/health").json()
+    assert health["blocking_jobs"] == 12
+    for view, expected in (("waiting", ids[:1]+ids[3:-1]), ("blocking", ids[:-1])):
+        rows = []
+        for offset in range(0, 15, 3):
+            response = client.get(url, params={"view": view, "offset": offset, "limit": 3})
+            assert response.status_code == 200, response.text
+            page = response.json()
+            assert page["total"] == len(expected) and len(page["items"]) <= 3
+            assert page["waiting"] == 10 and page["processing"] == 2
+            assert page["active_workers"] == 0
+            rows.extend(page["items"])
+            for secret in ("lease_token", "private-worker", "checksum", "private content", "capabilities"):
+                assert secret not in response.text
+        assert [row["job_id"] for row in rows] == expected
+        assert rows[0]["component_name"] == "private-0.txt"
+        assert rows[0]["record_number"] == record["record_number"]
+        assert rows[0]["digital_component_id"] and rows[0]["age_seconds"] >= 29*86400
+        assert rows[0]["reason"] == "no_workers"
+    assert [job["reason"] for job in rows[1:4]] == ["processing", "expired", "scheduled"]
+    assert rows[1]["attempt_no"] == 1
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("UPDATE content_indexing_jobs SET status='succeeded' WHERE status='queued'")
+    assert client.get(url, params={"view":"waiting"}).json()["total"] == 0
+    assert client.get(url, params={"view":"blocking"}).json()["total"] == 2
+
+
+def test_job_visibility_requires_both_record_and_component_view(client, record):
+    _queue_files(client, record, 1)
+    url = "/api/v1/text-indexers/jobs"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("UPDATE roles SET is_information_governance=false WHERE code='system-administrator'")
+        c.execute("UPDATE records SET inherit_acl_from_parent=false WHERE id=%s", (record["id"],))
+        c.execute("DELETE FROM record_acl_grants WHERE record_id=%s", (record["id"],))
+    for permission in ("record.view", "record.component.list", "record.component.view"):
+        for view in ("waiting", "blocking"):
+            response = client.get(url, params={"view":view})
+            assert response.status_code == 200
+            item, = response.json()["items"]
+            assert item["component_name"] is item["record_number"] is item["digital_component_id"] is None
+            assert item["mime_type"] == "text/plain"
+            assert "private-" not in response.text and record["record_number"] not in response.text
+        with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+            c.execute("""INSERT INTO record_acl_grants(record_id,principal_type,role_id,permission_id)
+                         SELECT %s,'role',r.id,p.id FROM roles r CROSS JOIN permissions p
+                          WHERE r.code='system-administrator' AND p.code=%s""",(record["id"],permission))
+    assert client.get(url, params={"view":"waiting"}).json()["items"][0]["component_name"] == "private-0.txt"
+
+
+def test_job_eligibility_uses_live_capabilities_and_all_versions(client, record):
+    _queue_files(client, record, 1)
+    url = "/api/v1/text-indexers/jobs?view=waiting"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("""INSERT INTO text_indexing_workers(service_user_id,worker_id,contract_version,
+                     extractor_version,extraction_config_version,index_config_version,capabilities,active_until)
+                     SELECT 1,'private-worker','1',extractor_version,extraction_config_version,index_config_version,
+                            '{"instance_nonce":"private-nonce","supported_mime_types":["image/png"]}',now()+interval '1 hour'
+                     FROM content_indexing_jobs""")
+    response = client.get(url)
+    assert "private" not in response.text.replace("private-0.txt", "")
+    assert response.json()["items"][0]["reason"] == "format"
+    for mismatch in ("extractor", "extraction", "index", None):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+            c.execute("""UPDATE text_indexing_workers SET capabilities='{"supported_mime_types":["*"]}',
+                         extractor_version=CASE WHEN %s THEN 'wrong' ELSE j.extractor_version END,
+                         extraction_config_version=CASE WHEN %s THEN 'wrong' ELSE j.extraction_config_version END,
+                         index_config_version=CASE WHEN %s THEN 'wrong' ELSE j.index_config_version END
+                         FROM content_indexing_jobs j""",
+                      (mismatch == "extractor", mismatch == "extraction", mismatch == "index"))
+        item = client.get(url).json()["items"][0]
+        assert item["eligible_workers"] == (0 if mismatch else 1)
+        assert item["reason"] == ("version" if mismatch else "waiting")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("""UPDATE text_indexing_workers SET capabilities='{"supported_mime_types":["text/plain"]}'""")
+    assert client.get(url).json()["items"][0]["eligible_workers"] == 1
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("UPDATE text_indexing_workers SET active_until=now()-interval '1 minute'")
+    assert client.get(url).json()["items"][0]["reason"] == "no_workers"

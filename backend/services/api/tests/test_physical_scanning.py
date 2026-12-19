@@ -380,6 +380,11 @@ def test_scan_arrival_of_packed_transport_box(client,aggregation):
     packed = ok(client.post(path+"/location",headers={"If-Match":str(ok(client.get(path))["version"])},
                             json={"current_box_id":box["id"],"reason":"Packed for delivery"}))
     assert packed["current_space_id"] is None
+    before = label(client, "aggregation", aggregation["id"])
+    assert set(before) == {"code", "payload", "qr", "bars", "kind"}
+    assert before["code"] == packed["aggregation_number"] and before["payload"].startswith("W1-A-")
+    options = ok(client.get(f"{BASE}/aggregations/{aggregation['id']}/accompanying-options"))
+    assert options == {"total": 0, "items": [], "has_more": False, "origin": None}
     session = Work(client,site,"move")
     session.take(label(client,"space",slot)["payload"])
     session.take(label(client,"box",box["id"])["payload"])
@@ -388,6 +393,7 @@ def test_scan_arrival_of_packed_transport_box(client,aggregation):
     session.save(session.review("Received box")["token"],"Received box")
     received = ok(client.get(path))
     assert received["current_space_id"] == slot and received["current_box_id"] == box["id"]
+    assert label(client, "aggregation", aggregation["id"]) == before
     assert received["assigned_space_id"] is None and received["assigned_box_id"] is None
 
     # Make the temporary destination the home without a second physical move.

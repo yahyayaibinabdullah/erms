@@ -134,6 +134,8 @@ def packing_item(box_id:int, connection:Database, label:str=Query(min_length=1,m
 
 def printable(c, kind, key):
     fields=identity(c,kind,key)
+    if kind == "aggregation":
+        fields = {"code": fields["code"]}
     uid=active_id(c,kind,key)
     return label_symbols(kind, uid, fields)
 

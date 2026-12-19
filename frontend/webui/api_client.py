@@ -503,6 +503,12 @@ class ErmsApiClient:
     async def text_indexers_health(self) -> dict[str, Any]:
         return await self.request("GET", "/api/v1/text-indexers/health")
 
+    async def text_indexer_jobs(self, *, view: str, limit: int = 10, offset: int = 0) -> dict[str, Any]:
+        return await self.request(
+            "GET", "/api/v1/text-indexers/jobs",
+            params={"view": view, "limit": limit, "offset": offset},
+        )
+
     async def text_indexer_diagnostics(
         self, *, limit: int = 10, offset: int = 0,
     ) -> dict[str, Any]:

@@ -342,6 +342,129 @@ effective address. A box code identifies a container. A full address identifies 
 | SPM-11 to SPM-13 | [Holdings and Site history](../backend/services/api/physical_spaces.py) and the destruction confirmation trigger in migration 138 | [Physical confirmation](../backend/services/api/tests/test_disposition_physical.py) and [collection report](../backend/services/api/tests/test_disposition_physical_presentation.py) cover released capacity, surviving holdings and frozen reports. |
 | SPM-03, sections 4.3 and 11.1 | [Box capacity](../backend/services/api/physical_spaces.py), [authorized groups](../backend/services/api/physical_holdings.py), [box contents](../backend/services/api/physical_placement.py) and [Holdings controls](../frontend/webui/physical_holdings.py) | [Placement tests](../backend/services/api/tests/test_physical_placement.py) check empty, restricted and full boxes. [UI tests](../frontend/webui/interaction/tests/test_physical_space_editors.py) check group paging and access messages. [Browser scenarios](../tools/webui_browser_spaces.py) exercise placement and packing in English and Arabic. The [large fixture](../tools/physical_space_performance.py) checks authorized pages and their response times. |
 
+### Boxes tab on 18 December 2026
+
+Use the API and WebUI together for revision 1.19, section 4.3 (SPM-03 and
+SPM-06). This change needs no database migration.
+
+The [directory query](../backend/services/api/physical_holdings.py) applies
+the existing box access rules. It returns the total and the requested page.
+For code and address order, it checks membership only for the selected page.
+For capacity order, it checks membership for all matching boxes before it
+selects the page. It counts a member in its assigned box once. If a member
+is away, the assigned box retains one reservation. A restricted row has
+no numeric capacity values. The full indication uses all members.
+
+The [Boxes tab](../frontend/webui/physical_box_directory.py) uses the
+[box illustrations](../frontend/webui/static/physical-spaces/box-directory.svg).
+It uses a proportional bar for more than 12 positions. The
+[browser](../frontend/webui/physical_space_browser.py) retains the submitted
+query, page and order when it refreshes the list. The catalogues add 11
+`spaces.ui.directory_*` keys. The Arabic drafts need review.
+
+The [API tests](../backend/services/api/tests/test_physical_placement.py)
+check membership, restrictions, addresses, access and order. The
+[interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+check page selection, capacity and refresh after a change. The
+[Chrome checks](../tools/webui_browser_spaces.py) cover English and Arabic
+at desktop and phone widths. See the
+[benchmark report](verification/box-directory-2026-12-18.md).
+
+### One review for packing on 19 December 2026
+
+[Revision 1.21, section 5](../specs/physical-records-and-space-management.md#pack-an-aggregation-in-a-box-that-awaits-placement)
+applies to SPM-04. The [picker](../frontend/webui/aggregation_location_picker.py)
+sets the proposed current box on the form. It opens **By box** for an
+aggregation already in an unplaced box. A registration creates a box and
+returns to the picker. **Select this box** does not save a movement.
+The [box illustrations](../frontend/webui/physical_box_directory.py) show
+the known state. The closed box protects a restricted count.
+
+The [movement dialog](../frontend/webui/aggregation_movement_dialog.py)
+uses one reason field for the life of the dialog. It gives the field focus
+after the packing preview. Input changes only the state of **Save**.
+**Back** keeps the reason and discards the review token. The next review
+includes the latest [child selection](../frontend/webui/aggregation_child_selector.py).
+The existing API checks the token, versions, access and capacity on save.
+The change requires a WebUI restart for a running server without automatic
+reload. It has no new route or database migration.
+
+The English and Arabic catalogues add seven keys in the `spaces.ui` group.
+The keys are `loc_change_box`, `loc_select_box`, `loc_select_box_hint`,
+`move_child_stays`, `move_records`, `move_saved` and `move_unsaved`.
+They retire `loc_pack`, `loc_pack_now`, `loc_pack_notice`, `loc_confirm_pack`,
+`loc_review_pack` and `loc_staged`. Review the new Arabic drafts before
+publication. Use the normal catalogue synchronization to keep translation
+history for retired keys.
+
+The [interaction checks](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+cover the proposed values, unchanged home, child selection, blank reason,
+second review and single write. The [browser check](../tools/webui_browser_spaces.py)
+enters the reason one character at a time in English and Arabic and checks
+focus, the retained value and the saved metadata. See the
+[verification report](verification/packing-review-2026-12-19.md).
+
+### Move children between unplaced boxes on 19 December 2026
+
+Use the API and WebUI together for revision 1.20, section 5 (SPM-04).
+This change does not require a database migration.
+
+The [location picker](../frontend/webui/aggregation_location_picker.py)
+sets the proposed box. The [child selector](../frontend/webui/aggregation_child_selector.py)
+sends `destination_box_id` to the existing `accompanying-options` route for
+a move between two boxes that await placement. The
+[placement API](../backend/services/api/physical_placement.py) checks the
+parent, destination and source boxes. It checks each child's access before
+the count and page selection. It excludes children in the destination box
+and children that inherit the current location. The response includes the
+parent's source box and the current box of each eligible child on the page.
+
+The [movement dialog](../frontend/webui/aggregation_movement_dialog.py)
+shows both boxes and the confirmed children. The API checks the same selection
+rules at review and save. A failed check cancels the complete change.
+The catalogues add `spaces.ui.move_children_box_help` and
+`spaces.ui.move_children_box_choose`. Review the Arabic drafts before publication.
+
+The [API tests](../backend/services/api/tests/test_physical_placement.py)
+cover separate boxes, inherited locations, a full destination and loss of access.
+The [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+check selection, review and a change of destination. See the
+[performance report](verification/unplaced-children-2026-12-19.md).
+
+### Child movements and aggregation labels on 18 December 2026
+
+Use the API and WebUI together for revision 1.18. These changes do not
+require a database migration. Keep the active identifiers. You do not need
+to issue new identifiers when you print replacement labels.
+
+For SPM-04, the [placement API](../backend/services/api/physical_placement.py)
+uses the [batch access check](../backend/services/api/dashboard_visibility.py)
+before it counts or pages the eligible children. The first page supplies
+the source space, the count and up to four rows. The
+[child selector](../frontend/webui/aggregation_child_selector.py) uses this
+page when it opens. It keeps a separate selection until the worker confirms
+it. The [movement dialog](../frontend/webui/aggregation_movement_dialog.py)
+sends the selected IDs and versions for review and for the final change.
+An inherited location follows its parent without a separate selection.
+
+For SPM-06, the [label API](../backend/services/api/physical_scan_labels.py)
+omits location data from the aggregation label. The
+[print dialog](../frontend/webui/physical_scan_workbench.py) uses the same
+sheet for the A4 preview and print output. The label does not store a copy
+of the current placement. A scan still resolves the active identifier.
+
+The [placement tests](../backend/services/api/tests/test_physical_placement.py)
+check access, order, counts, stale selections and movement. The
+[scanning tests](../backend/services/api/tests/test_physical_scanning.py)
+check the label before and after placement. The
+[dialog tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
+check selection across pages, cancellation, review, a change of destination
+and the four copies on the print sheet. See the
+[performance procedure](physical-space-release.md#space-performance-check-after-each-change)
+for the separate permitted and denied requests. The
+[verification record](verification/child-movement-2026-12-18.md)
+includes the browser checks and the measured response times.
+
 ### Location metadata and box access on 18 December 2026
 
 SPM-04 and SPM-11 apply to each location separately. The
@@ -990,8 +1113,8 @@ Sites view uses one new key, `spaces.ui.empty_site_setup`, in
 generated draft for review. The catalogue update preserves all earlier entries
 and their provenance.
 
-The populated Sites view shows a selected space beside the tree. The Boxes
-directory opens the same box details from the box code or its current address.
+The populated Sites view shows a selected space beside the tree. Select
+any part of a row in **Boxes** to open the box details.
 The [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py)
 cover paging with an unsubmitted search, read-only box access, and separate
 **Occupied** and **Reserved** labels. The [browser checks](../tools/webui_browser_spaces.py)

@@ -16,7 +16,8 @@ BASE = "/api/v1/physical-spaces"
 PAGE_SIZE = 25
 
 
-def placement_control(api, item, side, *, parent=None, security=None, error_text, fields=None, reason_field=None):
+def placement_control(api, item, side, *, parent=None, security=None, error_text, fields=None,
+                      destinations=None):
     from .physical_location_controls import display_location, parent_location_label
 
     label = render_message(
@@ -30,11 +31,9 @@ def placement_control(api, item, side, *, parent=None, security=None, error_text
         address = "Missing" if space_id == -2 else "Outside registered spaces"
     code = item.get(f"{side}_box_code")
     has_parent = lambda: bool(parent.value if parent is not None else item.get("parent_aggregation_id"))
-    with (
-        view.action_row()
-        .classes("w-full items-start flex-nowrap gap-2 rounded-lg border border-slate-200 p-3")
-        .props(f"data-placement-side={side}")
-    ):
+    frame = ui.column().classes("w-full shrink-0 gap-0 rounded-lg border border-slate-200 overflow-hidden")
+    frame.props(f"data-placement-side={side}")
+    with frame, view.action_row().classes("w-full items-start flex-nowrap gap-2 px-3 py-2") as heading:
         space = (
             ui.select(
                 (
@@ -50,6 +49,15 @@ def placement_control(api, item, side, *, parent=None, security=None, error_text
         )
         box = ui.select({box_id: code or str(box_id)} if box_id else {}, value=box_id)
         box.set_visibility(False)
+        if destinations is not None:
+            space.set_visibility(False)
+            icon = ui.icon("place" if side == "current" else "home", color="primary", size="21px").classes("self-center")
+            if side == "current" and box_id and space_id is None:
+                with ui.column().classes("self-center") as original_picture:
+                    view.packing_picture(1, "48px")
+            else:
+                original_picture = None
+            details = ui.column().classes("flex-1 self-center min-w-0 gap-0 font-semibold")
 
         def summary():
             hint = None
@@ -70,8 +78,58 @@ def placement_control(api, item, side, *, parent=None, security=None, error_text
             space.props["display-value"] = text
             space.props["hint"] = hint
             space.update()
+            if destinations is not None:
+                moving = side == "current" and (space.value or 0) > 0 and space.value != space_id
+                destination = destinations.get(side, {})
+                packing = (side == "current" and space.value is None and box.value != box_id
+                           and box.value is not None and box.value == destination.get("box_id"))
+                details.clear()
+                if side == "current":
+                    route.clear()
+                    route.set_visibility(bool(packing))
+                    show_original = original_picture is not None and box.value == box_id and space.value is None
+                    if original_picture is not None:
+                        original_picture.set_visibility(show_original)
+                    icon.set_visibility(not packing and not show_original)
+                    icon.set_name("swap_horiz" if moving else "place")
+                    action.props["icon"] = "inventory_2" if packing else "edit"
+                    action.set_text(t("loc_change_box" if packing else "change_placement"))
+                    heading.classes(add="bg-sky-50" if packing else "", remove="" if packing else "bg-sky-50")
+                    if packing:
+                        from .aggregation_child_selector import packing_transfer
 
-        def apply(space_key, space_label, box_key=None, box_label=None):
+                        with details:
+                            ui.label(label).classes("text-xs text-slate-600")
+                        with route:
+                            packing_transfer(item, destination)
+                        return
+                with details:
+                    ui.label(t("move_to") if moving else label).classes("text-xs text-slate-600")
+                    if box.value:
+                        view.location_line(box.options[box.value], space.options.get(space.value) or "Awaiting box placement")
+                    elif (space.value or 0) > 0:
+                        target = destinations.get(side, {})
+                        name = target.get("name") if target.get("id") == space.value else None
+                        view.location_line(name, text)
+                    elif text:
+                        ui.label(text).props("dir=auto").classes("break-words")
+                    if hint:
+                        ui.label(hint).classes(view.MUTED)
+
+        def apply(space_key, space_label, box_key=None, box_label=None, node=None, *, packing=None):
+            target = "current" if packing else side
+            if destinations is not None:
+                destinations[target] = dict(id=space_key, name=box_label or (node or {}).get("name"),
+                                         space_type="box" if box_key else (node or {}).get("space_type"),
+                                         address=space_label)
+                if target == "current" and box_key and space_key is None:
+                    destinations[target].update(address="Awaiting box placement", box_id=box_key,
+                                                packed=(packing or {}).get("packed"),
+                                                box_limit=(packing or {}).get("box_limit"))
+            if target != side:
+                fields["current_box_id"].set_options({box_key: box_label}, value=box_key)
+                fields["current_space_id"].set_options({space_key: space_label} if space_key else {}, value=space_key)
+                return
             box.set_options({box_key: box_label} if box_key else {}, value=box_key)
             space.set_options({space_key: space_label} if space_key is not None else {}, value=space_key)
             summary()
@@ -87,13 +145,19 @@ def placement_control(api, item, side, *, parent=None, security=None, error_text
         async def open_picker():
             parent_id = parent.value if parent is not None else item.get("parent_aggregation_id")
             await choose_placement(
-                api, label, context(), item, parent_id, apply, error_text, fields=fields, reason_field=reason_field
+                api, label, context(), item, parent_id, apply, error_text, fields=fields,
+                start_by_box=bool(side == "current" and box.value and space.value is None)
             )
 
         action = ui.button(t("change_placement"), icon="edit", on_click=open_picker).props(
             f"flat dense no-caps data-location-picker={side}-space"
         )
         action.bind_enabled_from(space, "enabled")
+        if destinations is not None:
+            action.classes("self-center")
+            if side == "current":
+                with frame:
+                    route = ui.column().classes("w-full gap-0").props("data-packing-route")
         space.on_value_change(summary)
         box.on_value_change(summary)
         if parent is not None:
@@ -267,7 +331,7 @@ async def choose_placement(
     error_text,
     *,
     fields=None,
-    reason_field=None,
+    start_by_box=False,
     destination_box=None,
 ):
     """Keep the choice local until the worker accepts it."""
@@ -275,13 +339,15 @@ async def choose_placement(
 
     side = context["side"]
     path = []
-    state = dict(mode="space", q="", kind=None, site="", open=True, version=0, selection=None)
+    state = dict(mode="box" if start_by_box else "space", q="", kind=None, site="", open=True, version=0, selection=None)
     registration_sites = None
     box_target = destination_box is not None
     current = (fields or {}).get("current_space_id")
 
     def stage(space_id=None, address=None, box_id=None, code=None, *, title=None, node=None):
         state["selection"] = node if box_target else (space_id, address, box_id, code)
+        if not box_target and node:
+            state["selection"] += (node,)
         summary.clear()
         with summary:
             ui.icon("check_circle", size="22px")
@@ -291,11 +357,13 @@ async def choose_placement(
                     view.technical(address).classes("text-sm")
             ui.button(icon="close", on_click=reset).props("round flat dense").props["aria-label"] = t("loc_remove")
         summary.set_visibility(True)
+        accept.set_visibility(True)
         accept.enable()
 
     def reset():
         state["selection"] = None
         summary.set_visibility(False)
+        accept.set_visibility(state["mode"] != "box")
         accept.disable()
 
     def use():
@@ -332,7 +400,10 @@ async def choose_placement(
         filters.set_visibility(False)
         registration_sites = None
         registration_feedback.set_text("")
-        if event.value != "box":
+        await load_mode()
+
+    async def load_mode():
+        if state["mode"] != "box":
             await load()
             return
         # Keep the client slot in the UI task so that the fields use the active language.
@@ -393,104 +464,50 @@ async def choose_placement(
             )
 
     async def registered(box):
+        reset()
         clear_filters()
         query.set_value(box["code"])
         state["q"] = box["code"]
+        await load()
+
+    async def select_box(row):
+        """Set the proposed current box. The parent form owns the save."""
+        version = state["version"]
         if side == "assigned":
-            await load()
-        else:
-            row = await resolve(box, side)
-            if row:
-                pack_review(row)
-
-    def pack_review(row):
-        """Use the parent form for the write. Do not change the assigned fields."""
-        reason = reason_field() if reason_field else None
-        assigned = (fields or {}).get("assigned_space_id")
-
-        def confirm():
-            if reason is not None and reason.enabled:
-                reason.set_value(reason_input.value)
-            if side == "current":
-                apply(row["space_id"], row["address"], row["id"], row["code"])
-            else:
-                if current is None or not current.enabled:
-                    return
-                fields["current_box_id"].set_options({row["id"]: row["code"]}, value=row["id"])
-                key = row["space_id"]
-                current.set_options({key: row["address"]} if key else {}, value=key)
-            packing.close()
-            dialog.close()
-
-        with panel, ui.dialog() as packing, ui.card().classes(view.CARD).props("data-packing-review"):
-            view.header(packing, t("loc_review_pack"), original.get("aggregation_number"), packing=True)
-            with ui.column().classes(view.BODY):
-                with view.action_row().classes(view.GROUP + " items-center bg-slate-50"):
-                    view.picture("box")
-                    with ui.column().classes("gap-1 flex-1 min-w-0"):
-                        view.technical(row["code"]).classes("text-lg font-bold")
-                        ui.label(row.get("site_name") or t("before_site")).classes(view.MUTED)
-                        ui.label(row["address"] or t("awaiting_placement")).props("dir=auto").classes(
-                            "text-amber-800 font-medium"
-                        )
-                view.note(t("loc_pack_notice"))
-                with ui.column().classes(view.GROUP):
-                    view.fact(
-                        view.caption("current"), row["code"] + " · " + (row["address"] or t("awaiting_placement"))
-                    )
-                    old = assigned.props.get("display-value") if assigned is not None else None
-                    view.fact(view.caption("assigned"), (old + " · " if old else "") + t("loc_unchanged"))
-                    if row.get("box_limit") and row.get("packed") is not None:
-                        after = row["packed"] + int(not row.get("already_packed"))
-                        view.fact(t("loc_after"), t("loc_fraction", count=after, limit=row["box_limit"]))
-                if reason is not None and reason.enabled:
-                    reason_input = (
-                        ui.textarea(t("move_reason"), value=reason.value or "")
-                        .props("outlined rows=2")
-                        .classes("w-full")
-                    )
-                ui.label(t("loc_staged")).classes(view.MUTED)
-            with view.action_row().classes(view.FOOT, remove="row"):
-                ui.button(t("loc_back"), on_click=packing.close).props(view.FLAT)
-                ui.button(t("loc_confirm_pack"), icon="check", on_click=confirm).props(view.PRIMARY)
-        packing.open()
-
-    async def start_pack(row):
-        if side == "assigned":
+            if current is None or not current.enabled:
+                return
             row = await resolve(row, "current")
-        if row:
-            pack_review(row)
+        if not row or not state["open"] or not dialog.value or version != state["version"]:
+            return
+        if row.get("blocked_full") or row.get("restriction"):
+            feedback.set_text(t(row.get("restriction") or "no_capacity"))
+            return
+        state["open"] = False
+        apply(row["space_id"], row["address"], row["id"], row["code"], packing=row)
+        dialog.close()
 
     def box_card(row, destination=None):
         address = row["address"]
         full = row.get("blocked_full")
         blocked = row["restriction"]
         no_home = blocked == "no_box_home"
-        with view.action_row().classes(view.GROUP + " items-center").props(f'data-box-choice={row["id"]}'):
+        same_box = row.get("already_packed") or row["id"] == original.get("current_box_id")
+        style = "w-full gap-3 px-3 py-2 border-t border-slate-200" if state["mode"] == "box" else view.GROUP
+        with view.action_row().classes(style + " items-center").props(f'data-box-choice={row["id"]}'):
             if not address:
-                view.picture("box", "68px")
+                view.packing_picture(row.get("packed"))
             else:
                 with view.action_row().classes(view.TILE + " w-10 h-10"):
                     ui.icon("inventory_2", size="22px")
-            with ui.column().classes("gap-1 flex-1 min-w-[145px]"):
+            with ui.column().classes("gap-0.5 flex-1 min-w-[125px]"):
                 with view.action_row().classes("items-center gap-2"):
-                    view.technical(row["code"]).classes("font-bold text-base")
-                    if full or not address or row.get("remaining") is not None:
-                        badge = (
-                            t("full")
-                            if full
-                            else (
-                                (t("loc_no_home") if no_home else t("awaiting_placement"))
-                                if not address
-                                else (t("available") + " · " + str(row["remaining"]))
-                            )
-                        )
-                        color = (
-                            "bg-slate-100 text-slate-700"
-                            if full
-                            else "bg-amber-50 text-amber-900" if not address else "bg-teal-50 text-teal-800"
-                        )
+                    ui.label(row["code"]).props("dir=ltr").classes("font-bold text-base")
+                    if full or (address and row.get("remaining") is not None):
+                        badge = t("full") if full else t("available") + " · " + str(row["remaining"])
+                        color = "bg-slate-100 text-slate-700" if full else "bg-teal-50 text-teal-800"
                         ui.label(badge).classes("rounded-full px-2 py-0.5 text-xs font-semibold " + color)
+                if not address:
+                    ui.label(t("loc_no_home" if no_home else "awaiting_placement")).classes(view.MUTED)
                 details = [row.get("external_reference"), row.get("site_name") if not address else None]
                 if not address and row.get("box_limit") and row.get("packed") is not None:
                     details.append(t("loc_fraction", count=row["packed"], limit=row["box_limit"]))
@@ -502,14 +519,16 @@ async def choose_placement(
                     view.technical(address).classes(view.MUTED)
                 if blocked and not no_home:
                     ui.label(t(blocked)).classes("text-sm text-amber-900")
-                elif not address and not full:
-                    ui.label(t("loc_only_current" if no_home else "loc_pack_now")).classes(view.MUTED)
-            with view.action_row().classes("items-center gap-2"):
+                elif no_home and not full:
+                    ui.label(t("loc_only_current")).classes(view.MUTED)
+            with view.action_row().classes("items-center gap-2 ms-auto"):
                 if no_home and row.get("can_place") and not full:
                     ui.button(
                         t("loc_assign"), icon="place", on_click=partial(assign_home, row, destination)
                     ).props(view.OUTLINE)
-                if (
+                if not address and same_box:
+                    ui.label(t("current_box")).classes(view.MUTED + " font-semibold")
+                elif (
                     not address
                     and not full
                     and (
@@ -517,9 +536,8 @@ async def choose_placement(
                         or (no_home and current is not None and current.enabled and row.get("can_place"))
                     )
                 ):
-                    ui.button(t("loc_pack"), icon="inventory_2", on_click=partial(start_pack, row)).props(
-                        view.FLAT if no_home else view.OUTLINE
-                    )
+                    ui.button(t("loc_select_box"), on_click=partial(select_box, row)).props(
+                        view.OUTLINE + " data-select-box")
                 elif address and not blocked:
                     ui.button(
                         t("loc_select"), on_click=partial(stage, row["space_id"], address, row["id"], row["code"])
@@ -581,7 +599,7 @@ async def choose_placement(
                         + (t("unknown") if leaf["available"] is None else str(leaf["available"]))
                     ).classes(view.MUTED)
                 ui.button(
-                    t("loc_select"), on_click=partial(stage, leaf["id"], leaf["address"], title=leaf["name"])
+                    t("loc_select"), on_click=partial(stage, leaf["id"], leaf["address"], title=leaf["name"], node=leaf)
                 ).props(view.OUTLINE).set_enabled(not restriction)
         elif not data["items"] or waiting:
             view.note(
@@ -611,7 +629,11 @@ async def choose_placement(
         filter_button.set_visibility(not by_box)
         query.set_label(t("loc_box_query" if by_box else "search_space_address"))
         query_icon.set_name("qr_code_scanner" if by_box else "search")
-        box_header.set_visibility(by_box)
+        accept.set_visibility(not by_box or state["selection"] is not None)
+        box_list.set_visibility(by_box)
+        box_rows.clear()
+        box_hint.set_visibility(False)
+        box_count.set_text("")
         register_action.set_visibility(
             by_box
             and bool(registration_sites and (registration_sites["items"] or registration_sites.get("before_site")))
@@ -670,7 +692,8 @@ async def choose_placement(
             if by_box:
                 box_count.set_text(str(len(rows)) if not page and not data["has_more"] else "")
             if not leaf or rows:
-                with view.action_row().classes(view.LINE + " justify-between"):
+                with view.action_row().classes(view.LINE + " justify-between") as navigation:
+                    navigation.set_visibility(not by_box or bool(page or data["has_more"]))
                     if not by_box:
                         heading = (
                             t("loc_unassigned" if waiting else "boxes")
@@ -696,7 +719,12 @@ async def choose_placement(
                             "dir=ltr"
                         ).classes(view.MUTED)
                         view.pager(page, data["has_more"], load)
-                if boxes:
+                if by_box:
+                    with box_rows:
+                        for row in rows:
+                            box_card(row)
+                    box_hint.set_visibility(any(not row["address"] for row in rows))
+                elif boxes:
                     for row in rows:
                         box_card(row, leaf if waiting else None)
                 else:
@@ -710,10 +738,15 @@ async def choose_placement(
                     ui.label(t("no_locations")).classes("w-full text-center p-4 " + view.MUTED)
 
     with ui.dialog() as dialog, ui.card().props("data-location-search").classes(view.CARD) as panel:
-        view.header(dialog, label, original.get("code" if box_target else "aggregation_number"), box=box_target)
+        if start_by_box:
+            from .aggregation_child_selector import movement_header
+
+            movement_header(original, label, "inventory_2", dialog.close)
+        else:
+            view.header(dialog, label, original.get("code" if box_target else "aggregation_number"), box=box_target)
         if not box_target:
             with (
-                ui.tabs(value="space", on_change=switch)
+                ui.tabs(value=state["mode"], on_change=switch)
                 .props(
                     "inline-label no-caps dense align=left active-color=primary indicator-color=primary content-class=detail-action-row"
                 )
@@ -752,22 +785,28 @@ async def choose_placement(
                 )
                 show_level_icons(kind)
             filters.set_visibility(False)
-            with view.action_row().classes(view.LINE) as box_header:
-                ui.label(t("boxes")).classes("font-bold")
-                box_count = ui.label().classes("rounded-full bg-blue-50 text-primary px-2 font-bold")
-                ui.space()
-                register_action = ui.button(
-                    t("register_box"),
-                    icon="add",
-                    on_click=lambda: register_in_picker(api, context, registration_sites, registered, error_text),
-                ).props(view.FLAT + " data-register-box")
-            box_header.set_visibility(False)
+            with ui.column().classes("w-full gap-0 rounded-lg border border-slate-200 overflow-hidden shrink-0") as box_list:
+                with view.action_row().classes(view.LINE + " bg-sky-50 px-3 py-1.5 text-slate-600"):
+                    ui.label(t("by_box")).classes("font-bold text-sm")
+                    box_count = ui.label().classes("text-sm font-semibold")
+                    ui.space()
+                    register_action = ui.button(
+                        t("register_box"),
+                        icon="add",
+                        on_click=lambda: register_in_picker(api, context, registration_sites, registered, error_text),
+                    ).props(view.FLAT + " data-register-box")
+                box_rows = ui.column().classes("w-full gap-0")
+            box_list.set_visibility(False)
             registration_feedback = ui.label().classes("text-negative").props("role=status")
             feedback = ui.label().classes("text-negative").props("role=alert")
             for status in (registration_feedback, feedback):
                 status.bind_visibility_from(status, "text", backward=bool)
             loading = ui.spinner().classes("self-center")
             results = ui.column().classes("w-full gap-2")
+            with view.action_row().classes("w-full items-center flex-nowrap gap-2 bg-sky-50 p-3 rounded-lg") as box_hint:
+                ui.icon("visibility", size="18px", color="primary").props("aria-hidden=true")
+                ui.label(t("loc_select_box_hint")).classes("text-sm flex-1 min-w-0")
+            box_hint.set_visibility(False)
             if not box_target:
                 ui.separator()
                 with (
@@ -862,4 +901,4 @@ async def choose_placement(
             accept.disable()
     dialog.on("hide", lambda: state.update(open=False))
     dialog.open()
-    await load()
+    await load_mode()

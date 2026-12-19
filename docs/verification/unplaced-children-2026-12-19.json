@@ -1,0 +1,2594 @@
+{
+  "date": "2026-12-19",
+  "percentile": "Nearest rank",
+  "load": "One-minute load average, minimum, median and maximum",
+  "space": {
+    "profile": {
+      "host": "macOS-15.6.1-arm64-arm-64bit",
+      "cpu_count": 8,
+      "postgres": "18.4",
+      "jit": false,
+      "clients": 1,
+      "spaces": 78524,
+      "slots": 76800,
+      "language": "en",
+      "aggregations": 51003,
+      "records": 153009,
+      "sites": 105,
+      "api_profile": "analyzed-v2",
+      "repeats": 3,
+      "chrome": "159.0.8154.108"
+    },
+    "unit": "ms",
+    "metrics": {
+      "API/denied/Box details": {
+        "count": 3,
+        "median": 4.94,
+        "p95": 5.04,
+        "maximum": 5.04
+      },
+      "API/denied/Child selector": {
+        "count": 3,
+        "median": 4.04,
+        "p95": 4.13,
+        "maximum": 4.13
+      },
+      "API/denied/Child selector empty": {
+        "count": 3,
+        "median": 3.94,
+        "p95": 4.38,
+        "maximum": 4.38
+      },
+      "API/denied/Directory assigned": {
+        "count": 3,
+        "median": 7.46,
+        "p95": 7.98,
+        "maximum": 7.98
+      },
+      "API/denied/Directory capacity": {
+        "count": 3,
+        "median": 8.89,
+        "p95": 9.45,
+        "maximum": 9.45
+      },
+      "API/denied/Directory code": {
+        "count": 3,
+        "median": 7.47,
+        "p95": 8.75,
+        "maximum": 8.75
+      },
+      "API/denied/Directory current": {
+        "count": 3,
+        "median": 8.14,
+        "p95": 9.24,
+        "maximum": 9.24
+      },
+      "API/denied/Holdings aggregations": {
+        "count": 3,
+        "median": 3.3,
+        "p95": 3.49,
+        "maximum": 3.49
+      },
+      "API/denied/Holdings boxes": {
+        "count": 3,
+        "median": 3.16,
+        "p95": 3.24,
+        "maximum": 3.24
+      },
+      "API/denied/Holdings by location": {
+        "count": 3,
+        "median": 3.09,
+        "p95": 4.05,
+        "maximum": 4.05
+      },
+      "API/denied/Holdings empty": {
+        "count": 3,
+        "median": 3.24,
+        "p95": 3.57,
+        "maximum": 3.57
+      },
+      "API/denied/Holdings members": {
+        "count": 3,
+        "median": 4.54,
+        "p95": 4.7,
+        "maximum": 4.7
+      },
+      "API/denied/Holdings totals": {
+        "count": 3,
+        "median": 3.21,
+        "p95": 3.26,
+        "maximum": 3.26
+      },
+      "API/denied/Holdings waiting": {
+        "count": 3,
+        "median": 6.64,
+        "p95": 6.71,
+        "maximum": 6.71
+      },
+      "API/denied/Holdings waiting total": {
+        "count": 3,
+        "median": 3.2,
+        "p95": 3.22,
+        "maximum": 3.22
+      },
+      "API/denied/Manual address": {
+        "count": 3,
+        "median": 8.43,
+        "p95": 8.52,
+        "maximum": 8.52
+      },
+      "API/denied/Manual branches": {
+        "count": 3,
+        "median": 6.22,
+        "p95": 6.41,
+        "maximum": 6.41
+      },
+      "API/denied/Manual no match": {
+        "count": 3,
+        "median": 4.5,
+        "p95": 4.55,
+        "maximum": 4.55
+      },
+      "API/denied/Manual partial": {
+        "count": 3,
+        "median": 9.29,
+        "p95": 10.44,
+        "maximum": 10.44
+      },
+      "API/denied/Manual reference": {
+        "count": 3,
+        "median": 10.44,
+        "p95": 10.52,
+        "maximum": 10.52
+      },
+      "API/denied/Manual scan": {
+        "count": 3,
+        "median": 11.27,
+        "p95": 11.34,
+        "maximum": 11.34
+      },
+      "API/denied/Manual unassigned": {
+        "count": 3,
+        "median": 8.16,
+        "p95": 8.24,
+        "maximum": 8.24
+      },
+      "API/denied/Repack children": {
+        "count": 3,
+        "median": 5.06,
+        "p95": 5.74,
+        "maximum": 5.74
+      },
+      "API/denied/Repack empty": {
+        "count": 3,
+        "median": 5.82,
+        "p95": 6.27,
+        "maximum": 6.27
+      },
+      "API/denied/Site capacity": {
+        "count": 3,
+        "median": 4.4,
+        "p95": 5.41,
+        "maximum": 5.41
+      },
+      "API/denied/Site holdings": {
+        "count": 3,
+        "median": 3.15,
+        "p95": 3.19,
+        "maximum": 3.19
+      },
+      "API/denied/Site import review": {
+        "count": 3,
+        "median": 5.02,
+        "p95": 5.21,
+        "maximum": 5.21
+      },
+      "API/denied/Site properties": {
+        "count": 3,
+        "median": 4.82,
+        "p95": 8.29,
+        "maximum": 8.29
+      },
+      "API/denied/Site summary": {
+        "count": 3,
+        "median": 4.52,
+        "p95": 5.82,
+        "maximum": 5.82
+      },
+      "API/denied/accompanying": {
+        "count": 3,
+        "median": 5.57,
+        "p95": 5.66,
+        "maximum": 5.66
+      },
+      "API/denied/all box choices": {
+        "count": 3,
+        "median": 3.59,
+        "p95": 3.62,
+        "maximum": 3.62
+      },
+      "API/denied/all current boxes": {
+        "count": 3,
+        "median": 8.73,
+        "p95": 8.98,
+        "maximum": 8.98
+      },
+      "API/denied/badge history": {
+        "count": 3,
+        "median": 3.82,
+        "p95": 4.75,
+        "maximum": 4.75
+      },
+      "API/denied/box directory": {
+        "count": 3,
+        "median": 7.05,
+        "p95": 7.85,
+        "maximum": 7.85
+      },
+      "API/denied/box prefix": {
+        "count": 3,
+        "median": 8.55,
+        "p95": 10.08,
+        "maximum": 10.08
+      },
+      "API/denied/boxes": {
+        "count": 3,
+        "median": 4.49,
+        "p95": 4.51,
+        "maximum": 4.51
+      },
+      "API/denied/bulk selection direct empty": {
+        "count": 3,
+        "median": 6.08,
+        "p95": 7.79,
+        "maximum": 7.79
+      },
+      "API/denied/bulk selection large subtree": {
+        "count": 3,
+        "median": 5.8,
+        "p95": 5.96,
+        "maximum": 5.96
+      },
+      "API/denied/bulk selection single shelf": {
+        "count": 3,
+        "median": 5.62,
+        "p95": 5.92,
+        "maximum": 5.92
+      },
+      "API/denied/children": {
+        "count": 3,
+        "median": 5.55,
+        "p95": 6.17,
+        "maximum": 6.17
+      },
+      "API/denied/completed inventory": {
+        "count": 3,
+        "median": 4.06,
+        "p95": 4.8,
+        "maximum": 4.8
+      },
+      "API/denied/contacts Archive contact": {
+        "count": 3,
+        "median": 4.4,
+        "p95": 6.07,
+        "maximum": 6.07
+      },
+      "API/denied/contacts No matching name": {
+        "count": 3,
+        "median": 4.17,
+        "p95": 4.44,
+        "maximum": 4.44
+      },
+      "API/denied/contiguous recommendations": {
+        "count": 3,
+        "median": 5.4,
+        "p95": 7.31,
+        "maximum": 7.31
+      },
+      "API/denied/creating-roles ": {
+        "count": 3,
+        "median": 5.6,
+        "p95": 5.73,
+        "maximum": 5.73
+      },
+      "API/denied/current boxes at shelf": {
+        "count": 3,
+        "median": 4.97,
+        "p95": 5.78,
+        "maximum": 5.78
+      },
+      "API/denied/empty badge history": {
+        "count": 3,
+        "median": 3.59,
+        "p95": 3.67,
+        "maximum": 3.67
+      },
+      "API/denied/empty box directory": {
+        "count": 3,
+        "median": 7.95,
+        "p95": 9.34,
+        "maximum": 9.34
+      },
+      "API/denied/empty box search": {
+        "count": 3,
+        "median": 3.04,
+        "p95": 3.35,
+        "maximum": 3.35
+      },
+      "API/denied/empty holdings": {
+        "count": 3,
+        "median": 3.69,
+        "p95": 3.94,
+        "maximum": 3.94
+      },
+      "API/denied/finder box scan": {
+        "count": 3,
+        "median": 4.04,
+        "p95": 5.26,
+        "maximum": 5.26
+      },
+      "API/denied/finder boxes": {
+        "count": 3,
+        "median": 6.6,
+        "p95": 6.9,
+        "maximum": 6.9
+      },
+      "API/denied/finder no match": {
+        "count": 3,
+        "median": 6.31,
+        "p95": 8.41,
+        "maximum": 8.41
+      },
+      "API/denied/finder repeated room names": {
+        "count": 3,
+        "median": 5.65,
+        "p95": 8.14,
+        "maximum": 8.14
+      },
+      "API/denied/grant roles": {
+        "count": 3,
+        "median": 4.53,
+        "p95": 7.65,
+        "maximum": 7.65
+      },
+      "API/denied/grants": {
+        "count": 3,
+        "median": 4.37,
+        "p95": 4.38,
+        "maximum": 4.38
+      },
+      "API/denied/history": {
+        "count": 3,
+        "median": 4.45,
+        "p95": 4.53,
+        "maximum": 4.53
+      },
+      "API/denied/last_child": {
+        "count": 3,
+        "median": 3.82,
+        "p95": 4.62,
+        "maximum": 4.62
+      },
+      "API/denied/last_root": {
+        "count": 3,
+        "median": 4.15,
+        "p95": 4.23,
+        "maximum": 4.23
+      },
+      "API/denied/leaf": {
+        "count": 3,
+        "median": 4.0,
+        "p95": 4.42,
+        "maximum": 4.42
+      },
+      "API/denied/members": {
+        "count": 3,
+        "median": 4.94,
+        "p95": 6.1,
+        "maximum": 6.1
+      },
+      "API/denied/no registration Site match": {
+        "count": 3,
+        "median": 4.02,
+        "p95": 5.7,
+        "maximum": 5.7
+      },
+      "API/denied/packing-roles ": {
+        "count": 3,
+        "median": 4.82,
+        "p95": 11.39,
+        "maximum": 11.39
+      },
+      "API/denied/physical requests absent receiving place": {
+        "count": 3,
+        "median": 3.13,
+        "p95": 3.22,
+        "maximum": 3.22
+      },
+      "API/denied/physical requests closed": {
+        "count": 3,
+        "median": 16.75,
+        "p95": 17.39,
+        "maximum": 17.39
+      },
+      "API/denied/physical requests custodians": {
+        "count": 3,
+        "median": 3.78,
+        "p95": 3.8,
+        "maximum": 3.8
+      },
+      "API/denied/physical requests items absent": {
+        "count": 3,
+        "median": 7.12,
+        "p95": 32.26,
+        "maximum": 32.26
+      },
+      "API/denied/physical requests items archive": {
+        "count": 3,
+        "median": 2.63,
+        "p95": 2.74,
+        "maximum": 2.74
+      },
+      "API/denied/physical requests items broad": {
+        "count": 3,
+        "median": 2.36,
+        "p95": 2.72,
+        "maximum": 2.72
+      },
+      "API/denied/physical requests loans due back": {
+        "count": 3,
+        "median": 23.94,
+        "p95": 29.44,
+        "maximum": 29.44
+      },
+      "API/denied/physical requests mine": {
+        "count": 3,
+        "median": 16.63,
+        "p95": 54.69,
+        "maximum": 54.69
+      },
+      "API/denied/physical requests picker blocked recipients": {
+        "count": 3,
+        "median": 2.81,
+        "p95": 2.82,
+        "maximum": 2.82
+      },
+      "API/denied/physical requests picker branch": {
+        "count": 3,
+        "median": 2.69,
+        "p95": 2.87,
+        "maximum": 2.87
+      },
+      "API/denied/physical requests picker description": {
+        "count": 3,
+        "median": 2.39,
+        "p95": 2.65,
+        "maximum": 2.65
+      },
+      "API/denied/physical requests picker eligible": {
+        "count": 3,
+        "median": 3.04,
+        "p95": 4.71,
+        "maximum": 4.71
+      },
+      "API/denied/physical requests picker email": {
+        "count": 3,
+        "median": 4.63,
+        "p95": 6.02,
+        "maximum": 6.02
+      },
+      "API/denied/physical requests picker media": {
+        "count": 3,
+        "median": 2.4,
+        "p95": 2.56,
+        "maximum": 2.56
+      },
+      "API/denied/physical requests picker number": {
+        "count": 3,
+        "median": 2.39,
+        "p95": 2.77,
+        "maximum": 2.77
+      },
+      "API/denied/physical requests picker roots": {
+        "count": 3,
+        "median": 2.65,
+        "p95": 3.02,
+        "maximum": 3.02
+      },
+      "API/denied/physical requests picker title": {
+        "count": 3,
+        "median": 2.34,
+        "p95": 2.6,
+        "maximum": 2.6
+      },
+      "API/denied/physical requests picker username": {
+        "count": 3,
+        "median": 2.6,
+        "p95": 2.72,
+        "maximum": 2.72
+      },
+      "API/denied/physical requests receiving places": {
+        "count": 3,
+        "median": 3.04,
+        "p95": 3.12,
+        "maximum": 3.12
+      },
+      "API/denied/physical requests recipients": {
+        "count": 3,
+        "median": 4.36,
+        "p95": 4.49,
+        "maximum": 4.49
+      },
+      "API/denied/physical requests staff": {
+        "count": 3,
+        "median": 25.35,
+        "p95": 27.91,
+        "maximum": 27.91
+      },
+      "API/denied/physical requests staff filtered": {
+        "count": 3,
+        "median": 29.64,
+        "p95": 34.73,
+        "maximum": 34.73
+      },
+      "API/denied/picker Sites": {
+        "count": 3,
+        "median": 6.3,
+        "p95": 6.47,
+        "maximum": 6.47
+      },
+      "API/denied/place browse": {
+        "count": 3,
+        "median": 10.14,
+        "p95": 10.26,
+        "maximum": 10.26
+      },
+      "API/denied/place empty": {
+        "count": 3,
+        "median": 11.57,
+        "p95": 12.39,
+        "maximum": 12.39
+      },
+      "API/denied/place search": {
+        "count": 3,
+        "median": 12.79,
+        "p95": 18.68,
+        "maximum": 18.68
+      },
+      "API/denied/place selected": {
+        "count": 3,
+        "median": 7.32,
+        "p95": 9.34,
+        "maximum": 9.34
+      },
+      "API/denied/placed boxes": {
+        "count": 3,
+        "median": 10.86,
+        "p95": 12.22,
+        "maximum": 12.22
+      },
+      "API/denied/present boxes": {
+        "count": 3,
+        "median": 5.44,
+        "p95": 14.63,
+        "maximum": 14.63
+      },
+      "API/denied/recommend 40 boxes with 56 members": {
+        "count": 3,
+        "median": 5.59,
+        "p95": 5.77,
+        "maximum": 5.77
+      },
+      "API/denied/registration Site search": {
+        "count": 3,
+        "median": 4.02,
+        "p95": 4.22,
+        "maximum": 4.22
+      },
+      "API/denied/registration Sites": {
+        "count": 3,
+        "median": 4.04,
+        "p95": 4.06,
+        "maximum": 4.06
+      },
+      "API/denied/replacement choices": {
+        "count": 3,
+        "median": 4.04,
+        "p95": 4.25,
+        "maximum": 4.25
+      },
+      "API/denied/roles SPACE-BENCH": {
+        "count": 3,
+        "median": 3.5,
+        "p95": 3.71,
+        "maximum": 3.71
+      },
+      "API/denied/root": {
+        "count": 3,
+        "median": 6.69,
+        "p95": 6.94,
+        "maximum": 6.94
+      },
+      "API/denied/scan inventory": {
+        "count": 3,
+        "median": 5.66,
+        "p95": 11.59,
+        "maximum": 11.59
+      },
+      "API/denied/scan recovery": {
+        "count": 3,
+        "median": 6.35,
+        "p95": 10.74,
+        "maximum": 10.74
+      },
+      "API/denied/security ": {
+        "count": 3,
+        "median": 4.48,
+        "p95": 4.58,
+        "maximum": 4.58
+      },
+      "API/denied/selected box": {
+        "count": 3,
+        "median": 8.69,
+        "p95": 8.83,
+        "maximum": 8.83
+      },
+      "API/denied/shelf grid": {
+        "count": 3,
+        "median": 3.67,
+        "p95": 3.77,
+        "maximum": 3.77
+      },
+      "API/denied/shelves by translated Site": {
+        "count": 3,
+        "median": 7.96,
+        "p95": 8.66,
+        "maximum": 8.66
+      },
+      "API/denied/slot grid": {
+        "count": 3,
+        "median": 4.18,
+        "p95": 4.43,
+        "maximum": 4.43
+      },
+      "API/denied/staged box": {
+        "count": 3,
+        "median": 9.81,
+        "p95": 11.6,
+        "maximum": 11.6
+      },
+      "API/denied/translated registration Site": {
+        "count": 3,
+        "median": 3.9,
+        "p95": 4.33,
+        "maximum": 4.33
+      },
+      "API/reader/Box details": {
+        "count": 3,
+        "median": 6.8,
+        "p95": 6.93,
+        "maximum": 6.93
+      },
+      "API/reader/Child selector": {
+        "count": 42,
+        "median": 20.24,
+        "p95": 23.89,
+        "maximum": 33.37
+      },
+      "API/reader/Child selector empty": {
+        "count": 3,
+        "median": 12.79,
+        "p95": 13.55,
+        "maximum": 13.55
+      },
+      "API/reader/Directory assigned": {
+        "count": 159,
+        "median": 8.94,
+        "p95": 13.3,
+        "maximum": 29.11
+      },
+      "API/reader/Directory capacity": {
+        "count": 159,
+        "median": 18.92,
+        "p95": 26.93,
+        "maximum": 34.39
+      },
+      "API/reader/Directory code": {
+        "count": 159,
+        "median": 5.72,
+        "p95": 11.2,
+        "maximum": 40.44
+      },
+      "API/reader/Directory current": {
+        "count": 159,
+        "median": 7.55,
+        "p95": 19.28,
+        "maximum": 27.64
+      },
+      "API/reader/Holdings aggregations": {
+        "count": 36,
+        "median": 36.47,
+        "p95": 45.93,
+        "maximum": 54.82
+      },
+      "API/reader/Holdings boxes": {
+        "count": 33,
+        "median": 34.27,
+        "p95": 45.0,
+        "maximum": 47.61
+      },
+      "API/reader/Holdings by location": {
+        "count": 33,
+        "median": 35.05,
+        "p95": 39.35,
+        "maximum": 41.55
+      },
+      "API/reader/Holdings empty": {
+        "count": 3,
+        "median": 8.5,
+        "p95": 11.34,
+        "maximum": 11.34
+      },
+      "API/reader/Holdings members": {
+        "count": 6,
+        "median": 28.94,
+        "p95": 46.66,
+        "maximum": 46.66
+      },
+      "API/reader/Holdings totals": {
+        "count": 3,
+        "median": 32.55,
+        "p95": 33.78,
+        "maximum": 33.78
+      },
+      "API/reader/Holdings waiting": {
+        "count": 63,
+        "median": 4.86,
+        "p95": 9.88,
+        "maximum": 17.9
+      },
+      "API/reader/Holdings waiting total": {
+        "count": 3,
+        "median": 7.28,
+        "p95": 7.49,
+        "maximum": 7.49
+      },
+      "API/reader/Manual address": {
+        "count": 39,
+        "median": 9.51,
+        "p95": 36.04,
+        "maximum": 48.3
+      },
+      "API/reader/Manual branches": {
+        "count": 51,
+        "median": 7.49,
+        "p95": 14.02,
+        "maximum": 19.37
+      },
+      "API/reader/Manual no match": {
+        "count": 3,
+        "median": 4.25,
+        "p95": 4.54,
+        "maximum": 4.54
+      },
+      "API/reader/Manual partial": {
+        "count": 198,
+        "median": 8.46,
+        "p95": 20.21,
+        "maximum": 135.31
+      },
+      "API/reader/Manual reference": {
+        "count": 81,
+        "median": 7.75,
+        "p95": 13.14,
+        "maximum": 23.74
+      },
+      "API/reader/Manual scan": {
+        "count": 3,
+        "median": 37.69,
+        "p95": 39.97,
+        "maximum": 39.97
+      },
+      "API/reader/Manual unassigned": {
+        "count": 159,
+        "median": 8.88,
+        "p95": 14.56,
+        "maximum": 18.82
+      },
+      "API/reader/Repack children": {
+        "count": 75,
+        "median": 23.24,
+        "p95": 28.54,
+        "maximum": 44.78
+      },
+      "API/reader/Repack empty": {
+        "count": 3,
+        "median": 14.92,
+        "p95": 17.82,
+        "maximum": 17.82
+      },
+      "API/reader/Site capacity": {
+        "count": 3,
+        "median": 32.2,
+        "p95": 32.34,
+        "maximum": 32.34
+      },
+      "API/reader/Site holdings": {
+        "count": 9,
+        "median": 46.17,
+        "p95": 51.25,
+        "maximum": 51.25
+      },
+      "API/reader/Site import review": {
+        "count": 27,
+        "median": 7.66,
+        "p95": 17.13,
+        "maximum": 17.43
+      },
+      "API/reader/Site import review, 78,525 spaces": {
+        "count": 6,
+        "median": 777.83,
+        "p95": 980.98,
+        "maximum": 980.98
+      },
+      "API/reader/Site properties": {
+        "count": 3,
+        "median": 9.91,
+        "p95": 12.19,
+        "maximum": 12.19
+      },
+      "API/reader/Site summary": {
+        "count": 3,
+        "median": 31.76,
+        "p95": 36.07,
+        "maximum": 36.07
+      },
+      "API/reader/Site transfer status": {
+        "count": 3,
+        "median": 3.91,
+        "p95": 4.5,
+        "maximum": 4.5
+      },
+      "API/reader/Site transfers": {
+        "count": 33,
+        "median": 3.81,
+        "p95": 6.41,
+        "maximum": 9.33
+      },
+      "API/reader/accompanying": {
+        "count": 9,
+        "median": 24.74,
+        "p95": 30.48,
+        "maximum": 30.48
+      },
+      "API/reader/all box choices": {
+        "count": 33,
+        "median": 5.31,
+        "p95": 12.59,
+        "maximum": 19.98
+      },
+      "API/reader/all current boxes": {
+        "count": 33,
+        "median": 9.69,
+        "p95": 40.88,
+        "maximum": 42.75
+      },
+      "API/reader/badge history": {
+        "count": 9,
+        "median": 4.62,
+        "p95": 7.02,
+        "maximum": 7.02
+      },
+      "API/reader/box directory": {
+        "count": 18,
+        "median": 11.66,
+        "p95": 32.02,
+        "maximum": 32.02
+      },
+      "API/reader/box prefix": {
+        "count": 18,
+        "median": 11.29,
+        "p95": 20.03,
+        "maximum": 20.03
+      },
+      "API/reader/boxes": {
+        "count": 9,
+        "median": 3.91,
+        "p95": 7.07,
+        "maximum": 7.07
+      },
+      "API/reader/bulk selection direct empty": {
+        "count": 3,
+        "median": 7.34,
+        "p95": 11.81,
+        "maximum": 11.81
+      },
+      "API/reader/bulk selection large subtree": {
+        "count": 3,
+        "median": 31.41,
+        "p95": 31.65,
+        "maximum": 31.65
+      },
+      "API/reader/bulk selection single shelf": {
+        "count": 3,
+        "median": 7.7,
+        "p95": 9.37,
+        "maximum": 9.37
+      },
+      "API/reader/children": {
+        "count": 6,
+        "median": 15.07,
+        "p95": 53.96,
+        "maximum": 53.96
+      },
+      "API/reader/completed inventory": {
+        "count": 15,
+        "median": 49.17,
+        "p95": 102.32,
+        "maximum": 102.32
+      },
+      "API/reader/contacts Archive contact": {
+        "count": 15,
+        "median": 3.22,
+        "p95": 9.84,
+        "maximum": 9.84
+      },
+      "API/reader/contacts No matching name": {
+        "count": 3,
+        "median": 2.96,
+        "p95": 4.57,
+        "maximum": 4.57
+      },
+      "API/reader/contiguous recommendations": {
+        "count": 18,
+        "median": 16.37,
+        "p95": 23.71,
+        "maximum": 23.71
+      },
+      "API/reader/creating-roles ": {
+        "count": 3,
+        "median": 2.88,
+        "p95": 3.09,
+        "maximum": 3.09
+      },
+      "API/reader/current boxes at shelf": {
+        "count": 3,
+        "median": 39.51,
+        "p95": 51.59,
+        "maximum": 51.59
+      },
+      "API/reader/empty badge history": {
+        "count": 3,
+        "median": 5.65,
+        "p95": 5.8,
+        "maximum": 5.8
+      },
+      "API/reader/empty box directory": {
+        "count": 3,
+        "median": 3.91,
+        "p95": 4.36,
+        "maximum": 4.36
+      },
+      "API/reader/empty box search": {
+        "count": 3,
+        "median": 4.66,
+        "p95": 4.98,
+        "maximum": 4.98
+      },
+      "API/reader/empty holdings": {
+        "count": 3,
+        "median": 7.75,
+        "p95": 8.43,
+        "maximum": 8.43
+      },
+      "API/reader/finder box scan": {
+        "count": 3,
+        "median": 8.17,
+        "p95": 10.41,
+        "maximum": 10.41
+      },
+      "API/reader/finder boxes": {
+        "count": 18,
+        "median": 32.45,
+        "p95": 71.21,
+        "maximum": 71.21
+      },
+      "API/reader/finder no match": {
+        "count": 3,
+        "median": 32.59,
+        "p95": 32.75,
+        "maximum": 32.75
+      },
+      "API/reader/finder repeated room names": {
+        "count": 9,
+        "median": 30.52,
+        "p95": 40.28,
+        "maximum": 40.28
+      },
+      "API/reader/freeze room inventory": {
+        "count": 3,
+        "median": 61.02,
+        "p95": 100.89,
+        "maximum": 100.89
+      },
+      "API/reader/grant roles": {
+        "count": 3,
+        "median": 2.95,
+        "p95": 3.9,
+        "maximum": 3.9
+      },
+      "API/reader/grants": {
+        "count": 3,
+        "median": 3.26,
+        "p95": 3.59,
+        "maximum": 3.59
+      },
+      "API/reader/history": {
+        "count": 15,
+        "median": 48.99,
+        "p95": 64.71,
+        "maximum": 64.71
+      },
+      "API/reader/inherited location preview": {
+        "count": 3,
+        "median": 57.81,
+        "p95": 597.32,
+        "maximum": 597.32
+      },
+      "API/reader/last_child": {
+        "count": 3,
+        "median": 6.38,
+        "p95": 6.71,
+        "maximum": 6.71
+      },
+      "API/reader/last_root": {
+        "count": 3,
+        "median": 5.86,
+        "p95": 6.09,
+        "maximum": 6.09
+      },
+      "API/reader/leaf": {
+        "count": 3,
+        "median": 2.89,
+        "p95": 3.1,
+        "maximum": 3.1
+      },
+      "API/reader/members": {
+        "count": 6,
+        "median": 20.78,
+        "p95": 23.61,
+        "maximum": 23.61
+      },
+      "API/reader/no registration Site match": {
+        "count": 3,
+        "median": 5.36,
+        "p95": 5.9,
+        "maximum": 5.9
+      },
+      "API/reader/one box scan": {
+        "count": 3,
+        "median": 17.72,
+        "p95": 36.18,
+        "maximum": 36.18
+      },
+      "API/reader/packing-roles ": {
+        "count": 3,
+        "median": 3.22,
+        "p95": 3.34,
+        "maximum": 3.34
+      },
+      "API/reader/physical requests absent receiving place": {
+        "count": 3,
+        "median": 75.25,
+        "p95": 78.95,
+        "maximum": 78.95
+      },
+      "API/reader/physical requests closed": {
+        "count": 3,
+        "median": 12.12,
+        "p95": 14.44,
+        "maximum": 14.44
+      },
+      "API/reader/physical requests custodians": {
+        "count": 15,
+        "median": 7.01,
+        "p95": 10.79,
+        "maximum": 10.79
+      },
+      "API/reader/physical requests items absent": {
+        "count": 3,
+        "median": 3.66,
+        "p95": 5.27,
+        "maximum": 5.27
+      },
+      "API/reader/physical requests items archive": {
+        "count": 9,
+        "median": 22.5,
+        "p95": 30.75,
+        "maximum": 30.75
+      },
+      "API/reader/physical requests items broad": {
+        "count": 9,
+        "median": 20.15,
+        "p95": 26.0,
+        "maximum": 26.0
+      },
+      "API/reader/physical requests loans due back": {
+        "count": 3,
+        "median": 10.25,
+        "p95": 14.19,
+        "maximum": 14.19
+      },
+      "API/reader/physical requests mine": {
+        "count": 9,
+        "median": 19.04,
+        "p95": 22.34,
+        "maximum": 22.34
+      },
+      "API/reader/physical requests picker blocked recipients": {
+        "count": 66,
+        "median": 20.01,
+        "p95": 26.32,
+        "maximum": 28.27
+      },
+      "API/reader/physical requests picker branch": {
+        "count": 6,
+        "median": 22.49,
+        "p95": 28.56,
+        "maximum": 28.56
+      },
+      "API/reader/physical requests picker description": {
+        "count": 9,
+        "median": 17.64,
+        "p95": 24.5,
+        "maximum": 24.5
+      },
+      "API/reader/physical requests picker eligible": {
+        "count": 3,
+        "median": 29.77,
+        "p95": 33.73,
+        "maximum": 33.73
+      },
+      "API/reader/physical requests picker email": {
+        "count": 3,
+        "median": 8.18,
+        "p95": 14.72,
+        "maximum": 14.72
+      },
+      "API/reader/physical requests picker media": {
+        "count": 36,
+        "median": 18.66,
+        "p95": 26.58,
+        "maximum": 30.62
+      },
+      "API/reader/physical requests picker number": {
+        "count": 3,
+        "median": 15.75,
+        "p95": 16.39,
+        "maximum": 16.39
+      },
+      "API/reader/physical requests picker roots": {
+        "count": 3,
+        "median": 23.22,
+        "p95": 28.02,
+        "maximum": 28.02
+      },
+      "API/reader/physical requests picker title": {
+        "count": 9,
+        "median": 18.81,
+        "p95": 24.37,
+        "maximum": 24.37
+      },
+      "API/reader/physical requests picker username": {
+        "count": 15,
+        "median": 3.23,
+        "p95": 12.48,
+        "maximum": 12.48
+      },
+      "API/reader/physical requests receiving places": {
+        "count": 15,
+        "median": 73.31,
+        "p95": 86.6,
+        "maximum": 86.6
+      },
+      "API/reader/physical requests recipients": {
+        "count": 15,
+        "median": 3.1,
+        "p95": 10.08,
+        "maximum": 10.08
+      },
+      "API/reader/physical requests staff": {
+        "count": 9,
+        "median": 24.09,
+        "p95": 25.81,
+        "maximum": 25.81
+      },
+      "API/reader/physical requests staff filtered": {
+        "count": 3,
+        "median": 19.29,
+        "p95": 25.14,
+        "maximum": 25.14
+      },
+      "API/reader/picker Sites": {
+        "count": 3,
+        "median": 4.45,
+        "p95": 4.58,
+        "maximum": 4.58
+      },
+      "API/reader/place browse": {
+        "count": 15,
+        "median": 10.04,
+        "p95": 40.19,
+        "maximum": 40.19
+      },
+      "API/reader/place empty": {
+        "count": 3,
+        "median": 5.19,
+        "p95": 5.24,
+        "maximum": 5.24
+      },
+      "API/reader/place search": {
+        "count": 15,
+        "median": 11.7,
+        "p95": 73.95,
+        "maximum": 73.95
+      },
+      "API/reader/place selected": {
+        "count": 3,
+        "median": 6.71,
+        "p95": 6.94,
+        "maximum": 6.94
+      },
+      "API/reader/placed boxes": {
+        "count": 9,
+        "median": 29.27,
+        "p95": 114.26,
+        "maximum": 114.26
+      },
+      "API/reader/present boxes": {
+        "count": 9,
+        "median": 49.04,
+        "p95": 54.38,
+        "maximum": 54.38
+      },
+      "API/reader/recommend 40 boxes with 56 members": {
+        "count": 3,
+        "median": 316.57,
+        "p95": 403.2,
+        "maximum": 403.2
+      },
+      "API/reader/registration Site search": {
+        "count": 3,
+        "median": 4.21,
+        "p95": 4.35,
+        "maximum": 4.35
+      },
+      "API/reader/registration Sites": {
+        "count": 3,
+        "median": 3.92,
+        "p95": 6.36,
+        "maximum": 6.36
+      },
+      "API/reader/replacement choices": {
+        "count": 27,
+        "median": 3.96,
+        "p95": 5.69,
+        "maximum": 15.55
+      },
+      "API/reader/roles SPACE-BENCH": {
+        "count": 3,
+        "median": 2.86,
+        "p95": 3.22,
+        "maximum": 3.22
+      },
+      "API/reader/root": {
+        "count": 9,
+        "median": 6.97,
+        "p95": 11.37,
+        "maximum": 11.37
+      },
+      "API/reader/scan inventory": {
+        "count": 9,
+        "median": 17.51,
+        "p95": 60.08,
+        "maximum": 60.08
+      },
+      "API/reader/scan recovery": {
+        "count": 6,
+        "median": 14.63,
+        "p95": 45.55,
+        "maximum": 45.55
+      },
+      "API/reader/security ": {
+        "count": 3,
+        "median": 2.87,
+        "p95": 3.12,
+        "maximum": 3.12
+      },
+      "API/reader/selected box": {
+        "count": 3,
+        "median": 11.71,
+        "p95": 12.3,
+        "maximum": 12.3
+      },
+      "API/reader/shelf grid": {
+        "count": 15,
+        "median": 5.21,
+        "p95": 57.23,
+        "maximum": 57.23
+      },
+      "API/reader/shelves by translated Site": {
+        "count": 15,
+        "median": 7.76,
+        "p95": 35.35,
+        "maximum": 35.35
+      },
+      "API/reader/six-box placement preview": {
+        "count": 3,
+        "median": 107.95,
+        "p95": 219.71,
+        "maximum": 219.71
+      },
+      "API/reader/slot grid": {
+        "count": 9,
+        "median": 14.95,
+        "p95": 16.93,
+        "maximum": 16.93
+      },
+      "API/reader/staged box": {
+        "count": 3,
+        "median": 7.56,
+        "p95": 8.62,
+        "maximum": 8.62
+      },
+      "API/reader/translated registration Site": {
+        "count": 3,
+        "median": 4.69,
+        "p95": 5.52,
+        "maximum": 5.52
+      },
+      "Room/history/api/history": {
+        "count": 6,
+        "median": 13.4,
+        "p95": 15.9,
+        "maximum": 15.9
+      },
+      "Room/history/complete": {
+        "count": 6,
+        "median": 47.5,
+        "p95": 53,
+        "maximum": 53
+      },
+      "Room/history/paint": {
+        "count": 6,
+        "median": 47.5,
+        "p95": 53,
+        "maximum": 53
+      },
+      "Room/history/selected": {
+        "count": 6,
+        "median": 16.0,
+        "p95": 20,
+        "maximum": 20
+      },
+      "Room/holdings/api/holdings": {
+        "count": 6,
+        "median": 21.38,
+        "p95": 44.7,
+        "maximum": 44.7
+      },
+      "Room/holdings/complete": {
+        "count": 6,
+        "median": 51.0,
+        "p95": 81,
+        "maximum": 81
+      },
+      "Room/holdings/paint": {
+        "count": 6,
+        "median": 51.0,
+        "p95": 81,
+        "maximum": 81
+      },
+      "Room/holdings/selected": {
+        "count": 6,
+        "median": 16.5,
+        "p95": 19,
+        "maximum": 19
+      },
+      "Room/properties/api/capacity": {
+        "count": 6,
+        "median": 43.84,
+        "p95": 46.13,
+        "maximum": 46.13
+      },
+      "Room/properties/api/properties": {
+        "count": 6,
+        "median": 11.76,
+        "p95": 15.19,
+        "maximum": 15.19
+      },
+      "Room/properties/complete": {
+        "count": 6,
+        "median": 80.5,
+        "p95": 85,
+        "maximum": 85
+      },
+      "Room/properties/paint": {
+        "count": 6,
+        "median": 50.0,
+        "p95": 63,
+        "maximum": 63
+      },
+      "Room/properties/selected": {
+        "count": 6,
+        "median": 14.5,
+        "p95": 18,
+        "maximum": 18
+      },
+      "Site/history/api/history": {
+        "count": 6,
+        "median": 17.26,
+        "p95": 92.49,
+        "maximum": 92.49
+      },
+      "Site/history/complete": {
+        "count": 6,
+        "median": 65.5,
+        "p95": 146,
+        "maximum": 146
+      },
+      "Site/history/paint": {
+        "count": 6,
+        "median": 65.5,
+        "p95": 146,
+        "maximum": 146
+      },
+      "Site/history/selected": {
+        "count": 6,
+        "median": 14.5,
+        "p95": 17,
+        "maximum": 17
+      },
+      "Site/holdings/api/boxes": {
+        "count": 6,
+        "median": 14.96,
+        "p95": 17.95,
+        "maximum": 17.95
+      },
+      "Site/holdings/api/holdings": {
+        "count": 6,
+        "median": 25.25,
+        "p95": 37.94,
+        "maximum": 37.94
+      },
+      "Site/holdings/complete": {
+        "count": 6,
+        "median": 64.0,
+        "p95": 80,
+        "maximum": 80
+      },
+      "Site/holdings/paint": {
+        "count": 6,
+        "median": 64.0,
+        "p95": 80,
+        "maximum": 80
+      },
+      "Site/holdings/selected": {
+        "count": 6,
+        "median": 16.0,
+        "p95": 26,
+        "maximum": 26
+      },
+      "Site/properties/api/capacity": {
+        "count": 6,
+        "median": 45.3,
+        "p95": 60.65,
+        "maximum": 60.65
+      },
+      "Site/properties/api/properties": {
+        "count": 6,
+        "median": 15.52,
+        "p95": 42.74,
+        "maximum": 42.74
+      },
+      "Site/properties/complete": {
+        "count": 6,
+        "median": 81.0,
+        "p95": 111,
+        "maximum": 111
+      },
+      "Site/properties/paint": {
+        "count": 6,
+        "median": 53.0,
+        "p95": 94,
+        "maximum": 94
+      },
+      "Site/properties/selected": {
+        "count": 6,
+        "median": 15.5,
+        "p95": 27,
+        "maximum": 27
+      },
+      "Small Site/history/api/history": {
+        "count": 6,
+        "median": 13.5,
+        "p95": 23.62,
+        "maximum": 23.62
+      },
+      "Small Site/history/complete": {
+        "count": 6,
+        "median": 54.5,
+        "p95": 64,
+        "maximum": 64
+      },
+      "Small Site/history/paint": {
+        "count": 6,
+        "median": 54.5,
+        "p95": 64,
+        "maximum": 64
+      },
+      "Small Site/history/selected": {
+        "count": 6,
+        "median": 17.5,
+        "p95": 26,
+        "maximum": 26
+      },
+      "Small Site/holdings/api/boxes": {
+        "count": 6,
+        "median": 8.4,
+        "p95": 11.8,
+        "maximum": 11.8
+      },
+      "Small Site/holdings/api/holdings": {
+        "count": 6,
+        "median": 28.3,
+        "p95": 36.22,
+        "maximum": 36.22
+      },
+      "Small Site/holdings/complete": {
+        "count": 6,
+        "median": 66.0,
+        "p95": 74,
+        "maximum": 74
+      },
+      "Small Site/holdings/paint": {
+        "count": 6,
+        "median": 66.0,
+        "p95": 74,
+        "maximum": 74
+      },
+      "Small Site/holdings/selected": {
+        "count": 6,
+        "median": 17.0,
+        "p95": 24,
+        "maximum": 24
+      },
+      "Small Site/properties/api/capacity": {
+        "count": 6,
+        "median": 27.24,
+        "p95": 29.01,
+        "maximum": 29.01
+      },
+      "Small Site/properties/api/properties": {
+        "count": 6,
+        "median": 12.88,
+        "p95": 15.07,
+        "maximum": 15.07
+      },
+      "Small Site/properties/complete": {
+        "count": 6,
+        "median": 65.5,
+        "p95": 81,
+        "maximum": 81
+      },
+      "Small Site/properties/paint": {
+        "count": 6,
+        "median": 62.5,
+        "p95": 80,
+        "maximum": 80
+      },
+      "Small Site/properties/selected": {
+        "count": 6,
+        "median": 15.0,
+        "p95": 16,
+        "maximum": 16
+      }
+    },
+    "api_overall": {
+      "count": 2604,
+      "median": 9.09,
+      "p95": 37.81,
+      "maximum": 980.98
+    },
+    "over_target": [],
+    "cleanup": [
+      {
+        "database": "erms_search_perf_c6160b4b18ac44198768b1ae25cbd6e3",
+        "dropped": true
+      },
+      {
+        "database": "erms_webui_test_0cc54189e660483caa1adb917a805a3d",
+        "dropped": true
+      },
+      {
+        "database": "erms_webui_test_7d9aaf54deda452ca0d7072128c86c19",
+        "dropped": true
+      }
+    ],
+    "failures": [],
+    "baseline": "space-three-reference-2026-12-18.json",
+    "load": [
+      94.81,
+      100.99,
+      106.84
+    ],
+    "previous_selector": {
+      "source": ".runtime/boxes-listing-20261218/spaces/summary.json",
+      "metrics": {
+        "API/denied/Child selector": {
+          "count": 3,
+          "median": 2.77,
+          "p95": 3.0,
+          "maximum": 3.0
+        },
+        "API/denied/Child selector empty": {
+          "count": 3,
+          "median": 3.18,
+          "p95": 3.94,
+          "maximum": 3.94
+        },
+        "API/denied/accompanying": {
+          "count": 3,
+          "median": 2.99,
+          "p95": 2.99,
+          "maximum": 2.99
+        },
+        "API/reader/Child selector": {
+          "count": 42,
+          "median": 19.94,
+          "p95": 25.16,
+          "maximum": 27.33
+        },
+        "API/reader/Child selector empty": {
+          "count": 3,
+          "median": 11.74,
+          "p95": 12.14,
+          "maximum": 12.14
+        },
+        "API/reader/accompanying": {
+          "count": 9,
+          "median": 21.46,
+          "p95": 26.26,
+          "maximum": 26.26
+        }
+      },
+      "load": [
+        7.96,
+        8.73,
+        10.83
+      ]
+    }
+  },
+  "general": {
+    "profile": {
+      "platform": "macOS-15.6.1-arm64-arm-64bit",
+      "cpu_count": 8,
+      "postgres": "PostgreSQL 18.4 (Postgres.app) on aarch64-apple-darwin23.6.0, compiled by Apple clang version 15.0.0 (clang-1500.3.9.4), 64-bit",
+      "jit_available": false,
+      "search_execution": {
+        "jit": "off",
+        "work_mem": "4MB"
+      },
+      "aggregations": 51003,
+      "records": 153009,
+      "chunks": 306018,
+      "components": 153009,
+      "audit_events": 175269,
+      "repeats": 3,
+      "test_profile": "existing_workload",
+      "post_load_idle_seconds": 120
+    },
+    "clients": 1,
+    "load": [
+      9.26,
+      19.31,
+      80.63
+    ],
+    "unit": "ms",
+    "metrics": {
+      "Activity": {
+        "count": 18,
+        "median": 10.325,
+        "p95": 76.584,
+        "maximum": 76.584
+      },
+      "Activity/denied/broad": {
+        "count": 3,
+        "median": 15.874,
+        "p95": 16.257,
+        "maximum": 16.257
+      },
+      "Activity/denied/empty": {
+        "count": 3,
+        "median": 7.492,
+        "p95": 7.659,
+        "maximum": 7.659
+      },
+      "Activity/denied/selective": {
+        "count": 3,
+        "median": 8.438,
+        "p95": 10.54,
+        "maximum": 10.54
+      },
+      "Activity/reader/broad": {
+        "count": 3,
+        "median": 75.094,
+        "p95": 76.584,
+        "maximum": 76.584
+      },
+      "Activity/reader/empty": {
+        "count": 3,
+        "median": 7.818,
+        "p95": 9.735,
+        "maximum": 9.735
+      },
+      "Activity/reader/selective": {
+        "count": 3,
+        "median": 50.933,
+        "p95": 54.0,
+        "maximum": 54.0
+      },
+      "Advanced and filters": {
+        "count": 684,
+        "median": 106.8,
+        "p95": 503.3,
+        "maximum": 1836.9
+      },
+      "Advanced and filters/denied/aggregations/broad_combined/first": {
+        "count": 3,
+        "median": 160.8,
+        "p95": 161.8,
+        "maximum": 161.8
+      },
+      "Advanced and filters/denied/aggregations/broad_field_sort/first": {
+        "count": 3,
+        "median": 159.4,
+        "p95": 167.0,
+        "maximum": 167.0
+      },
+      "Advanced and filters/denied/aggregations/broad_grouped/first": {
+        "count": 3,
+        "median": 160.9,
+        "p95": 161.6,
+        "maximum": 161.6
+      },
+      "Advanced and filters/denied/aggregations/broad_metadata/first": {
+        "count": 3,
+        "median": 154.4,
+        "p95": 160.4,
+        "maximum": 160.4
+      },
+      "Advanced and filters/denied/aggregations/empty/first": {
+        "count": 3,
+        "median": 9.4,
+        "p95": 10.5,
+        "maximum": 10.5
+      },
+      "Advanced and filters/denied/aggregations/filtered_descending/first": {
+        "count": 3,
+        "median": 154.4,
+        "p95": 158.5,
+        "maximum": 158.5
+      },
+      "Advanced and filters/denied/aggregations/inherited_retention/first": {
+        "count": 3,
+        "median": 236.6,
+        "p95": 246.8,
+        "maximum": 246.8
+      },
+      "Advanced and filters/denied/aggregations/location_null/first": {
+        "count": 3,
+        "median": 283.4,
+        "p95": 291.8,
+        "maximum": 291.8
+      },
+      "Advanced and filters/denied/aggregations/not_held/first": {
+        "count": 3,
+        "median": 151.6,
+        "p95": 152.2,
+        "maximum": 152.2
+      },
+      "Advanced and filters/denied/aggregations/rare/first": {
+        "count": 3,
+        "median": 24.4,
+        "p95": 25.5,
+        "maximum": 25.5
+      },
+      "Advanced and filters/denied/aggregations/saved_broad_combined/first": {
+        "count": 3,
+        "median": 157.4,
+        "p95": 186.9,
+        "maximum": 186.9
+      },
+      "Advanced and filters/denied/aggregations/structured/first": {
+        "count": 3,
+        "median": 159.4,
+        "p95": 170.6,
+        "maximum": 170.6
+      },
+      "Advanced and filters/denied/records/broad_combined/first": {
+        "count": 3,
+        "median": 247.3,
+        "p95": 251.7,
+        "maximum": 251.7
+      },
+      "Advanced and filters/denied/records/broad_content/first": {
+        "count": 3,
+        "median": 620.6,
+        "p95": 652.9,
+        "maximum": 652.9
+      },
+      "Advanced and filters/denied/records/broad_field_sort/first": {
+        "count": 3,
+        "median": 181.6,
+        "p95": 205.8,
+        "maximum": 205.8
+      },
+      "Advanced and filters/denied/records/broad_grouped/first": {
+        "count": 3,
+        "median": 236.1,
+        "p95": 268.8,
+        "maximum": 268.8
+      },
+      "Advanced and filters/denied/records/broad_metadata/first": {
+        "count": 3,
+        "median": 181.4,
+        "p95": 189.4,
+        "maximum": 189.4
+      },
+      "Advanced and filters/denied/records/empty/first": {
+        "count": 3,
+        "median": 15.1,
+        "p95": 16.5,
+        "maximum": 16.5
+      },
+      "Advanced and filters/denied/records/filtered_descending/first": {
+        "count": 3,
+        "median": 168.1,
+        "p95": 171.4,
+        "maximum": 171.4
+      },
+      "Advanced and filters/denied/records/location_null/first": {
+        "count": 3,
+        "median": 595.3,
+        "p95": 651.3,
+        "maximum": 651.3
+      },
+      "Advanced and filters/denied/records/not_held/first": {
+        "count": 3,
+        "median": 151.2,
+        "p95": 155.3,
+        "maximum": 155.3
+      },
+      "Advanced and filters/denied/records/rare/first": {
+        "count": 3,
+        "median": 34.1,
+        "p95": 37.0,
+        "maximum": 37.0
+      },
+      "Advanced and filters/denied/records/saved_broad_combined/first": {
+        "count": 3,
+        "median": 278.1,
+        "p95": 319.7,
+        "maximum": 319.7
+      },
+      "Advanced and filters/denied/records/structured/first": {
+        "count": 3,
+        "median": 150.3,
+        "p95": 163.8,
+        "maximum": 163.8
+      },
+      "Advanced and filters/reader/aggregations/broad_combined/first": {
+        "count": 3,
+        "median": 373.6,
+        "p95": 387.3,
+        "maximum": 387.3
+      },
+      "Advanced and filters/reader/aggregations/broad_combined/later": {
+        "count": 27,
+        "median": 77.3,
+        "p95": 92.5,
+        "maximum": 102.3
+      },
+      "Advanced and filters/reader/aggregations/broad_field_sort/first": {
+        "count": 3,
+        "median": 367.1,
+        "p95": 393.6,
+        "maximum": 393.6
+      },
+      "Advanced and filters/reader/aggregations/broad_field_sort/later": {
+        "count": 27,
+        "median": 83.3,
+        "p95": 99.3,
+        "maximum": 102.5
+      },
+      "Advanced and filters/reader/aggregations/broad_grouped/first": {
+        "count": 3,
+        "median": 363.3,
+        "p95": 417.6,
+        "maximum": 417.6
+      },
+      "Advanced and filters/reader/aggregations/broad_grouped/later": {
+        "count": 27,
+        "median": 77.0,
+        "p95": 94.3,
+        "maximum": 95.7
+      },
+      "Advanced and filters/reader/aggregations/broad_metadata/first": {
+        "count": 3,
+        "median": 341.3,
+        "p95": 342.6,
+        "maximum": 342.6
+      },
+      "Advanced and filters/reader/aggregations/broad_metadata/later": {
+        "count": 27,
+        "median": 76.1,
+        "p95": 85.9,
+        "maximum": 113.7
+      },
+      "Advanced and filters/reader/aggregations/empty/first": {
+        "count": 3,
+        "median": 8.9,
+        "p95": 10.0,
+        "maximum": 10.0
+      },
+      "Advanced and filters/reader/aggregations/filtered_descending/first": {
+        "count": 3,
+        "median": 345.8,
+        "p95": 378.0,
+        "maximum": 378.0
+      },
+      "Advanced and filters/reader/aggregations/filtered_descending/later": {
+        "count": 27,
+        "median": 69.9,
+        "p95": 82.3,
+        "maximum": 106.0
+      },
+      "Advanced and filters/reader/aggregations/inherited_retention/first": {
+        "count": 3,
+        "median": 470.0,
+        "p95": 532.1,
+        "maximum": 532.1
+      },
+      "Advanced and filters/reader/aggregations/inherited_retention/later": {
+        "count": 27,
+        "median": 106.8,
+        "p95": 113.8,
+        "maximum": 118.0
+      },
+      "Advanced and filters/reader/aggregations/location_null/first": {
+        "count": 3,
+        "median": 592.4,
+        "p95": 594.1,
+        "maximum": 594.1
+      },
+      "Advanced and filters/reader/aggregations/location_null/later": {
+        "count": 27,
+        "median": 112.6,
+        "p95": 116.6,
+        "maximum": 127.5
+      },
+      "Advanced and filters/reader/aggregations/not_held/first": {
+        "count": 3,
+        "median": 333.2,
+        "p95": 399.2,
+        "maximum": 399.2
+      },
+      "Advanced and filters/reader/aggregations/not_held/later": {
+        "count": 27,
+        "median": 72.7,
+        "p95": 80.4,
+        "maximum": 81.7
+      },
+      "Advanced and filters/reader/aggregations/rare/first": {
+        "count": 3,
+        "median": 43.3,
+        "p95": 49.4,
+        "maximum": 49.4
+      },
+      "Advanced and filters/reader/aggregations/saved_broad_combined/first": {
+        "count": 3,
+        "median": 372.5,
+        "p95": 400.3,
+        "maximum": 400.3
+      },
+      "Advanced and filters/reader/aggregations/saved_broad_combined/later": {
+        "count": 27,
+        "median": 79.8,
+        "p95": 85.4,
+        "maximum": 86.1
+      },
+      "Advanced and filters/reader/aggregations/structured/first": {
+        "count": 3,
+        "median": 332.2,
+        "p95": 347.5,
+        "maximum": 347.5
+      },
+      "Advanced and filters/reader/aggregations/structured/later": {
+        "count": 27,
+        "median": 75.7,
+        "p95": 82.8,
+        "maximum": 84.6
+      },
+      "Advanced and filters/reader/records/broad_combined/first": {
+        "count": 3,
+        "median": 1493.6,
+        "p95": 1836.9,
+        "maximum": 1836.9
+      },
+      "Advanced and filters/reader/records/broad_combined/later": {
+        "count": 27,
+        "median": 125.1,
+        "p95": 129.1,
+        "maximum": 129.7
+      },
+      "Advanced and filters/reader/records/broad_content/first": {
+        "count": 3,
+        "median": 1366.5,
+        "p95": 1451.0,
+        "maximum": 1451.0
+      },
+      "Advanced and filters/reader/records/broad_content/later": {
+        "count": 27,
+        "median": 128.3,
+        "p95": 139.1,
+        "maximum": 179.6
+      },
+      "Advanced and filters/reader/records/broad_field_sort/first": {
+        "count": 3,
+        "median": 645.2,
+        "p95": 729.3,
+        "maximum": 729.3
+      },
+      "Advanced and filters/reader/records/broad_field_sort/later": {
+        "count": 27,
+        "median": 111.9,
+        "p95": 149.8,
+        "maximum": 174.7
+      },
+      "Advanced and filters/reader/records/broad_grouped/first": {
+        "count": 3,
+        "median": 1577.3,
+        "p95": 1603.2,
+        "maximum": 1603.2
+      },
+      "Advanced and filters/reader/records/broad_grouped/later": {
+        "count": 27,
+        "median": 121.7,
+        "p95": 127.1,
+        "maximum": 136.6
+      },
+      "Advanced and filters/reader/records/broad_metadata/first": {
+        "count": 3,
+        "median": 490.3,
+        "p95": 493.4,
+        "maximum": 493.4
+      },
+      "Advanced and filters/reader/records/broad_metadata/later": {
+        "count": 27,
+        "median": 102.3,
+        "p95": 110.4,
+        "maximum": 129.5
+      },
+      "Advanced and filters/reader/records/empty/first": {
+        "count": 3,
+        "median": 17.2,
+        "p95": 20.0,
+        "maximum": 20.0
+      },
+      "Advanced and filters/reader/records/filtered_descending/first": {
+        "count": 3,
+        "median": 1100.7,
+        "p95": 1102.3,
+        "maximum": 1102.3
+      },
+      "Advanced and filters/reader/records/filtered_descending/later": {
+        "count": 27,
+        "median": 125.2,
+        "p95": 166.0,
+        "maximum": 197.1
+      },
+      "Advanced and filters/reader/records/location_null/first": {
+        "count": 3,
+        "median": 1442.2,
+        "p95": 1623.0,
+        "maximum": 1623.0
+      },
+      "Advanced and filters/reader/records/location_null/later": {
+        "count": 27,
+        "median": 120.2,
+        "p95": 129.9,
+        "maximum": 135.8
+      },
+      "Advanced and filters/reader/records/not_held/first": {
+        "count": 3,
+        "median": 482.0,
+        "p95": 525.4,
+        "maximum": 525.4
+      },
+      "Advanced and filters/reader/records/not_held/later": {
+        "count": 27,
+        "median": 89.0,
+        "p95": 93.6,
+        "maximum": 93.7
+      },
+      "Advanced and filters/reader/records/rare/first": {
+        "count": 3,
+        "median": 57.2,
+        "p95": 59.6,
+        "maximum": 59.6
+      },
+      "Advanced and filters/reader/records/saved_broad_combined/first": {
+        "count": 3,
+        "median": 1519.0,
+        "p95": 1542.8,
+        "maximum": 1542.8
+      },
+      "Advanced and filters/reader/records/saved_broad_combined/later": {
+        "count": 27,
+        "median": 122.7,
+        "p95": 132.9,
+        "maximum": 139.3
+      },
+      "Advanced and filters/reader/records/structured/first": {
+        "count": 3,
+        "median": 511.4,
+        "p95": 516.1,
+        "maximum": 516.1
+      },
+      "Advanced and filters/reader/records/structured/later": {
+        "count": 27,
+        "median": 87.3,
+        "p95": 90.6,
+        "maximum": 90.8
+      },
+      "Aggregation children": {
+        "count": 339,
+        "median": 113.7,
+        "p95": 145.5,
+        "maximum": 191.0
+      },
+      "Aggregation children/denied/group 1/first": {
+        "count": 3,
+        "median": 57.9,
+        "p95": 60.0,
+        "maximum": 60.0
+      },
+      "Aggregation children/denied/group 2/first": {
+        "count": 3,
+        "median": 15.2,
+        "p95": 17.5,
+        "maximum": 17.5
+      },
+      "Aggregation children/reader/group 1/first": {
+        "count": 3,
+        "median": 97.5,
+        "p95": 107.9,
+        "maximum": 107.9
+      },
+      "Aggregation children/reader/group 1/later": {
+        "count": 327,
+        "median": 114.3,
+        "p95": 145.5,
+        "maximum": 191.0
+      },
+      "Aggregation children/reader/group 2/first": {
+        "count": 3,
+        "median": 11.3,
+        "p95": 17.6,
+        "maximum": 17.6
+      },
+      "All": {
+        "count": 1566,
+        "median": 103.8,
+        "p95": 366.9,
+        "maximum": 2617.4
+      },
+      "Audit": {
+        "count": 42,
+        "median": 60.35,
+        "p95": 78.915,
+        "maximum": 133.558
+      },
+      "Audit/denied/empty/first": {
+        "count": 3,
+        "median": 7.966,
+        "p95": 10.838,
+        "maximum": 10.838
+      },
+      "Audit/denied/records/first": {
+        "count": 3,
+        "median": 52.282,
+        "p95": 61.355,
+        "maximum": 61.355
+      },
+      "Audit/denied/records/later": {
+        "count": 6,
+        "median": 59.499,
+        "p95": 67.829,
+        "maximum": 67.829
+      },
+      "Audit/denied/unfiltered/first": {
+        "count": 3,
+        "median": 51.514,
+        "p95": 52.273,
+        "maximum": 52.273
+      },
+      "Audit/denied/unfiltered/later": {
+        "count": 6,
+        "median": 59.478,
+        "p95": 62.879,
+        "maximum": 62.879
+      },
+      "Audit/reader/empty/first": {
+        "count": 3,
+        "median": 4.929,
+        "p95": 11.557,
+        "maximum": 11.557
+      },
+      "Audit/reader/records/first": {
+        "count": 3,
+        "median": 66.491,
+        "p95": 77.597,
+        "maximum": 77.597
+      },
+      "Audit/reader/records/later": {
+        "count": 6,
+        "median": 67.473,
+        "p95": 78.191,
+        "maximum": 78.191
+      },
+      "Audit/reader/unfiltered/first": {
+        "count": 3,
+        "median": 62.646,
+        "p95": 133.558,
+        "maximum": 133.558
+      },
+      "Audit/reader/unfiltered/later": {
+        "count": 6,
+        "median": 70.247,
+        "p95": 79.994,
+        "maximum": 79.994
+      },
+      "Contained records": {
+        "count": 273,
+        "median": 106.2,
+        "p95": 144.1,
+        "maximum": 157.8
+      },
+      "Contained records/denied/broad/first": {
+        "count": 3,
+        "median": 43.5,
+        "p95": 47.5,
+        "maximum": 47.5
+      },
+      "Contained records/denied/browse/first": {
+        "count": 3,
+        "median": 47.8,
+        "p95": 51.2,
+        "maximum": 51.2
+      },
+      "Contained records/denied/empty/first": {
+        "count": 3,
+        "median": 13.0,
+        "p95": 15.6,
+        "maximum": 15.6
+      },
+      "Contained records/denied/selective/first": {
+        "count": 3,
+        "median": 44.2,
+        "p95": 44.3,
+        "maximum": 44.3
+      },
+      "Contained records/reader/broad/first": {
+        "count": 3,
+        "median": 99.7,
+        "p95": 100.3,
+        "maximum": 100.3
+      },
+      "Contained records/reader/broad/later": {
+        "count": 117,
+        "median": 104.5,
+        "p95": 113.8,
+        "maximum": 144.7
+      },
+      "Contained records/reader/browse/first": {
+        "count": 3,
+        "median": 94.0,
+        "p95": 95.5,
+        "maximum": 95.5
+      },
+      "Contained records/reader/browse/later": {
+        "count": 129,
+        "median": 117.3,
+        "p95": 148.2,
+        "maximum": 157.8
+      },
+      "Contained records/reader/empty/first": {
+        "count": 3,
+        "median": 13.7,
+        "p95": 17.2,
+        "maximum": 17.2
+      },
+      "Contained records/reader/selective/first": {
+        "count": 3,
+        "median": 68.3,
+        "p95": 73.0,
+        "maximum": 73.0
+      },
+      "Contained records/reader/selective/later": {
+        "count": 3,
+        "median": 69.9,
+        "p95": 70.9,
+        "maximum": 70.9
+      },
+      "Global": {
+        "count": 192,
+        "median": 45.2,
+        "p95": 465.2,
+        "maximum": 2617.4
+      },
+      "Global UI": {
+        "count": 18,
+        "median": 407.55,
+        "p95": 2093.2,
+        "maximum": 2093.2
+      },
+      "Global UI/denied/global_ui_first/10": {
+        "count": 3,
+        "median": 413.7,
+        "p95": 444.1,
+        "maximum": 444.1
+      },
+      "Global UI/denied/global_ui_first/25": {
+        "count": 3,
+        "median": 401.4,
+        "p95": 439.3,
+        "maximum": 439.3
+      },
+      "Global UI/reader/global_ui_cached/10": {
+        "count": 3,
+        "median": 25.2,
+        "p95": 26.8,
+        "maximum": 26.8
+      },
+      "Global UI/reader/global_ui_cached/25": {
+        "count": 3,
+        "median": 31.7,
+        "p95": 32.8,
+        "maximum": 32.8
+      },
+      "Global UI/reader/global_ui_first/10": {
+        "count": 3,
+        "median": 2069.0,
+        "p95": 2093.2,
+        "maximum": 2093.2
+      },
+      "Global UI/reader/global_ui_first/25": {
+        "count": 3,
+        "median": 2001.9,
+        "p95": 2048.4,
+        "maximum": 2048.4
+      },
+      "Global/denied/and/first": {
+        "count": 3,
+        "median": 55.0,
+        "p95": 57.4,
+        "maximum": 57.4
+      },
+      "Global/denied/arabic/first": {
+        "count": 3,
+        "median": 57.2,
+        "p95": 58.6,
+        "maximum": 58.6
+      },
+      "Global/denied/broad_combined/first": {
+        "count": 3,
+        "median": 404.3,
+        "p95": 414.2,
+        "maximum": 414.2
+      },
+      "Global/denied/broad_content/first": {
+        "count": 3,
+        "median": 452.3,
+        "p95": 465.2,
+        "maximum": 465.2
+      },
+      "Global/denied/broad_metadata/first": {
+        "count": 3,
+        "median": 341.4,
+        "p95": 347.6,
+        "maximum": 347.6
+      },
+      "Global/denied/content/first": {
+        "count": 3,
+        "median": 43.5,
+        "p95": 47.8,
+        "maximum": 47.8
+      },
+      "Global/denied/empty/first": {
+        "count": 3,
+        "median": 18.2,
+        "p95": 22.9,
+        "maximum": 22.9
+      },
+      "Global/denied/exclude/first": {
+        "count": 3,
+        "median": 54.1,
+        "p95": 59.2,
+        "maximum": 59.2
+      },
+      "Global/denied/filename/first": {
+        "count": 3,
+        "median": 44.8,
+        "p95": 45.0,
+        "maximum": 45.0
+      },
+      "Global/denied/or/first": {
+        "count": 3,
+        "median": 53.9,
+        "p95": 58.2,
+        "maximum": 58.2
+      },
+      "Global/denied/phrase/first": {
+        "count": 3,
+        "median": 52.4,
+        "p95": 57.0,
+        "maximum": 57.0
+      },
+      "Global/denied/rare/first": {
+        "count": 3,
+        "median": 51.8,
+        "p95": 51.8,
+        "maximum": 51.8
+      },
+      "Global/denied/structured/first": {
+        "count": 3,
+        "median": 96.7,
+        "p95": 99.5,
+        "maximum": 99.5
+      },
+      "Global/reader/and/cached": {
+        "count": 3,
+        "median": 22.6,
+        "p95": 30.7,
+        "maximum": 30.7
+      },
+      "Global/reader/and/first": {
+        "count": 3,
+        "median": 83.6,
+        "p95": 95.4,
+        "maximum": 95.4
+      },
+      "Global/reader/arabic/cached": {
+        "count": 3,
+        "median": 27.6,
+        "p95": 34.9,
+        "maximum": 34.9
+      },
+      "Global/reader/arabic/first": {
+        "count": 3,
+        "median": 101.0,
+        "p95": 103.4,
+        "maximum": 103.4
+      },
+      "Global/reader/broad_combined/cached": {
+        "count": 27,
+        "median": 46.4,
+        "p95": 91.1,
+        "maximum": 174.5
+      },
+      "Global/reader/broad_combined/first": {
+        "count": 3,
+        "median": 2029.7,
+        "p95": 2617.4,
+        "maximum": 2617.4
+      },
+      "Global/reader/broad_content/cached": {
+        "count": 27,
+        "median": 43.6,
+        "p95": 53.6,
+        "maximum": 56.8
+      },
+      "Global/reader/broad_content/first": {
+        "count": 3,
+        "median": 1446.9,
+        "p95": 1463.5,
+        "maximum": 1463.5
+      },
+      "Global/reader/broad_metadata/cached": {
+        "count": 27,
+        "median": 23.1,
+        "p95": 30.6,
+        "maximum": 32.3
+      },
+      "Global/reader/broad_metadata/first": {
+        "count": 3,
+        "median": 739.6,
+        "p95": 780.3,
+        "maximum": 780.3
+      },
+      "Global/reader/content/first": {
+        "count": 3,
+        "median": 82.9,
+        "p95": 176.6,
+        "maximum": 176.6
+      },
+      "Global/reader/empty/first": {
+        "count": 3,
+        "median": 25.4,
+        "p95": 29.8,
+        "maximum": 29.8
+      },
+      "Global/reader/exclude/first": {
+        "count": 3,
+        "median": 79.0,
+        "p95": 84.2,
+        "maximum": 84.2
+      },
+      "Global/reader/filename/first": {
+        "count": 3,
+        "median": 60.3,
+        "p95": 64.0,
+        "maximum": 64.0
+      },
+      "Global/reader/or/cached": {
+        "count": 12,
+        "median": 27.3,
+        "p95": 41.0,
+        "maximum": 41.0
+      },
+      "Global/reader/or/first": {
+        "count": 3,
+        "median": 105.3,
+        "p95": 112.6,
+        "maximum": 112.6
+      },
+      "Global/reader/phrase/cached": {
+        "count": 3,
+        "median": 29.5,
+        "p95": 32.0,
+        "maximum": 32.0
+      },
+      "Global/reader/phrase/first": {
+        "count": 3,
+        "median": 87.8,
+        "p95": 101.7,
+        "maximum": 101.7
+      },
+      "Global/reader/rare/first": {
+        "count": 3,
+        "median": 77.9,
+        "p95": 80.9,
+        "maximum": 80.9
+      },
+      "Global/reader/structured/cached": {
+        "count": 12,
+        "median": 28.25,
+        "p95": 41.6,
+        "maximum": 41.6
+      },
+      "Global/reader/structured/first": {
+        "count": 3,
+        "median": 143.9,
+        "p95": 165.8,
+        "maximum": 165.8
+      }
+    },
+    "over_target_seconds": [],
+    "cleanup": {
+      "database": "erms_search_perf_6a3b7c6b59864b318976a658af900326",
+      "dropped": true
+    }
+  }
+}

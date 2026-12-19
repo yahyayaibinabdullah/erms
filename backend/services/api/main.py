@@ -2697,8 +2697,9 @@ def replace_digital_component_content(
     mime_type = file.content_type or "application/octet-stream"
     content_settings = settings_cache.for_connection(connection)
     inspected = inspect_upload(file, content_settings)
-    uploaded = configured_storage().store_upload(connection, component_id, file, settings=content_settings)
-    component = update_row(connection, "digital_components", component_id, {
+    # Set the new format before storage activates the new content set.
+    # A write to content_status would schedule the old set again.
+    metadata = {
         "file_name": file.filename or "unnamed",
         "mime_type": mime_type,
         "size_in_bytes": inspected.size_in_bytes,
@@ -2706,8 +2707,12 @@ def replace_digital_component_content(
         "checksum_value": inspected.checksum_value,
         "storage_backend": "postgresql",
         "storage_key": None,
-        "content_status": "available",
-    }, version)
+    }
+    if current["content_status"] != "available":
+        metadata["content_status"] = "available"
+    update_row(connection, "digital_components", component_id, metadata, version)
+    uploaded = configured_storage().store_upload(connection, component_id, file, settings=content_settings)
+    component = get_or_404(connection, "digital_components", component_id)
     _append_content_event(connection, component_id, "CONTENT_REPLACED", {
         "file_name": component["file_name"], "mime_type": mime_type,
         "size_in_bytes": uploaded.size_in_bytes, "checksum_algo": "sha256",

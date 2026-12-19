@@ -59,7 +59,7 @@ def _child(child, tiles, choose):
                 ui.label(code).props("dir=ltr").classes("truncate text-[13px] font-semibold text-primary")
 
 
-def page_controls(page, total, change, size=GRID_SIZE):
+def page_controls(page, total, change, size=GRID_SIZE, *, captions=False):
     pages = (total + size - 1) // size
     if pages <= 1:
         return
@@ -68,9 +68,17 @@ def page_controls(page, total, change, size=GRID_SIZE):
                    total=f"{total:,}")).classes("text-sm text-slate-600")
         with ui.row().classes("detail-action-row items-center gap-1"):
             def arrow(key, icon, index):
-                b = ui.button(icon=icon, on_click=partial(change, index)).props(f"flat dense data-space-{key}")
+                b = ui.button(icon=None if captions else icon, on_click=partial(change, index)).props(
+                    f"flat dense no-caps data-space-{key}")
                 b.props["aria-label"] = strip_diagnostic_metadata(t(key))
-                b.classes("rtl:-scale-x-100").tooltip(t(key))
+                if captions:
+                    with b, ui.row().classes("detail-action-row flex-nowrap items-center gap-1"):
+                        ui.icon(icon, size="20px").props("aria-hidden=true").classes(
+                            "rtl:-scale-x-100 " + ("order-last" if key == "next" else ""))
+                        ui.label(t(key)).classes("max-sm:hidden")
+                else:
+                    b.classes("rtl:-scale-x-100")
+                b.tooltip(t(key))
                 b.set_enabled(0 <= index < pages)
 
             arrow("previous", "chevron_left", page-1)

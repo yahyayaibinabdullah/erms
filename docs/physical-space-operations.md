@@ -210,13 +210,49 @@ the section closed. For a child aggregation, leaving a location and its box blan
 uses the corresponding location from its parent. For a root aggregation, the
 location then shows **Location not recorded**.
 
-When you change an existing aggregation's location, select **Review movement**.
-Compare **Before** and **After** for each change. The review lists the titles and
-numbers of up to 50 affected aggregations and records that you can view. If more
-items are affected, the review shows how many you can view in total. Enter the
-reason for the change and select **Save**, or select **Previous** to edit the locations.
-Enter one reason for each Save. One reason covers both current and assigned location
-changes. A later metadata edit or movement is a separate Save with its own reason.
+### Move selected child aggregations
+
+Children that inherit the current location follow the parent automatically.
+Use this procedure for children that have their own location in the same
+space or that are packed separately in boxes that await placement.
+
+1. Open the parent aggregation. Select **Change location**.
+2. Change **Current location** to a different registered space. If the parent
+   is in a box that awaits placement, you can also select another box that
+   awaits placement. Use **Select this box** next to the destination.
+   This puts the box on the form. The movement is still pending.
+3. Select **Move selected child aggregations**. This action appears only if
+   you can move at least one eligible child. For a move between boxes that
+   await placement, check each child's current box. It can differ from the
+   parent's box. Children already in the destination box do not appear.
+4. Check the source and destination. Select the children to move. Each page
+   shows up to four children. The count includes your selections on other pages.
+   Unchecked children in the list stay where they are.
+5. Select **Confirm selection** to return to the form. To remove a selection,
+   open the list again, clear the checkbox and confirm. **Cancel** keeps your
+   last confirmed choices. A different destination clears all choices.
+6. Select **Review movement**. Check the selected children and the other
+   affected items. The system shows up to 50 items from the impact review
+   and the count of other affected items that you can view.
+7. Select **Back** to edit the movement. Wathiq keeps your reason and your
+   child selections. To apply the movement, enter one reason for all
+   changes and select **Save**. The selected children keep their assigned homes.
+
+For example, the parent is in `BX000002` and a child is in `BX000003`.
+All three boxes await placement. Select `BX000004` for the parent. Select the
+child to put both aggregations in `BX000004` when you save. Leave the checkbox
+clear to keep the child in `BX000003`.
+
+### Print an aggregation label
+
+Open the aggregation and select **Print label**. Check the aggregation number,
+QR code, Code 128 barcode and readable identifier. Select **Preview A4 sheet**
+to check all four copies. Select **Single label** to return to the first view.
+Select **Print label** to print one A4 portrait sheet. Cut between the copies.
+
+The label stays valid when the box or location changes. You can print the
+label before the box arrives. Check **Current location** in the aggregation
+details for the box number, address or placement status.
 
 ### Find the box for an aggregation or record
 
@@ -278,9 +314,25 @@ other moves.
 
 ### Register and pack a box
 
-Open **Physical spaces → Boxes** to find a box by code. Each row shows the box code
-and its current address, or **Awaiting box placement**. Select anywhere on the row
-to open the box. Use **Next** to see more matches when the results span several pages.
+Open **Physical spaces → Boxes**. Read the sending office's reference below
+the box code. Compare the assigned location with the current location.
+A green check means that the box is at its assigned location. An amber clock
+means that the box has no current address.
+
+Select a column heading to sort the list. Select it again to reverse the order.
+On a small screen, use the sort menu. Use **Next** to see the next five boxes.
+Select a row or press Enter on it to open the box.
+
+For example, **3 of 4** with two blue sections and one striped amber section
+means that the box contains two aggregations. It also has one reservation
+for an absent aggregation. The grey section shows one available position.
+Open the box to see the three counts. An aggregation in its assigned box
+uses one position.
+
+**No Site limit yet** means that the box has no applicable capacity limit.
+If access to contents is restricted, the list hides the counts. A full box
+still shows **Full**. After registration, close the new box to see the
+updated list on the same page.
 
 The box details show the Site or registering role, the registration date and time,
 the current location, and the assigned location. Under **Holdings**, **Occupied** means the
@@ -295,8 +347,9 @@ You can leave it blank when you register the box. A box administrator can edit
 or clear it in box details.
 
 If the receiving Site is unknown, open **Physical spaces → Boxes → Register box**.
-Select your registering role and confirm. Open the box to print its label and pack
-its contents before dispatch. You can do this even when Wathiq has no Sites.
+Select your registering role and confirm. The new box opens so you can print
+its label and pack its contents. When you close it, the list keeps the same
+page and filter. You can register a box even when Wathiq has no Sites.
 This records which box holds each item while the shipment is in transit.
 Your role controls access until a worker confirms the first storage space.
 For example, staff can write **BX000042** on the packing list. The number 42 comes
@@ -313,20 +366,29 @@ the new code. The list opens at the new box under **Awaiting placement**.
 
 ### Pack before the storage address is known
 
-1. Open the aggregation. At **Current location**, select **Change** and **By box**.
+1. Open the aggregation. Select **Change location**. At **Current location**,
+   select **Change**. Open **By box**. If the current box awaits placement,
+   this tab opens automatically.
 2. Enter part of the box code or its external reference. For example, enter
    `BX000` to find accessible boxes that contain this text in their code.
    You can also enter part of the current address or scan the active label.
 3. If necessary, select **Register empty box**. Select the registering role when
    the receiving Site is unknown. Otherwise, select the Site. Confirm registration.
-4. Select **Pack into this box** for a box that awaits placement. Check the code
-   and the existing home. Enter the reason and select **Confirm packing**.
-5. Review and save the aggregation. Its current location shows the box code and
-   **Awaiting box placement**. The assigned home keeps its reservation.
+   The picker shows the new box.
+4. Use **Select this box** next to the destination. Check the arrow from
+   the current location to the new box. No movement has occurred. To select
+   a different box, use **Change box**.
+5. If applicable, select the child aggregations to move. Select **Review movement**.
+   Check the destination, the assigned home and the selected children. Expand
+   **Affected records** to see the records that will follow the move.
+6. Enter the **Reason for the change**. Select **Back** to correct the movement
+   or **Save** to apply it. After the save, check the box code in the confirmation.
+   **Current location** shows the box code and **Awaiting box placement**.
+   The assigned home keeps its reservation.
 
 You can also start from **Assigned location**. Search there for the assigned address.
 A box without a home appears even when you enter only part of the code.
-**Pack into this box** changes the current location only. **Assign home** reserves
+**Select this box** changes the current location only. **Assign home** reserves
 a location for the box. Choose a location, enter a reason, and select **Review home**.
 Check the address and select **Save box home**. Use the selected location and save
 the aggregation to assign it to this box. If you cancel the aggregation change,
@@ -360,7 +422,7 @@ that the store first uses a temporary slot and then keeps the box there.
 
 | Action | Current location of the aggregation | Assigned location of the aggregation |
 | --- | --- | --- |
-| The office confirms packing and saves the aggregation. | `BX000002` awaiting placement | `HQ/RM01/SH03` |
+| The office selects the box and saves the movement. | `BX000002` awaiting placement | `HQ/RM01/SH03` |
 | The store puts the box in a slot and selects **Place temporarily**. | `BX000002` at `AW/RM02/SH01/SL04` | `HQ/RM01/SH03` |
 | The store selects **Place permanently** at the same slot. | `BX000002` at `AW/RM02/SH01/SL04` | `BX000002` at `AW/RM02/SH01/SL04` |
 

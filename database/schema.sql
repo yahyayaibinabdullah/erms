@@ -6617,12 +6617,43 @@ CREATE FUNCTION public.role_effectively_active(p_role_id bigint) RETURNS boolean
     FROM roles role WHERE role.id=p_role_id;
 $$;
 
+CREATE FUNCTION public.content_indexing_mime_types() RETURNS text[]
+    LANGUAGE sql IMMUTABLE PARALLEL SAFE
+    AS $$
+    SELECT ARRAY[
+        'application/pdf',
+        'application/rtf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.oasis.opendocument.text',
+        'application/vnd.oasis.opendocument.spreadsheet',
+        'application/vnd.oasis.opendocument.presentation',
+        'message/rfc822',
+        'application/vnd.ms-outlook',
+        'text/plain',
+        'text/csv',
+        'text/html',
+        'application/xhtml+xml',
+        'application/xml',
+        'text/xml',
+        'text/markdown',
+        'image/png',
+        'image/jpeg',
+        'image/tiff'
+    ]::text[]
+$$;
+
 CREATE FUNCTION public.schedule_component_content_indexing() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 DECLARE
     active_set digital_component_content_sets%ROWTYPE;
     schedule_trigger text;
+    supported boolean := NEW.mime_type = ANY(public.content_indexing_mime_types());
 BEGIN
     IF NEW.content_status<>'available' OR NEW.active_content_set_id IS NULL THEN
         UPDATE digital_component_search_documents SET status='stale',date_updated=CURRENT_TIMESTAMP
@@ -6638,15 +6669,18 @@ BEGIN
         digital_component_id,record_id,content_set_id,content_checksum_algo,content_checksum_value,
         status,extraction_config_version,index_config_version,date_updated
     ) VALUES (NEW.id,NEW.record_id,active_set.id,active_set.checksum_algo,active_set.checksum_value,
-              'pending','tika-4.0.0-ocr-eng-ara-v1','fts-content-v1',CURRENT_TIMESTAMP)
+              CASE WHEN supported THEN 'pending' ELSE 'unsupported' END,
+              'tika-4.0.0-ocr-eng-ara-v1','fts-content-v1',CURRENT_TIMESTAMP)
     ON CONFLICT(digital_component_id) DO UPDATE SET
         record_id=EXCLUDED.record_id,content_set_id=EXCLUDED.content_set_id,
         content_checksum_algo=EXCLUDED.content_checksum_algo,
-        content_checksum_value=EXCLUDED.content_checksum_value,status='pending',
+        content_checksum_value=EXCLUDED.content_checksum_value,status=EXCLUDED.status,
+        detected_mime_type=NULL,detected_language=NULL,extractor_name=NULL,extractor_version=NULL,
+        last_attempt_at=NULL,
         extraction_config_version=EXCLUDED.extraction_config_version,
         index_config_version=EXCLUDED.index_config_version,indexed_at=NULL,
         last_error_code=NULL,last_error_summary=NULL,date_updated=CURRENT_TIMESTAMP;
-    IF coalesce(nullif(current_setting('app.content_indexing_scheduling_enabled',true),''),
+    IF NOT supported OR coalesce(nullif(current_setting('app.content_indexing_scheduling_enabled',true),''),
         (SELECT value#>>'{}' FROM application_settings WHERE key='CONTENT_INDEXING_SCHEDULING_ENABLED'))::boolean IS DISTINCT FROM true THEN
         RETURN NEW;
     END IF;

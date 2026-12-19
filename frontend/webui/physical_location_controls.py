@@ -155,14 +155,15 @@ def parent_location_label(side):
     return t("same_current_location" if side == "current" else "same_assigned_location")
 
 
-def movement_fields(api, item, *, unit, error_text, reason_field=None):
+def movement_fields(api, item, *, unit, error_text, destinations=None):
     controls = {}
     for side, label in (("current", "entity_metadata.field.current_location"),
                         ("assigned", "entity_metadata.field.assigned_location")):
         space_key = f"{side}_space_id"
         if unit:
             from .aggregation_location_picker import placement_control
-            controls.update(placement_control(api, item, side, error_text=error_text, fields=controls, reason_field=reason_field))
+            controls.update(placement_control(api, item, side, error_text=error_text, fields=controls,
+                                              destinations=destinations))
         else:
             controls[space_key] = location_control(
                 api, render_message(label), side=side, unit=False,
@@ -247,9 +248,11 @@ class MetadataLocations:
         if direct:
             caption = render_message("webui.open_aggregation.label.set_on_this_aggregation_85415ad9")
         elif source:
-            key = ("webui.select_record_details.label.inherited_from_aggregation_number_title_ab7fbcfd"
-                   if record else "webui.open_aggregation.label.inherited_from_aggregation_number_title_fdcc3805")
-            caption = render_message(key, aggregation_number=source["aggregation_number"], title=source["title"])
+            caption = render_message(
+                "webui.select_record_details.label.inherited_from_aggregation_number_title_ab7fbcfd"
+                if record else "webui.open_aggregation.label.inherited_from_aggregation_number_title_fdcc3805",
+                aggregation_number=source["aggregation_number"], title=source["title"],
+            )
         else:
             return
         ui.label(caption).classes("text-xs text-slate-500")

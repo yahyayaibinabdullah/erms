@@ -19,6 +19,292 @@ pytest_plugins = ["nicegui.testing.user_plugin"]
 pytestmark = pytest.mark.asyncio
 
 
+async def test_aggregation_sheet_uses_the_printed_identifier_without_location(user, monkeypatch):
+    from frontend.webui.locale_services import set_locale_context
+    from frontend.webui.physical_scan_workbench import print_dialog
+
+    label = dict(kind="aggregation", code="SA-1111/2026/1", name="Mutable title",
+                 address="Awaiting box placement", home="AW/SH01", box_code="BX000002",
+                 qr="qr.svg", bars="bars.svg", payload="W1-A-1234")
+
+    @ui.page("/aggregation-label")
+    def page():
+        set_locale_context("en", "Asia/Dubai")
+        ui.button("Open label", on_click=lambda: print_dialog(label))
+
+    await user.open("/aggregation-label")
+    user.find(kind=ui.button, content="Open label").click()
+    await user.should_see(label["code"])
+    for field in ("name", "address", "home", "box_code"):
+        await user.should_not_see(label[field])
+    user.find(kind=ui.button, content=space_text("scan_sheet", size="A4")).click()
+    await user.should_see(space_text("scan_single"))
+    frame, = [e for e in user.client.elements.values() if e.props.get("data-label-sheet")]
+    sheet = frame.props["srcdoc"]
+    assert sheet.count(label["code"]) == sheet.count(label["payload"]) == 4
+    assert sheet.count("qr.svg") == sheet.count("bars.svg") == 4
+    assert all(label[key] not in sheet for key in ("name", "address", "home", "box_code"))
+    user.find(kind=ui.button, content=space_text("scan_single")).click()
+    await user.should_see(label["code"])
+    done = asyncio.Event()
+    printed = AsyncMock(side_effect=lambda _: done.set())
+    monkeypatch.setattr(ui, "run_javascript", printed)
+    user.find(kind=ui.button, content=space_text("scan_print")).click()
+    await asyncio.wait_for(done.wait(), timeout=2)
+    assert json.JSONDecoder().raw_decode(printed.await_args.args[0].split("f.srcdoc=", 1)[1])[0] == sheet
+
+
+async def test_child_selector_paging_cancel_confirm_review_and_change_destination(user, monkeypatch):
+    from frontend.webui.aggregation_movement_dialog import open_movement_dialog
+
+    item = dict(id=12, version=3, current_space_id=4, current_location="CA/SH04", effective_current_location="CA/SH04")
+    origin = dict(id=4, name="Shelf 4", space_type="shelf", address="CA/SH04")
+    rows = [dict(id=i, version=i+1, code=f"A/{i}", title=f"Folder {i}") for i in range(1, 6)]
+    targets = iter([9, 11])
+    pages = []
+    api = AsyncMock()
+
+    async def choose(api, label, context, item, parent, apply, *args, **kwargs):
+        key = next(targets)
+        apply(key, f"CA/SH{key:02}", node=dict(name=f"Shelf {key}", space_type="shelf"))
+
+    def reply(method, path, **kwargs):
+        if path.endswith("accompanying-options"):
+            params = kwargs["params"]
+            start = params["offset"]
+            pages.append(start)
+            assert params["limit"] == 4
+            return dict(origin=origin, items=rows[start:start+4], has_more=len(rows) > start+4, total=len(rows))
+        assert path.endswith("location-preview")
+        selected = kwargs["json"]["accompanying"]
+        if kwargs["json"]["current_space_id"] == 11:
+            assert selected == [{"id": 1, "version": 2}]
+            rows.clear()
+            raise ApiError(412, "Child changed")
+        assert selected == [{"id":1,"version":2}, {"id":5,"version":6}]
+        return dict(current_address="CA/SH09", assigned_address=None, affected_descendant_count=3,
+                    affected_descendants=[dict(entity_type="aggregation", entity_id=1, title="Folder 1", number="A/1"),
+                                          dict(entity_type="record", entity_id=1, title="Receipt", number="R/1"),
+                                          dict(entity_type="aggregation", entity_id=5, title="Folder 5", number="A/5")],
+                    review_token="reviewed")
+
+    monkeypatch.setattr("frontend.webui.aggregation_location_picker.choose_placement", choose)
+    api.request.side_effect = reply
+
+    @ui.page("/children")
+    def page():
+        ui.button("Open movement", on_click=lambda: open_movement_dialog(api, item, str, AsyncMock()))
+
+    def click(prop, key):
+        with user:
+            target = next(e for e in user.client.elements.values() if e.props.get(prop) == key)
+            target.mark("test-target")
+        user.find(marker="test-target").click()
+        target.mark()
+
+    def toggle(key):
+        with user:
+            check = next(e for e in user.find(ui.checkbox).elements if e.props["aria-label"].endswith(f"A/{key}"))
+            check.set_value(not check.value)
+
+    def finish_picker(text):
+        with user:
+            picker = next(e for e in user.find(ui.card).elements if e.props.get("data-child-selector"))
+            picker.parent_slot.parent.mark("child-dialog")
+            button = next(e for e in picker.descendants() if isinstance(e, ui.button) and e.text == text)
+            button.mark("finish-selection")
+        user.find(marker="finish-selection").click()
+        # The test client does not send the browser hide event.
+        user.find(marker="child-dialog").trigger("hide")
+
+    await user.open("/children")
+    user.find(kind=ui.button, content="Open movement").click()
+    await user.should_see(space_text("review_move"))
+    await user.should_not_see(space_text("accompanying"))
+    click("data-location-picker", "current-space")
+    await user.should_see(space_text("move_children_count", count=5))
+    click("data-select-children", True)
+    await user.should_see("Folder 1")
+    toggle(1)
+    user.find(kind=ui.button, content=space_text("next")).click()
+    await user.should_see("Folder 5")
+    toggle(5)
+    finish_picker(space_text("move_children_confirm"))
+    await user.should_see(space_text("move_children_summary", count=2, total=5))
+    click("data-select-children", True)
+    await user.should_see("Folder 1")
+    toggle(1)
+    finish_picker(render_message("common.action.cancel"))
+    await user.should_not_see("Folder 1")
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see("Receipt")
+    await user.should_see("Folder 5")
+    assert pages == [0, 4]
+    user.find(kind=ui.button, content=space_text("loc_back")).click()
+    await user.should_see(space_text("move_children_summary", count=2, total=5))
+    click("data-location-picker", "current-space")
+    await user.should_see(space_text("move_children_count", count=5))
+    assert pages == [0, 4, 0]
+    click("data-select-children", True)
+    await user.should_see("Folder 1")
+    toggle(1)
+    finish_picker(space_text("move_children_confirm"))
+    await user.should_see(space_text("move_children_summary", count=1, total=5))
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see("Child changed")
+    await user.should_not_see(space_text("accompanying"))
+    assert pages == [0, 4, 0, 0]
+    api.change_aggregation_location.assert_not_awaited()
+
+
+async def test_one_packing_review_keeps_reason_until_save(user):
+    from frontend.webui.aggregation_movement_dialog import open_movement_dialog
+
+    api, finished = AsyncMock(), asyncio.Event()
+    pending = "Awaiting box placement"
+    item = dict(id=41, version=2, current_box_id=2, current_box_code="BX000002",
+                current_location=pending, effective_current_location=pending)
+    origin = dict(id=None, box_id=2, name="BX000002", space_type="box", address=pending)
+    boxes = [dict(id=i, code=f"BX{i:06d}", address=None, space_id=None, box_limit=4,
+                  packed=packed, blocked_full=i == 3, restriction="no_capacity" if i == 3 else None)
+             for i, packed in ((2, 1), (3, None), (4, 0))]
+    preview = []
+
+    def reply(method, path, **kwargs):
+        if path.endswith("/box-registration-options"):
+            return dict(items=[], has_more=False)
+        if path.endswith("/box-options"):
+            return dict(items=boxes, has_more=False)
+        if path.endswith("/accompanying-options"):
+            child = dict(id=42, version=7, title="Child file", code="A/2", current_address=pending,
+                         current_box_code="BX000003")
+            return dict(total=1, origin=origin, items=[child], has_more=False)
+        assert method == "POST" and path.endswith("/location-preview")
+        assert kwargs["json"] == dict(current_box_id=4)
+        preview.append(str(len(preview)+1))
+        return dict(current_address=pending, current_box_code="BX000004", assigned_address=None,
+                    affected_descendant_count=1, affected_descendants=[
+                        dict(entity_type="record", entity_id=13, title="Receipt", number="R/1")],
+                    review_token=preview[-1])
+
+    api.request.side_effect = reply
+
+    @ui.page("/one-review")
+    def page():
+        ui.button("Start", on_click=lambda: open_movement_dialog(
+            api, item, str, AsyncMock(side_effect=lambda _: finished.set())))
+
+    await user.open("/one-review")
+    user.find(kind=ui.button, content="Start").click()
+    await user.should_see(space_text("review_move"))
+    with user:
+        next(e for e in user.client.elements.values() if e.props.get("data-location-picker") == "current-space").mark("box")
+    user.find(marker="box").click()
+    await user.should_see(space_text("current_box"))
+    pick = user.find(kind=ui.button, content=space_text("loc_select_box"))
+    assert len(pick.elements) == 1
+    pick.click()
+    await user.should_see(space_text("loc_change_box"))
+    await user.should_see(space_text("move_unsaved"))
+    await user.should_see(space_text("accompanying"))
+    await user.should_not_see(kind=ui.textarea)
+    assert not preview
+    api.change_aggregation_location.assert_not_awaited()
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see(space_text("move_child_stays", title="Child file", box="BX000003"))
+    await user.should_see(space_text("loc_fraction", count=1, limit=4))
+    await user.should_see(space_text("move_records") + " (1)")
+    save = render_message("common.action.save")
+    button, = user.find(kind=ui.button, content=save).elements
+    field, = user.find(kind=ui.textarea).elements
+    user.find(kind=ui.textarea).type("  ")
+    assert not button.enabled
+    user.find(kind=ui.textarea).type("Pack for delivery")
+    assert button.enabled
+    user.find(kind=ui.button, content=space_text("loc_back")).click()
+    await user.should_see(space_text("move_unsaved"))
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see(kind=ui.textarea)
+    assert field in user.find(kind=ui.textarea).elements and field.value.strip() == "Pack for delivery"
+    api.change_aggregation_location.assert_not_awaited()
+    user.find(kind=ui.button, content=save).click()
+    await asyncio.wait_for(finished.wait(), timeout=2)
+    api.change_aggregation_location.assert_awaited_once()
+    assert api.change_aggregation_location.await_args.args == (
+        41, 2, dict(current_box_id=4, reason="Pack for delivery", review_token="2"))
+
+
+async def test_child_selection_between_unplaced_boxes(user, monkeypatch):
+    from frontend.webui.aggregation_movement_dialog import open_movement_dialog
+
+    api, saved = AsyncMock(), asyncio.Event()
+    pending = "Awaiting box placement"
+    item = dict(id=41, version=2, current_box_id=2, current_box_code="BX000002",
+                current_location=pending, effective_current_location=pending)
+    row = dict(id=42, version=7, title="Child file", code="A/2", current_address=pending,
+               current_box_code="BX000003")
+    origin = dict(id=None, box_id=2, name="BX000002", space_type="box", address=pending)
+    targets = iter([2, 4, 5])
+    requested = []
+
+    async def choose(api, label, context, item, parent, apply, *args, **kwargs):
+        target = next(targets)
+        apply(None, None, target, f"BX{target:06d}")
+
+    def reply(method, path, **kwargs):
+        if path.endswith("accompanying-options"):
+            params = kwargs["params"]
+            assert params["offset"] == 0 and params["limit"] == 4
+            requested.append(params["destination_box_id"])
+            return dict(total=1, origin=origin, items=[row], has_more=False)
+        assert path.endswith("/location-preview")
+        assert kwargs["json"] == dict(current_box_id=4, accompanying=[dict(id=42,version=7)])
+        return dict(current_address=pending, current_box_code="BX000004", assigned_address=None,
+                    affected_descendant_count=1, affected_descendants=[
+                        dict(entity_type="aggregation",entity_id=42,title=row["title"],number=row["code"])],
+                    review_token="checked")
+
+    monkeypatch.setattr("frontend.webui.aggregation_location_picker.choose_placement", choose)
+    api.request.side_effect = reply
+
+    @ui.page("/repack")
+    def page():
+        ui.button("Repack",on_click=lambda: open_movement_dialog(api,item,str,AsyncMock(side_effect=lambda _:saved.set())))
+
+    await user.open("/repack")
+    user.find(kind=ui.button,content="Repack").click()
+    await user.should_see(space_text("review_move"))
+    with user:
+        next(e for e in user.client.elements.values() if e.props.get("data-location-picker")=="current-space").mark("pick")
+    user.find(marker="pick").click()
+    await user.should_not_see(space_text("accompanying"))
+    user.find(marker="pick").click()
+    await user.should_see(space_text("move_children_box_help"))
+    with user:
+        next(e for e in user.client.elements.values() if e.props.get("data-select-children")).mark("children")
+    user.find(marker="children").click()
+    await user.should_see("BX000003")
+    await user.should_see(space_text("move_children_box_choose"))
+    with user:
+        next(iter(user.find(ui.checkbox).elements)).set_value(True)
+        picker = next(e for e in user.find(ui.card).elements if e.props.get("data-child-selector"))
+        picker.parent_slot.parent.mark("repack-picker")
+    user.find(kind=ui.button,content=space_text("move_children_confirm")).click()
+    user.find(marker="repack-picker").trigger("hide")
+    await user.should_see(space_text("move_children_summary", count=1, total=1))
+    user.find(kind=ui.button,content=space_text("review_move")).click()
+    await user.should_see("Child file")
+    await user.should_see("BX000003")
+    await user.should_see("BX000004")
+    api.change_aggregation_location.assert_not_awaited()
+    user.find(kind=ui.button,content=space_text("loc_back")).click()
+    user.find(marker="pick").click()
+    await user.should_see(space_text("move_children_count", count=1))
+    await user.should_not_see(space_text("move_children_summary", count=1, total=1))
+    assert requested == [4,5]
+    assert not saved.is_set()
+
+
 async def test_movable_box_label_omits_locations_in_preview_and_on_paper(user, monkeypatch):
     from frontend.webui.physical_scan_workbench import print_dialog
 
@@ -78,7 +364,7 @@ async def test_movement_review_shows_inheritance_and_limits_the_item_list(user):
     save_button, = user.find(kind=ui.button, content=save).elements
     assert not save_button.enabled
     user.find(kind=ui.textarea).type("Restore the parent's shelf")
-    user.find(kind=ui.button, content=space_text("previous")).click()
+    user.find(kind=ui.button, content=space_text("loc_back")).click()
     await user.should_not_see("Receipt 49")
     user.find(kind=ui.button, content=space_text("review_move")).click()
     await user.should_see("Receipt 49")
@@ -163,7 +449,7 @@ async def test_register_in_by_box_when_no_site_exists(user, existing):
             assert path.endswith("/boxes") and kwargs["json"] == {"registering_role_id":7}
             assert kwargs["headers"]["Idempotency-Key"]
             return box
-        return {"items":[box] if kwargs["params"].get("selected_id") == 42 else [], "has_more":False}
+        return {"items":[box] if kwargs["params"].get("q") == box["code"] else [], "has_more":False}
     api.request.side_effect = reply
 
     @ui.page("/box-before-site")
@@ -187,7 +473,11 @@ async def test_register_in_by_box_when_no_site_exists(user, existing):
     user.find(marker="register-role-box").click()
     await user.should_see("BX000042")
     assert selection["current_box_id"].value is None
-    user.find(kind=ui.button, content=space_text("loc_confirm_pack")).click()
+    changed = asyncio.Event()
+    selection["current_box_id"].on_value_change(changed.set)
+    user.find(kind=ui.button, content=space_text("loc_select_box")).click()
+    await asyncio.wait_for(changed.wait(), timeout=2)
+    assert not any(dialog.value for dialog in user.find(ui.dialog).elements)
     assert selection["current_box_id"].value == 42 and selection["current_space_id"].value is None
 
 
@@ -752,14 +1042,138 @@ async def test_holdings_pages_and_box_visibility(user, language):
     assert requests[-1] == dict(view="waiting",limit=5,offset=0,sort="contents",descending=True)
 
 
+def directory_entry(identity, **values):
+    return {"id": identity, "code": f"BX{identity:06}", "current_address": None, "assigned_address": None,
+            "external_reference": None, "occupied": 0, "reserved": 0, "box_limit": None,
+            "full": None, "restricted": False, **values}
+
+
+async def test_late_box_page_cannot_replace_a_new_order(user):
+    api = AsyncMock()
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def reply(method, path, *, params):
+        if params["sort"] == "code":
+            started.set()
+            await release.wait()
+            return {"items": [directory_entry(1)], "total": 1}
+        return {"items": [directory_entry(2)], "total": 1}
+
+    api.request.side_effect = reply
+
+    @ui.page("/box-order")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, False, Mock())
+        previous = asyncio.create_task(browser.directory())
+        await asyncio.wait_for(started.wait(), timeout=2)
+        browser.box_order = ("current", True)
+        await browser.directory()
+        release.set()
+        await previous
+
+    await user.open("/box-order")
+    await user.should_see("BX000002")
+    await user.should_not_see("BX000001")
+
+
+async def test_box_directory_displays_authorized_capacity_and_sorts_before_paging(user):
+    api = AsyncMock()
+    rows = [
+        directory_entry(1, current_name="Shelf 3", assigned_name="Shelf 3", assigned_address="AW/SH03",
+                        current_address="AW/SH03", external_reference="FIN-26", occupied=2, reserved=1, box_limit=4),
+        directory_entry(2, full=True, restricted=True, has_visible=False, occupied=None, reserved=None),
+        directory_entry(3, full=False, restricted=True, has_visible=True, occupied=None, reserved=None),
+        directory_entry(4, occupied=1),
+        directory_entry(5, occupied=300, reserved=2, box_limit=1000),
+    ]
+    api.request.side_effect = [{"items":rows,"total":10}, {"items":[directory_entry(6, box_limit=4)],"total":1}]
+    saved = Mock()
+
+    @ui.page("/box-readings")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, False, saved)
+        await browser.directory(1, "BX")
+
+    await user.open("/box-readings")
+    for text in ("FIN-26", "Shelf 3", space_text("directory_same"), space_text("directory_fraction", count=3, limit=4),
+                 space_text("directory_no_limit"), space_text("holdings_restricted"), space_text("holdings_partial"),
+                 space_text("full")):
+        await user.should_see(text)
+    await user.should_not_see(space_text("loc_empty"))
+    elements = user.client.elements.values()
+    address, = [e for e in elements if "data-box-address" in e.props]
+    assert "".join(part.text for part in address.descendants()) == "AW/SH03"
+    meters = [e for e in elements if "data-box-meter" in e.props]
+    assert len(meters) == 2
+    assert meters[0].props["aria-label"] == space_text("directory_meter", occupied=2, reserved=1, available=1)
+    assert [len(list(m.descendants())) for m in meters] == [4, 3]
+    assert [e.props["data-box-picture"] for e in elements if "data-box-picture" in e.props] == [
+        "packed", "closed", "closed", "packed", "packed"]
+    next(e for e in elements if e.props.get("data-box-sort") == "capacity").mark("capacity-sort")
+    user.find(marker="capacity-sort").click()
+    await user.should_see("BX000006")
+    await user.should_see(space_text("loc_empty"))
+    assert saved.call_args.args[0]["box_order"] == ("capacity", False)
+    assert api.request.await_count == 2
+    assert api.request.await_args.kwargs["params"] == dict(q="BX", limit=5, offset=0, sort="capacity", descending=False)
+
+
+@pytest.mark.parametrize(("page_index", "query"), [(0, ""), (1, "BX")])
+async def test_box_registration_refreshes_the_same_directory_page(user, page_index, query):
+    api, remember = AsyncMock(), Mock()
+    previous = directory_entry(52)
+    created = {**directory_entry(53),
+               "site_id": None, "registering_role_id": 7, "registering_role_name": "Sending office",
+               "date_created": "2026-12-18", "can_move": False, "can_delete": False}
+    reads = []
+
+    def reply(method, path, **kwargs):
+        if path.endswith("/creating-roles"):
+            return {"items": [{"id": 7, "code": "OFFICE", "name": "Sending office"}], "has_more": False}
+        if path.endswith("/boxes/53/members"):
+            return {"items": [], "has_more": False}
+        if path.endswith("/boxes/53") or method == "POST":
+            return created
+        assert path.endswith("/boxes")
+        reads.append(kwargs["params"])
+        rows = [previous] if len(reads) == 1 else [previous, created]
+        return {"items": rows, "total": page_index * 5 + len(rows), "has_more": False}
+
+    api.request.side_effect = reply
+
+    @ui.page("/register-from-directory")
+    async def page():
+        browser = SpaceBrowser(api, ui.column(), lambda: True, Mock(), str, str, True, remember)
+        await browser.directory(page_index, query)
+
+    await user.open("/register-from-directory")
+    await user.should_see(previous["code"])
+    user.find(kind=ui.button, content=space_text("register_box_unknown")).click()
+    await user.should_see("OFFICE · Sending office")
+    dialog = next(e for e in user.client.elements.values() if "data-box-registration" in e.props)
+    confirm = next(e for e in dialog.descendants() if isinstance(e, ui.button) and e.text == space_text("register_box_unknown"))
+    confirm.mark("register-in-directory")
+    user.find(marker="register-in-directory").click()
+    await user.should_see(space_text("box_registered_at"))
+    assert reads == [dict(q=query, offset=page_index * 5, limit=5, sort="code", descending=False)] * 2
+    saved = remember.call_args.args[0]
+    assert (saved["box_page"], saved["box_query"]) == (page_index, query)
+    user.find(kind=ui.button, content=space_text("close")).click()
+    await user.should_see(previous["code"])
+    await user.should_see(created["code"])
+    field, = user.find(kind=ui.input, content=space_text("finder_title")).elements
+    assert field.value == query
+
+
 async def test_box_directory_keeps_submitted_filter_and_read_only_box_members(user):
     api = AsyncMock()
-    box = {"id": 51, "code": "BX000051", "site_id": 4, "date_created": "2026-12-14",
+    box = {**directory_entry(51), "current_name":"Shelf 5", "assigned_name":"Shelf 8",
+           "site_id": 4, "date_created": "2026-12-14",
            "registration_address": "ST04", "current_address": "ST04/SH05", "assigned_address": "ST04/SH08",
            "can_move": False, "can_delete": False}
     api.request.side_effect = [
-        {"items": [{**box, "code": "BX000001", "id": 1}], "has_more": True},
-        {"items": [box], "has_more": False},
+        {"items": [{**box, "code": "BX000001", "id": 1}], "total":6, "has_more": True},
+        {"items": [box], "total":6, "has_more": False},
         box,
         {"items": [{"code": "F01", "title": "Currently in box", "present": True, "home": False},
                    {"code": "F02", "title": "Away on loan", "present": False, "home": True}], "has_more": False},
@@ -772,9 +1186,10 @@ async def test_box_directory_keeps_submitted_filter_and_read_only_box_members(us
 
     await user.open("/read-box-directory")
     user.find(ui.input).type("999")
-    user.find(kind=ui.button, content=space_text("next")).click()
+    next(e for e in user.client.elements.values() if "data-space-next" in e.props).mark("next-box-page")
+    user.find(marker="next-box-page").click()
     await user.should_see("BX000051")
-    assert api.request.await_args.kwargs["params"] == {"q": "BX", "limit": 50, "offset": 50}
+    assert api.request.await_args.kwargs["params"] == dict(q="BX", limit=5, offset=5, sort="code", descending=False)
     with user:
         next(button for button in user.find(ui.button).elements if "data-box-row" in button.props).mark("box-row")
     user.find(marker="box-row").click()
@@ -965,7 +1380,9 @@ async def test_administrator_can_edit_box_reference_from_details(user, language)
            "date_created": "2026-12-15", "current_address": None, "assigned_address": None,
            "can_move": False, "can_delete": False, "can_edit_reference": True, "external_reference": None}
     members = {"items": [], "has_more": False}
-    api.request.side_effect = [box, members, None, {**box, "version": 4, "external_reference": "وارد-27"}, members]
+    updated = {**box, "version": 4, "external_reference": "وارد-27"}
+    api.request.side_effect = [box, members, None,
+                               {"items":[{**directory_entry(17), **updated}], "total":1}, updated, members]
 
     @ui.page("/edit-box-reference")
     def page():
@@ -974,6 +1391,7 @@ async def test_administrator_can_edit_box_reference_from_details(user, language)
             set_active_messages({row["message_key"]: row["translated_text"]
                                  for row in json.loads(catalogue.read_text())["items"]})
         browser = SpaceBrowser(api, ui.column(), lambda: True, None, str, str, False, Mock())
+        browser.tab = "boxes"
         ui.button("Open box", on_click=lambda: browser.box_details(None, box["id"], browser.revision))
 
     await user.open("/edit-box-reference")
@@ -990,6 +1408,8 @@ async def test_administrator_can_edit_box_reference_from_details(user, language)
     await user.should_see(kind=ui.label, content="وارد-27")
     assert api.request.await_args_list[2].args == ("PUT", "/api/v1/physical-spaces/boxes/17/external-reference")
     assert api.request.await_args_list[2].kwargs == {"json": {"external_reference": "وارد-27"}, "headers": {"If-Match": "3"}}
+    assert api.request.await_args_list[3].args == ("GET", "/api/v1/physical-spaces/boxes")
+    assert any(e.text == "وارد-27" for e in user.client.elements.values() if "data-box-reference" in e.props)
 
 
 async def test_terminal_summary_shows_the_paged_holdings(user):
@@ -1260,9 +1680,11 @@ async def test_pack_from_assigned_changes_current_only_and_keeps_search_page(use
         )
     user.find(marker="next-page").click()
     await user.should_see("Last")
-    user.find(kind=ui.button, content=space_text("loc_pack")).click()
-    await user.should_see(space_text("loc_confirm_pack"))
-    user.find(kind=ui.button, content=space_text("loc_confirm_pack")).click()
+    changed = asyncio.Event()
+    controls["current_box_id"].on_value_change(changed.set)
+    user.find(kind=ui.button, content=space_text("loc_select_box")).click()
+    await asyncio.wait_for(changed.wait(), timeout=2)
+    assert not any(dialog.value for dialog in user.find(ui.dialog).elements)
     assert controls["current_box_id"].value == 5 and controls["current_space_id"].value is None
     assert controls["assigned_space_id"].value == 9 and controls["assigned_box_id"].value is None
     assert any(

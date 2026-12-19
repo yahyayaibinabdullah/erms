@@ -123,6 +123,24 @@ client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited
 
 ## Existing database
 
+### Text indexing formats
+
+Apply [migration 155](migrations/155_content_indexing_formats.sql) after migration 154.
+Pause uploads, replacements and indexing maintenance during the upgrade.
+The migration temporarily blocks writes to digital components. It keeps reads available.
+It marks unclaimed jobs for unsupported formats as `unsupported` and keeps their IDs and queue times.
+It also corrects current pending documents for these formats. It leaves active leases and published indexes intact.
+Deploy the matching API and maintenance code before you resume operations.
+No new setting is necessary.
+
+For [full-text search sections 2.6, 8.4 and 9](../specs/full-text-search.md),
+keep `content_indexing_mime_types()` and the worker's `MIME_TYPES` equal.
+The [format tests](../backend/services/api/tests/test_content_indexing_formats.py)
+check this rule, upload, replacement, manual reindexing, backfill, retry, diagnostics and the populated upgrade.
+Run them with `backend/services/api/.venv/bin/python tools/run_disposable_acl_tests.py backend/services/api/tests/test_content_indexing_formats.py`.
+
+### Code generators
+
 Apply [migration 134](migrations/134_code_generator_location_targets.sql) after 133
 and before starting the updated API and WebUI.
 It checks enabled and disabled generator targets under a table lock. If an

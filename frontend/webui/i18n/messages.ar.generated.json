@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "920288f833b843f3c52eb416d1f1d419a305fcadde721cffe4e95e092df28436",
-  "catalogue_sha256": "4783283eabe0918112672367c6d8c88e091e8e5286449116e99adbfeb1b35d7c",
+  "catalogue_sha256": "ea6d9119f59a22698580441d2792b8f4f7e0fa002fc37983e9ac1182eeda1930",
   "terminology_sha256": "a550998d2234786f43a388d19750520ab010e40f0c8fd189afa853bb64b3a268",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -483,6 +483,9 @@
     ],
     "spaces.ui.transfer_box_usage": [
       "يجب أن يسمح الموقع الذي يحتوي على خانات باستخدام الصناديق."
+    ],
+    "spaces.ui.accompanying": [
+      "اختيار الملفات لنقلها مع هذا الملف"
     ]
   },
   "items": [
@@ -19076,6 +19079,516 @@
       }
     },
     {
+      "message_key": "index_jobs.age",
+      "translated_text": "المدة في قائمة الانتظار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.attempts",
+      "translated_text": "المحاولات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.blocking",
+      "translated_text": "المهام المعيقة ({count})",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.blocking_summary",
+      "translated_text": "{waiting} قيد الانتظار و{processing} قيد المعالجة. تمنع هذه المهام الفهرس من اجتياز فحص الجاهزية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.changed",
+      "translated_text": "تغيّرت قائمة الانتظار. حدّث العرض لفتح الصفحة الأولى.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.component_source",
+      "translated_text": "{source} · المكوّن {component}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.eligible",
+      "translated_text": "العوامل المؤهلة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.empty",
+      "translated_text": "لا توجد مهام في هذا العرض.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.file_record",
+      "translated_text": "الملف والوثيقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.job",
+      "translated_text": "المهمة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.loading",
+      "translated_text": "جارٍ تحميل المهام…",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.page",
+      "translated_text": "المهام من {start} إلى {end} من أصل {total}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.queued",
+      "translated_text": "تاريخ الإضافة إلى قائمة الانتظار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.expired",
+      "translated_text": "انتهت صلاحية حجز العامل. تنتظر المهمة أن يتولّاها عامل من جديد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.format",
+      "translated_text": "لا يدعم أي عامل نشط نوع الملف المطلوب.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.no_workers",
+      "translated_text": "لا توجد عوامل فهرسة نشطة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.processing",
+      "translated_text": "لدى أحد العوامل حجز نشط للمهمة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.reserved",
+      "translated_text": "المحتوى محجوز للتصرف النهائي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.scheduled",
+      "translated_text": "لم يحن وقت البدء المحدد بعد.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.version",
+      "translated_text": "لا يتوافق أي عامل نشط مع نوع الملف وإصدارات الإعدادات المطلوبة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.reason.waiting",
+      "translated_text": "يمكن لعامل متوافق تولّي المهمة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.restricted",
+      "translated_text": "وثيقة مقيّدة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source",
+      "translated_text": "المصدر",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.backfill",
+      "translated_text": "استكمال الفهرسة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.component",
+      "translated_text": "إعادة فهرسة المكوّن يدويًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.configuration",
+      "translated_text": "تغيير الإعدادات",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.record",
+      "translated_text": "إعادة فهرسة الوثيقة يدويًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.replacement",
+      "translated_text": "استبدال ملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.retry",
+      "translated_text": "إعادة المحاولة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.source.upload",
+      "translated_text": "رفع ملف",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.status",
+      "translated_text": "الحالة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.waiting",
+      "translated_text": "المهام قيد الانتظار ({count})",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.waiting_summary",
+      "translated_text": "عدد العوامل النشطة: {workers}. اختر مهمة لمعرفة سبب انتظارها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
+      "message_key": "index_jobs.worker_count",
+      "translated_text": "{count} من {total}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "OpenAI Codex",
+        "model": "GPT-6",
+        "prompt_version": "indexing-jobs-v1",
+        "batch_id": "index-jobs-ar-20261218",
+        "generated_at": "2026-12-18T17:55:36+00:00"
+      }
+    },
+    {
       "message_key": "localization.administration.attention_summary",
       "translated_text": "{count} تحتاج إلى اهتمام",
       "quality_flags": [],
@@ -31166,7 +31679,7 @@
     },
     {
       "message_key": "spaces.ui.accompanying",
-      "translated_text": "اختيار الملفات لنقلها مع هذا الملف",
+      "translated_text": "نقل الملفات الفرعية المحددة",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -31957,6 +32470,182 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_box",
+      "translated_text": "الصندوق والمرجع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_capacity",
+      "translated_text": "السعة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_few",
+      "translated_text": "{number} صناديق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_fraction",
+      "translated_text": "{count} من {limit}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_meter",
+      "translated_text": "المشغول {occupied}، المحجوز {reserved}، المتاح {available}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_no_limit",
+      "translated_text": "لم يُحدَّد الحد الأقصى للموقع بعد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_no_reference",
+      "translated_text": "بلا مرجع",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_one",
+      "translated_text": "صندوق واحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_other",
+      "translated_text": "{number} صندوقًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_same",
+      "translated_text": "في الموقع المخصص",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
+      }
+    },
+    {
+      "message_key": "spaces.ui.directory_two",
+      "translated_text": "صندوقان",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-directory-v1",
+        "batch_id": "box-directory-20261218184700",
+        "generated_at": "2026-12-18T18:47:00+00:00"
       }
     },
     {
@@ -33334,6 +34023,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.loc_change_box",
+      "translated_text": "تغيير الصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.loc_clear_hint",
       "translated_text": "لا تُزل موقع الصندوق إذا كان أي ملف تعتمد عليه.",
       "quality_flags": [],
@@ -33347,17 +34047,6 @@
     {
       "message_key": "spaces.ui.loc_confirm",
       "translated_text": "أؤكد أن الصندوق ومحتوياته في هذا الموقع.",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.loc_confirm_pack",
-      "translated_text": "تأكيد التعبئة",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -33554,39 +34243,6 @@
       }
     },
     {
-      "message_key": "spaces.ui.loc_pack",
-      "translated_text": "تعبئة هذا الصندوق",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.loc_pack_notice",
-      "translated_text": "يتغيّر الموقع الحالي فقط. يبقى الموقع المخصص محجوزًا.",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.loc_pack_now",
-      "translated_text": "ضع الملف في الصندوق الآن واختر الموقع عند وصوله.",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
       "message_key": "spaces.ui.loc_packed",
       "translated_text": "الملفات داخل الصندوق",
       "quality_flags": [],
@@ -33730,17 +34386,6 @@
       }
     },
     {
-      "message_key": "spaces.ui.loc_review_pack",
-      "translated_text": "مراجعة التعبئة",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
       "message_key": "spaces.ui.loc_save_home",
       "translated_text": "حفظ موقع الصندوق",
       "quality_flags": [],
@@ -33763,8 +34408,19 @@
       }
     },
     {
-      "message_key": "spaces.ui.loc_staged",
-      "translated_text": "احفظ الملف لإتمام التعبئة.",
+      "message_key": "spaces.ui.loc_select_box",
+      "translated_text": "اختر هذا الصندوق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.loc_select_box_hint",
+      "translated_text": "اختر صندوقًا للموقع الحالي. لا يتم النقل إلا عند حفظ التغيير.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -33928,8 +34584,217 @@
       }
     },
     {
+      "message_key": "spaces.ui.move_child_stays",
+      "translated_text": "يبقى {title} في الصندوق {box}.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_box_choose",
+      "translated_text": "تحقّق من الصندوق الحالي لكل ملف فرعي. تبقى الملفات الفرعية التي لا تحددها في صناديقها الحالية.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_box_help",
+      "translated_text": "تنتقل الملفات الفرعية التي ترث هذا الموقع تلقائيًا. يمكنك أيضًا اختيار الملفات الفرعية المعبأة بشكل منفصل في صناديق بانتظار تحديد موقعها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_changed",
+      "translated_text": "تغيّرت قائمة الملفات الفرعية. حدد الملفات الفرعية مرة أخرى.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_choose",
+      "translated_text": "اختر الملفات الفرعية التي تريد نقلها مع الملف الأصل. ستبقى الملفات غير المحددة في هذه القائمة في {origin}.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_confirm",
+      "translated_text": "تأكيد الاختيار",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_count",
+      "translated_text": "المؤهل للنقل {count}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_eligible",
+      "translated_text": "الملفات الفرعية المؤهلة للنقل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_help",
+      "translated_text": "تنتقل الملفات الفرعية التي ترث هذا الموقع تلقائيًا. يمكنك أيضًا اختيار ملفات فرعية مخزنة بشكل منفصل في {origin}.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_page",
+      "translated_text": "الصفحة {page} من {pages}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_review",
+      "translated_text": "تنتقل الملفات الفرعية التي ترث الموقع الحالي للملف الأصل تلقائيًا.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_selected",
+      "translated_text": "الملفات الفرعية المحددة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_summary",
+      "translated_text": "المحدد {count} من {total}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_children_total",
+      "translated_text": "من {total} محددة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_from",
+      "translated_text": "من",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.move_reason",
       "translated_text": "سبب التغيير",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_records",
+      "translated_text": "الوثائق المتأثرة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_saved",
+      "translated_text": "تم حفظ النقل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_to",
+      "translated_text": "إلى",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.move_unsaved",
+      "translated_text": "لم تُحفظ التغييرات بعد",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -37014,6 +37879,17 @@
       }
     },
     {
+      "message_key": "spaces.ui.scan_preview_title",
+      "translated_text": "معاينة الطباعة على ورقة {size}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "spaces.ui.scan_print",
       "translated_text": "طباعة الملصق",
       "quality_flags": [],
@@ -37085,6 +37961,28 @@
       "quality_flags": [
         "needs_human_review"
       ],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.scan_sheet",
+      "translated_text": "معاينة ورقة {size}",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.scan_single",
+      "translated_text": "ملصق واحد",
+      "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
         "source_origin": "generated",

@@ -31,9 +31,44 @@ def error_text(error,fallback):
     return t(key) if key in SPACE_MESSAGE_KEYS else fallback(error)
 
 
+def aggregation_sheet(label, language, direction):
+    """Use the same four copies for the sheet preview and the printer."""
+    copy = (
+        '<article><header>'
+        f'<strong dir="ltr">{escape(label["code"])}</strong>'
+        f'<img class="qr" alt="" src="{escape(label["qr"], quote=True)}"></header>'
+        f'<img class="bars" alt="" src="{escape(label["bars"], quote=True)}">'
+        f'<div dir="ltr">{escape(label["payload"])}</div></article>'
+    )
+    return (
+        f'<!doctype html><html lang="{escape(language, quote=True)}" dir="{direction}"><head><meta charset="utf-8">'
+        """<style>
+        @page { size: A4 portrait; margin: 12mm; }
+        * { box-sizing: border-box; }
+        html { font-size: 1mm; }
+        body { margin: 0; color: black; background: white; }
+        main { width: 186rem; }
+        article { height: 60rem; padding-inline: 8rem; break-inside: avoid;
+                  display: flex; flex-direction: column; justify-content: center; gap: 2rem; }
+        article + article { margin-block-start: 10rem; }
+        header { display: flex; align-items: center; justify-content: space-between; gap: 6rem; }
+        strong { font: bold 6rem/1.15 sans-serif; overflow-wrap: anywhere; }
+        .qr { flex: none; width: 32rem; height: 32rem; }
+        .bars { width: 100%; height: auto; }
+        article div { font: 4rem/1.2 monospace; text-align: center; }
+        @media screen {
+            html { font-size: calc(100vw / 210); }
+            body { padding: 12rem; }
+        }
+        </style></head><body><main>""" + copy * 4 + "</main></body></html>"
+    )
+
+
 def label_print_sheet(label, kind, heading, lines, language):
     """Print four copies of the registered label on one A4 sheet."""
     direction = "rtl" if language.split("-")[0] == "ar" else "ltr"
+    if label.get("kind") == "aggregation":
+        return aggregation_sheet(label, language, direction)
     addresses = "".join(f'<div class="address" dir="ltr">{escape(line)}</div>' for line in lines)
     copy = (
         '<article><div class="content"><div class="details">'
@@ -90,23 +125,49 @@ async def print_registered_label(label, kind, heading, lines=()):
 
 def print_dialog(label, retire=None, on_retired=None):
     is_space = bool(label.get("space_type"))
-    heading = label.get("name") or label["code"]
-    addresses = () if label.get("kind") == "box" else (label.get("address"), label.get("home"))
+    aggregation = label.get("kind") == "aggregation"
+    heading = label["code"] if aggregation else label.get("name") or label["code"]
+    addresses = (label.get("address"), label.get("home")) if is_space else ()
     lines = list(dict.fromkeys(value for value in addresses if value and value != heading))
     kind = t(label["space_type"]) if is_space else ""
-    with ui.dialog() as dialog, ui.card().props("data-scan-label").classes("w-[620px] max-w-full gap-4"):
-        dialog_title(dialog,t("scan_print"),"print")
-        with ui.column().classes("w-full rounded-lg border border-slate-300 bg-white text-slate-900 p-4 gap-3"):
-            with ui.row().classes("detail-action-row w-full items-center justify-between gap-3"):
-                with ui.column().classes("min-w-0 gap-1"):
+    def toggle_preview():
+        if not sheet.default_slot.children:
+            lang, _ = current_locale_context()
+            with sheet:
+                frame = ui.element("iframe").props('sandbox="" data-label-sheet').classes(
+                    "w-full max-w-[394px] border border-slate-400").style("aspect-ratio:210/297")
+                frame.props["title"] = t("scan_sheet", size="A4")
+                frame.props["srcdoc"] = label_print_sheet(label, kind, heading, lines, lang)
+        show = not sheet.visible
+        sheet.set_visibility(show)
+        single.set_visibility(not show)
+        title.set_text(t("scan_preview_title", size="A4") if show else t("scan_print"))
+        preview.set_text(t("scan_single") if show else t("scan_sheet", size="A4"))
+
+    width = "w-full !max-w-[668px] sm:px-6" if aggregation else "w-[620px] max-w-full"
+    with ui.dialog() as dialog, ui.card().props("data-scan-label").classes(width + " gap-4"):
+        if aggregation:
+            with ui.row().classes("detail-action-row w-full items-center gap-3 border-b border-slate-200 pb-4"):
+                ui.icon("print", size="23px").classes("rounded-xl bg-blue-50 p-3 text-primary")
+                title = ui.label(t("scan_print")).classes("grow text-xl font-bold")
+                ui.button(icon="close", on_click=dialog.close).props("flat round dense").props["aria-label"] = t("close")
+            sheet = ui.column().classes("w-full items-center")
+            sheet.set_visibility(False)
+        else:
+            dialog_title(dialog,t("scan_print"),"print")
+        with ui.column().classes("w-full rounded-lg border border-slate-300 bg-white text-slate-900 p-4 gap-3") as single:
+            with ui.row().classes("detail-action-row w-full items-center justify-between gap-3 flex-nowrap"):
+                with ui.column().classes("min-w-0 gap-1 flex-1"):
                     if kind:
                         ui.label(kind).classes("text-sm text-slate-600")
-                    ui.label(heading).classes("text-xl font-semibold break-words").props("dir=auto")
+                    ui.label(heading).classes("text-xl font-bold break-words max-sm:text-base" if aggregation else
+                                              "text-xl font-semibold break-words").props("dir=ltr" if aggregation else "dir=auto")
                     for line in lines:
                         ui.label(line).props("dir=ltr").classes("font-mono text-sm break-all")
-                ui.image(label["qr"]).props("fit=contain").classes("w-24 h-24")
+                ui.image(label["qr"]).props("fit=contain").classes("shrink-0 w-20 h-20 sm:w-28 sm:h-28" if aggregation else "w-24 h-24")
             ui.image(label["bars"]).props("fit=contain").classes("w-full h-16")
-            ui.label(label["payload"]).props("dir=ltr data-scan-identifier").classes("w-full text-center font-mono text-xs break-all")
+            ui.label(label["payload"]).props("dir=ltr data-scan-identifier").classes(
+                "w-full text-center font-mono text-xs break-all max-sm:text-[10px]")
 
         with dialog_footer():
             if retire:
@@ -136,7 +197,10 @@ def print_dialog(label, retire=None, on_retired=None):
                         cancel = ui.button(render_message("common.action.cancel"),on_click=warning.close).props("flat no-caps autofocus")
                         confirm = ui.button(t("scan_retire"),color="negative",on_click=confirm_retire).props("no-caps")
                 ui.button(t("scan_retire"),on_click=warning.open).props("flat no-caps").classes("me-auto")
-            ui.button(t("close"),on_click=dialog.close).props("flat no-caps")
+            if aggregation:
+                preview = ui.button(t("scan_sheet", size="A4"), icon="visibility", on_click=toggle_preview).props("flat no-caps")
+            else:
+                ui.button(t("close"),on_click=dialog.close).props("flat no-caps")
             ui.button(t("scan_print"),icon="print",on_click=partial(print_registered_label, label, kind, heading, lines)).props("no-caps")
     dialog.on("hide", dialog.delete)
     dialog.open()
@@ -554,7 +618,7 @@ async def correct_location(browser,session_id,unit):
     reviewed={}
     with ui.dialog() as dialog,ui.card().classes("w-[580px] max-w-full"):
         ui.label(t("scan_correct")+" · "+row["aggregation_number"]).classes("font-semibold")
-        fields=movement_fields(api,row,unit=True,error_text=browser.error_text, reason_field=lambda:reason)
+        fields=movement_fields(api,row,unit=True,error_text=browser.error_text)
         reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
         feedback=ui.label().props("role=status")
         async def preview():

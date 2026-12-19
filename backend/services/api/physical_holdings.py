@@ -2,7 +2,7 @@
 
 from .dashboard_visibility import visibility_ctes
 from .entity_localization import localized_projection
-from .physical_spaces import BOX_FULL, READABLE_BOX_SCOPE, READABLE_STORAGE
+from .physical_spaces import BOX_FULL, BOX_LIMIT, READABLE_BOX_SCOPE, READABLE_STORAGE
 
 
 # Use the directory rules for a box and for a link to a containing box.
@@ -105,6 +105,72 @@ def holdings_page(connection, candidates, header, language, view, sort, descendi
             rows.append(row)
     _locations(connection, rows, language)
     return dict(space=header, items=rows, totals=totals, has_more=offset + limit < totals.get(view, 0))
+
+
+def directory_page(connection, language, query, sort, descending, offset, limit):
+    """Select the authorized page. Only a capacity sort needs all membership decisions."""
+    capacity = sort == "capacity"
+    direction = "DESC" if descending else "ASC"
+    rank = {"code": "b.code", "assigned": "space_full_address(b.assigned_space_id)",
+            "current": "space_full_address(b.current_space_id)", "capacity": "NULL::text"}[sort]
+    order = f"rank {direction} NULLS LAST,id {direction}"
+    bound = f"ORDER BY {order} LIMIT %(limit)s OFFSET %(offset)s"
+    # A restricted box has no numeric rank. A full box always sorts as full.
+    capacity_rank = """CASE WHEN status.full THEN 1 WHEN restricted THEN -2 WHEN box_limit IS NULL THEN -1
+                            ELSE (occupied+reserved)::numeric/box_limit END"""
+    rows = connection.execute(f"""
+        WITH RECURSIVE visible AS MATERIALIZED (
+            {READABLE_STORAGE}
+            SELECT b.id,b.code,b.current_space_id,b.assigned_space_id,b.site_id,{rank} AS rank
+            FROM physical_boxes b {READABLE_BOX_SCOPE} AND starts_with(b.code, upper(%(q)s))
+        ), selected AS MATERIALIZED (
+            SELECT * FROM visible {'' if capacity else bound}
+        ), members AS MATERIALIZED (
+            SELECT id,current_box_id AS box_id,true AS present FROM aggregations
+            WHERE current_box_id IN (SELECT id FROM selected)
+            UNION ALL
+            SELECT id,assigned_box_id,false FROM aggregations
+            WHERE assigned_box_id IN (SELECT id FROM selected)
+              AND assigned_box_id IS DISTINCT FROM current_box_id
+        ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM members),
+        {visibility_ctes(candidate_resource="aggregations", ordinary_access=True)},
+        counts AS (
+            SELECT box_id,count(*) FILTER (WHERE present) AS occupied,
+                   count(*) FILTER (WHERE NOT present) AS reserved,
+                   bool_or(v.id IS NULL) AS restricted,bool_or(v.id IS NOT NULL) AS has_visible
+            FROM members LEFT JOIN authorized_aggregations v USING(id) GROUP BY box_id
+        ), measured AS MATERIALIZED (
+            SELECT b.id,b.code,b.current_space_id,b.assigned_space_id,b.rank AS initial_rank,
+                   {BOX_LIMIT} AS box_limit,coalesce(occupied,0) AS occupied,coalesce(reserved,0) AS reserved,
+                   coalesce(restricted,false) AS restricted,coalesce(has_visible,false) AS has_visible
+            FROM selected b LEFT JOIN counts c ON c.box_id=b.id
+        ), status AS (
+            SELECT *,occupied+reserved>=box_limit AS full FROM measured
+        ), result AS (
+            SELECT *,{capacity_rank if capacity else 'initial_rank'} AS rank
+            FROM status {bound if capacity else ''}
+        )
+        SELECT totals.total,r.id,r.code,b.external_reference,r.full,r.restricted,r.has_visible,
+               CASE WHEN NOT r.restricted THEN r.box_limit END AS box_limit,
+               CASE WHEN NOT r.restricted THEN r.occupied END AS occupied,
+               CASE WHEN NOT r.restricted THEN r.reserved END AS reserved,
+               space_full_address(r.assigned_space_id) AS assigned_address,
+               space_full_address(r.current_space_id) AS current_address,
+               a.name AS assigned_name,a.translations AS assigned_translations,
+               c.name AS current_name,c.translations AS current_translations
+        FROM (SELECT count(*) AS total FROM visible) totals LEFT JOIN result r ON true
+        LEFT JOIN physical_boxes b ON b.id=r.id LEFT JOIN spaces a ON a.id=r.assigned_space_id
+        LEFT JOIN spaces c ON c.id=r.current_space_id
+        ORDER BY r.rank {direction} NULLS LAST,r.id {direction}""",
+        dict(q=query, limit=limit, offset=offset)).fetchall()
+    total = rows[0]["total"]
+    items = [row for row in rows if row["id"] is not None]
+    for row in items:
+        row.pop("total")
+        for side in ("assigned", "current"):
+            place = {"name": row[side + "_name"], "translations": row.pop(side + "_translations")}
+            row[side + "_name"] = localized_projection(place, language, "name")["name"]
+    return dict(items=items, total=total, has_more=offset + len(items) < total)
 
 
 def waiting_page(connection, site_id, sort, descending, offset, limit, *, count_only):

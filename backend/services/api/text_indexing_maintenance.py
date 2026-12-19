@@ -3,16 +3,19 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import psycopg
-from psycopg import Connection
+from psycopg import Connection, sql
 from psycopg.rows import dict_row
 
-from datetime import datetime, timedelta, timezone
+from backend.services.text_indexer.config import MIME_TYPES
+
 from .application_settings import cache as settings_cache, load_snapshot
 from .application_settings_migration import readiness as settings_readiness, MigrationInvalid
 from .database import database_url
+from .dashboard_visibility import visibility_ctes
 
 
 LOCK_KEY = 843_726_201
@@ -38,19 +41,24 @@ def reconcile(connection: Connection, batch_size: int, dry_run: bool) -> dict[st
         return {"drifted": len(rows), "queued": 0}
     queued = 0
     for row in rows:
+        supported = row["mime_type"] in MIME_TYPES
         connection.execute(
             """INSERT INTO digital_component_search_documents(
                    digital_component_id,record_id,content_set_id,content_checksum_algo,content_checksum_value,
                    status,extraction_config_version,index_config_version)
-               VALUES (%s,%s,%s,%s,%s,'pending',%s,%s)
+               VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
                ON CONFLICT(digital_component_id) DO UPDATE SET record_id=EXCLUDED.record_id,
                    content_set_id=EXCLUDED.content_set_id,content_checksum_algo=EXCLUDED.content_checksum_algo,
-                   content_checksum_value=EXCLUDED.content_checksum_value,status='pending',
+                   content_checksum_value=EXCLUDED.content_checksum_value,status=EXCLUDED.status,
+                   detected_mime_type=NULL,detected_language=NULL,extractor_name=NULL,extractor_version=NULL,
+                   indexed_at=NULL,last_attempt_at=NULL,last_error_code=NULL,last_error_summary=NULL,
                    extraction_config_version=EXCLUDED.extraction_config_version,
                    index_config_version=EXCLUDED.index_config_version,date_updated=CURRENT_TIMESTAMP""",
             (row["component_id"],row["record_id"],row["content_set_id"],row["checksum_algo"],
-             row["checksum_value"],EXTRACTION_CONFIG,INDEX_CONFIG),
+             row["checksum_value"],"pending" if supported else "unsupported",EXTRACTION_CONFIG,INDEX_CONFIG),
         )
+        if not supported:
+            continue
         result = connection.execute(
             """INSERT INTO content_indexing_jobs(
                    digital_component_id,record_id,content_set_id,content_checksum_algo,content_checksum_value,
@@ -215,6 +223,69 @@ def current_failed_document_count(connection: Connection) -> int:
     ).fetchone()["count"]
 
 
+def indexing_jobs(connection: Connection, view: str, limit: int, offset: int) -> dict:
+    """Return one page of FTS-68 jobs and counts from the same snapshot."""
+    permissions = visibility_ctes(
+        candidate_resource="records", ordinary_access=True, component_access=True,
+        restrict_grant_sources=True,
+    )
+    # All administrators can count the jobs. Only authorized records supply labels.
+    statement = sql.SQL("""
+        WITH RECURSIVE totals AS (
+            SELECT count(*) FILTER (WHERE status='queued') AS waiting,
+                   count(*) FILTER (WHERE status='leased') AS processing
+              FROM content_indexing_jobs WHERE status IN ('queued','leased')
+        ), page AS MATERIALIZED (
+            SELECT id,record_id,digital_component_id,queued_at,not_before,status,trigger,
+                   attempt_no,lease_expires_at,extractor_version,extraction_config_version,
+                   index_config_version,required_capabilities->>'mime_type' AS mime_type
+              FROM content_indexing_jobs
+             WHERE status='queued' OR (%s AND status='leased')
+             ORDER BY queued_at,id LIMIT %s OFFSET %s
+        ), candidate_ids AS MATERIALIZED (
+            SELECT DISTINCT record_id AS id FROM page
+        ), {permissions}, active AS MATERIALIZED (
+            SELECT extractor_version,extraction_config_version,index_config_version,
+                   capabilities->'supported_mime_types' AS types
+              FROM text_indexing_workers WHERE active_until>=CURRENT_TIMESTAMP
+        ), workers AS (
+            SELECT count(*) AS active_workers FROM active
+        ), matches AS (
+            SELECT p.id,count(*) FILTER (WHERE w.types ? p.mime_type OR w.types ? '*') AS accepts_type,
+                   count(*) FILTER (WHERE (w.types ? p.mime_type OR w.types ? '*')
+                         AND w.extractor_version=p.extractor_version
+                         AND w.extraction_config_version=p.extraction_config_version
+                         AND w.index_config_version=p.index_config_version) AS eligible_workers
+              FROM page p LEFT JOIN active w ON true GROUP BY p.id
+        ), details AS (
+            SELECT p.id AS job_id,p.queued_at,p.status,p.trigger,p.attempt_no,
+                   floor(greatest(0,extract(epoch FROM CURRENT_TIMESTAMP-p.queued_at)))::bigint AS age_seconds,
+                   CASE WHEN p.mime_type ~ '^[a-zA-Z0-9.+_-]+/[a-zA-Z0-9.+_-]+$'
+                             AND length(p.mime_type)<=255 THEN p.mime_type END AS mime_type,
+                   c.file_name AS component_name,c.id AS digital_component_id,r.record_number,
+                   m.eligible_workers,
+                   CASE WHEN p.status='leased' AND p.lease_expires_at<CURRENT_TIMESTAMP THEN 'expired'
+                        WHEN p.status='leased' THEN 'processing'
+                        WHEN p.not_before>CURRENT_TIMESTAMP THEN 'scheduled'
+                        WHEN disposition_private.content_reserved(p.record_id) THEN 'reserved'
+                        WHEN workers.active_workers=0 THEN 'no_workers'
+                        WHEN m.accepts_type=0 THEN 'format'
+                        WHEN m.eligible_workers=0 THEN 'version'
+                        ELSE 'waiting' END AS reason
+              FROM page p JOIN matches m USING (id) CROSS JOIN workers
+              LEFT JOIN authorized_records a ON a.id=p.record_id AND a.can_view_component
+              LEFT JOIN records r ON r.id=a.id
+              LEFT JOIN digital_components c ON c.id=p.digital_component_id AND c.record_id=a.id
+        )
+        SELECT CURRENT_TIMESTAMP AS observed_at,waiting,processing,active_workers,
+               coalesce((SELECT jsonb_agg(d ORDER BY d.queued_at,d.job_id) FROM details d),'[]') AS items
+          FROM totals CROSS JOIN workers
+    """).format(permissions=sql.SQL(permissions))
+    snapshot = connection.execute(statement, (view == "blocking", limit, offset)).fetchone()
+    total = snapshot["waiting"] + (snapshot["processing"] if view == "blocking" else 0)
+    return {**snapshot, "total": total, "limit": limit, "offset": offset}
+
+
 def failure_diagnostics(connection: Connection, limit: int, offset: int) -> dict:
     """Return current, safe indexing failures separately from retained attempt history."""
     current_document = """
@@ -294,7 +365,7 @@ def failure_diagnostics(connection: Connection, limit: int, offset: int) -> dict
     unsupported_formats = connection.execute(
         """SELECT coalesce(document.detected_mime_type,component.mime_type,'unknown') AS mime_type,
                   count(*)::integer AS count,
-                  max(document.last_attempt_at) AS most_recent_at
+                  max(coalesce(document.last_attempt_at,document.date_updated)) AS most_recent_at
            """ + current_document + """
              AND document.status='unsupported'
           GROUP BY coalesce(document.detected_mime_type,component.mime_type,'unknown')
@@ -341,6 +412,14 @@ def retry_failed(connection: Connection, batch_size: int, dry_run: bool) -> dict
         return {"examined": len(rows), "queued": 0}
     queued = 0
     for row in rows:
+        if row["mime_type"] not in MIME_TYPES:
+            connection.execute(
+                """UPDATE digital_component_search_documents
+                      SET status='unsupported',date_updated=CURRENT_TIMESTAMP
+                    WHERE digital_component_id=%s AND content_set_id=%s AND status='failed'""",
+                (row["component_id"], row["content_set_id"]),
+            )
+            continue
         result = connection.execute(
             """INSERT INTO content_indexing_jobs(
                    digital_component_id,record_id,content_set_id,content_checksum_algo,content_checksum_value,

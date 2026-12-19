@@ -85,7 +85,7 @@ def seed(connection):
         ON CONFLICT DO NOTHING""",(root,role))
     connection.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
         SELECT a.id,'role',%s,p.id FROM aggregations a CROSS JOIN permissions p
-        WHERE a.id BETWEEN %s AND %s AND p.code IN ('aggregation.view','aggregation.physical_request.create','aggregation.physical_request.fulfil')
+        WHERE a.id BETWEEN %s AND %s AND p.code IN ('aggregation.view','aggregation.location.change','aggregation.physical_request.create','aggregation.physical_request.fulfil')
         ON CONFLICT DO NOTHING""",(role,root,root+55))
     assert connection.execute("SELECT current_user_can_aggregation_operation(%s,'aggregation.location.change','aggregation.location.change') AS permitted",(root,)).fetchone()["permitted"]
     connection.execute("""INSERT INTO physical_scan_sessions(id,actor_id,site_id,action,mode,subtree,step)
@@ -140,6 +140,17 @@ def exercise(url, output, repeats):
         site_holdings = f"/nodes/{sites[0]}/holdings"
         by_address = ids("""SELECT id FROM physical_boxes WHERE current_space_id IS NOT NULL
                             ORDER BY space_full_address(current_space_id),id""")
+        # Only the first placed box has members. The staged boxes have no Site limit.
+        empty_limited = sorted(set(directory) - set(staged) - {placed[0]}, reverse=True)
+        directory_cases = (
+            ("Directory code", {"sort":"code"}, directory),
+            ("Directory assigned", {"sort":"assigned"},
+             ids("SELECT id FROM physical_boxes ORDER BY space_full_address(assigned_space_id) NULLS LAST,id")),
+            ("Directory current", {"sort":"current","descending":True},
+             ids("SELECT id FROM physical_boxes ORDER BY space_full_address(current_space_id) DESC NULLS LAST,id DESC")),
+            ("Directory capacity", {"sort":"capacity","descending":True},
+             [placed[0], *empty_limited, *reversed(staged)]),
+        )
         group_cases = (
             ("Holdings boxes", site_holdings, {"view":"boxes"}, holdings),
             ("Holdings by location", site_holdings, {"view":"boxes","sort":"current"}, by_address),
@@ -152,9 +163,11 @@ def exercise(url, output, repeats):
             ("Holdings members", f"/boxes/{placed[0]}/members", {"locations":True}, packed),
         )
         def page_limit(label, endpoint):
+            if label.startswith("Child selector"):
+                return 4
             if label.startswith("Manual "):
                 return 6 if endpoint=="/placement-options" else 4
-            if label.startswith("Holdings ") and label != "Holdings members":
+            if label.startswith(("Holdings ", "Directory ")) and label != "Holdings members":
                 return 5
             if label in ("slot grid","shelf grid"):
                 return 24
@@ -204,6 +217,8 @@ def exercise(url, output, repeats):
                 ("Manual no match","/box-options",{"side":"assigned","q":"no-such-box"},[],200),
                 ("picker Sites","/placement-options",{"side":"current","browse":True},sites[:1] if identity=="reader" else [],200),
                 ("box directory","/boxes",{},directory if identity=="reader" else [],200),
+                *((label,"/boxes",params,order if identity=="reader" else [],200)
+                  for label,params,order in directory_cases),
                 ("box prefix","/boxes",{"q":"BX000"},directory if identity=="reader" else [],200),
                 ("finder repeated room names","/find",{"q":"Room 99"},repeated_rooms if identity=="reader" else [],200),
                 ("finder boxes","/find",{"q":"BX000"},directory if identity=="reader" else [],200),
@@ -226,6 +241,8 @@ def exercise(url, output, repeats):
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{},packed+holdings,200 if identity=="reader" else 404),
                 ("members",f"/boxes/{placed[0]}/members",{},packed,200 if identity=="reader" else 404),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{},packed[1:],200 if identity=="reader" else 404),
+                ("Child selector",f"/aggregations/{packed[0]}/accompanying-options",{},packed[1:],200 if identity=="reader" else 404),
+                ("Child selector empty",f"/aggregations/{packed[1]}/accompanying-options",{},[],200 if identity=="reader" else 404),
                 ("boxes",f"/sites/{sites[0]}/boxes",{},box_ids,200 if identity=="reader" else 404),
                 ("history",f"/nodes/{sites[0]}/history",{},history_ids,200 if identity=="reader" else 404),
                 *((kind+" "+params.get("q",""), "/setup-options/"+kind,params,expected,
@@ -272,11 +289,20 @@ def exercise(url, output, repeats):
                                 assert all(not r["restricted"] and r["member_count"] == 0 for r in data["items"])
                             if label == "Holdings members":
                                 assert data["total"] == 56 and not data["restricted"]
+                            if endpoint == "/boxes":
+                                assert data["total"] == len(expected)
+                                for box in data["items"]:
+                                    assert not box["restricted"] and box["reserved"] == 0
+                                    assert box["occupied"] == (56 if box["id"] == placed[0] else 0)
+                                    assert (box["box_limit"] is None) == (box["id"] in staged)
+                                    assert box["current_address"] == box["assigned_address"]
+                                    assert bool(box["current_name"]) == (box["id"] in placed)
+                                    assert bool(box["external_reference"]) == (box["id"] in box_ids)
                             if label in ("slot grid","shelf grid"):
                                 assert data["total"] == len(expected)
                             if label == "slot grid":
                                 assert all(r["occupied"] is False and r["reserved"] is False for r in data["items"])
-                            if endpoint == "/find":
+                            if endpoint == "/find" or endpoint.endswith("/accompanying-options"):
                                 assert data["total"] == len(expected)
                             assert actual == wanted, (identity, label, page, actual, wanted)
                             assert data["has_more"]==((page+1)*page_size<len(expected)), (identity,label,page,len(expected))
@@ -386,6 +412,7 @@ def exercise(url, output, repeats):
                 ("Manual address","/box-options",{"side":"assigned","q":"RM1/SH"}),
                 ("Manual no match","/box-options",{"side":"assigned","q":"no-such-box"}),
                 ("box directory","/boxes",{}),
+                *((label,"/boxes",params) for label,params,_ in directory_cases),
                 ("finder repeated room names","/find",{"q":"Room 99"}),
                 ("finder boxes","/find",{"q":"BX000"}),
                 ("finder box scan","/find",{"q":box_scan}),
@@ -407,6 +434,8 @@ def exercise(url, output, repeats):
                 ("present boxes",f"/nodes/{rooms[0]}/holdings",{}),
                 ("members",f"/boxes/{placed[0]}/members",{}),
                 ("accompanying",f"/aggregations/{packed[0]}/accompanying-options",{}),
+                ("Child selector",f"/aggregations/{packed[0]}/accompanying-options",{}),
+                ("Child selector empty",f"/aggregations/{packed[1]}/accompanying-options",{}),
                 ("root","/nodes",{}), ("children","/nodes",{"parent_id":sites[0]}),
                 ("slot grid","/nodes",{"parent_id":slot_parent}),
                 ("shelf grid","/nodes",{"parent_id":rooms[0]}),
@@ -437,15 +466,87 @@ def exercise(url, output, repeats):
         movement_previews(client,db,PASSWORD,sites[0],shelves,placed,packed[0],repeats,samples,plans,expectations)
         observations["after_preview"]=maintenance(db)
         badge_pages(client, db, PASSWORD, repeats, samples, plans, expectations)
+        repacking_pages(client, db, PASSWORD, staged, box_ids, repeats, samples, plans, expectations)
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
-        profile="Representative, one client, 5 rows per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per selector",
+        profile="Representative, one client, 4 rows per child selector, 5 per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per legacy selector",
         sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
         maintenance=observations,plans=plans),indent=2))
     assert not failures,"Space requests exceeded three seconds. See space-tree.json."
+
+
+def repacking_pages(client, db, password, staged, waiting, repeats, samples, plans, expectations):
+    """Add a separate branch after the original checks. Test all pages before placement."""
+    reader = db.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()["id"]
+    role = db.execute("SELECT id FROM roles WHERE code='PERF'").fetchone()["id"]
+    # Both test users belong to the same unit. Give only the reader explicit access below.
+    db.execute("""SELECT set_config('app.user_id',%s,true),set_config('app.creator_acl_role_id','',true),
+                  set_config('app.event_source','seeding',true),set_config('app.location_change_authorized','authorized',true),
+                  set_config('app.change_reason','Prepare the child selector checks',true)""", (str(reader),))
+    root = db.execute("SELECT max(id)+1 AS id FROM aggregations").fetchone()["id"]
+    destination = staged[-1]
+    db.execute("""INSERT INTO aggregations(id,aggregation_number,title,classification_id,owning_org_unit_id,
+                  medium,security_level_id,current_box_id)
+                  SELECT %s,'REPACK-000','Repacking',classification_id,owning_org_unit_id,'mixed',
+                  security_level_id,%s FROM aggregations WHERE id=1""", (root, staged[0]))
+    # Put 100 children in separate boxes. One more is already at the destination and one inherits.
+    sources = staged[:50] + waiting[:50]
+    db.execute("""INSERT INTO aggregations(id,aggregation_number,title,parent_aggregation_id,owning_org_unit_id,
+                  medium,security_level_id,current_box_id)
+                  SELECT a.id+n,'REPACK-'||lpad(n::text,3,'0'),'Child '||n,a.id,a.owning_org_unit_id,
+                    a.medium,a.security_level_id,b FROM aggregations a
+                  CROSS JOIN unnest(%s::bigint[]) WITH ORDINALITY AS boxes(b,n) WHERE a.id=%s""",
+               (sources+[destination,None],root))
+    db.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
+                  SELECT a.id,'role',%s,p.id FROM aggregations a CROSS JOIN permissions p
+                  WHERE a.id BETWEEN %s AND %s AND p.code IN ('aggregation.view','aggregation.location.change')
+                  ON CONFLICT DO NOTHING""",(role,root,root+102))
+    assert db.execute("""SELECT current_user_can_aggregation_operation(
+        %s,'aggregation.location.change','aggregation.location.change') AS permitted""",(root,)).fetchone()["permitted"]
+    db.commit()
+    for who in ("reader", "denied"):
+        client.cookies.clear()
+        client.headers.pop("X-CSRF-Token", None)
+        client.post("/api/v1/auth/login",json={"email":who+"@performance.invalid","password":password}).raise_for_status()
+        client.headers["X-CSRF-Token"] = client.cookies["erms_csrf"]
+        for label, parent, ids in (("Repack children", root, list(range(root+1,root+101))),
+                                   ("Repack empty", root+1, [])):
+            endpoint = f"/api/v1/physical-spaces/aggregations/{parent}/accompanying-options"
+            key = who+"/"+label
+            expected = ids if who=="reader" else []
+            params = {"limit":4, "destination_box_id":destination}
+            expectations[key] = dict(path=endpoint,params=params,ids=expected,status=200 if who=="reader" else 404)
+            for offset in range(0,max(1,len(expected)),4):
+                for repeat in range(repeats):
+                    started = perf_counter()
+                    result = client.get(endpoint,params={**params,"offset":offset})
+                    samples.append(dict(identity=who,query=label,page=offset//4,repeat=repeat,
+                                        seconds=perf_counter()-started))
+                    assert result.status_code == expectations[key]["status"], (key, offset, result.status_code, result.text)
+                    if who == "denied":
+                        continue
+                    data = result.json()
+                    assert data["total"] == len(expected) and data["has_more"] == (offset+4 < len(expected))
+                    assert data["origin"]["box_id"] == staged[0]
+                    assert [r["id"] for r in data["items"]] == expected[offset:offset+4]
+                    for i, row in enumerate(data["items"],offset):
+                        assert row["current_box_code"] == f"BX{sources[i]:06d}"
+                        assert row["current_address"] == "Awaiting box placement"
+            if who == "reader":
+                execute = psycopg.Connection.execute
+                queries = []
+                def capture(connection,query,params=None,**kwargs):
+                    if isinstance(query,str) and "eligible AS MATERIALIZED" in query:
+                        queries.append((query,params))
+                    return execute(connection,query,params,**kwargs)
+                with patch.object(psycopg.Connection,"execute",capture):
+                    client.get(endpoint,params=params).raise_for_status()
+                db.execute("SELECT set_config('app.user_id',%s,true)",(str(reader),))
+                (sql, args), = queries
+                plans[key] = db.execute("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) "+sql,args).fetchone()["QUERY PLAN"]
 
 
 def badge_pages(client, db, password, repeats, samples, plans, expectations):

@@ -68,7 +68,7 @@ including the populated upgrades and the English and Arabic browser journeys.
 | SPM-01 | [Placement](../backend/services/api/physical_placement.py) and [physical existence checks](../database/migrations/138_physical_aggregation_locations.sql) | [Placement](../backend/services/api/tests/test_physical_placement.py) and [destruction](../backend/services/api/tests/test_disposition_physical.py) cover physical and mixed items, inherited units, and loss of physical existence. |
 | SPM-02 | [Space model](../database/migrations/135_physical_space_foundation.sql) and [setup](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) create, edit, and reload each space type. They check skipped levels and full addresses. |
 | SPM-03 | [Capacity, ceilings, and deactivation](../backend/services/api/physical_spaces.py) and [placement](../backend/services/api/physical_placement.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check occupied, reserved, and available capacity, boxes, loose storage, deactivated spaces, and competing placements. [Loan cases](../backend/services/api/tests/test_physical_loans.py) check the return to a retained home. |
-| SPM-04 | [Location references and inheritance](../database/migrations/138_physical_aggregation_locations.sql) and [location controls](../frontend/webui/physical_location_controls.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check independent inheritance, explicit child locations, Missing, Outside and separate box access. The [placement browser check](../tools/webui_browser_spaces.py) opens each box from aggregation and record metadata in English and Arabic. [Generator cases](../backend/services/api/tests/test_code_generator_text_sources.py) check the full address and changed source values. |
+| SPM-04 | [Location references and inheritance](../database/migrations/138_physical_aggregation_locations.sql), [location controls](../frontend/webui/physical_location_controls.py) and [child selection](../frontend/webui/aggregation_child_selector.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check independent inheritance, explicit child locations, Missing, Outside and separate box access. [Unplaced box checks](verification/unplaced-children-2026-12-19.md) cover child selection, access, capacity and rollback. The [single packing review checks](verification/packing-review-2026-12-19.md) cover box selection, reason focus, Back and Save. The [placement browser check](../tools/webui_browser_spaces.py) opens each box from aggregation and record metadata in English and Arabic. [Generator cases](../backend/services/api/tests/test_code_generator_text_sources.py) check the full address and changed source values. |
 | SPM-05 | [Group assignments](../backend/services/api/physical_bulk.py) | [Bulk cases](../backend/services/api/tests/test_physical_bulk.py) check the three move modes, cross-Site permissions, exact mappings, stale reviews, rollback, and retry. |
 | SPM-06 | [Labels and scan sessions](../backend/services/api/physical_scanning.py) and [box registration](../database/migrations/136_physical_box_registration.sql) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check worker identity, reprint, replacement, retired labels, and independent decoding of QR and Code 128. |
 | SPM-07 | [Inventory](../backend/services/api/physical_scanning.py) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check box and member observations separately, hidden items, interrupted sessions, and evidence after confirmation. |
@@ -443,7 +443,19 @@ and the data in its directory. Do not change a baseline to clear a failure.
    The grid requests 24 children per page. The Holdings check reads five rows
    per page for 52 boxes, 56 aggregations and 105 boxes that await placement.
    It also checks 50 members per page, location details and denied access.
+   The Boxes tab requests five rows per page. Check all 53 pages of 263 boxes
+   for each order. Verify references, locations, capacity, totals and denied
+   access. Keep the separate 50-row directory and prefix checks for comparison.
    The location dialogs request four boxes or six intermediate spaces per page.
+   The child aggregation selector requests four items per page. Check all
+   14 pages for 55 children, an empty result and denied access. Verify the
+   count, order and last page. Keep the separate 25-item measurements for
+   comparison with earlier runs.
+   For moves between boxes that await placement, verify all 25 pages for
+   100 eligible children. Include boxes with and without a Site. Check
+   the source box code, order, total, empty results and denied access.
+   Exclude inherited children and children already in the destination box.
+   See the [child selection checks](verification/unplaced-children-2026-12-19.md).
    Check the partial box code, reference, address, scan, boxes without a home,
    intermediate levels, and empty results. Test each case with and without access.
    See the [manual placement checks](verification/manual-placement-2026-12-17.md).

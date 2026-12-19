@@ -276,6 +276,10 @@ def check_spaces(page):
                     page.activate(tree_button)
                 page.activate(page.one("[data-boxes]"))
                 directory = page.one("[data-box-directory]")
+                if language == "ar":
+                    page.wait.until(lambda _: page.visible("[data-box-row]", directory))
+                previous_codes = {row.find_element(By.CSS_SELECTOR, "[data-box-code]").text
+                                  for row in page.visible("[data-box-row]", directory)}
                 button("register_box_unknown",page.one("[data-space-workspace]"))
                 registration = page.one("[data-box-registration]")
                 choice = page.one("[role=radio]","ARCHIVE · Archive manager",registration)
@@ -285,6 +289,7 @@ def check_spaces(page):
                 page.check_dialog_field_layout(registration)
                 button("register_box_unknown",registration)
                 opened = page.one("[data-space-box-details]")
+                box_number = page.one('[role=heading][aria-level="2"]', scope=opened).text
                 page.see(wording("awaiting_placement"))
                 assert reference in opened.text
                 button("scan_print",opened)
@@ -293,10 +298,20 @@ def check_spaces(page):
                 button("close",label)
                 button("close",opened)
                 directory = page.one("[data-box-directory]")
-                row = page.one("[data-box-row]", scope=directory)
-                code_label = page.one("[dir=ltr]", scope=row)
-                box_number = code_label.text
-                address_label = page.one("[dir=auto]", scope=row)
+                assert page.field(wording("finder_title")).get_attribute("value") == ""
+                page.one("[data-box-code]",box_number,directory)
+                rows = {row.find_element(By.CSS_SELECTOR, "[data-box-code]").text: row
+                        for row in page.visible("[data-box-row]", directory)}
+                assert set(rows) == previous_codes | {box_number}
+                row = rows[box_number]
+                code_label = page.one("[data-box-code]", scope=row)
+                address_label = page.one("[data-box-location=current]", scope=row)
+                assert reference in page.one("[data-box-reference]", scope=row).text
+                assert wording("holdings_unassigned") in page.one("[data-box-location=assigned]", scope=row).text
+                assert wording("awaiting_placement") in address_label.text
+                assert wording("directory_no_limit") in page.one("[data-box-capacity]", scope=row).text
+                page.wait.until(lambda _: page.driver.execute_script(
+                    "return arguments[0].querySelector('[data-box-picture] svg use')?.getBBox().width > 0", row))
                 assert page.driver.execute_script("""
                     const [code, address, rtl] = arguments;
                     const a = code.getBoundingClientRect(), b = address.getBoundingClientRect();
@@ -310,6 +325,28 @@ def check_spaces(page):
                 button("close", opened)
                 row.send_keys(Keys.ENTER)
                 button("close", page.one("[data-space-box-details]"))
+                if page.args.browser in {"chrome","edge"}:
+                    from tools.webui_browser_shell import record_resize_notifications
+                    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                        "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                    try:
+                        page.wait.until(lambda _:page.driver.execute_script("""
+                            const [panel, row, code, current]=arguments;
+                            return innerWidth === 375 && panel.scrollWidth <= panel.clientWidth+1 &&
+                                row.scrollWidth <= row.clientWidth+1 &&
+                                current.getBoundingClientRect().top > code.getBoundingClientRect().bottom;
+                        """, directory,row,code_label,address_label))
+                        page.capture("boxes-narrow-"+language, target=directory)
+                    finally:
+                        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                        record_resize_notifications(page)
+                if page.one("[data-box-sort=code]").get_attribute("aria-pressed") != "true":
+                    page.activate(page.one("[data-box-sort=code]"))
+                page.activate(page.one("[data-box-sort=code][aria-pressed=true]"))
+                page.wait.until(lambda _:page.driver.execute_script("""
+                    return document.querySelector('[data-box-code]')?.textContent === arguments[0] &&
+                        document.querySelector('[data-box-sort=code]')?.textContent.includes('arrow_downward')
+                """, box_number))
                 page.activate(page.one("[data-sites]"))
         with page.check(operation):
             site_fields = {
@@ -659,7 +696,7 @@ def check_spaces(page):
                         page.driver.execute_async_script(
                             "const done=arguments[0]; requestAnimationFrame(()=>requestAnimationFrame(()=>done()));")
                         record_resize_notifications(page)
-                button("previous",movement)
+                button("loc_back",movement)
                 page.wait.until(lambda _:page.visible('[data-location-picker="current-space"]',scope=movement))
                 for side in ("assigned","current"):
                     activate_picker(page.one(f'[data-location-picker="{side}-space"]',scope=movement))
@@ -753,14 +790,31 @@ def check_spaces(page):
                         button("loc_use",selector)
                     else:
                         placed_code = created_code
-                        packing=page.one("[data-packing-review]")
-                        page.capture("location-pack-review-"+language,target=packing)
-                        button("loc_confirm_pack",packing)
+                        page.wait.until(lambda _: created_code in selector.text)
+                        button("loc_select_box",selector)
                     page.wait.until(lambda _:created_code in movement.text)
                     page.wait.until(lambda _:not page.visible("[data-location-search]"))
-                movement.find_element(By.CSS_SELECTOR,"textarea").send_keys("Packed before receipt")
+                page.one("[data-packing-route]", scope=movement)
+                assert not page.visible("textarea", scope=movement)
+                assert not page.visible("[data-packing-review]")
                 button("review_move",movement)
-                page.wait.until(lambda _:page.button(page.t("common.action.save"),movement).is_enabled())
+                page.one("[data-movement-comparison]", scope=movement)
+                reason = page.one("textarea", scope=movement)
+                save = page.button(page.t("common.action.save"), movement)
+                assert not save.is_enabled()
+                note = "التعبئة قبل الاستلام" if language == "ar" else "Packed before receipt"
+                page.wait.until(lambda _: page.driver.switch_to.active_element == reason)
+                for char in note:
+                    page.driver.switch_to.active_element.send_keys(char)
+                    assert page.driver.switch_to.active_element == reason
+                assert reason.get_attribute("value") == note
+                page.wait.until(lambda _: save.is_enabled())
+                page.capture("location-pack-review-"+language, target=movement)
+                button("loc_back", movement)
+                page.one("[data-packing-route]", scope=movement)
+                button("review_move", movement)
+                page.wait.until(lambda _: reason.is_displayed() and reason.get_attribute("value") == note)
+                page.wait.until(lambda _: save.is_enabled())
                 page.click(page.t("common.action.save"),movement)
                 page.wait.until(lambda _:staleness_of(movement)(page.driver) or not movement.is_displayed())
                 page.one('button[data-metadata-box="current"]', placed_code)
@@ -996,6 +1050,29 @@ def check_spaces(page):
             button("close",page.one("[data-space-box-details]"))
             button("back_tree")
         if page.args.scope=="physical-placement":
+            with page.check(language+" compare the locations and capacity of the replacement box"):
+                page.activate(page.one("[data-boxes]"))
+                page.activate(page.one("[data-box-sort=capacity]"))
+                page.one("[data-box-sort=capacity][aria-pressed=true]")
+                page.activate(page.one("[data-box-sort=capacity]"))
+                page.wait.until(lambda _:page.driver.execute_script("""
+                    return document.querySelector('[data-box-sort=capacity]')?.textContent.includes('arrow_downward')
+                """))
+                row = page.one("[data-box-code]", fresh_code).find_element(By.XPATH,"./ancestor::button")
+                addresses = [cell.get_attribute("textContent") for cell in page.visible("[data-box-address]",row)]
+                assert addresses == [address, next_address], addresses
+                meter = page.one("[data-box-meter]", scope=row)
+                description = plain(meter.get_attribute("aria-label"))
+                assert description == wording("directory_meter").format(occupied=1, reserved=0, available=3), description
+                page.one("[data-box-picture=packed]", scope=row)
+                page.capture("box-capacity-"+language,target=page.one("[data-box-directory]"))
+                row.send_keys(Keys.ENTER)
+                opened = page.one("[data-space-box-details]")
+                assert plain(page.one("[data-box-meter]",scope=opened).get_attribute("aria-label")) == description
+                button("close",opened)
+                page.activate(page.one("[data-box-sort=code]"))
+                page.one("[data-box-sort=code][aria-pressed=true]")
+                page.activate(page.one("[data-sites]"))
             continue
         with page.check(language+" create a Site and cancel a child editor"):
             button("create_site")

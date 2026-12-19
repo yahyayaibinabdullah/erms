@@ -123,7 +123,8 @@ def test_direct_database_indexing_policy_and_upgrade_match_canonical(client,reco
     component=response.json()['id']
     with db() as c:
         expected=c.execute("SELECT pg_get_functiondef('schedule_component_content_indexing()'::regprocedure) AS definition").fetchone()['definition']
-        migration_sql=(ROOT/'database/migrations/051_database_indexing_policy.sql').read_text()
+        c.execute((ROOT/'database/migrations/051_database_indexing_policy.sql').read_text(),prepare=False)
+        migration_sql=(ROOT/'database/migrations/155_content_indexing_formats.sql').read_text()
         c.execute(migration_sql,prepare=False);c.execute(migration_sql,prepare=False)
         assert c.execute("SELECT pg_get_functiondef('schedule_component_content_indexing()'::regprocedure) AS definition").fetchone()['definition']==expected
         c.execute("UPDATE digital_components SET content_status=content_status WHERE id=%s",(component,))

@@ -22746,6 +22746,501 @@
     "is_html": false
   },
   {
+    "message_key": "index_jobs.age",
+    "context_group": "index_jobs",
+    "default_text": "Time in queue",
+    "semantic_meaning": "Text Indexers queue. Age.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Time in queue",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.attempts",
+    "context_group": "index_jobs",
+    "default_text": "Attempts",
+    "semantic_meaning": "Text Indexers queue. Attempts.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Attempts",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.blocking",
+    "context_group": "index_jobs",
+    "default_text": "Blocking jobs ({count})",
+    "semantic_meaning": "Text Indexers queue. Blocking.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer"
+    },
+    "rendered_example": "Blocking jobs (5)",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.blocking_summary",
+    "context_group": "index_jobs",
+    "default_text": "{waiting} waiting and {processing} processing. These jobs prevent the index from passing the readiness check.",
+    "semantic_meaning": "Text Indexers queue. Blocking summary.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "waiting": "integer",
+      "processing": "integer"
+    },
+    "rendered_example": "5 waiting and 0 processing. These jobs prevent the index from passing the readiness check.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.changed",
+    "context_group": "index_jobs",
+    "default_text": "The queue changed. Refresh to see the first page.",
+    "semantic_meaning": "Text Indexers queue. Changed.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The queue changed. Refresh to see the first page.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.component_source",
+    "context_group": "index_jobs",
+    "default_text": "{source} · Component {component}",
+    "semantic_meaning": "Text Indexers queue. Component source.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "source": "text",
+      "component": "integer"
+    },
+    "rendered_example": "Upload · Component 3491",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.eligible",
+    "context_group": "index_jobs",
+    "default_text": "Eligible workers",
+    "semantic_meaning": "Text Indexers queue. Eligible.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Eligible workers",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.empty",
+    "context_group": "index_jobs",
+    "default_text": "No jobs in this view.",
+    "semantic_meaning": "Text Indexers queue. Empty.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "No jobs in this view.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.file_record",
+    "context_group": "index_jobs",
+    "default_text": "File and record",
+    "semantic_meaning": "Text Indexers queue. File record.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "File and record",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.job",
+    "context_group": "index_jobs",
+    "default_text": "Job",
+    "semantic_meaning": "Text Indexers queue. Job.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Job",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.loading",
+    "context_group": "index_jobs",
+    "default_text": "Loading jobs…",
+    "semantic_meaning": "Text Indexers queue. Loading.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "Loading jobs…",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.page",
+    "context_group": "index_jobs",
+    "default_text": "Jobs {start}–{end} of {total}",
+    "semantic_meaning": "Text Indexers queue. Page.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "start": "integer",
+      "end": "integer",
+      "total": "integer"
+    },
+    "rendered_example": "Jobs 1–10 of 15",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.queued",
+    "context_group": "index_jobs",
+    "default_text": "Added to queue",
+    "semantic_meaning": "Text Indexers queue. Queued.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Added to queue",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.expired",
+    "context_group": "index_jobs.reason",
+    "default_text": "The worker lease expired. The job awaits a new claim.",
+    "semantic_meaning": "Text Indexers queue. Reason expired.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The worker lease expired. The job awaits a new claim.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.format",
+    "context_group": "index_jobs.reason",
+    "default_text": "No active worker supports the required file type.",
+    "semantic_meaning": "Text Indexers queue. Reason format.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "No active worker supports the required file type.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.no_workers",
+    "context_group": "index_jobs.reason",
+    "default_text": "No indexing workers are active.",
+    "semantic_meaning": "Text Indexers queue. Reason no workers.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "No indexing workers are active.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.processing",
+    "context_group": "index_jobs.reason",
+    "default_text": "A worker has an active lease.",
+    "semantic_meaning": "Text Indexers queue. Reason processing.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "A worker has an active lease.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.reserved",
+    "context_group": "index_jobs.reason",
+    "default_text": "The content is reserved for disposition.",
+    "semantic_meaning": "Text Indexers queue. Reason reserved.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The content is reserved for disposition.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.scheduled",
+    "context_group": "index_jobs.reason",
+    "default_text": "The scheduled start time has not arrived.",
+    "semantic_meaning": "Text Indexers queue. Reason scheduled.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "The scheduled start time has not arrived.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.version",
+    "context_group": "index_jobs.reason",
+    "default_text": "No active worker matches the required file type and configuration versions.",
+    "semantic_meaning": "Text Indexers queue. Reason version.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "No active worker matches the required file type and configuration versions.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.reason.waiting",
+    "context_group": "index_jobs.reason",
+    "default_text": "A compatible worker can claim the job.",
+    "semantic_meaning": "Text Indexers queue. Reason waiting.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "status",
+    "parameter_schema": {},
+    "rendered_example": "A compatible worker can claim the job.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.restricted",
+    "context_group": "index_jobs",
+    "default_text": "Restricted record",
+    "semantic_meaning": "Text Indexers queue. Restricted.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Restricted record",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source",
+    "context_group": "index_jobs",
+    "default_text": "Source",
+    "semantic_meaning": "Text Indexers queue. Source.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.backfill",
+    "context_group": "index_jobs.source",
+    "default_text": "Backfill",
+    "semantic_meaning": "Text Indexers queue. Source backfill.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Backfill",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.component",
+    "context_group": "index_jobs.source",
+    "default_text": "Manual component reindexing",
+    "semantic_meaning": "Text Indexers queue. Source component.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Manual component reindexing",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.configuration",
+    "context_group": "index_jobs.source",
+    "default_text": "Configuration change",
+    "semantic_meaning": "Text Indexers queue. Source configuration.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Configuration change",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.record",
+    "context_group": "index_jobs.source",
+    "default_text": "Manual record reindexing",
+    "semantic_meaning": "Text Indexers queue. Source record.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Manual record reindexing",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.replacement",
+    "context_group": "index_jobs.source",
+    "default_text": "Replacement",
+    "semantic_meaning": "Text Indexers queue. Source replacement.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Replacement",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.retry",
+    "context_group": "index_jobs.source",
+    "default_text": "Retry",
+    "semantic_meaning": "Text Indexers queue. Source retry.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Retry",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.source.upload",
+    "context_group": "index_jobs.source",
+    "default_text": "Upload",
+    "semantic_meaning": "Text Indexers queue. Source upload.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Upload",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.status",
+    "context_group": "index_jobs",
+    "default_text": "Status",
+    "semantic_meaning": "Text Indexers queue. Status.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Status",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.waiting",
+    "context_group": "index_jobs",
+    "default_text": "Waiting jobs ({count})",
+    "semantic_meaning": "Text Indexers queue. Waiting.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer"
+    },
+    "rendered_example": "Waiting jobs (5)",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.waiting_summary",
+    "context_group": "index_jobs",
+    "default_text": "Active workers: {workers}. Select a job to see why it is waiting.",
+    "semantic_meaning": "Text Indexers queue. Waiting summary.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "workers": "integer"
+    },
+    "rendered_example": "Active workers: 5. Select a job to see why it is waiting.",
+    "is_html": false
+  },
+  {
+    "message_key": "index_jobs.worker_count",
+    "context_group": "index_jobs",
+    "default_text": "{count} of {total}",
+    "semantic_meaning": "Text Indexers queue. Worker count.",
+    "common_locations": [
+      "Text Indexers / Health / Job details"
+    ],
+    "translator_guidance": "Use the terminology for indexing jobs and worker leases. Keep all named parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer",
+      "total": "integer"
+    },
+    "rendered_example": "5 of 15",
+    "is_html": false
+  },
+  {
     "message_key": "localization.administration.attention_summary",
     "context_group": "localization.administration",
     "default_text": "{count} need attention",
@@ -37305,15 +37800,15 @@
   {
     "message_key": "spaces.ui.accompanying",
     "context_group": "spaces.ui",
-    "default_text": "Select aggregations to move with this aggregation",
-    "semantic_meaning": "Physical storage. Select aggregations to move with this aggregation",
+    "default_text": "Move selected child aggregations",
+    "semantic_meaning": "Change location for a physical aggregation. Move selected child aggregations",
     "common_locations": [
-      "Physical spaces"
+      "Aggregation details, Change location"
     ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Select aggregations to move with this aggregation",
+    "rendered_example": "Move selected child aggregations",
     "is_html": false
   },
   {
@@ -38302,6 +38797,171 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Store directly here",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_box",
+    "context_group": "spaces.ui",
+    "default_text": "Box & reference",
+    "semantic_meaning": "Sort boxes by box code.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box & reference",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Capacity",
+    "semantic_meaning": "Sort by the fraction of space in use in each box.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Capacity",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_few",
+    "context_group": "spaces.ui",
+    "default_text": "{number} boxes",
+    "semantic_meaning": "The last two digits are from 03 to 10.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "5 boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_fraction",
+    "context_group": "spaces.ui",
+    "default_text": "{count} of {limit}",
+    "semantic_meaning": "This count includes occupied and reserved positions.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer",
+      "limit": "integer"
+    },
+    "rendered_example": "3 of 4",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_meter",
+    "context_group": "spaces.ui",
+    "default_text": "{occupied} occupied, {reserved} reserved, {available} available",
+    "semantic_meaning": "These counts give the capacity of the box.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "occupied": "integer",
+      "reserved": "integer",
+      "available": "integer"
+    },
+    "rendered_example": "2 occupied, 1 reserved, 1 available",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_no_limit",
+    "context_group": "spaces.ui",
+    "default_text": "No Site limit yet",
+    "semantic_meaning": "The box has no Site that sets its capacity.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No Site limit yet",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_no_reference",
+    "context_group": "spaces.ui",
+    "default_text": "No reference",
+    "semantic_meaning": "The box has no external reference.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No reference",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_one",
+    "context_group": "spaces.ui",
+    "default_text": "1 box",
+    "semantic_meaning": "One box.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "1 box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_other",
+    "context_group": "spaces.ui",
+    "default_text": "{number} boxes",
+    "semantic_meaning": "Use the general plural form.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text"
+    },
+    "rendered_example": "12 boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_same",
+    "context_group": "spaces.ui",
+    "default_text": "At assigned location",
+    "semantic_meaning": "The current location is the assigned location.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "At assigned location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.directory_two",
+    "context_group": "spaces.ui",
+    "default_text": "2 boxes",
+    "semantic_meaning": "Two boxes.",
+    "common_locations": [
+      "Physical spaces, Boxes"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "2 boxes",
     "is_html": false
   },
   {
@@ -39858,6 +40518,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.loc_change_box",
+    "context_group": "spaces.ui",
+    "default_text": "Change box",
+    "semantic_meaning": "Change the current box of a physical aggregation. Change box",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Change box",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.loc_clear_hint",
     "context_group": "spaces.ui",
     "default_text": "Remove the box location only if no aggregation depends on it.",
@@ -39885,21 +40559,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "I confirm that the box and its contents are at this location.",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.loc_confirm_pack",
-    "context_group": "spaces.ui",
-    "default_text": "Confirm packing",
-    "semantic_meaning": "Manual box placement and location selection. Confirm packing",
-    "common_locations": [
-      "Aggregation location picker",
-      "Place box dialog"
-    ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Confirm packing",
     "is_html": false
   },
   {
@@ -40161,51 +40820,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.loc_pack",
-    "context_group": "spaces.ui",
-    "default_text": "Pack into this box",
-    "semantic_meaning": "Manual box placement and location selection. Pack into this box",
-    "common_locations": [
-      "Aggregation location picker",
-      "Place box dialog"
-    ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Pack into this box",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.loc_pack_notice",
-    "context_group": "spaces.ui",
-    "default_text": "Only the current location changes. The existing home stays reserved.",
-    "semantic_meaning": "Manual box placement and location selection. Only the current location changes. The existing home stays reserved.",
-    "common_locations": [
-      "Aggregation location picker",
-      "Place box dialog"
-    ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Only the current location changes. The existing home stays reserved.",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.loc_pack_now",
-    "context_group": "spaces.ui",
-    "default_text": "Pack now. Choose a location when the box arrives.",
-    "semantic_meaning": "Manual box placement and location selection. Pack now. Choose a location when the box arrives.",
-    "common_locations": [
-      "Aggregation location picker",
-      "Place box dialog"
-    ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Pack now. Choose a location when the box arrives.",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.loc_packed",
     "context_group": "spaces.ui",
     "default_text": "Packed aggregations",
@@ -40401,20 +41015,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.loc_review_pack",
-    "context_group": "spaces.ui",
-    "default_text": "Review packing",
-    "semantic_meaning": "Check the aggregation and the box before packing.",
-    "common_locations": [
-      "Aggregation location picker"
-    ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Review packing",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.loc_save_home",
     "context_group": "spaces.ui",
     "default_text": "Save box home",
@@ -40445,18 +41045,31 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.loc_staged",
+    "message_key": "spaces.ui.loc_select_box",
     "context_group": "spaces.ui",
-    "default_text": "Save the aggregation to complete packing.",
-    "semantic_meaning": "Manual box placement and location selection. Save the aggregation to complete packing.",
+    "default_text": "Select this box",
+    "semantic_meaning": "Change the current box of a physical aggregation. Select this box",
     "common_locations": [
-      "Aggregation location picker",
-      "Place box dialog"
+      "Aggregation location picker"
     ],
-    "translator_guidance": "Use storage terms. A home is an assigned location. Keep the placeholders.",
-    "grammatical_role": "label",
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "action",
     "parameter_schema": {},
-    "rendered_example": "Save the aggregation to complete packing.",
+    "rendered_example": "Select this box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.loc_select_box_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Select a box for the current location. The move takes effect only when you save it.",
+    "semantic_meaning": "Change the current box of a physical aggregation. Select a box for the current location. The move takes effect only when you save it.",
+    "common_locations": [
+      "Aggregation location picker"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "help_text",
+    "parameter_schema": {},
+    "rendered_example": "Select a box for the current location. The move takes effect only when you save it.",
     "is_html": false
   },
   {
@@ -40663,6 +41276,233 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.move_child_stays",
+    "context_group": "spaces.ui",
+    "default_text": "{title} stays in {box}.",
+    "semantic_meaning": "Change the current box of a physical aggregation. {title} stays in {box}.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "help_text",
+    "parameter_schema": {
+      "title": "text",
+      "box": "text"
+    },
+    "rendered_example": "Child file stays in BX000003.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_box_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Check each child’s current box. Children you leave unchecked stay in their own boxes.",
+    "semantic_meaning": "Current location. Check each child’s current box. Children you leave unchecked stay in their own boxes.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A child is an aggregation. Each box awaits a storage location.",
+    "grammatical_role": "help_text",
+    "parameter_schema": {},
+    "rendered_example": "Check each child’s current box. Children you leave unchecked stay in their own boxes.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_box_help",
+    "context_group": "spaces.ui",
+    "default_text": "Children that inherit this location move automatically. You can also select children packed separately in boxes awaiting placement.",
+    "semantic_meaning": "Current location. Children that inherit this location move automatically. You can also select children packed separately in boxes awaiting placement.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A child is an aggregation. Each box awaits a storage location.",
+    "grammatical_role": "help_text",
+    "parameter_schema": {},
+    "rendered_example": "Children that inherit this location move automatically. You can also select children packed separately in boxes awaiting placement.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_changed",
+    "context_group": "spaces.ui",
+    "default_text": "The list of child aggregations changed. Select the children again.",
+    "semantic_meaning": "Change location for a physical aggregation. The list of child aggregations changed. Select the children again.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The list of child aggregations changed. Select the children again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Choose which children to move with the parent. Unchecked items in this list will stay at {origin}.",
+    "semantic_meaning": "Change location for a physical aggregation. Choose which children to move with the parent. Unchecked items in this list will stay at {origin}.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "origin": "text"
+    },
+    "rendered_example": "Choose which children to move with the parent. Unchecked items in this list will stay at Shelf 4.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_confirm",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm selection",
+    "semantic_meaning": "Change location for a physical aggregation. Confirm selection",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm selection",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_count",
+    "context_group": "spaces.ui",
+    "default_text": "{count} eligible",
+    "semantic_meaning": "Change location for a physical aggregation. {count} eligible",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer"
+    },
+    "rendered_example": "2 eligible",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_eligible",
+    "context_group": "spaces.ui",
+    "default_text": "Eligible child aggregations",
+    "semantic_meaning": "Change location for a physical aggregation. Eligible child aggregations",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Eligible child aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_help",
+    "context_group": "spaces.ui",
+    "default_text": "Children that inherit this location move automatically. You can also select children stored separately at {origin}.",
+    "semantic_meaning": "Change location for a physical aggregation. Children that inherit this location move automatically. You can also select children stored separately at {origin}.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "origin": "text"
+    },
+    "rendered_example": "Children that inherit this location move automatically. You can also select children stored separately at Shelf 4.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_page",
+    "context_group": "spaces.ui",
+    "default_text": "Page {page} of {pages}",
+    "semantic_meaning": "Change location for a physical aggregation. Page {page} of {pages}",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "page": "integer",
+      "pages": "integer"
+    },
+    "rendered_example": "Page 1 of 2",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_review",
+    "context_group": "spaces.ui",
+    "default_text": "Children that inherit the parent’s current location follow it automatically.",
+    "semantic_meaning": "Change location for a physical aggregation. Children that inherit the parent’s current location follow it automatically.",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Children that inherit the parent’s current location follow it automatically.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_selected",
+    "context_group": "spaces.ui",
+    "default_text": "Selected child aggregations",
+    "semantic_meaning": "Change location for a physical aggregation. Selected child aggregations",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected child aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_summary",
+    "context_group": "spaces.ui",
+    "default_text": "{count} of {total} selected",
+    "semantic_meaning": "Change location for a physical aggregation. {count} of {total} selected",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer",
+      "total": "integer"
+    },
+    "rendered_example": "2 of 8 selected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_children_total",
+    "context_group": "spaces.ui",
+    "default_text": "of {total} selected",
+    "semantic_meaning": "Change location for a physical aggregation. of {total} selected",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "total": "integer"
+    },
+    "rendered_example": "of 8 selected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_from",
+    "context_group": "spaces.ui",
+    "default_text": "Move from",
+    "semantic_meaning": "Change location for a physical aggregation. Move from",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move from",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.move_reason",
     "context_group": "spaces.ui",
     "default_text": "Reason for the change",
@@ -40674,6 +41514,62 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Reason for the change",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_records",
+    "context_group": "spaces.ui",
+    "default_text": "Affected records",
+    "semantic_meaning": "Change the current box of a physical aggregation. Affected records",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Affected records",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_saved",
+    "context_group": "spaces.ui",
+    "default_text": "Movement saved",
+    "semantic_meaning": "Change the current box of a physical aggregation. Movement saved",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Movement saved",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_to",
+    "context_group": "spaces.ui",
+    "default_text": "Move to",
+    "semantic_meaning": "Change location for a physical aggregation. Move to",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "Use the term for a child aggregation. Keep all parameters.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move to",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.move_unsaved",
+    "context_group": "spaces.ui",
+    "default_text": "No changes saved yet",
+    "semantic_meaning": "Change the current box of a physical aggregation. No changes saved yet",
+    "common_locations": [
+      "Aggregation details, Change location"
+    ],
+    "translator_guidance": "A box is a physical container. Keep all parameters. Save applies the move.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No changes saved yet",
     "is_html": false
   },
   {
@@ -44529,6 +45425,22 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.scan_preview_title",
+    "context_group": "spaces.ui",
+    "default_text": "{size} print preview",
+    "semantic_meaning": "Title of the aggregation label sheet preview.",
+    "common_locations": [
+      "Aggregation details, Print label"
+    ],
+    "translator_guidance": "Keep the paper size.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "size": "text"
+    },
+    "rendered_example": "A4 print preview",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.scan_print",
     "context_group": "spaces.ui",
     "default_text": "Print label",
@@ -44625,6 +45537,36 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "If you confirm, Wathiq will reject the QR code and barcode on every copy of this label. Wathiq will issue a new identifier for the same item and record the change in event history. Print a new label before you scan the item again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_sheet",
+    "context_group": "spaces.ui",
+    "default_text": "Preview {size} sheet",
+    "semantic_meaning": "Print label for a physical aggregation. Preview {size} sheet",
+    "common_locations": [
+      "Aggregation details, Print label"
+    ],
+    "translator_guidance": "Keep the paper size.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "size": "text"
+    },
+    "rendered_example": "Preview A4 sheet",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.scan_single",
+    "context_group": "spaces.ui",
+    "default_text": "Single label",
+    "semantic_meaning": "Print label for a physical aggregation. Single label",
+    "common_locations": [
+      "Aggregation details, Print label"
+    ],
+    "translator_guidance": "Keep the paper size.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Single label",
     "is_html": false
   },
   {

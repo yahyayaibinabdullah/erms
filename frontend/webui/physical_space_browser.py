@@ -13,6 +13,7 @@ from .physical_space_levels import level_button, level_icon, terminal_limit_key
 from .physical_space_capacity import capacity
 from .physical_space_grid import GRID_SIZE, child_grid
 from .physical_space_finder import SpaceFinder
+from . import physical_box_directory as boxes
 from .physical_holdings import Holdings, contents_status, full_badge, member_button, subject
 from .physical_space_progress import pending, show_operation
 
@@ -40,6 +41,7 @@ class SpaceBrowser:
         self.selected = None
         self.revision = 0
         self.branch_requests = {}
+        self.box_order = ("code", False)
         self.box_query = ""
         self.box_page = 0
         self.contents_page = 0
@@ -72,11 +74,13 @@ class SpaceBrowser:
     def save_view(self):
         self.remember({"selected":self.selected["id"] if self.selected else None, "tab":self.tab,
                        "finder":self.finder.query, "finder_page":self.finder.page, "workspace":self.workspace_view,
-                       "page":self.contents_page,"box_query":self.box_query,"box_page":self.box_page,"root_page":self.pages.get(None,(0,None))[0],
+                       "page":self.contents_page, "box_order":self.box_order, "box_query":self.box_query,
+                       "box_page":self.box_page, "root_page":self.pages.get(None,(0,None))[0],
                        "branches":{str(p):self.pages[p][0] for p in self.expanded if p in self.pages}})
 
     async def open(self, saved=None):
         saved = saved or {}
+        self.box_order = tuple(saved.get("box_order", self.box_order))
         self.workspace_view = saved.get("workspace", "sites")
         self.finder.query = saved.get("finder", "")
         self.finder.page = saved.get("finder_page", 0)
@@ -201,7 +205,7 @@ class SpaceBrowser:
         self.finder.input.set_value(query)
         async def registered(box):
             if self.current(revision):
-                await self.directory(0, box["code"])
+                await self.directory(page, query)
                 if self.current(revision + 1) and self.tab == "boxes":
                     with self.host:
                         await self.box_details(None, box["id"], self.revision)
@@ -212,31 +216,36 @@ class SpaceBrowser:
                 ui.button(t("register_box_unknown"), icon="add_box", on_click=lambda:
                     register_in_picker(self.api, {}, {"items": [], "before_site": True}, registered,
                                        self.error_text, directory=True)).props("unelevated no-caps")
-        with self.body, ui.column().classes("w-full min-w-0 gap-4 p-4").props("data-box-directory"):
-            results = ui.column().classes("w-full min-w-0 gap-2")
+        async def change(index, order=None):
+            if self.current(revision):
+                if order:
+                    self.box_order = order
+                await self.directory(index, query)
+
+        async def open_box(identity):
+            if self.current(revision):
+                await self.box_details(None, identity, revision)
+
+        with self.body, ui.column().classes("w-full min-w-0 gap-3 p-4 max-sm:px-2").props("data-box-directory") as results:
+            ui.spinner(size="24px").classes("self-center")
+        params = dict(offset=page*boxes.SIZE, limit=boxes.SIZE, q=query,
+                      sort=self.box_order[0], descending=self.box_order[1])
         try:
-            data = await self.api.request("GET", BASE + "/boxes", params={"offset":page*PAGE_SIZE,"limit":PAGE_SIZE,"q":query})
+            data = await self.api.request("GET", BASE + "/boxes", params=params)
         except ApiError as error:
             if self.current(revision):
+                results.clear()
                 with results:
                     ui.label(self.error_text(error)).classes("text-negative")
             return
-        if self.current(revision):
-            with results:
-                for row in data["items"]:
-                    with ui.button(color="blue-grey-3", on_click=partial(self.box_details, None, row["id"], revision)).props(
-                            "outline no-caps aria-haspopup=dialog data-box-row").classes("w-full rounded-lg px-3 py-2"):
-                        with ui.row().classes("detail-action-row w-full items-center justify-between gap-x-4 gap-y-1"):
-                            with ui.grid(columns="auto auto").classes("items-center gap-2 text-primary"):
-                                ui.icon("inventory_2", size="20px").props("aria-hidden=true")
-                                ui.label(row["code"]).classes("font-semibold").props("dir=ltr")
-                            full_badge(row)
-                            address = row["current_address"]
-                            ui.label(address or t("awaiting_placement")).props(
-                                "dir=ltr" if address else "dir=auto").classes("text-sm font-normal text-slate-600 break-all")
-                if not data["items"]:
-                    ui.label(t("no_boxes"))
-                self.pager(page, data["has_more"], lambda index:self.directory(index,query))
+        if not self.current(revision):
+            return
+        if page and not data["items"]:
+            await change(max(0, (data["total"]-1)//boxes.SIZE))
+            return
+        results.clear()
+        with results:
+            boxes.directory(data, page, self.box_order, change, open_box)
 
     def toggle_tree(self):
         self.tree.set_visibility(not self.tree.visible)
@@ -763,7 +772,7 @@ class SpaceBrowser:
                         await self.finder.resume()
                         if self.current(revision + 1):
                             await self.box_details(node, box_id, self.revision)
-                    elif self.tab == "holdings":
+                    elif self.tab in ("holdings", "boxes"):
                         detail.close()
                         await self.details("holdings")
                         if self.current(revision + 1):
@@ -805,6 +814,12 @@ class SpaceBrowser:
                     ui.label(t("no_box_members")).classes("text-sm text-slate-600")
                 self.pager(page, result["has_more"], page_members)
 
+        reading = None
+        if self.tab == "boxes" and "packed_count" in first_members:
+            occupied = first_members["packed_count"]
+            reading = dict(box, restricted=first_members["restricted"], has_visible=bool(first_members["total"]),
+                           occupied=occupied, reserved=first_members["total"]-occupied if occupied is not None else None)
+
         from .physical_scan_workbench import label_button
         with ui.dialog().props(f'aria-label="{box["code"]}"') as detail, ui.card().props("data-space-box-details").classes(
                 "w-[38rem] max-w-full max-h-[90dvh] flex-nowrap gap-0 overflow-auto p-0"):
@@ -812,7 +827,10 @@ class SpaceBrowser:
                 detail.on("hide", detail.delete)
             with ui.row().classes("detail-action-row w-full items-center justify-between gap-2 border-b border-slate-200 px-5 py-3"):
                 with ui.grid(columns="auto auto").classes("items-center gap-2"):
-                    ui.icon("inventory_2", size="24px").classes("text-primary").props("aria-hidden=true")
+                    if reading:
+                        boxes.picture(reading)
+                    else:
+                        ui.icon("inventory_2", size="24px").classes("text-primary").props("aria-hidden=true")
                     if self.tab == "holdings":
                         ui.label(t("holdings_box_details")).classes("text-xl font-semibold").props("role=heading aria-level=2")
                     else:
@@ -850,6 +868,10 @@ class SpaceBrowser:
                                     ui.label(name).props("dir=auto").classes("w-fit max-w-full break-words font-semibold")
                                 ui.label(value or "—").props("dir=ltr" if address else "dir=auto").classes(
                                     "w-fit max-w-full break-all font-mono text-sm text-slate-600" if address else "w-fit max-w-full break-words")
+                if reading and not reading["restricted"]:
+                    with ui.column().classes("w-full gap-1.5 rounded-lg bg-slate-50 px-3 py-2"):
+                        ui.label(t("directory_capacity")).classes("text-xs text-slate-600")
+                        boxes.capacity(reading, detail=True)
                 for field, label in (("previous_box", "replaces_box"), ("replacement", "replaced_by")):
                     linked = box.get(field)
                     if linked:
@@ -859,7 +881,8 @@ class SpaceBrowser:
                 with ui.column().classes("w-full gap-1"):
                     with ui.row().classes("detail-action-row w-full items-center gap-2 border-b border-slate-200 pb-1"):
                         ui.label(t("holdings")).classes("font-semibold").props("role=heading aria-level=3")
-                        full_badge(box)
+                        if not reading or reading["restricted"]:
+                            full_badge(box)
                     member_host = ui.column().classes("w-full gap-2")
                     show_members(first_members, 0)
             with ui.row().classes("detail-action-row w-full items-center gap-2 border-t border-slate-200 px-4 py-3"):

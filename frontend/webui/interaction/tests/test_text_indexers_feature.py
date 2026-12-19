@@ -32,6 +32,7 @@ async def setup(user,*,detail=False,status='active',direction='ltr',read_error=F
     credential=dict(id=11,name='Synthetic credential',credential_identifier='0'*26,status='active',date_created='2026-01-01',expires_at='2099-01-01')
     cp=dict(items=[credential],total=6,offset=0,limit=5,retention_days=90)
     api=SimpleNamespace(text_indexers=AsyncMock(return_value=[indexer]),text_indexers_health=AsyncMock(return_value={'metrics':{},'ready_for_search':True,'failed_documents':1}),text_indexer_diagnostics=AsyncMock(return_value=diagnostic or {}),text_indexer=AsyncMock(return_value=indexer),text_indexer_credentials=AsyncMock(return_value=cp),create_text_indexer=AsyncMock(return_value={'text_indexer':indexer,'credential':{'api_key':'synthetic-test-only'}}),set_text_indexer_status=AsyncMock(),create_text_indexer_credential=AsyncMock(return_value={'api_key':'synthetic-test-only'}),rotate_text_indexer_credential=AsyncMock(return_value={'api_key':'synthetic-test-only'}),revoke_text_indexer_credential=AsyncMock(),queue_text_indexers_backfill=AsyncMock(return_value={'drifted':1,'queued':1}),retry_failed_text_indexer_documents=AsyncMock(return_value={'examined':1,'queued':1}),get=AsyncMock(return_value={'id':1}))
+    api.text_indexer_jobs=AsyncMock()
     if read_error:(api.text_indexer if detail else api.text_indexers).side_effect=ApiError(403,'Denied')
     s=dict(api=api,state={},current_direction={'value':direction},register_navigation=Mock(),show_authenticated_view=Mock(),show_api_error=Mock(),select_record_details=AsyncMock(),select_entity=AsyncMock(),show_components=AsyncMock(),breadcrumb_back=AsyncMock(),format_timestamp=lambda v:'Fixed date')
     @ui.page('/indexer-test')
@@ -65,6 +66,7 @@ async def test_list_filter_and_initial_requests(user,direction):
     api,s=await setup(user,direction=direction)
     api.text_indexers.assert_awaited_once_with();api.text_indexers_health.assert_awaited_once_with()
     api.text_indexer_diagnostics.assert_awaited_once_with(limit=10,offset=0)
+    api.text_indexer_jobs.assert_not_awaited()
     with user:next(i for i in user.find(ui.input).elements).value='absent'
     await settle();await user.should_see(t('webui.render.label.no_matching_text_indexers_064a7cfd'))
     api.text_indexers.assert_awaited_once()
@@ -183,3 +185,89 @@ async def test_diagnostics_paging_permission_and_destination_links(user,allowed)
     api.text_indexer_diagnostics.side_effect=ApiError(403,'Denied')
     click(user,button(user,'webui.render_failure_diagnostics.button.refresh_diagnostics_83e70efa'));await settle()
     s['show_api_error'].assert_called_once()
+
+
+def job_page(*, offset=0, total=11):
+    return dict(total=total, waiting=total, processing=0, active_workers=2, observed_at='2026-12-18',
+                limit=10, offset=offset, items=[
+        dict(job_id=i+1, digital_component_id=None if i == 0 else i+1, record_number='REC-1',
+             component_name=f'private-{i}.txt', mime_type='text/plain', age_seconds=86400,
+             queued_at='2026-12-17', attempt_no=0, status='queued', trigger='upload',
+             reason='format', eligible_workers=0) for i in range(offset, min(offset+10,total))
+    ])
+
+
+def job_card(s, view):
+    return next(e for e in s['table_container'].descendants() if e.props.get('data-index-jobs') == view)
+
+
+@pytest.mark.parametrize('view', ['waiting','blocking'])
+async def test_jobs_lazy_paging_restricted_labels_and_reopen(user, view):
+    api,s=await setup(user)
+    api.text_indexer_jobs=AsyncMock(side_effect=lambda **kw: job_page(offset=kw['offset']))
+    card=job_card(s,view)
+    click(user,card)
+    await settle()
+    api.text_indexer_jobs.assert_awaited_once_with(view=view,limit=10,offset=0)
+    await user.should_see(t('index_jobs.restricted'))
+    await user.should_not_see('private-0.txt')
+    await user.should_see('private-1.txt')
+    rows=[e for e in s['table_container'].descendants() if 'index-job-row' in e.classes]
+    assert len(rows)==10
+    click(user,rows[0]);await settle()
+    assert rows[0].props['aria-expanded']=='true'
+    click(user,rows[1]);await settle()
+    assert rows[1].props['aria-expanded']=='true' and rows[0].props['aria-expanded']=='false'
+    api.text_indexer_jobs.assert_awaited_once()
+    click(user,button(user,'webui.select_text_indexers.button.next_0e31089e',
+                      next(e for e in s['table_container'].descendants() if 'index-job-detail' in e.classes)))
+    await settle()
+    api.text_indexer_jobs.assert_awaited_with(view=view,limit=10,offset=10)
+    await user.should_see('private-10.txt')
+    click(user,button(user,'webui.select_text_indexers.label.health_58ba42bd'));await settle()
+    await user.should_not_see('private-10.txt')
+    api.text_indexer_jobs.side_effect=lambda **kw:job_page(total=0)
+    click(user,card);await settle()
+    await user.should_see(t('index_jobs.empty'))
+    api.text_indexer_jobs.assert_awaited_with(view=view,limit=10,offset=0)
+    api.text_indexer_diagnostics.assert_awaited_once()
+
+
+async def test_queue_retry_and_abandoned_response(user):
+    api,s=await setup(user)
+    gate=asyncio.Event()
+    async def delayed(**kwargs):
+        await gate.wait()
+        return job_page()
+    api.text_indexer_jobs=AsyncMock(side_effect=ApiError(403,'Denied'))
+    click(user,job_card(s,'blocking'));await settle()
+    api.text_indexer_jobs.side_effect=delayed
+    click(user,button(user,'webui.select_text_indexers.button.try_again_f7ef4536'));await settle()
+    await user.should_see(t('index_jobs.loading'))
+    click(user,button(user,'webui.select_text_indexers.label.health_58ba42bd'));await settle()
+    api.text_indexer_jobs.side_effect=lambda **kw:job_page(total=0)
+    click(user,job_card(s,'waiting'));await settle()
+    gate.set();await settle()
+    await user.should_see(t('index_jobs.empty'))
+    await user.should_not_see('private-1.txt')
+
+
+async def test_blocking_queue_shrinks_and_refreshes_to_restricted_job(user):
+    api,s=await setup(user)
+    restricted=job_page(total=1)
+    restricted.update(waiting=0, processing=1)
+    restricted['items'][0].update(status='leased',reason='expired',attempt_no=1)
+    api.text_indexer_jobs.side_effect=[job_page(),job_page(offset=10,total=1),restricted]
+    click(user,job_card(s,'blocking'));await settle()
+    panel=next(e for e in s['table_container'].descendants() if 'index-job-detail' in e.classes)
+    click(user,button(user,'webui.select_text_indexers.button.next_0e31089e',panel));await settle()
+    await user.should_see(t('index_jobs.changed'))
+    click(user,button(user,'webui.select_text_indexers.button.refresh_489c8018',panel));await settle()
+    api.text_indexer_jobs.assert_awaited_with(view='blocking',limit=10,offset=0)
+    await user.should_see(t('index_jobs.restricted'))
+    await user.should_see(t('index_jobs.reason.expired'))
+    await user.should_not_see(t('index_jobs.file_record'))
+    await user.should_not_see('REC-1')
+    click(user,next(e for e in panel.descendants() if 'index-job-row' in e.classes));await settle()
+    await user.should_see(t('components.record.file_type'))
+    await user.should_not_see('private-0.txt')

@@ -316,7 +316,9 @@ class Acceptance:
         self.one('[role=option]', option).click()
         dialog = self.one('.erms-preferences-dialog')
         self.wait.until(lambda _: option in dialog.text and not self.visible('[role=listbox]'))
-        self.button(self.t('preferences.action.save'), scope=dialog).send_keys(Keys.ENTER)
+        # The language selector can take focus again when its list closes.
+        # Click Save so that Enter cannot open the list again.
+        self.button(self.t('preferences.action.save'), scope=dialog).click()
         self.wait.until(lambda _:self.driver.execute_script('return document.documentElement.lang')==language)
         self.language=language
         if on_settings:

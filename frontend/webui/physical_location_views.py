@@ -32,13 +32,25 @@ def technical(text):
 
 
 def caption(side):
-    return render_message("entity_metadata.field." + side + "_location")
+    return render_message("entity_metadata.field.current_location" if side == "current"
+                          else "entity_metadata.field.assigned_location")
 
 
-def header(dialog, title, code, *, box=False, packing=False):
+def location_line(code, address):
+    from .physical_location_controls import display_location
+
+    with action_row().classes("items-baseline min-w-0 gap-x-1 gap-y-0"):
+        if code and code != address:
+            ui.label(code).props("dir=auto").classes("break-words")
+            ui.label("·").props("aria-hidden=true")
+        technical = address and address not in ("Missing", "Outside registered spaces", "Awaiting box placement")
+        ui.label(display_location(address)).props("dir=ltr" if technical else "dir=auto").classes("break-words")
+
+
+def header(dialog, title, code, *, box=False):
     with action_row().classes(LINE + " flex-nowrap px-4 sm:px-6 pt-4 pb-3 shrink-0"):
         with action_row().classes(TILE + " w-12 h-12"):
-            ui.icon("inventory_2" if box or packing else "place", size="26px")
+            ui.icon("inventory_2" if box else "place", size="26px")
         with ui.column().classes("gap-0 flex-1 min-w-0"):
             ui.label(title).props("role=heading aria-level=2").classes("text-xl font-bold leading-tight")
             with action_row().classes("gap-1 items-baseline " + MUTED):
@@ -69,6 +81,13 @@ def fact(label, value, *, code=False):
 def picture(level, size="92px", *, occupied=False):
     source = PACK if level == "box" else _level_picture(level, occupied)
     ui.icon(source, size=size).props(f"aria-hidden=true data-location-art={level}").classes("shrink-0")
+
+
+def packing_picture(packed, size="54px"):
+    """Use the closed box when the worker cannot see its contents."""
+    from .physical_box_directory import picture as box_picture
+
+    box_picture({"restricted": packed is None, "occupied": packed}, size=size)
 
 
 def hero(row, path=None, up=None, change=None):

@@ -3,12 +3,13 @@
 **Status:** Approved
 **Project:** ERMS / Wathiq  
 **Prepared:** 24 September 2026  
-**Revision:** 0.46 — Resource type text in metadata search
+**Revision:** 0.47 — Waiting and blocking jobs
 
 ### Revision history
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.47 | 18 December 2026 | Let Text Indexers administrators inspect waiting and blocking jobs in Health. Apply the existing access rules to each file and record. |
 | 0.46 | 19 November 2026 | Index each resource’s populated type-specific text with its descriptive metadata and refresh it in the resource write transaction |
 | 0.45 | 19 November 2026 | Apply synchronous reads to the initial Global Search ranking SELECT and restore the caller’s exact setting before cache and page work |
 | 0.44 | 14 November 2026 | Recorded user acceptance of the current compressed-storage performance baseline on the shared MacBook; deferred further tuning while preserving failed samples and the three-second threshold for future changes |
@@ -2204,11 +2205,47 @@ Unsupported formats remain distinct from failed documents and do not enter the
 readiness formula. This list describes current derived-document state rather
 than retained historical attempts.
 
+**Waiting and blocking jobs (FTS-68).** Give the Waiting and Blocking jobs
+cards a chevron. Each card shall open a temporary, read-only view in place
+of the Health summary. Keep the other sections and their state. Fetch the
+first page only when the administrator opens a card. Use a new snapshot
+on each open and page request. Health or Escape shall restore the summary
+and focus the original card. Ignore late responses after navigation.
+Support keyboard activation, English and Arabic. Mirror navigation icons in
+Arabic. Keep technical values readable.
+
+Use `GET /api/v1/text-indexers/jobs` with the existing
+`identity.text_indexers.administer` privilege. Require `view=waiting`
+for queued jobs or `view=blocking` for queued and leased jobs. Include
+expired leases until their state changes. Exclude all terminal jobs.
+Use `limit` (default 10, range 1–100) and `offset` (default 0, minimum 0).
+Order by queue time and then job ID, oldest first. Return `observed_at`,
+`waiting`, `processing`, `total`, `limit`, `offset`, `active_workers` and
+`items` from one snapshot. Show loading, empty and retry states. Provide
+previous and next controls when necessary. All matching jobs must be reachable.
+
+Show the job ID, file name, record number and time since the job entered
+the queue. Expand one row at a time to show the queue time, source,
+component ID, required MIME type, attempt count, status, number of matching
+active workers and the reason for the current state. Count each active
+registration that matches the three job versions and the required type
+or wildcard. A worker match does not guarantee immediate processing.
+Distinguish active and expired leases, future start times, reserved content,
+no active workers, type and version mismatches, and jobs that await a claim.
+Summarize the observed counts and explain a common cause when applicable.
+
+The API shall return the file name, record number and component ID only
+when both ordinary record view and component view are permitted. Otherwise
+show the MIME type and a restricted-record label. Do not send hidden values
+to the client. Never return content, worker identities, credentials, lease
+tokens, raw capabilities, storage locations or checksums.
+
 API liveness, indexing health and rollout readiness remain distinct. `/health`
 proves API/database liveness and reports feature flags; it does not claim that
 workers are active or the indexing backlog is healthy. The Text Indexers
 Health section consumes only privacy-safe counts, durations and bounded status
-or error-code labels. Failure diagnostics may additionally expose governed
+or error-code labels in the summary. Job details follow FTS-68.
+Failure diagnostics may additionally expose governed
 record/component labels and links only after the ordinary record/component
 authorization checks described above. It never exposes extracted text,
 credentials, key hashes, lease tokens or storage/source-content locators.
@@ -2550,6 +2587,7 @@ rebuildable derived data, but their removal requires a later explicit migration.
 | FTS-65 | Matching, authorization and ranking execute in SQL with indexable candidates and shared permission sets; the disposable fixture exceeds 50,000 aggregations and 150,000 records, preserves exact counts/ranks/order with a 1,000-hit cap, and every response finishes within 3 seconds | `tools/check_search_performance.py`; canonical permission differential tests; [performance contract](../docs/search-performance.md) |
 | FTS-66 | Retain the chunk-local AND/NOT/phrase semantics in §10.1.1; reuse chunk and metadata scores without repeated whole-batch scoring and test a mostly single-chunk corpus with multi-chunk outliers | `test_search_candidate_indexes.py`; `tools/check_large_text_search_performance.py`; execution-plan and exact ranking checks |
 | FTS-67 | File-vector storage uses MAIN/LZ4 with overflow support; populated upgrades preserve exact vectors, text configurations, matches, scores and indexes while changing actual stored compression | `test_search_vector_storage.py`; canonical and populated migration 112 verification; actual compression counts in the richer gate |
+| FTS-68 | Open Waiting and Blocking jobs, inspect the current queue and protect file and record details | `text_indexing_maintenance.py`, `text_indexer_jobs.py`, `test_text_indexer_admin.py`, `test_text_indexers_feature.py` and `tools/webui_browser_text_indexers.py` |
 
 The feature is not complete until every acceptance criterion has implementation
 and verification evidence. Database tests must follow the repository rule that

@@ -1,9 +1,10 @@
 """Select and review a change to an aggregation's physical location."""
-from functools import partial
 from uuid import uuid4
 
 from nicegui import ui
 
+from . import physical_location_views as view
+from .aggregation_child_selector import CARD, FOOT, ChildSelection, movement_header, packing_transfer, transfer
 from .api_client import ApiError
 from .i18n_catalogue import render_message
 from .physical_location_controls import changed_locations, display_location, movement_fields, parent_location_label
@@ -50,12 +51,27 @@ def location_comparison(item, changes, impact, side, label):
                         ui.label(source).classes("text-xs text-slate-600")
 
 
-def affected_items(impact):
-    count = impact["affected_descendant_count"]
-    rows = impact["affected_descendants"]
+def affected_items(impact, selected, *, packing=False):
+    count = impact["affected_descendant_count"] - len(selected)
+    if count == 0:
+        return
+    rows = [row for row in impact["affected_descendants"]
+            if row["entity_type"] != "aggregation" or row["entity_id"] not in selected]
+    if packing:
+        records = len(rows) == count and all(row["entity_type"] == "record" for row in rows)
+        title = t("move_records" if records else "affected_locations")
+        with ui.expansion(f"{title} ({count})").props(
+            'dense switch-toggle-side header-class="bg-sky-50 text-slate-600 text-weight-bold" data-pack-impact'
+        ).classes("w-full border border-slate-200 rounded-lg overflow-hidden"):
+            affected_rows(rows, count)
+        return
     with ui.row().classes("items-center gap-2", remove="row"):
         ui.label(t("affected_locations")).classes("font-semibold text-slate-900")
         ui.badge(str(count), color="blue-grey-1", text_color="blue-grey-9").props("rounded")
+    affected_rows(rows, count)
+
+
+def affected_rows(rows, count):
     if len(rows) < count:
         ui.label(t("movement_sample", shown=len(rows), total=count)).classes("text-sm text-slate-600")
     if rows:
@@ -72,58 +88,89 @@ def affected_items(impact):
                             ui.label(row["number"]).props("dir=ltr").classes("break-all")
 
 
-async def choose_accompanying(api, identity, selected, feedback, error_message):
-    with ui.dialog() as picker, ui.card():
-        ui.label(t("accompanying"))
-        options = ui.column()
-
-        async def load(page=0):
-            try:
-                data = await api.request("GET", f"/api/v1/physical-spaces/aggregations/{identity}/accompanying-options",
-                                         params={"offset": 25*page, "limit": 25})
-            except ApiError as err:
-                feedback.set_text(error_message(err))
-                picker.close()
-                return
-            options.clear()
-            with options:
-                for row in data["items"]:
-                    def toggle(event, row=row):
-                        if event.value:
-                            selected[row["id"]] = row["version"]
-                        else:
-                            selected.pop(row["id"], None)
-                    ui.checkbox(row["code"]+" · "+row["title"], value=row["id"] in selected, on_change=toggle)
-                if not data["items"]:
-                    ui.label(t("no_holdings"))
-                with ui.row():
-                    ui.button(t("previous"), on_click=partial(load, page-1)).set_enabled(page > 0)
-                    ui.button(t("next"), on_click=partial(load, page+1)).set_enabled(data["has_more"])
-        ui.button(t("close"), on_click=picker.close)
-    picker.open()
-    await load()
+def current_review(item, changes, impact, children, destination):
+    address = impact["current_address"]
+    current_changed = "current_space_id" in changes or "current_box_id" in changes
+    packing = (destination and destination.get("box_id") and address == "Awaiting box placement"
+               and destination["name"] == impact.get("current_box_code"))
+    if (not current_changed or not destination or not address or address != destination["address"]
+            or (not packing and (destination["id"] or 0) <= 0)):
+        location_comparison(item, changes, impact, "current", view.caption("current"))
+        return
+    source = item.get("effective_current_location") or item.get("current_location")
+    with ui.column().classes("w-full gap-1").props("data-movement-side=current"):
+        if packing:
+            packing_transfer(item, destination, children.origin)
+            if destination.get("packed") is not None and destination.get("box_limit"):
+                count = destination["packed"] + 1 + len(children.confirmed)
+                view.fact(t("loc_after"), t("loc_fraction", count=count, limit=destination["box_limit"]))
+        elif children.origin and children.origin["id"] != destination["id"]:
+            origin = children.origin
+            if item.get("current_box_code"):
+                origin = dict(origin, name=item["current_box_code"], space_type="box")
+            transfer(origin, destination)
+        else:
+            with ui.grid().classes(
+                "w-full grid-cols-1 sm:grid-cols-[1fr_auto_1fr] items-center gap-2 border border-slate-200 rounded-lg p-3"
+            ):
+                with view.action_row().classes("items-center gap-2 flex-nowrap"):
+                    ui.icon("swap_horiz", size="21px", color="primary")
+                    view.location_line(item.get("current_box_code"), source)
+                ui.icon("arrow_forward", size="23px", color="primary").classes(
+                    "justify-self-center max-sm:hidden rtl:-scale-x-100")
+                ui.icon("arrow_downward", size="20px", color="primary").classes("justify-self-center sm:hidden")
+                view.location_line(impact.get("current_box_code") or destination["name"], address)
+        if item.get("parent_aggregation_id") and not (item.get("current_space_id") or item.get("current_box_id")):
+            ui.label(render_message("webui.open_aggregation.label.set_on_this_aggregation_85415ad9")).classes(view.MUTED)
+    if not {"assigned_space_id", "assigned_box_id"}.intersection(changes):
+        with view.action_row().classes(view.GROUP + " items-center flex-nowrap"):
+            ui.icon("home", size="21px", color="primary")
+            with ui.column().classes("flex-1 min-w-0 gap-0"):
+                ui.label(view.caption("assigned")).classes("text-xs text-slate-600")
+                assigned = item.get("assigned_box_code")
+                if not assigned and children.origin and children.origin["address"] == impact["assigned_address"]:
+                    assigned = children.origin["name"]
+                view.location_line(assigned, impact["assigned_address"])
+            ui.label(t("loc_unchanged")).classes("text-xs text-slate-600")
 
 
 def open_movement_dialog(api, item, error_message, on_saved):
-    selected = {}
+    destinations = {}
     reviewed = {}
     edit_title = render_message("webui.change_location.label.change_location_ee3c1037")
     review_title = t("review_move")
 
+    def packing_target():
+        target = destinations.get("current")
+        if target and target.get("box_id") and target["box_id"] != item.get("current_box_id"):
+            return target
+
     def movement():
         changes = changed_locations(controls, item)
-        if selected:
-            changes["accompanying"] = [{"id": key, "version": value} for key, value in sorted(selected.items())]
+        if children.confirmed:
+            changes["accompanying"] = [
+                {"id": key, "version": row["version"]} for key, row in sorted(children.confirmed.items())
+            ]
         return changes
 
     def update_save():
         save.set_enabled(bool(reviewed and (reason.value or "").strip()))
 
+    def show_actions(active):
+        packing = bool(packing_target() or (
+            item.get("current_box_id") and item.get("current_space_id") is None
+            and not changed_locations(controls, item)))
+        unsaved.set_visibility(packing and not active)
+        cancel.set_visibility(not active and not packing)
+        reason.set_visibility(active or not packing)
+
     def show_review(active):
         heading.set_text(review_title if active else edit_title)
+        emblem.set_name("visibility" if active else "swap_horiz")
+        show_actions(active)
         edit_fields.set_visibility(not active)
         comparison.set_visibility(active)
-        affected.set_visibility(active)
+        affected.set_visibility(active and bool(affected.default_slot.children))
         review.set_visibility(not active)
         back.set_visibility(active)
         save.set_visibility(active)
@@ -144,16 +191,22 @@ def open_movement_dialog(api, item, error_message, on_saved):
                 return
             comparison.clear()
             with comparison:
-                location_comparison(item, changes, impact, "current", render_message("entity_metadata.field.current_location"))
+                current_review(item, changes, impact, children, destinations.get("current"))
                 location_comparison(item, changes, impact, "assigned", render_message("entity_metadata.field.assigned_location"))
+                children.review()
             affected.clear()
             with affected:
-                affected_items(impact)
+                affected_items(impact, children.confirmed, packing=bool(packing_target()))
             reviewed.update(changes=changes, key=str(uuid4()), token=impact["review_token"])
             show_review(True)
-            heading.run_method("focus")
+            if packing_target():
+                reason.run_method("focus")
+            else:
+                heading.run_method("focus")
         except ApiError as err:
-            feedback.set_text(error_message(err))
+            if dialog.value and movement() == changes:
+                feedback.set_text(error_message(err))
+                await children.refresh_after_conflict(err)
         finally:
             review.set_enabled(bool(changed_locations(controls, item)))
 
@@ -174,44 +227,65 @@ def open_movement_dialog(api, item, error_message, on_saved):
         except ApiError as err:
             show_review(False)
             feedback.set_text(error_message(err))
+            await children.refresh_after_conflict(err)
             return
         finally:
             back.enable()
             reason.enable()
+        if target := packing_target():
+            ui.notify(t("move_saved"), caption=target["name"], type="positive")
         dialog.close()
         await on_saved(saved)
 
-    with ui.dialog() as dialog, ui.card().props("data-movement-dialog").classes(
-            "w-[640px] max-w-full max-h-[90dvh] flex-nowrap gap-0 p-0 overflow-hidden"):
-        with ui.row(wrap=False).props("data-movement-header").classes(
-                "w-full shrink-0 items-center gap-3 px-5 py-4 border-b border-slate-200", remove="row"):
-            ui.icon("swap_horiz", size="24px").props("aria-hidden=true").classes("shrink-0 rounded-lg bg-blue-50 p-2 text-primary")
-            with ui.column().classes("min-w-0 gap-1"):
-                heading = ui.label(edit_title).props("role=heading aria-level=2 tabindex=-1").classes("text-xl font-semibold leading-tight")
-                with ui.row().classes("items-baseline gap-x-2 gap-y-0 text-sm text-slate-600", remove="row"):
-                    if item.get("aggregation_number"):
-                        ui.label(item["aggregation_number"]).props("dir=ltr").classes("font-medium break-all")
-                    if item.get("title"):
-                        ui.label(item["title"]).props("dir=auto").classes("min-w-0 break-words")
-        with ui.column().classes("w-full min-h-0 flex-nowrap gap-4 overflow-y-auto px-5 py-4"):
+    def changed():
+        changes = changed_locations(controls, item)
+        review.set_enabled(bool(changes))
+        children.update(controls, destinations.get("current"))
+        initial.set_visibility((changes.get("current_space_id") or 0) > 0)
+        show_actions(False)
+
+    def show_source(origin):
+        source.clear()
+        with source:
+            view.location_line(item.get("current_box_code") or (origin or {}).get("name"),
+                               item.get("effective_current_location") or item.get("current_location"))
+
+    def dismiss():
+        if reviewed:
+            show_review(False)
+        else:
+            dialog.close()
+
+    with ui.dialog() as dialog, ui.card().props("data-movement-dialog").classes(CARD):
+        heading, emblem = movement_header(item, edit_title, "swap_horiz", dismiss)
+        with ui.column().classes(view.BODY):
             with ui.column().classes("w-full gap-3") as edit_fields:
-                controls = movement_fields(api, item, unit=True, error_text=error_message, reason_field=lambda:reason)
-                if (item.get("current_space_id") or 0) > 0 or item.get("effective_current_location"):
-                    ui.button(t("accompanying"), on_click=lambda: choose_accompanying(
-                        api, item["id"], selected, feedback, error_message)).props("flat")
+                initial = ui.column().classes("w-full gap-0")
+                initial.set_visibility(False)
+                controls = movement_fields(api, item, unit=True, error_text=error_message, destinations=destinations)
+                children = ChildSelection(api, item, dialog, error_message, show_source)
+                with initial, view.action_row().classes(view.GROUP + " items-center flex-nowrap"):
+                    ui.icon("place", size="21px", color="primary")
+                    with ui.column().classes("flex-1 min-w-0 gap-0 font-semibold"):
+                        ui.label(view.caption("current")).classes("text-xs text-slate-600")
+                        source = ui.column().classes("w-full gap-0")
+                        show_source(None)
             comparison = ui.column().props("data-movement-comparison").classes("w-full gap-3")
             reason = ui.textarea(t("move_reason")+" *", on_change=update_save).props(
-                "outlined rows=2 aria-required=true").classes("w-full")
+                "outlined rows=2 aria-required=true data-movement-reason").classes("w-full")
             reason.props["hint"] = t("missing_reason_hint")
             affected = ui.column().props("data-movement-impact").classes("w-full gap-2 border-t border-slate-200 pt-3")
             feedback = ui.label().props("role=alert").classes("text-negative text-sm")
             feedback.bind_visibility_from(feedback, "text", backward=bool)
-        with ui.row().classes("detail-action-row w-full shrink-0 justify-end items-center gap-2 border-t border-slate-200 px-5 py-3", remove="row"):
-            back = ui.button(t("previous"), on_click=lambda: show_review(False)).props("flat no-caps")
-            review = ui.button(review_title, icon="preview", on_click=preview).props("unelevated no-caps")
-            save = ui.button(render_message("common.action.save"), icon="save", on_click=submit).props("unelevated no-caps")
+        with view.action_row().classes(FOOT):
+            unsaved = ui.label(t("move_unsaved")).classes("me-auto " + view.MUTED).props("role=status")
+            cancel = ui.button(render_message("common.action.cancel"), on_click=dialog.close).props("flat no-caps")
+            back = ui.button(t("loc_back"), icon="chevron_left", on_click=dismiss).props("flat no-caps")
+            review = ui.button(review_title, icon="visibility", on_click=preview).props(view.PRIMARY)
+            save = ui.button(render_message("common.action.save"), icon="save", on_click=submit).props(view.PRIMARY)
         for control in controls.values():
-            control.on_value_change(lambda: review.set_enabled(bool(changed_locations(controls, item))))
+            control.on_value_change(changed)
         review.disable()
         show_review(False)
+    dialog.on("hide", dialog.delete)
     dialog.open()

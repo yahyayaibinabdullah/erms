@@ -60,6 +60,8 @@ def test_external_box_reference_at_registration_and_after_placement(client):
     detail = f"{BASE}/boxes/{box['id']}"
     placed = client.get(detail).json()
     assert placed["can_edit_reference"] and placed["external_reference"] == box["external_reference"]
+    entry, = client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"]
+    assert entry["external_reference"] == "EXT-12/ب"
     edit = detail + "/external-reference"
     assert client.put(edit, headers={"If-Match":str(box["version"])}, json=ref).status_code == 412
     assert client.put(edit, headers={"If-Match":str(placed["version"])}, json={"external_reference":" "}).status_code == 204
@@ -338,6 +340,117 @@ def test_box_contents_and_history_do_not_reveal_protected_items(client,aggregati
     assert client.post(f"{BASE}/boxes/{box['id']}/placement-preview",json={"current_space_id":a,"reason":"Return"}).status_code in (403,404)
 
 
+def test_repack_selected_children_from_unplaced_boxes(client, aggregation):
+    base = "/api/v1/aggregations"
+    def child(name, parent=aggregation, medium="mixed"):
+        response = client.post(base, json=dict(parent_aggregation_id=parent["id"], title=name,
+                                               aggregation_number=name, medium=medium))
+        assert response.status_code == 201, response.text
+        return response.json()
+
+    same, other, there, inherited, placed = [child(f"RP-{n}") for n in range(5)]
+    nested = child("RP-nested", other)
+    site, role, (shelf, _) = setup_storage(client, slots=False)
+    access = {"aggregation.view", "aggregation.location.change"}
+    for unit in (aggregation, same, other, there, inherited, placed, nested):
+        _set_aggregation_acl(unit["id"], role, access)
+    def box():
+        r = client.post(BASE+"/boxes", json={"registering_role_id":role}, headers=request_id())
+        assert r.status_code == 201, r.text
+        return r.json()
+    source, different, target = box(), register(client, site), box()
+    def path(unit):
+        return f"{base}/{unit['id']}"
+    def get(unit):
+        return client.get(path(unit)).json()
+    def change(unit, **fields):
+        return client.post(path(unit)+"/location", headers={"If-Match":str(get(unit)["version"])},
+                           json={"reason":"Repack files", **fields})
+    for unit, container in ((aggregation, source), (same, source), (other, different), (there, target)):
+        r = change(unit, current_box_id=container["id"])
+        assert r.status_code == 200, r.text
+    assert change(placed, current_space_id=shelf).status_code == 200
+    assert change(other, assigned_space_id=shelf).status_code == 200
+    choices = f"{BASE}/aggregations/{aggregation['id']}/accompanying-options"
+    params = {"destination_box_id":target["id"]}
+    assert client.get(choices).json()["total"] == 0
+    assert client.get(choices,params={"destination_box_id":source["id"]}).json()["total"] == 0
+    def options(**paging):
+        r = client.get(choices, params={**params, **paging})
+        assert r.status_code == 200, r.text
+        return r.json()
+    for index, (unit, container) in enumerate(((same, source), (other, different))):
+        data = options(limit=1, offset=index)
+        assert data["total"] == 2 and data["has_more"] == (index == 0)
+        assert data["origin"]["name"] == source["code"]
+        row, = data["items"]
+        assert row["id"] == unit["id"] and row["current_box_code"] == container["code"]
+        assert row["current_address"] == "Awaiting box placement"
+    selected = {k:row[k] for k in ("id","version")}
+    move = dict(current_box_id=target["id"], accompanying=[selected])
+    def preview(**overrides):
+        return client.post(path(aggregation)+"/location-preview", json={**move, **overrides})
+    assert preview(current_box_id=source["id"]).status_code == 422
+    for invalid in (inherited, there, placed):
+        assert preview(accompanying=[dict(id=invalid["id"],version=get(invalid)["version"])]).status_code == 409
+    assert preview(accompanying=[selected,selected]).status_code == 409
+    _set_aggregation_acl(other["id"], role, {"aggregation.view"})
+    assert options()["total"] == 1 and preview().status_code in (403,404)
+    _set_aggregation_acl(other["id"], role, access)
+    assert change(aggregation, **move).status_code == 412
+    selected["version"] = options()["items"][1]["version"]
+    review = preview()
+    assert review.status_code == 200, review.text
+    assert {r["entity_id"] for r in review.json()["affected_descendants"]} == {
+        other["id"], nested["id"], inherited["id"]}
+    assert get(aggregation)["current_box_id"] == source["id"]
+    assert get(other)["current_box_id"] == different["id"]
+    result = change(aggregation, **move, review_token=review.json()["review_token"])
+    assert result.status_code == 200, result.text
+    for unit in (aggregation, other, there):
+        assert get(unit)["current_box_id"] == target["id"]
+    for unit in (inherited, nested):
+        assert get(unit)["current_box_id"] is None
+        assert get(unit)["effective_current_location"] == "Awaiting box placement"
+    assert get(other)["assigned_space_id"] == shelf
+    assert get(same)["current_box_id"] == source["id"]
+    assert get(placed)["current_space_id"] == shelf
+
+
+def test_repack_rechecks_box_access_and_rolls_back_full_destination(client, aggregation):
+    unit = client.post("/api/v1/aggregations", json=dict(parent_aggregation_id=aggregation["id"],
+                       aggregation_number="CH-PACK", title="Child")).json()
+    site, role, _ = setup_storage(client, slots=False, count=1)
+    second, _, _ = setup_storage(client, slots=False, count=1, role=role)
+    parent, child = [f"/api/v1/aggregations/{u['id']}" for u in (aggregation, unit)]
+    source, other, target = register(client,site), register(client,second), register(client,site)
+    def move(path, box, **kwargs):
+        return client.post(path+"/location", json=dict(current_box_id=box["id"],reason="Repack",**kwargs),
+                           headers={"If-Match":str(client.get(path).json()["version"])})
+    for item, path, box in ((aggregation,parent,source), (unit,child,other)):
+        _set_aggregation_acl(item["id"],role,{"aggregation.view","aggregation.location.change"})
+        r = move(path,box)
+        assert r.status_code == 200, r.text
+    choices = f"{BASE}/aggregations/{aggregation['id']}/accompanying-options"
+    params = {"destination_box_id":target["id"]}
+    row, = client.get(choices,params=params).json()["items"]
+    selected = [{"id":row["id"], "version":row["version"]}]
+    review = client.post(parent+"/location-preview", json=dict(current_box_id=target["id"],accompanying=selected))
+    assert review.status_code == 200, review.text
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        db.execute("UPDATE space_sites SET box_limit=1 WHERE id=%s",(site["id"],))
+    failed = move(parent,target,accompanying=selected,review_token=review.json()["review_token"])
+    assert failed.status_code in (409,422), failed.text
+    assert client.get(parent).json()["current_box_id"] == source["id"]
+    assert client.get(child).json()["current_box_id"] == other["id"]
+    assert client.delete(f"{BASE}/sites/{second['id']}/grants/{role}/aggregation.location.change").status_code == 204
+    hidden = client.get(choices,params=params)
+    assert hidden.json()["total"] == 0 and other["code"] not in hidden.text
+    assert client.get(choices,params={"destination_box_id":other["id"]}).status_code == 404
+    assert move(parent,target,accompanying=selected).status_code == 409
+    assert client.get(parent).json()["current_box_id"] == source["id"]
+
+
 def test_separately_located_children_only_move_when_selected(client,aggregation):
     item=f"/api/v1/aggregations/{aggregation['id']}"
     kids=[client.post("/api/v1/aggregations",json={"parent_aggregation_id":aggregation["id"],"aggregation_number":"CH"+str(i),"title":"Child"}).json() for i in (1,2)]
@@ -353,6 +466,18 @@ def test_separately_located_children_only_move_when_selected(client,aggregation)
     choices=f"{BASE}/aggregations/{aggregation['id']}/accompanying-options"
     options=client.get(choices).json()["items"]
     assert [r["id"] for r in options]==[v["id"] for v in kids]
+    for offset in range(3):
+        page = client.get(choices, params={"limit": 1, "offset": offset}).json()
+        assert page["total"] == 2 and page["items"] == options[offset:offset+1]
+        assert page["has_more"] == (offset == 0)
+        assert page["origin"]["id"] == a and page["origin"]["name"] == "shelf"
+    for permissions in ({"aggregation.view"}, set()):
+        _set_aggregation_acl(kids[1]["id"], role, permissions)
+        restricted = client.get(choices).json()
+        assert restricted["total"] == 1 and restricted["items"] == options[:1]
+        denied = {k:options[1][k] for k in ("id","version")}
+        assert client.post(item+"/location-preview",json={"current_space_id":b,"accompanying":[denied]}).status_code in (403,404)
+    _set_aggregation_acl(kids[1]["id"], role, {"aggregation.view","aggregation.location.change"})
     selected={k:options[0][k] for k in ("id","version")}
     preview=client.post(item+"/location-preview",json={"current_space_id":b,"accompanying":[selected]})
     assert preview.status_code==200 and preview.json()["affected_descendant_count"]==1,preview.text
@@ -361,6 +486,7 @@ def test_separately_located_children_only_move_when_selected(client,aggregation)
     r=change(item,current_space_id=b,accompanying=[selected])
     assert r.status_code==200,r.text
     assert [client.get(p).json()["current_space_id"] for p in (item,*paths)]==[b,b,a]
+    assert [r["id"] for r in client.get(choices).json()["items"]] == [selected["id"]]
     _set_aggregation_acl(aggregation['id'],role,{"aggregation.view"})
     assert client.get(choices).status_code in (403,404)
 
@@ -713,6 +839,30 @@ def test_registration_sites_for_picker(client, aggregation):
     assert client.get(path, params={"aggregation_id":aggregation["id"]}).status_code in (403,404)
 
 
+def test_directory_orders_before_paging_and_returns_both_locations(client):
+    site, _, (one, two) = setup_storage(client)
+    boxes = [register(client, site) for _ in range(6)]
+    assert move_box(client, boxes[-1], current_space_id=one, assigned_space_id=two).status_code == 200
+    url = BASE + "/boxes"
+    for sort in ("code", "assigned", "current", "capacity"):
+        for desc in (False, True):
+            params = dict(sort=sort, descending=desc, limit=5)
+            first = client.get(url, params=params).json()
+            last = client.get(url, params={**params, "offset":5}).json()
+            assert first["total"] == last["total"] == 6
+            assert first["has_more"] and not last["has_more"]
+            rows = first["items"] + last["items"]
+            expected = list(reversed(boxes)) if desc else boxes
+            if not desc and sort in ("current", "assigned"):
+                expected = [boxes[-1], *boxes[:-1]]
+            assert [r["id"] for r in rows] == [b["id"] for b in expected]
+            placed = next(r for r in rows if r["id"] == boxes[-1]["id"])
+            assert placed["current_address"].endswith("/SL1") and placed["assigned_address"].endswith("/SL2")
+            assert placed["current_name"] == placed["assigned_name"] == "slot"
+    assert client.get(url, params={"sort":"other"}).status_code == 422
+    assert client.get(url, params={"offset":10}).json() == {"items":[], "total":6, "has_more":False}
+
+
 def test_box_full_status_does_not_depend_on_content_access(client, aggregation):
     other = client.post("/api/v1/aggregations", json={"classification_id":1,
         "aggregation_number":"PRIVATE-BOX-ITEM","title":"Confidential minutes"}).json()
@@ -742,7 +892,14 @@ def test_box_full_status_does_not_depend_on_content_access(client, aggregation):
             row, = client.get(awaiting,params={"view":"waiting","sort":"contents"}).json()["items"]
             assert row["member_count"] == visible and row["restricted"] is restricted
         assert row["full"] is full
-        assert client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"][0]["full"] is full
+        for order in ("code", "capacity"):
+            entry, = client.get(BASE+"/boxes",params={"q":box["code"], "sort":order}).json()["items"]
+            assert entry["full"] is full and entry["restricted"] is restricted
+            assert entry["has_visible"] is bool(visible)
+            if restricted:
+                assert entry["occupied"] is entry["reserved"] is entry["box_limit"] is None
+            else:
+                assert entry["occupied"] + entry["reserved"] == visible and entry["box_limit"] == 2
 
     check(0, False, False)
     for item in (aggregation,other):
@@ -768,6 +925,8 @@ def test_box_full_status_does_not_depend_on_content_access(client, aggregation):
         changed = client.post(path+"/location",headers={"If-Match":str(client.get(path).json()["version"])},
                               json={"current_box_id":current,"assigned_box_id":box["id"],"reason":"Reserve home"})
         assert changed.status_code == 200, changed.text
+    entry, = client.get(BASE+"/boxes",params={"q":box["code"]}).json()["items"]
+    assert (entry["occupied"], entry["reserved"]) == (1, 1)
     _set_aggregation_acl(other["id"],role,set())
     check(1, True, True, placed=True)
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:
@@ -825,6 +984,9 @@ def test_register_pack_and_receive_before_site_exists(client, aggregation):
     assert packed.json()["effective_current_location"] == "Awaiting box placement"
     assert client.get(unit).json()["can_view_current_box"]
     assert client.get(path).json()["full"] is None
+    entry, = client.get(BASE+"/boxes", params={"q":box["code"]}).json()["items"]
+    assert entry["box_limit"] is entry["full"] is None
+    assert (entry["occupied"], entry["reserved"]) == (1, 0)
     assert client.get(path+"/members").json()["items"][0]["id"] == aggregation["id"]
     assert client.delete(path,headers=request_id()).status_code != 204
     site,_,(shelf,) = setup_storage(client, slots=False, count=1,role=role)
@@ -882,7 +1044,8 @@ def test_other_role_cannot_open_or_register_box(client):
     box = client.post(BASE+"/boxes",json={"registering_role_id":role},headers=request_id()).json()
     other = manager(client)
     assert other != role
-    assert client.get(BASE+"/boxes").json()["items"] == []
+    for order in ("code", "capacity", "current", "assigned"):
+        assert client.get(BASE+"/boxes",params={"sort":order}).json() == {"items":[], "total":0, "has_more":False}
     assert not client.get(BASE+"/box-options",params={"side":"current","selected_id":box["id"]}).json()["items"]
     path = BASE+"/boxes/"+str(box["id"])
     assert client.get(path).status_code == 404
