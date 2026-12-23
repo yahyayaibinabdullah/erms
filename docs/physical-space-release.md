@@ -417,6 +417,90 @@ maximum was 966 ms. No click exceeded three seconds.
 
 ## Space performance check after each change
 
+The [self-approval checks](verification/physical-self-approval-2026-12-23.md)
+cover request and loan extension approval. Apply migration 163 after 162.
+Install the matching API and WebUI. Synchronize the catalogue and review
+the two new Arabic drafts. Check the notice, the role restriction and the
+history for each item. Check that an extension request still needs a reason.
+
+The [advance approval checks](verification/physical-advance-booking-2026-12-23.md)
+cover accepted dates, conflicting bookings, earlier request access and
+the wait for reshelving. Apply migration 162 after 161. Deploy the matching
+API and WebUI. Synchronize the catalogue. Review the seven Arabic drafts.
+Measure all 20 pages of a 100-item request and check denied access.
+
+The [request explanation checks](verification/physical-request-explanations-2026-12-23.md)
+cover the 28 rules, custody and history. Apply migration 161 after 160.
+Deploy the matching API and WebUI. Synchronize the catalogue and add
+missing Arabic drafts. Review the 13 new drafts before publication.
+Check that routine confirmation works with no explanation. Check that
+a worker cannot submit a failed delivery without a cause and next action.
+
+The [receipt and reshelving checks](verification/physical-receipt-reshelving-2026-12-22.md)
+cover separate confirmations, partial batches and different homes.
+Deploy the API and WebUI together. Synchronize the catalogue. Review
+the 37 new Arabic drafts. This change needs no migration or new privilege.
+Remove any storage location or box ID from receipt commands. A client
+can send an optional staging note. Keep location and box IDs for reshelving.
+
+The [return and rejection checks](verification/physical-return-decisions-2026-12-22.md)
+cover both directions of transit, a previous return request, a pending
+extension and the two deadline views. Apply migration 160 after 159.
+Deploy the API and WebUI together. Synchronize the catalogue. Review
+the 14 new Arabic drafts before publication.
+
+The [extension checks](verification/physical-extension-approval-2026-12-22.md)
+cover one, two and 100 items. Deploy the API and WebUI together. Synchronize
+the catalogue. Review the 44 Arabic drafts before publication. This change
+needs no database migration or additional privilege.
+
+The [delivery window checks](verification/physical-delivery-window-2026-12-22.md)
+cover the time limits in Request details and separate dispatches.
+Deploy the API and WebUI together. Synchronize the catalogue and review
+the 12 new Arabic drafts. This change needs no migration or new privilege.
+
+The [picklist checks](verification/physical-picklist-2026-12-22.md) cover
+migration 159, the Word layout, bilingual printing and changes to delivery
+dates. Check the 50-item picklist in the populated fixture. Check each
+five-item page, the last number, a number with no match and denied access.
+Keep the original reference for all existing operations.
+
+The [grouped request checks](verification/physical-request-groups-2026-12-21.md)
+cover SPM-09 through SPM-13. Verify migration 158 after migration 157.
+Deploy both services together. Synchronize the catalogue for the target
+database. Review the 46 new Arabic drafts. Check the two queues, request
+items, history and common approvers with the populated API fixture. Use
+the original performance reference for operations that have earlier samples.
+
+The [installation checks](verification/physical-request-installation-2026-12-21.md)
+cover SPM-10, MSG-018 and MSG-019. Check registration with Python and SQL.
+Verify the administrator options, rollback and repeat deployment.
+See the [checks for all categories](verification/notification-categories-2026-12-21.md).
+
+The [referral and decision checks](verification/physical-request-referral-2026-12-21.md)
+cover SPM-09, SPM-10, SPM-11 and SPM-13. Check the eligible people, decision
+authority, item link and loss of access. Verify migrations 156 and 157.
+Deploy the matching API and WebUI. Synchronize the catalogue on the target
+database. Review the 53 new Arabic drafts. Follow the [notification setup
+procedure](../database/seeds/README.md#notification-installation)
+for both new installations and upgrades.
+
+The [physical request return date checks](verification/physical-request-return-dates-2026-12-21.md)
+cover both queues, the details calendar and the date sort. Deploy the API and
+WebUI together. Restart both services to load the changes. Synchronize the
+catalogue for the target database. Review the 19 new Arabic drafts before
+publication. No schema migration or permission change is necessary.
+
+The [placement review checks](verification/placement-review-2026-12-20.md)
+cover the home comparison and the visibility of the confirmation control.
+Restart the WebUI to load the change. Use the standard catalogue update
+for the two new labels. No schema or API change is necessary.
+
+The [batch packing record](verification/batch-packing-2026-12-20.md)
+covers the four-item selector pages, scans, batch review, save and the
+order of the updated holdings. Deploy the API and WebUI together. Use the
+existing movement permissions. This update needs no database migration.
+
 The [scanner verification record](verification/physical-scanner-2026-12-17.md)
 links the movement and inventory checks to the large Site measurements.
 The [worker badge record](verification/worker-badges-2026-12-17.md) includes
@@ -443,6 +527,13 @@ and the data in its directory. Do not change a baseline to clear a failure.
    The grid requests 24 children per page. The Holdings check reads five rows
    per page for 52 boxes, 56 aggregations and 105 boxes that await placement.
    It also checks 50 members per page, location details and denied access.
+   Check all 56 submitted items in **My requests** and **Staff queue**.
+   In the staff request details, verify 12 pages of five items and six
+   pages of ten items. Request the review selection with the first page
+   only. Check the IDs, order, counts and denial of access. Keep the
+   separate 50-item page check for comparison.
+   Sort by **Return date**. Use pages of 25 items. Check the order for equal
+   return dates, the proposal, the absence of a deadline and denied access.
    The Boxes tab requests five rows per page. Check all 53 pages of 263 boxes
    for each order. Verify references, locations, capacity, totals and denied
    access. Keep the separate 50-row directory and prefix checks for comparison.

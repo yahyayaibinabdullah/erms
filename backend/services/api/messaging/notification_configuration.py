@@ -18,7 +18,7 @@ from .content import body, subject, invalid
 from .models import Input, Selector
 from .config import LIMITS
 from ..entity_localization import localized_labels
-from ..audit_context import correlation_id_context, event_source_context
+from ..audit_context import actor_type_context, correlation_id_context, event_source_context
 
 ADMIN = "messaging.notifications.administer"
 
@@ -62,12 +62,17 @@ def require_admin(c, user):
 
 
 def audit(c, user, operation, code, version_id, reason, **metadata):
+    # Initial setup runs before the administrator can sign in.
+    bootstrap = event_source_context.get() == "seeding" and actor_type_context.get() == "automated_process"
+    if bootstrap:
+        metadata["administrator_id"] = user
     c.execute(
         """INSERT INTO event_history(entity_type,entity_id,operation,actor_user_id,actor_type,source,reason,correlation_id,metadata,changed_fields)
-        VALUES ('system_notification',0,%s,%s,'user',%s,%s,%s,%s,%s)""",
+        VALUES ('system_notification',0,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (
             operation,
-            user,
+            None if bootstrap else user,
+            "automated_process" if bootstrap else "user",
             event_source_context.get(),
             reason,
             correlation_id_context.get() or uuid4(),

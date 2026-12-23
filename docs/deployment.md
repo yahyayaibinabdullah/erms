@@ -39,12 +39,17 @@ supervisors or mail infrastructure.
 1. Prepare PostgreSQL, the service account, Python environments and the feature
    dependencies described under [server preparation](#server-preparation-and-configuration).
 2. For a new empty database, run `backend/services/api/.venv/bin/python tools/initialize_database.py`.
-   For an existing database, apply pending upgrades through migration 091;
-   do not rerun the fresh-install files. Follow
+   The installer registers all 35 notification types.
+   For an existing database, apply the pending upgrades for this release.
+   Run the [registration command](../database/seeds/README.md#existing-database)
+   in the deployment job to add any missing types.
+   Do not rerun the fresh installer. Follow
    [database instructions](../database/README.md) and the reviewed
    [settings migration/readiness procedure](application-settings-upgrade.md).
 3. Configure the service environment files, database application settings,
-   authentication/bootstrap, encryption key and required seeds. For disposition,
+   authentication/bootstrap, encryption key and required seeds. Select
+   [activation by category](../database/seeds/README.md#notification-installation)
+   during first administrator setup. For disposition,
    complete the [initial configuration checklist](operations.md#141-initial-setup-and-configuration),
    including roles, destinations, classifications, document templates and SMTP.
 4. Start and verify the API, then the frontend/proxy. Install the independent
@@ -822,8 +827,7 @@ The Linux regression driver is `tools/linux_search_cleanup/verify.py`. Run it on
 inside a **new disposable Linux VM or isolated systemd container**, with the real
 units at `/etc/systemd/system/`, source/dependencies at `/opt/erms`, and a freshly
 created PostgreSQL 18 database named `erms_linux_cleanup_<unique suffix>`.
-Initialize from the canonical schema, required reference seed and baseline, then
-apply the messaging, hold-notification and relationship-type seeds used by the
+Run the fresh installer. Then apply the hold and relationship type seeds used by the
 disposable API runner. Configure `/etc/erms/api.env` for that database with
 `API_WORKERS=2`, `API_RELOAD=false`, `API_HOST=127.0.0.1`. Enable cleanup (leave API
 disabled) before boot, so the driver can verify independent boot startup.
@@ -948,9 +952,19 @@ managed database described above.
 ## System notification readiness and administration
 
 For upgrades through messaging Phase 4, apply migrations 033, 034, 035, and
-`036_notification_administration_guards.sql` in order. Initialize an empty
-database from `database/schema.sql` alone, then run the separate catalogue seeds
-as described in [the seed guide](../database/seeds/README.md).
+`036_notification_administration_guards.sql` in order. For an empty database,
+use the [fresh installer](../database/README.md#new-database). It installs the
+messaging privileges and registers all 35 notification types.
+Select categories independently. For example, to activate physical requests, add
+`--activate-physical-request-notifications --operational-owner "Archive operations"`
+to the first administrator command. Omit both options to keep the types inactive.
+For an existing instance, include the
+[registration or activation command](../database/seeds/README.md#notification-installation)
+in the deployment procedure after the database upgrade.
+The command checks the administrator's privilege before it registers a type.
+It preserves active versions, custom templates, drafts and disabled versions.
+If a check fails, the command rolls back all changes from that run.
+See the [installation checks](verification/notification-categories-2026-12-21.md).
 
 Each API process explicitly assembles its code-owned notification definitions.
 Startup compares these contracts with the database without repairing or seeding
@@ -972,10 +986,9 @@ publish its templates in new active configuration versions before enabling it.
 Language enablement and configuration activation are guarded against concurrent
 changes in PostgreSQL.
 
-This subsystem revision does not invent any business notification triggers.
-The production definition list is initially empty. A separately approved
-feature explicitly adds its definition to `application_definitions()` in
-`backend/services/api/messaging/notification_registry.py`. The disposable
+Add each approved feature to the [shared notification catalogue](../backend/services/api/messaging/notification_catalogue.py).
+Follow the [procedure for new types](../database/seeds/README.md#add-a-notification-type).
+The application registry and the installer use the same category list. The disposable
 browser preview producer in `tools/notification_preview.py` is test tooling and
 is never assembled by the production application.
 
@@ -1087,9 +1100,10 @@ fresh disposable databases, verifies upgrade parity, and drops them afterwards.
 For an existing deployment, apply
 `database/migrations/038_legal_hold_notifications.sql` after migration 037,
 followed by `database/migrations/039_localized_notification_producer_names.sql`.
-New databases use `database/schema.sql` alone. Then run the separate catalogue
-seed `database/seeds/hold-notification-producers.sql` against that deployment.
-The API explicitly registers the matching two Python contracts at startup.
+The fresh installer registers both hold types. Use `--activate-hold-notifications`
+and the owner option during first administrator setup for immediate activation.
+For upgrades, use the [deployment utility](../database/seeds/README.md#existing-database)
+after the required migrations.
 
 After reviewing the supplied English/Arabic templates in
 `database/seeds/hold-notification-templates.json`, install and activate their
@@ -1097,7 +1111,7 @@ initial configuration with an existing active person account that has
 `messaging.notifications.administer`:
 
 ```sh
-backend/services/api/.venv/bin/python -m tools.configure_hold_notifications \
+backend/services/api/.venv/bin/python -m tools.configure_notifications --feature hold \
   --administrator-id ADMINISTRATOR_ID \
   --operational-owner 'Legal governance'
 ```
@@ -1122,10 +1136,10 @@ has been purged. No reminders are sent after expiry.
 ### Localized notification producer names
 
 Apply migration `039_localized_notification_producer_names.sql` after 038, then
-rerun `database/seeds/hold-notification-producers.sql`. The seed fills missing
+use the deployment utility to register the types. It fills missing
 English and Arabic names without replacing existing names, localized wording,
 active configuration versions, or message templates. Fresh databases use the
-canonical schema and then the separate seed. No UI translation catalogue keys
+same files in the installer. No UI translation catalogue keys
 are added for these entity names. Restart the API and WebUI to load the updated
 name projection and rendering code if automatic reload is disabled.
 
@@ -1161,8 +1175,8 @@ assignment producer (contract version 3): assignment notifications go only to
 the newly assigned person. Existing configuration versions and
 wording are preserved; review existing personal-assignment wording before using
 it for governors. New configurations use the neutral English/Arabic templates
-in `database/seeds/hold-notification-templates.json`. New databases still use the
-canonical schema alone, followed by the separate latest producer seed.
+in `database/seeds/hold-notification-templates.json`. For a new database, run
+the separate hold registration file after the fresh installer.
 
 Content and authentication policies are now database-owned Administration Settings.
 Review and apply the extended legacy migration before deploying Phase 5 code; see
@@ -1210,7 +1224,7 @@ This creates and drops a uniquely named disposable database and checks all 34
 privileges, dependency validity, exact-match promotion, migration reapplication,
 and rollback on customized-profile conflicts. Canonical provisioning also
 includes the existing `messaging.user_messages.exchange` privilege needed by
-this profile; the optional messaging seed remains compatible.
+this profile. The fresh installer also loads the messaging privilege catalogue.
 
 The default Arabic profile name is **مسؤول الملفات**, matching the existing
 File Administrator terminology. Schema provisioning and migration 073 fill a
@@ -1463,6 +1477,52 @@ settings are required.
 ### Converted preview storage
 
 Apply migration `118_converted_preview_renditions.sql` to existing databases before deploying the updated API, WebUI and session-cleanup worker. Restart those services after the migration. Each viewer retains one temporary PDF per visited converted component until close. While the viewer is open and connected, it renews its renditions every 2 minutes. Each successful renewal or authorized read sets the expiry to 10 minutes from that request. If the viewer is abandoned, the cleanup worker removes expired renditions on its next eligible pass (every 60 seconds by default). After a long sleep or disconnection, returning to the component may require a fresh conversion. Viewer-scoped reuse requires no migration beyond 118. The unlogged rendition tables contain temporary document bytes. For logical backups, exclude their data and retain their schema. See [converted preview cleanup and deployment](../specs/optimize-preview-rendering.md#cleanup-and-deployment) for table names, expiry and backup options.
+
+### Approval of physical requests and loan extensions by the requester
+
+For an upgrade, apply [migration 163](../database/migrations/163_physical_self_approval.sql)
+after 162. A new installation uses the current schema. Install the matching
+API and WebUI. Synchronize the catalogue on the same database. Keep the
+retired question and its translation history in the database. Add the two
+missing Arabic drafts and review them before publication. Restart the services.
+Verify that a qualified requester can approve without an explanation.
+Check that an unqualified requester cannot approve.
+
+### Advance approval of physical requests
+
+On an upgrade, apply [migration 162](../database/migrations/162_physical_advance_booking.sql)
+after 161 and before the matching API and WebUI. A new installation uses
+the current schema. No data conversion or new privilege is necessary.
+Synchronize the catalogue on the target database. Add the seven missing
+Arabic drafts and review them before publication. Restart the services.
+Check that an earlier loan can permit a later booking. Check that picking
+stays unavailable until staff confirm reshelving.
+
+### Physical request explanations
+
+For an upgrade from 159, apply [migration 160](../database/migrations/160_physical_return_requests.sql).
+Then apply [migration 161](../database/migrations/161_physical_request_explanations.sql).
+Schedule the change when no worker is updating request items. The migration
+needs an exclusive lock on the line table. Install the matching API and WebUI.
+Synchronize the catalogue on the same database. Add missing Arabic drafts
+without replacing existing translations. Review them before publication.
+A new installation includes both checks.
+
+A routine action can now store a null explanation. Do not restore the old
+column constraint or fill previous entries with made-up reasons. If necessary,
+restore the previous clients and keep the new schema. Check the
+[request rules](../specs/physical-records-and-space-management.md#explanations-for-physical-requests).
+
+### Physical request picklist
+
+For an upgrade from 158, apply [migration 159](../database/migrations/159_physical_request_dates.sql).
+Use the canonical schema for a new installation. Deploy the API, WebUI,
+catalogue and [Word template](../templates/physical-requests/README.md) together.
+Keep `templates/physical-requests/picklist.default.docx` under the application
+root. Preserve the administrator's `picklist.custom.docx` on each API server.
+The API uses LibreOffice and the document size and conversion time limits.
+Check the Arabic and English text on a multi-page A4 preview. Check the
+PDF download. A print failure must leave the request unchanged.
 
 ### LibreOffice conversion pool
 

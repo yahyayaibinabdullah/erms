@@ -68,10 +68,9 @@ for unpublished keys; EN/AR component tests exercise the new Arabic wording.
    `python -m backend.services.api.disposition.destruction_worker --watch
    --batch-size 1 --interval-seconds 5`. It rechecks 068 and does no work while
    the canonical release function is false.
-5. Reconcile the optional destruction outcome producer through the existing
-   `database/seeds/disposition-notification-producers.sql`, then configure,
-   review and activate its language templates/audience in Notification
-   Administration. No notification template or producer is activated implicitly.
+5. Use the [notification installation procedure](../database/seeds/README.md#notification-installation)
+   to register the types. Activate the disposition category during setup
+   or configure individual types in Notification Administration.
    Seed/review/publish the new translation drafts through the existing workflow.
 
 No environment variables or templates changed. All 36 API settings pass template

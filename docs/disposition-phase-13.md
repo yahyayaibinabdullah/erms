@@ -86,10 +86,8 @@ The full task workspace remains with its Phase 16 browser acceptance gate.
   pass validation.
 - Apply **058 after 057** to an existing database. This task did not migrate
   `demo` or any other persistent database.
-- Seed `database/seeds/disposition-notification-producers.sql` separately when
-  deploying the feature. The seed preserves existing configurations. Configure
-  and activate the producer through existing Notification Administration after
-  reviewing language templates. No automatic activation or publication occurs.
+- Use the [notification installation procedure](../database/seeds/README.md#notification-installation).
+  The installer registers the disposition types. Activation is optional.
 - Restart API, WebUI and the eligibility worker after deployment. There are no
   new environment variables or template changes; the API template check passes.
 - Phase 14 should invoke the private routing functions only inside a complete

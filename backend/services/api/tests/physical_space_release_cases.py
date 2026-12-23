@@ -413,7 +413,7 @@ def test_destination(client, tmp_path_factory):
     migrations = [
         Path(p) for p in os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"].split(os.pathsep)
     ]
-    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 155)]
+    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 164)]
     with db() as conn:
         assert (
             conn.execute("SELECT max(version) AS v FROM schema_migrations WHERE version <> '152_site_export_download_period'")

@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.21, 19 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.36, 23 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,39 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.36 changes [rule 7](#explanations-for-physical-requests) for approval by the requester.
+Revision 1.35 specifies [advance approval during an earlier loan](#advance-approval-during-an-earlier-loan).
+Revision 1.34 specifies [when an explanation is necessary](#explanations-for-physical-requests).
+Revision 1.33 specifies separate receipt and reshelving in section 8.1.
+
+Revision 1.32 specifies return requests and the rejection of extensions in section 8.2.
+
+Revision 1.31 specifies the approval of loan extensions in section 8.2.
+Revision 1.30 specifies the delivery window in Request details.
+
+Revision 1.29 specifies the bilingual Word picklist and date changes before
+dispatch. See sections 8 and 11.2.
+
+Revision 1.28 specifies review in request details. See sections 8 and 11.2.
+
+Revision 1.27 specifies grouped physical requests, picklists and recipient
+actions. See sections 8 and 11.2.
+
+Revision 1.26 specifies automatic registration and optional activation of
+physical request notifications. See section 8.2.
+
+Revision 1.25 specifies the referral recipients, request decisions and
+the item link in the Inbox. See section 8.
+
+Revision 1.24 specifies the return date in the two request queues and in
+**Request details**. See section 8.2.
+
+Revision 1.23 specifies the comparison of assigned homes and the fixed
+confirmation control in **Place box**. See section 4.3.
+
+Revision 1.22 specifies one review and one reason for each batch of
+aggregations that a worker packs into a box. See section 4.3.
 
 Revision 1.20 extends child selection to moves between boxes that await
 placement. See section 5.
@@ -446,6 +479,42 @@ present member in the same transaction. Check the destination and all affected
 contents again. Record packing and receipt in movement history. An unplaced box
 with contents cannot be deleted or used as an empty replacement.
 
+#### Pack aggregations from box details
+
+Use **Pack aggregations** to select one or more physical or mixed aggregations
+for this box. Apply the existing box and aggregation movement permissions.
+Show the box illustration, code, location or placement state and projected
+capacity at selection and review. Count each current or assigned member once.
+Show only new claims in the addition to the existing count. Apply the rules
+for restricted contents and unknown limits above. A reservation for the
+selected aggregation can supply its position in a full box.
+
+1. **Select.** Start with an empty list. Search by part of the number or
+   title. Browse the classification scheme and its aggregation branches.
+   Accept repeated active aggregation label scans or exact aggregation
+   numbers. A scan only selects the item. Show four results per page.
+   Show the title, number and permitted current box information. Keep the
+   list when the worker changes the page, query or selection method.
+   Prevent duplicate entries and entries that would make no change.
+   Stop new claims at a known visible limit. Apply the group transaction limit.
+2. **Review.** Show the packing list with folder or box illustrations.
+   Show the effect on assigned homes and the permitted inherited effects.
+   Allow removal before saving. Repeat the review after a removal. Return to
+   selection if the list becomes empty. **Back** retains the list and reason.
+   **Cancel** discards unsaved changes.
+3. **Save batch.** Require one nonblank reason after a successful review.
+   Check versions, permissions, membership, custody, security, capacity and
+   inherited effects again. Commit all changes and events in one transaction.
+   Reject a stale review. Record the same reason for each changed aggregation.
+   A retry of the same confirmation returns its receipt without a second move.
+   Show success and refresh the holdings only after confirmation. Show the
+   permitted members of this batch first. Highlight them and show the reason.
+   Start the next batch with no selections and a blank reason.
+
+Keep the existing current and assigned membership choices where applicable.
+An unplaced box without a home changes only current membership. Section 5
+still applies when the worker starts from an aggregation.
+
 **Manual receipt.** Staff can pack a box before the receiving store selects a space.
 Do not require a destination or an assigned home to record this physical fact.
 A box can arrive before staff decide where to keep it. Do not create a dispatch,
@@ -469,10 +538,24 @@ that member's home. Never record the member as present because of a home change.
 Apply the existing custody restrictions. Permit permanent placement at the current
 address after temporary placement. Do not require staff to unpack and repack.
 
-Require a reason. Show the affected members, their previous homes, the effect on
-reservations, and any absent assigned members before the write. Page the list.
-Require physical confirmation for temporary and permanent placement. A return to
-the edit step clears confirmation. Check access, version, destination, membership,
+Require a reason. In the review for temporary or permanent placement, use the
+heading **Proposed placement**. Show the selected operation and the proposed
+box locations. Keep the review separate from the write.
+
+Show the affected members by page. Identify absent assigned members. Compare
+**Existing assigned home** and **New assigned home** for each member. Use
+the effective existing home, including an inherited home. Keep restricted
+locations hidden. Show **Not assigned** for an empty home. For a temporary
+placement, show the same home in both columns. For a permanent placement,
+show the destination as the new home. For a change to the box reservation
+alone, show the new home only for affected assigned members.
+
+Show the number of previous homes to replace for permanent placement. Show
+the replacement warning only if the review finds at least one replacement.
+Keep the physical confirmation checkbox in the fixed footer above the
+actions for temporary and permanent placement. Keep the placement button
+disabled until the worker selects the checkbox. Clear confirmation when the
+worker returns to the edit step. Check access, version, destination, membership,
 security, custody, and capacity again. Reject a stale review. Write all changes
 and their movement events in one transaction. Keep independent controls to clear
 a location when no membership depends on it.
@@ -1049,8 +1132,8 @@ lines can be processed in explicit subsets. Never omit a failed item from a conf
 | Pick list | Open the approved request. Scan selected items and own badge. Review mismatches. | Record which items the worker picked. The return clock starts at actual dispatch. |
 | Dispatch | Open eligible lines. Scan departing items and own badge. Check custody and Taken to. | Record actual dispatch, outside location, custody, and per-line deadline. Keep each item's return claims. |
 | Delivery or handover | Scan items on dispatched lines. Verify the intended recipient, by badge if available. Scan own badge. | Record actual handover, recipient, time, and affected lines. |
-| Return receipt | Scan returned items, the receiving space if registered, and own badge. Review condition and discrepancies. | Record actual receipt and custody or space. Stop borrower reminders for received lines. Keep reshelving open. |
-| Reshelving | Scan each terminal destination, items, applicable box, and own badge. Check the assigned home and box. | Record actual placement and complete the confirmed lines. A different home requires a governed reassignment. |
+| Return receipt | Scan the returned items and your badge. Record the condition. Add discrepancies and a staging area if applicable. | Transfer custody to the worker. Stop borrower reminders for received lines. Keep reshelving open. |
+| Reshelving | Scan the assigned destination, the assigned box if applicable, and the items. Repeat for each destination. Scan your badge. | Check each home and box again. Record placement and complete only the verified lines. A different home requires a governed reassignment. |
 | Label reprint | Scan the existing entity or find it by authorized lookup. Review the identity and select reprint. | Print the same identifier. Preserve the box and its placements. |
 | Physical box replacement | Identify the old and new boxes. Check transferred contents, assigned members, placement, and own badge. | Transfer the memberships and retire the old box under section 4.3. Retain the custody of absent items. |
 
@@ -1074,7 +1157,7 @@ aggregations and independent record loans. Preserve existing controls on digital
 
 Keep a request header and a separate line for each item. Support partial approval, dispatch,
 delivery, receipt, and reshelving. Keep the other lines open. Record each transition, actor,
-reason, time, and version.
+time and version. Keep each explanation that the user gives.
 
 | Stage | Line states in order |
 | --- | --- |
@@ -1082,22 +1165,45 @@ reason, time, and version.
 | Delivery | `preparing` → `in_transit` → `on_loan` |
 | Return | `return_in_transit` → `received` → `reshelved` |
 
-Use `rejected` and `cancelled` before dispatch. After dispatch, use recall and return.
+Use `rejected` and `cancelled` before dispatch. During delivery, record delivery or its failure. Request a return only after delivery.
 Calculate overdue from the outstanding obligation and its due timestamp.
 
 The Site administrator reviews availability, competing periods, loans, access, and delivery.
-Show conflicts. The administrator can queue the request, reject it with a reason, or propose a
-new window for requester acceptance. A filing ancestor and descendant conflict only if they
+Show conflicts. The administrator can reject a request or propose a new
+window for requester acceptance. If the administrator stops without a decision,
+keep the request unchanged. Do not offer **Keep in queue**. A filing ancestor and descendant conflict only if they
 claim the same physical unit. Prevent overlapping exclusive allocations during concurrent
 approval.
 
 An administrator may decide a routine request or refer it to an authorized approver with
 `physical_requests.approve`. There is no automatic priority or referral based on security
-category. Record the referral, explicit decision, and reason. Block dispatch while the decision
+category. Record the referral, the decision and each applicable explanation. Block dispatch while the decision
 is pending.
 
+In **Refer for approval**, identify the item, requester and Site. List each
+eligible person once. Show the person's name and role. Exclude the requester.
+Check the active account, effective role assignments, global approval privilege,
+Site approval grant and access to the aggregation. Show 25 people per page.
+Select the only person or all eligible approvers by default. Allow a manager
+to select one person instead. Show the number of approvers. If no other person
+qualifies, explain the required access and keep the item under review.
+
+Require a referral reason. Check the item version, Site and recipients when
+the manager sends the referral. Record the sender, time, reason and recipient
+list. Show these details in **Request details**. Only one decision is necessary.
+Require a listed approver with current access for approval or rejection.
+Prevent a second decision on the same version. A referral from before the
+upgrade retains the original Site approval rule. Identify it as an earlier
+referral without named recipients. Do not infer who received it.
+
+Show the decision maker and any explanation with the decision. For approval,
+check the terms, physical unit and location. Apply the advance approval rule below.
+Allow authorized cancellation and rejection without a storage location.
+Keep the state, history and notifications of other items separate.
+
 Only a user who meets the existing information-governance role qualification may approve their
-own request. This includes the Records Manager acting under a qualifying effective role with
+own request or a loan extension for that request. This includes the Records Manager
+acting under a qualifying effective role with
 `roles.is_information_governance`. Check the normal approval authority, access, clearance, Site
 scope, and availability. Record use of the exception. If the requester lacks this
 qualification, a different authorized person must decide the request. Changes to items,
@@ -1105,17 +1211,179 @@ recipient, or an approved loan period require fresh checks and renewed approval.
 
 Recheck requester and recipient access at approval and before dispatch. Record the actual
 sender, worker, recipient, times, due timestamp, and item line. A failed delivery leaves actual
-custody in place and requires a recorded next action. Record an extension reason, check
-conflicts, and obtain required renewed approval. Record a recall and notify participants.
+custody in place and requires a recorded next action. Record the reason when the borrower
+requests an extension. Check for conflicts and obtain the required approval.
+Record a recall and notify participants.
 Receipt records the actual items, condition, and discrepancies. Close each line after confirmed
 reshelving to its current assigned home.
+
+#### Advance approval during an earlier loan
+
+When the requester accepts new dates, show the acceptance in **Request
+details** and in the staff review. Keep the item **Under review**. Clear the
+pending proposal. The reviewer can make a decision without another proposal.
+Acceptance alone gives no approval.
+
+An authorized reviewer can approve an item in storage. If the unit is out of
+storage, permit advance approval only when all these conditions apply.
+
+1. The same physical unit has active custody for an earlier request. Its
+   state is **On loan** or **In return transit**.
+2. The new delivery window starts in the future. It starts at or after the
+   end of the earlier allocation. Two periods can share an end and start time.
+3. No other exclusive allocation overlaps the new period. Check this rule
+   for concurrent approvals and extensions. Keep all access, referral,
+   participant, acceptance and self-approval checks.
+
+Do not give this exception during outward transit or after receipt.
+Keep an existing approval when the worker receives the earlier loan.
+Do not change custody, the assigned home or the current location at approval.
+Prevent picking and dispatch until staff confirm reshelving. Apply this
+rule to single items, group selections, picklists and scans. Recheck the
+current location and delivery conditions before physical handling.
+
+Show the reason for the wait and the next permitted step. Use **Approved**
+for an approved item that still needs reshelving. Show the earlier state and
+request link only if the user can read the earlier item. Check access again
+when the user opens the link. Otherwise, omit the earlier identifiers and
+state. Apply the same rules on each page of a group.
+
+#### Explanations for physical requests
+
+Apply these rules to one item and to a selection in the same request.
+Ask one specific question for the selection. Put it above the confirmation
+buttons. Omit the field if the table shows **No**. A required answer must
+contain a character other than white space. Use the existing **Purpose**
+field for submission. The request wizard keeps its steps.
+
+| Rule | Action | Explanation | Information to keep or collect |
+| ---: | --- | --- | --- |
+| 1 | Submit a request | Yes | Enter the purpose once for the request. |
+| 2 | Change an unapproved request | No | Keep the previous and new items, recipient and dates. |
+| 3 | Start review | No | Opening the review makes no change. |
+| 4 | Refer for approval | Yes | State what the approver must decide. |
+| 5 | Approve a request, including a referral | No | Record the approver and terms. Apply rule 7 first. |
+| 6 | Reject a request | Yes | Explain the rejection to the requester. |
+| 7 | Approve your own request or extension | No | Check authority. Show one notice. Record self-approval for each item. |
+| 8 | Set initial delivery or return dates | No | Keep the dates with the request or approval. |
+| 9 | Propose new dates during review | Optional | Show the proposed dates and permit a short note. |
+| 10 | Accept proposed dates | No | Record the dates and who accepted them. |
+| 11 | Request new dates after approval | Yes | Explain why the items must go back to review. |
+| 12 | Change an approved item or recipient | Yes | Explain the change before renewed approval. |
+| 13 | Cancel your own request before dispatch | No | Record the withdrawal for each selected item. |
+| 14 | Cancel for another requester | Yes | Tell the requester why staff cancelled the items. |
+| 15 | Open or print a picklist | No | Keep custody unchanged. |
+| 16 | Confirm picked items | No | Use the checked or scanned items. |
+| 17 | Dispatch items together or separately | No | Record custody and time. Keep the partial dispatch warning. |
+| 18 | Confirm delivery | No | Verify the recipient. Record the worker and recipient. |
+| 19 | Acknowledge receipt | No | Keep the recipient's confirmation. |
+| 20 | Report failed delivery | Yes | Record the cause and the next action separately. |
+| 21 | Request an extension | Yes | Explain the need for more time. Enter the new deadline once. |
+| 22 | Approve an extension | No | Record the agreed deadline. Apply rule 7 first. |
+| 23 | Reject an extension | Yes | Explain why the deadline must stay the same. |
+| 24 | Request return before the deadline | Yes | Tell the borrower why the items are needed early. |
+| 25 | Request return at or after the deadline | No | Use the recorded deadline. |
+| 26 | Start return | No | Record the user and time, including for early returns. |
+| 27 | Receive return | No | Require the condition. Keep discrepancies and the optional staging area separate. |
+| 28 | Confirm reshelving | No | Verify each item and its assigned location and box, if applicable. |
+
+For rule 7, compare the approver with the requester. Show one information
+notice above the confirmation buttons for one item or a group. Identify
+the request or loan extension as applicable. Tell the user that the
+decision will appear in the request history. Do not ask for a reason or
+add a confirmation box. Omit the notice for other approvers.
+Record the actor, time and self-approval flag with each decision.
+Keep the original purpose and the reason for the extension request.
+
+For rule 11, suggest the cause only if the same known condition applies
+to all items. Use an expired delivery window or a return deadline that
+has passed. Let the worker edit the text. Keep the date checks and the
+new review. For rules 24 and 25, compare each deadline with the time
+of the command. If any item is early, require one answer for the batch.
+A borrower who starts a return uses rule 26.
+
+Check the rule again on the server for each selected item. If a required
+answer is absent, make no change to the batch. Keep the actor, item,
+time, transition, version, custody and scan evidence. Preserve all previous
+explanations. Do not create an explanation for a routine request action.
+For a location change, identify the request, action and line in movement
+history. This rule does not change the rules for independent moves,
+inventory corrections or missing items.
+
+#### Group decisions and handling
+
+Use one confirmation for each selected group in one request.
+**Start review** opens a local review. It does not change the stored state,
+send a notice or add an event. On confirmation, start review for submitted
+items and apply the decision in one transaction. Record both transitions
+for each such item. Do not repeat the start event for an item already under
+review. Check access and versions again. A referral preview uses the same
+eligible approvers before and after the start of review.
+Keep the existing item states. Apply the same review, permission, approval,
+availability and custody checks to each item. Lock items in a consistent order.
+Check the expected version of every item. If one check fails, change none of
+the items. A retry of the same command must not repeat the changes. Keep
+events and notification recipients specific to each item.
+
+Permit a common referral at one Site only to people eligible for all selected
+items. Retain each item's decision authority and the exception for self-approval.
+Separate different date offers and incompatible approval terms. Keep the
+approved duration or fixed deadline on each item.
+
+Order the picklist by current storage address and box. Identify the physical
+unit. Allow label scans and manual checks. Confirm only collected items. Leave
+the other items ready to pick. Dispatch compatible items to one recipient in
+one window with the same instructions. Warn before a partial dispatch. Keep
+different dispatches separate for delivery confirmation and failed delivery.
+
+#### Printed picklist and date changes before dispatch
+
+Use the selected approved items from one request. Check the version, current
+Site, physical unit and worker access for each item. Use the current address,
+box, unit number and item ID to order the list. Give each address and box
+combination a stop number. Use the same order in the preview and on paper.
+Check access and location again after document conversion. Stop if an item
+changed. Printing must not change the request, custody or pick status.
+
+Use one A4 portrait sheet layout for both interface languages. Put Arabic
+first and English second. Keep the original names, titles and identifiers.
+The system administrator can edit the [Microsoft Word template](../templates/physical-requests/README.md).
+Replace the fixed fields and repeat the item row once per selected item.
+Include the request number, Site, worker, recipient, count, print time, time
+zone and page numbers. Show each stop, address, box, title, physical unit
+number, delivery window and check box. Use a Code 128 barcode for a unit
+number that fits. Keep the number for manual entry. Use the same PDF for
+the preview, download and print operations.
+
+Before dispatch, check the approved delivery window and return terms.
+Permit early picking. Block dispatch before the start, after the end or
+at or after a fixed return deadline. Identify the applicable limit. An
+approved duration starts at actual dispatch.
+
+A worker with fulfilment access to the requested item and its physical unit
+can request new dates for approved items or items in preparation. Require a
+future start, a later end, a return after the end and one reason. Apply the
+change to the selected items in one transaction. Record the worker, reason
+and suggested dates. Return these items to review. Clear the previous
+approval and allocation. Keep the original dates until the requester accepts
+the reviewer's proposal. Prevent direct acceptance of a worker suggestion.
+Require a new approval and repeat any required referral. Check access,
+availability and conflicts again. Confirm picking again before dispatch.
+Keep the history and leave other items unchanged. After dispatch, use the
+loan rules for a change to the return deadline.
+
+Allow the designated recipient with current access to acknowledge items in
+transit in **My requests**. Record the recipient as the custodian. Keep the
+worker identity. Permit the recipient to start a return or request a later
+deadline on loan. A pending extension does not change the due date. A recall
+prevents a new extension request. Keep the return in transit until staff
+record receipt. Require authorized staff to confirm reshelving.
 
 ### 8.1 Location while outside storage
 
 During an authorized loan or transit, set current location to **Outside registered spaces**.
 Keep the home and the last confirmed space. Show the custodian and last confirmed space. Store
-active custody evidence for the outside state. A receiving desk may itself be a configured
-terminal space.
+active custody evidence for the outside state until staff confirm placement.
 
 Store `-3` in `current_space_id` for the item in custody. Keep its `assigned_space_id`.
 Display **Outside registered spaces** even when the parent has a physical location. Use the
@@ -1124,6 +1392,50 @@ same system row for all borrowers.
 Provide free-text **Taken to** for the external place or organization, for example “Sharjah
 Police” or “Sessions Courts”. Show it with the custodian and outside state. Record changes in
 movement or custody history. After return, stop showing the former destination as current.
+
+#### Receipt and reshelving — SPM-09, SPM-10
+
+Use two separate confirmations. Permit a partial batch at each step. Show the
+request number, item count, status and the illustration for the operation.
+Omit the explanation field from both forms.
+Show the selected count on the confirmation button. Disable confirmation
+until all required fields have values and the selection contains an item.
+
+1. **Receive return**. Select the eligible items from the action by default.
+   Permit changes to this selection. Require **Condition on receipt**.
+   Permit **Discrepancies** and a **Staging area** of up to 180 characters.
+   Accept free text, including at Sites that use slots. Do not load a
+   location selector. Reject a storage location or box in a receipt.
+2. Record the time, worker, condition and discrepancies for each
+   received line. Replace the external destination in active custody with
+   the staging note. Clear that destination if the field is empty. Keep the
+   last confirmed space, assigned home, box and reservation. Keep the item
+   outside registered spaces. Stop its return reminders. Show **Received**
+   and the quantity that still needs reshelving. Permit the worker to open
+   reshelving separately. Opening the form does not record placement.
+3. **Confirm reshelving**. Show the receiving worker and staging area.
+   Show differences with the applicable items. Group items by assigned
+   location and assigned box. Show the location name, full address and
+   box code where applicable. Show a shelf for items without a box.
+   Start with no checks. Permit checks for one item or a complete destination.
+   Show progress across pages. Block confirmation for an unavailable home.
+4. Check each selected item's current assignment again. Reject the batch
+   if any location, box, version or access check fails. After a successful
+   check, record each placement, close its custody and complete that line.
+   Keep unconfirmed lines in their previous states.
+
+Show up to three items directly. For larger receipts, show a count and
+an expandable list. Search by title or number. Sort and page in the database.
+Show five items per page. For larger reshelving batches, show four destinations
+per page. Search by box, address, location name, title or number. Keep each
+matching destination together. Expand it to inspect five items per page.
+Check access to the whole selection before a search or page limit.
+Keep checks and field values when the worker changes pages.
+
+In scan mode use only scanned items. Require at least one item and the
+worker's badge. A space label cannot record receipt. A location or box
+scan alone cannot verify an item. Check the labels again at confirmation.
+Cancel scans to restore the manual selection.
 
 ### 8.2 Due dates and notifications — SPM-10
 
@@ -1134,6 +1446,106 @@ Set a return deadline for each dispatched line. The Site default is
 approved deadline takes precedence. Calculate the due timestamp when that line departs. Store a
 timezone-aware value and display it in the user's preferred time zone. Later Site changes do
 not alter an established deadline.
+
+Use **Return date** in **My requests**, **Staff queue**, and **Request details**.
+Show the same value for one item in each view. Use the item status and the terms
+that apply to that item.
+
+| Item | Value | Indicator |
+| --- | --- | --- |
+| Submitted, under review, or awaiting approval | Show the requested return time. Keep a pending alternative separate until the requester accepts it. | Amber clock and **Proposed** |
+| Approved or in preparation, with a fixed date | Show the approved date and time. | Blue calendar and **Approved** |
+| Approved or in preparation, with a duration | Show the approved number of days after dispatch. | Blue hourglass and **Approved** |
+| Dispatched, before receipt | Show the stored deadline. Include an extension only after approval. | Green clock and **Due**, or red warning and **Return overdue** if the deadline has passed |
+| Received or reshelved | Keep the deadline for reference. | No active indicator |
+| Rejected or cancelled | Show a dash in the queue. Keep the proposal in the details. | No active indicator |
+
+In the details, show the active value and a short explanation below the progress
+steps. The calendar illustration must show the local day and month or the approved
+number of days. After approval, keep the proposed return visible. Show **Set at
+dispatch** until dispatch. Then show the actual dispatch time. Keep the item actions.
+
+Sort the authorized results by the displayed date before page selection. Put items
+without a date last in both directions. Use the ascending item ID for equal values.
+Do not use a proposed date or an allocation end to start the loan or its reminders.
+
+#### Approve extension
+
+Use one dialog for the items from one request that have the same proposed
+return deadline. Keep different proposals separate. Show the request number,
+item count, return illustration and status once. Show mixed status if necessary.
+
+* If all current deadlines agree, show one comparison. Use the clock and
+  calendar for the current deadline. Use the calendar with a plus sign for the
+  proposed deadline. Point the arrow to the proposal in each language.
+* If the current deadlines differ, group items by the exact current and
+  proposed times. Show up to three groups per page. Show both times, the
+  extension and the item count for each group. Select a count to inspect
+  the items in that group. Permit a return to all selected items.
+* Show dates and times in the working time zone. Identify the zone. Show the
+  elapsed time in days, hours and minutes. Mark an overdue deadline with
+  warning text and an icon.
+* Show the title and number of each of up to three items. For a larger
+  selection, close the list initially. Permit search by title or number.
+  Show five items per page. Permit sorting by title, number and, for
+  different deadlines, current deadline. Keep the complete selection when
+  the user changes the group, search, sort order or page.
+* Apply rule 7 if the approver is the requester. Show the complete item
+  count on the approval button. **Back** returns to the details without
+  a change.
+
+Check access to the complete selection before each inspection page.
+Apply the existing approval, version and conflict checks to every item on
+confirmation. If any check fails, change no item. After success, show the
+number of approved items and the new deadline in the request view.
+
+#### Request return and Reject extension
+
+Use these rules for each item. Check the user's authority at the Site.
+A return request asks the borrower to return the item. It does not start a
+movement. Only **Start return** records the start of return transit.
+
+| Item condition | Staff action |
+| --- | --- |
+| In transit to the recipient | Hide **Request return**. Confirm delivery or record a failed delivery. Keep the recovery actions for a failed delivery. |
+| On loan without a return request or a pending extension | Show **Request return** to staff with `physical_requests.manage`. An overdue item is eligible. |
+| Extension pending | Hide **Request return**. Permit an extension decision under the existing approval rules. |
+| Return requested | Show **Return requested**. Prevent a second request and a new extension. Permit the recipient to start the return. |
+| In return transit | Hide **Request return**. Permit staff with fulfilment authority to select **Receive return** when the items arrive. |
+| Received, reshelved or any other state | Hide **Request return**. |
+
+For a mixed selection, count only eligible items on each action. Hide the
+action if no item qualifies. Explain the exclusion in the staff view.
+Check every submitted item again before the change. If a check fails,
+change no item. A retry of the same successful command must not send
+another notice.
+
+For **Reject extension**, require a pending proposal on an item in transit
+to the recipient or on loan. Check Site management authority for an ordinary
+loan. For a referral, check Site approval authority and the referral list
+if there is one. Keep different proposed deadlines in separate decisions.
+Clear only the pending proposal. Keep the current deadline and custody.
+For **Request return**, record the time of the request and notify the
+participants. Keep the item on loan. Keep its deadline and custodian.
+
+Use the [extension approval layout](#approve-extension) for both actions.
+Show the illustration, request number, count and status once. Show the
+working time zone. Mark overdue deadlines. Apply rules 23 to 25.
+
+* For **Request return**, show only the current deadline with a blue calendar
+  and clock. For different deadlines, show a calendar and count per group.
+* For **Reject extension**, emphasize the current deadline in blue. Show
+  the proposed deadline in grey with the plus sign, arrow and duration.
+  Use a red confirmation button. Explain that the current deadline stays in
+  effect.
+* Use the same limits of three groups and five items per page. A filter or
+  page change must not change the selection. Keep any required explanation
+  above the buttons. Show the total on the action button.
+  **Back** keeps the draft only for that action, selection and versions in
+  the open request. Show the result, count and unchanged deadline or
+  deadlines after confirmation.
+
+#### Notices
 
 By default, remind participants three days before, one day before, at the deadline, and daily
 while overdue. Escalate to the responsible Records Manager after seven overdue days. The Site
@@ -1146,10 +1558,41 @@ approver. Cover submission, conflict, referral, decision, dispatch, delivery, de
 reminders, overdue, receipt, and completion. Send once to each responsible person even if they
 hold several roles. Apply current access before disclosing item data.
 
+Include the selected approvers in referral and decision notifications.
+On opening an original Inbox delivery, check the recipient and current access
+to the item. Show the request number, aggregation number and title, current
+status, requester, Site, delivery window, proposed return and referral summary
+when applicable. Link to the exact item in **Physical requests**. Check access
+again on opening the item. Provide a return to the Inbox. Hide the summary
+and link when the user loses access. Keep protected details and reasons out
+of stored message templates and forwarded messages.
+
 Use the existing durable in-app notifications and transactional scheduling. Keep the obligation
 if delivery fails. A retry cannot repeat a move. Reading a message does not change workflow
 state. Email requires the separately approved external-channel integration. Keep completed
 requests and return evidence under the existing history rules.
+
+#### Installation of physical request notifications
+
+Register all 22 physical request notification types during installation of
+a new database. Include the standard messaging privileges. Use the same
+registration procedure for direct installation and generated SQL. Leave
+the types inactive by default. Do not create a user during registration.
+Use the common category options for physical requests and the six Site types.
+Each request template must explain the event and the next action.
+Show details that require current access in the request card.
+Keep the card for older messages with only the request number.
+
+During first administrator setup, let the installer activate all 22 types
+with the standard English and Arabic templates. Require an operational
+owner and the normal notification administration privilege. Save the
+account and all configurations in one transaction. Record the automated
+setup and the administrator ID. Do not send a message during setup.
+
+For an existing installation, register missing types during deployment.
+Allow activation only for types without a saved version. Keep custom text,
+drafts and disabled versions. Do not change Site approval authority.
+See [MSG-018 and MSG-019](notifications-and-messaging.md#msg-018--production-of-system-notifications).
 
 ## 9. Authorization — SPM-11
 
@@ -1298,7 +1741,7 @@ independent record movement.
 | --- | --- |
 | Identity and time | Authenticated actor, verified worker, recipient or custodian, server time, and observed physical time when applicable. Exclude raw badge credentials. |
 | Storage | Old and new explicit and effective locations, readable address snapshots, home changes, and box membership. |
-| Operation | Action, reason, authorization basis, custody transition, request and line, scan session, and correlation and retry identifiers as applicable. |
+| Operation | Action, explanation when applicable, authorization basis, custody transition, request and line, scan session, and correlation and retry identifiers as applicable. |
 | Setup and workflow | Entity identity and changed values. Include inventory completion, reconciliation, label changes, request decisions, extensions, and deadline changes. |
 
 Reuse `RESOURCE_LOCATION_CHANGED` for governed location changes where appropriate. Suppress the
@@ -1446,12 +1889,69 @@ Check repeated navigation, abandoned requests, and freshness after changes.
 
 #### Physical requests
 
-Show the number of matching items on each permitted queue tab. Apply the submitted
-aggregation number or title and the status filter before counting and paging.
-Show the request number, aggregation title and number, status, delivery window, and
-return deadline. Mark overdue items. Open the item from its row or request number.
-Show its state, progress, terms, and permitted actions together. Keep group handling
-in the staff queue.
+Show one row per request in **My requests** and **Staff queue**. Count requests.
+Use the access rules for each item and each queue before counting or paging.
+Match the request number, purpose, recipient name, aggregation number or title.
+If the user also selects a status, the same visible item must match both filters.
+Include all visible items in the summary of a matching request. Show the request
+number, item count, purpose, recipient, status, delivery window and return date.
+For mixed states, show the count for each state. Identify different dates or
+recipients. Never combine different windows into one window. Use section 8.2
+for return terms. Keep sort controls and both date fields on narrow screens.
+
+Open **Request details** from the row or request number. For a group, show
+progress, the requested aggregations, their numbers, assigned boxes and locations,
+status and request history. Open the item for its terms, referral and individual
+actions. A request with one visible item can open its item details directly.
+Keep the Inbox link specific to its item.
+
+For approved items, items in preparation and items in transit, show **Now**
+and the working time zone in the heading. In the existing **Delivery window**
+column, label the two dates **Starts** and **Ends**. Show **Upcoming** before
+the start, **Open** from the start through the end and **Expired** after the
+end. Mark an expired end time in red. If the windows differ, direct the
+user to the item dates. Keep the return terms in **Return date**.
+
+For a worker with fulfilment access, show **Request new dates** in the
+action row for eligible items before dispatch. Keep the warning in that row.
+Show when dispatch can start or when the window ended. Give a passed fixed
+return deadline priority. Disable **Dispatch items** outside the permitted
+times in section 8. Update these controls while the dialog is open.
+Keep early picking available. Apply date suggestions only to the indicated
+selection. **Back** retains the selection. Use the existing approval process.
+
+For items in transit, show the recorded dispatch time below **In transit**
+when all visible items share one dispatch. Check all visible pages. For
+separate dispatches or mixed states, show each dispatch time with its item
+in transit. Do not offer a change to the dates of dispatched items.
+The window status alone does not change custody or prevent delivery confirmation.
+
+For one item, omit the selection controls. For multiple items, show five
+rows per page. Permit ten rows per page. Keep page controls outside the
+scrolling rows. Select the eligible review items across pages. Use the header
+check box for this page only. Show selected counts on this page and other
+pages. Retain the selection and form values when the page changes.
+Keep review controls above the table. Offer **Start review** for submitted
+items, **Continue review** for open reviews and **Review selected** for both.
+Show each decision with the count of compatible items. Let staff check the
+affected aggregation numbers. Show any applicable question above the final action.
+**Back** restores the review actions. **Cancel review** discards the draft
+and restores the page, page size, selection and request details. Keep
+individual amendments and the existing creation wizard.
+
+Show the worker, Site, recipient and delivery window on the picklist.
+Show five items per page. Retain checks across pages. Match a scanned or
+entered number across the selection and open the correct page. Show the
+count of collected items. Keep
+**Print picklist** available before confirmation. Print all items on the
+picklist, including unchecked items on other pages. **Back** restores the
+checks.
+
+Show timing warnings during picking and dispatch. Use the worker's time
+zone. Show **View dates** during picking and the dates directly at dispatch.
+Show the current time, delivery limits and return terms. Provide **Request
+new dates** before dispatch. Show the worker's suggestion to the reviewer.
+Keep the existing review, requester acceptance and approval controls.
 
 Show **Request physical items** to a user with the creation privilege. If no Site is
 published, disable this button and explain why. Keep existing requests accessible.
@@ -1475,7 +1975,7 @@ Publication alone does not make an item eligible.
    Keep selections across pages. Use the last submitted filters for paging.
 2. **Delivery**. Show the working time zone. Collect the delivery window and proposed
    return. Require the purpose for a new request. Delivery instructions are optional.
-   Require a reason for an amendment.
+   Require an explanation only for a change after approval.
 3. **Review**. Show the selected items, recipient and delivery data. Allow edits before
    submission. Show that each item has a separate decision.
 
@@ -1540,6 +2040,14 @@ and migration numbers for future work belong to implementation.
 
 ## 13. Requirement-to-verification plan
 
+For rules 1 to 28 in section 8, see the
+[explanation checks](../docs/verification/physical-request-explanations-2026-12-23.md).
+
+For SPM-03, SPM-04 and SPM-13, check the placement review with zero and
+one or more replacements. Verify the two homes for each affected member.
+Check that confirmation stays visible when the member list scrolls.
+Repeat these checks in English and Arabic on wide and narrow screens.
+
 For SPM-04, verify selection across pages, cancellation, a new destination,
 an empty list, inherited locations, denied access and a stale child version.
 For SPM-06, compare the preview and the four printed copies. Check that
@@ -1560,8 +2068,8 @@ the phase that owns each requirement.
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |
-| SPM-09 Requests | Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Recheck physical existence before request and dispatch. |
-| SPM-10 Deadlines | Test four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. |
+| SPM-09 Requests | Test one, ten, 50 and 100 items. Check page selection, cancellation, atomic decisions and retry. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
+| SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. Check 22 inactive types on installation and 44 published templates after activation. Test rollback and repeat deployment. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
 | SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. Check the compact grid, action panel, and placement indicators. Repeat the [space benchmark](../docs/physical-space-release.md#space-performance-check-after-each-change) after each space management change. |

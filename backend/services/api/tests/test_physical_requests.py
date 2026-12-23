@@ -1,6 +1,7 @@
 """Check the online request workflow with two signed-in people."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
 import os
 from pathlib import Path
 from threading import Barrier
@@ -128,6 +129,14 @@ def test_requests_partial_referral_acceptance_and_reapproval(client, aggregation
         == other
     )
     a, b = ok(submit(client, [first, second], other))["line_ids"]
+    proposed = ok(client.get(BASE, params=dict(scope="mine", sort="due_at")))["items"]
+    assert [r["id"] for r in proposed] == sorted([a, b])
+    for row in proposed:
+        assert datetime.fromisoformat(row["return_at"]) == datetime.fromisoformat(
+            DATES["return_at"]
+        )
+        assert row["approved_days"] is row["approved_deadline"] is row["due_at"] is None
+        assert not row["overdue"]
     assert (
         ok(client.get(BASE, params=dict(scope="mine", limit=1, offset=1)))["total"] == 2
     )
@@ -135,11 +144,21 @@ def test_requests_partial_referral_acceptance_and_reapproval(client, aggregation
     assert act(client, a, "approve").status_code == 403
     login(client, "second@test.invalid")
     assert ok(client.get(BASE, params=dict(scope="staff")))["total"] == 2
-    ok(act(client, a, "propose", window=DATES))
+    alternative = {**DATES, "return_at": "2030-04-06T12:00:00Z"}
+    ok(act(client, a, "propose", window=alternative))
+    staff = ok(client.get(BASE, params=dict(scope="staff", sort="due_at")))["items"]
+    assert [r["return_at"] for r in staff] == [r["return_at"] for r in proposed]
     assert act(client, a, "approve").status_code == 409
     assert act(client, a, "accept").status_code == 403
     login(client, "phase7@test.invalid")
     ok(act(client, a, "accept"))
+    accepted = ok(
+        client.get(BASE, params=dict(scope="mine", sort="due_at", descending=True))
+    )["items"]
+    assert accepted[0]["id"] == a
+    assert datetime.fromisoformat(accepted[0]["return_at"]) == datetime.fromisoformat(
+        alternative["return_at"]
+    )
     login(client, "second@test.invalid")
     ok(act(client, a, "refer"))
     assert detail(client, a)["state"] == "awaiting_approval"
@@ -163,6 +182,7 @@ def test_requests_partial_referral_acceptance_and_reapproval(client, aggregation
     )
     assert detail(client, b)["state"] == "submitted"
     login(client, "phase7@test.invalid")
+    assert act(client, a, "amend", recipient_id=me, reason=None).status_code == 422
     ok(act(client, a, "amend", recipient_id=me))
     assert (
         detail(client, a)["state"] == "submitted"
@@ -175,9 +195,17 @@ def test_requests_partial_referral_acceptance_and_reapproval(client, aggregation
         conn.execute(
             "UPDATE roles SET is_information_governance=true WHERE id=%s", (role,)
         )
+    # A requester with governance clearance can decide directly, but is not an addressee.
+    assert (
+        act(client, a, "approve", approved_deadline=DATES["return_at"]).status_code
+        == 403
+    )
+    login(client, "second@test.invalid")
     ok(act(client, a, "approve", approved_deadline=DATES["return_at"]))
-    assert detail(client, a)["self_approval"]
-    ok(act(client, b, "cancel"))
+    assert not detail(client, a)["self_approval"]
+    login(client, "phase7@test.invalid")
+    ok(act(client, b, "cancel", reason=None))
+    assert detail(client,b)["reason"] is None
     with db() as conn:
         assert (
             conn.execute(
@@ -215,7 +243,7 @@ def test_competing_decisions(client, aggregation):
     loser = next(
         key for key in (a, b) if detail(client, key)["state"] == "under_review"
     )
-    ok(act(client, loser, "queue"))
+    assert act(client, loser, "queue").status_code == 422
     ok(act(client, loser, "reject"))
     assert detail(client, loser)["state"] == "rejected"
 
@@ -242,6 +270,10 @@ def test_request_access_and_replay(client, aggregation):
     assert client.get(BASE + f"/lines/{line}").status_code == 404
     assert client.get(BASE, params=dict(scope="staff")).status_code == 403
     assert (
+        client.get(BASE, params=dict(scope="staff", sort="due_at")).status_code == 403
+    )
+    assert ok(client.get(BASE, params=dict(scope="mine", sort="due_at")))["items"] == []
+    assert (
         client.post(
             BASE + f"/lines/{line}/decisions",
             json=dict(
@@ -259,7 +291,8 @@ def test_request_access_and_replay(client, aggregation):
         ).fetchone()["ok"]
     login(client, "phase7@test.invalid")
     assert detail(client, line)["own"]
-    assert submit(client,[item],me).status_code==201
+    assert client.get(f"{BASE}/lines/{line}/approvers").status_code == 403
+    assert submit(client, [item], me).status_code == 201
     assert act(client, line, "review").status_code == 403
     _set_aggregation_acl(item, role, {"aggregation.view"})
     assert (
@@ -271,6 +304,43 @@ def test_request_access_and_replay(client, aggregation):
     assert client.get(BASE + f"/lines/{line}").status_code == 404
     assert ok(client.get(BASE))["items"] == []
     assert client.post(BASE, json=body).status_code == 404
+
+
+def test_notification_deployment_preserves_drafts_and_disabled_versions(client):
+    from backend.services.api.messaging import notification_configuration as config
+    from tools.configure_hold_notifications import configure, register_physical_requests
+
+    with db() as c:
+        c.execute("SELECT set_config('app.user_id','1',true)")
+        register_physical_requests(c, 1)
+        saved = {}
+        for code, draft in (("physical_requests.referred", True), ("physical_requests.submitted", False)):
+            payload = config.Configuration(
+                expected_version=0,
+                enabled=False,
+                operational_owner="Local owner",
+                audience_mode="participant",
+                templates=[
+                    config.Template(
+                        language_tag=tag,
+                        subject_template=subject,
+                        body_template_rich_text="<p>{request_id}</p>",
+                        review_status="draft" if draft else "published",
+                    )
+                    for tag, subject in (("en", "Local subject"), ("ar", "موضوع محلي"))
+                ],
+            )
+            version = config.save(c, 1, code, payload, "Use local wording")
+            if not draft:
+                config.activate(c, 1, code, version["id"], config.Expected(expected_version=1), "Keep disabled")
+            saved[code] = (config.state(c, code), version)
+
+        register_physical_requests(c, 1)
+        installed = configure(c, 1, "Archive", "physical-request")
+        assert len(installed) == 20 and not set(installed).intersection(saved)
+        for code, (state, version) in saved.items():
+            assert config.state(c, code) == state
+            assert config.load_version(c, code, version["id"]) == version
 
 
 def test_durable_notices_and_retry(client, aggregation):
@@ -287,6 +357,14 @@ def test_durable_notices_and_retry(client, aggregation):
         conn.execute(seed.read_text(), prepare=False)
         conn.execute("SELECT set_config('app.user_id','1',true)")
         configure(conn, 1, "Archive", "physical-request")
+        assert configure(conn, 1, "Archive", "physical-request") == []
+        assert (
+            conn.execute(
+                """SELECT count(*) AS n FROM system_notification_producers
+            WHERE feature_code='physical_requests' AND active_configuration_version_id IS NOT NULL"""
+            ).fetchone()["n"]
+            == 22
+        )
     key = ok(submit(client, [item], me))["line_ids"][0]
     with db() as conn:
         conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
@@ -432,10 +510,10 @@ def test_recipient_access_and_stale_review(client, aggregation):
         detail(client, line)["version"] == 1
         and not detail(client, line)["participants_eligible"]
     )
-    ok(act(client, line, "amend", recipient_id=me))
+    ok(act(client, line, "amend", recipient_id=me, reason=None))
     ok(act(client, line, "review"))
-    assert act(client, line, "queue", version=1).status_code == 412
-    assert act(client, line, "queue", reason=" ").status_code == 422
+    assert act(client, line, "reject", version=1).status_code == 412
+    assert act(client, line, "reject", reason=" ").status_code == 422
 
 
 def test_request_picker_and_selection(client, aggregation):
@@ -535,3 +613,155 @@ def test_request_picker_and_selection(client, aggregation):
         == 404
     )
     assert check([key]).status_code == 404
+
+
+@pytest.mark.parametrize("action", ["cancel", "reject"])
+def test_fresh_connection_after_referral(client, aggregation, action):
+    from backend.services.api.physical_requests import update_line
+
+    me, other, role, site = prepare(client, [aggregation["id"]])
+    (line,) = ok(submit(client, [aggregation["id"]], me))["line_ids"]
+    ok(act(client, line, "review"))
+    ok(act(client, line, "refer", referred_to_id=other))
+    # Use a new session. A cached PL/pgSQL plan can hide the unassigned record error.
+    with db() as c, c.transaction(force_rollback=True):
+        c.execute(
+            "select set_config('app.user_id',%s,true)",
+            (str(me if action == "cancel" else other),),
+        )
+        update_line(
+            c,
+            dict(id=line),
+            action,
+            "Test",
+            state="cancelled" if action == "cancel" else "rejected",
+            approver_id=other if action == "reject" else None,
+        )
+    if action == "reject":
+        login(client, "second@test.invalid")
+    ok(act(client, line, action, reason="Decision reason"))
+    result = detail(client, line)
+    assert result["state"] == ("cancelled" if action == "cancel" else "rejected")
+    assert result["referral"]["reason"] == "Request review"
+    assert result["reason"] == "Decision reason" and result["decided_by"]
+
+
+def test_referral_pages_and_single_decision(client, aggregation):
+    me, other, role, site = prepare(client, [aggregation["id"]])
+    with db() as c:
+        c.execute(
+            """WITH people AS (INSERT INTO users(name,email)
+                SELECT 'Archive worker', 'worker'||n||'@test.invalid'
+                FROM generate_series(1,25) n RETURNING id)
+            INSERT INTO user_role_assignments(user_id,role_id) SELECT id,%s FROM people""",
+            (role,),
+        )
+    (line,) = ok(submit(client, [aggregation["id"]], me))["line_ids"]
+    path = f"{BASE}/lines/{line}"
+    ok(act(client, line, "review"))
+    first, last = [
+        ok(client.get(path + "/approvers", params={"offset": offset}))
+        for offset in (0, 25)
+    ]
+    expected = [row["id"] for row in first["items"] + last["items"]]
+    assert first["total"] == last["total"] == len(set(expected)) == 26
+    assert len(first["items"]) == 25 and me not in expected and other in expected
+    ok(act(client, line, "refer", referral_site_id=site))
+    pages = [
+        ok(client.get(path, params={"referral_offset": offset}))
+        for offset in (0, 25)
+    ]
+    assert [len(p["referral"]["people"]) for p in pages] == [25, 1]
+    assert [r["id"] for p in pages for r in p["referral"]["people"]] == expected
+    with db() as c:
+        notices = c.execute(
+            """SELECT user_id FROM physical_request_notices
+            WHERE line_id=%s AND kind='referred'""",
+            (line,),
+        ).fetchall()
+    assert sorted(r["user_id"] for r in notices) == sorted([me, *expected])
+    login(client, "second@test.invalid")
+    ok(act(client, line, "approve"))
+    assert act(client, line, "reject", version=pages[0]["version"]).status_code == 412
+    assert detail(client, line)["state"] == "approved"
+
+
+def test_referral_choice_and_live_message(client, aggregation):
+    from backend.services.api.physical_request_notifications import deliver_pending
+    from tools.configure_hold_notifications import configure
+
+    item = aggregation["id"]
+    me, other, role, site = prepare(client, [item])
+    (line,) = ok(submit(client, [item], me))["line_ids"]
+    path = f"{BASE}/lines/{line}/approvers"
+    ok(act(client, line, "review"))
+    assert [p["id"] for p in ok(client.get(path))["items"]] == [other]
+    assert act(client, line, "refer", referred_to_id=me).status_code == 409
+    with db() as c:
+        c.execute("UPDATE users SET date_suspended=now() WHERE id=%s", (other,))
+    assert ok(client.get(path))["total"] == 0
+    assert act(client, line, "refer").status_code == 409
+    with db() as c:
+        c.execute("UPDATE users SET date_suspended=NULL WHERE id=%s", (other,))
+        third = c.execute(
+            "INSERT INTO users(name,email) VALUES('Zed','third@test.invalid') RETURNING id"
+        ).fetchone()["id"]
+        c.execute(
+            "INSERT INTO user_role_assignments(user_id,role_id) VALUES(%s,%s)",
+            (third, role),
+        )
+        c.execute(
+            (
+                Path(__file__).resolve().parents[4]
+                / "database/seeds/physical-request-notification-producers.sql"
+            ).read_text(),
+            prepare=False,
+        )
+        c.execute("SELECT set_config('app.user_id','1',true)")
+        configure(c, 1, "Archive", "physical-request")
+    assert (
+        ok(client.get(path, params={"limit": 1, "offset": 1}))["items"][0]["id"]
+        == third
+    )
+    assert act(client, line, "refer", referral_site_id=site + 1).status_code == 412
+    ok(
+        act(
+            client,
+            line,
+            "refer",
+            referred_to_id=third,
+            reason="Restricted referral text",
+        )
+    )
+    data = detail(client, line)
+    assert data["referral_count"] == 1 and data["referral"]["people"][0]["id"] == third
+    assert data["referred_by"] and data["referral"]["at"]
+    with db() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+        deliver_pending(c)
+        delivery = c.execute(
+            """SELECT d.id FROM message_deliveries d JOIN message_envelopes e ON e.id=d.envelope_id
+            WHERE d.recipient_user_id=%s AND e.system_producer_code='physical_requests.referred'""",
+            (me,),
+        ).fetchone()["id"]
+    url = "/api/v1/messages/inbox/" + str(delivery)
+    message = ok(client.get(url))
+    assert message["physical_request"]["id"] == line
+    # Show the new instructions with the live card. Hide only the old navigation text.
+    assert not message["physical_request"]["standard_body"]
+    assert "approval decision" in message["body_rich_text"] or "قرار بالموافقة" in message["body_rich_text"]
+    assert (
+        message["physical_request"]["first"] == "Zed"
+        and not message["physical_request"]["review"]
+    )
+    assert "Restricted referral text" not in str(message)
+    login(client, "second@test.invalid")
+    assert client.get(url).status_code == 404
+    assert not detail(client, line)["decide"]
+    for action in ("approve", "reject"):
+        assert act(client, line, action).status_code == 403
+    login(client, "phase7@test.invalid")
+    _set_aggregation_acl(item, role, set())
+    assert ok(client.get(url))["physical_request"] == {"available": False}
+    assert client.get(path).status_code == 404
+    assert client.get(f"{BASE}/lines/{line}").status_code == 404

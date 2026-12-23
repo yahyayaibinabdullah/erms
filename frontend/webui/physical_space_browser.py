@@ -893,7 +893,9 @@ class SpaceBrowser:
                     ui.button(t("replace_box"), icon="swap_horiz", on_click=partial(replacement,self,box,detail,revision)).props(action_style)
                     ui.button(t("place_box"), icon="place", on_click=lambda:self.place_box_dialog(box,detail,revision,first_members)).props(action_style + " data-place-box")
                     if box["can_pack_current"] or box["assigned_space_id"]:
-                        ui.button(t("pack_item"), icon="add_box", on_click=lambda:self.pack_dialog(box,detail,revision)).props(action_style)
+                        from .physical_packing import PackingDialog
+                        ui.button(t("pack_item"), icon="add_box", on_click=lambda: PackingDialog(
+                            self, box, first_members, detail, revision).open()).props(action_style + " data-pack-aggregations")
                 if manage and box["can_delete"]:
                     ui.button(t("delete"), color="negative", icon="delete_outline", on_click=lambda: confirmation.open()).props("flat no-caps")
         if manage and box["can_delete"]:
@@ -905,66 +907,6 @@ class SpaceBrowser:
                     ui.button(render_message("common.action.cancel"), on_click=confirmation.close).props("flat no-caps")
                     confirm = ui.button(t("delete"), color="negative", on_click=remove).props("no-caps")
         detail.open()
-
-    def pack_dialog(self,box,detail,revision):
-        with ui.dialog() as dialog, ui.card().props("data-box-pack").classes("w-[560px] max-w-full"):
-            ui.label(t("pack_item")+" · "+box["code"]).classes("font-semibold")
-            item=ui.select({},label=t("choose_item"),with_input=True).props("outlined").classes("w-full")
-            self.bind_selector(item,"aggregations",("aggregation_number","title"),("aggregation_number","title"))
-            scan = ui.input(t("scan_packing_item")).props('outlined clearable input-style="direction:ltr"').classes("w-full")
-            async def scan_item():
-                try:
-                    unit = await self.api.request("GET", f"{BASE}/boxes/{box['id']}/packing-item",
-                                                  params={"label":(scan.value or "").strip()})
-                    item.set_options({unit["id"]:unit["code"]+" · "+unit["title"]},value=unit["id"])
-                    feedback.set_text("")
-                except ApiError as err:
-                    item.set_value(None)
-                    feedback.set_text(self.error_text(err))
-            scan.on("keydown.enter",scan_item)
-            sides={}
-            for side,key in (("current","current_box"),("assigned","assigned_box")):
-                if (side == "current" and box["can_pack_current"]) or box[side+"_space_id"]:
-                    sides[side]=ui.checkbox(t(key)+" · "+(box[side+"_address"] or t("awaiting_placement")),value=True)
-            reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
-            feedback=ui.label()
-            approved={}
-            def fields():
-                return {k:v for side,check in sides.items() if check.value
-                        for k,v in ((side+"_box_id",box["id"]),(side+"_space_id",box[side+"_space_id"]))}
-            async def review():
-                if not item.value or not fields():
-                    return
-                try:
-                    path=f"/api/v1/aggregations/{item.value}"
-                    unit,impact=await asyncio.gather(self.api.get("aggregations",item.value),
-                        self.api.request("POST",path+"/location-preview",json=fields()))
-                    approved.update(id=item.value,version=unit["version"],fields=fields(),key=str(uuid4()),token=impact["review_token"])
-                    feedback.set_text(t("affected_locations")+" · "+str(impact["affected_descendant_count"]))
-                    save.enable()
-                except ApiError as err:
-                    feedback.set_text(self.error_text(err))
-                    save.disable()
-            async def submit():
-                if item.value!=approved.get("id") or fields()!=approved.get("fields"):
-                    await review()
-                    return
-                try:
-                    await self.api.change_aggregation_location(item.value,approved["version"],
-                            {**fields(),"reason":(reason.value or "").strip(),"review_token":approved["token"]},command_id=approved["key"])
-                except ApiError as err:
-                    feedback.set_text(self.error_text(err))
-                    return
-                dialog.close()
-                detail.close()
-                if self.current(revision):
-                    await self.details("holdings")
-            with ui.row():
-                ui.button(t("close"),on_click=dialog.close).props("flat")
-                ui.button(t("review_move"),on_click=review)
-                save=ui.button(render_message("common.action.save"),on_click=submit)
-                save.disable()
-        dialog.open()
 
     def place_box_dialog(self, box, detail, revision, members=None):
         from .physical_location_controls import box_placement_dialog

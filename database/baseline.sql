@@ -114,6 +114,14 @@ INSERT INTO schema_migrations(version) VALUES
  ('152_site_export_download_period'),
  ('153_site_export_deadlines'),
  ('154_space_load_validation'),
- ('155_content_indexing_formats');
+ ('155_content_indexing_formats'),
+ ('156_physical_request_cancellation'),
+ ('157_physical_request_referrals'),
+ ('158_physical_request_groups'),
+ ('159_physical_request_dates'),
+ ('160_physical_return_requests'),
+ ('161_physical_request_explanations'),
+ ('162_physical_advance_booking'),
+ ('163_physical_self_approval');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

@@ -27,7 +27,14 @@ Run the fresh initializer with the intended database selected in `DATABASE_URL`:
 backend/services/api/.venv/bin/python tools/initialize_database.py
 ```
 
-The installer applies the canonical DDL, required reference data and included migration receipts in one transaction. Any error rolls the installation back. An existing ERMS schema, including one with an empty receipt table, is refused. Existing databases use the numbered upgrades. Investigate missing or mismatched receipts against the corresponding schema and data before making any repair.
+The installer creates the schema, loads the reference data and records the included migrations in one transaction.
+It includes the messaging privileges and registers all 35 notification types.
+The types stay inactive by default. Both the Python installer and its SQL output use the same procedure.
+The installer creates no users. To publish the standard English and Arabic templates, select the
+[activation options during administrator setup](seeds/README.md#notification-installation).
+
+An error rolls back the installation. The installer refuses an existing schema, including one with an empty receipt table.
+For an existing database, use the numbered upgrades. Investigate missing or incorrect receipts before a repair.
 
 Migration `135_physical_space_foundation.sql` adds space hierarchies, Site settings,
 Site grants, and the Space Manager profile. It installs two permanent reference rows in
@@ -122,6 +129,34 @@ All SQL files contain portable PostgreSQL SQL;
 client meta-commands such as `\\i`, `\\ir`, `\\set`, and `\\copy` are prohibited.
 
 ## Existing database
+
+### Physical request decisions and referrals
+
+After migration 155, apply [156](migrations/156_physical_request_cancellation.sql)
+and [157](migrations/157_physical_request_referrals.sql) in order. The first
+corrects the approval check during cancellation and rejection. The second adds
+the referral recipients and decision maker. It preserves all existing request
+states and versions. Apply [158](migrations/158_physical_request_groups.sql)
+next. It updates the checks for recipient actions on a loan and on its custody
+record. Apply [159](migrations/159_physical_request_dates.sql) after 158.
+It updates the request guard for a worker's date suggestion before dispatch.
+Apply [160](migrations/160_physical_return_requests.sql) after 159. It replaces
+the loan check. Only an item on loan without a pending extension or an
+earlier return request can receive a return request. These two migrations
+keep existing request rows.
+Apply [161](migrations/161_physical_request_explanations.sql) after 160.
+This migration changes the explanation check on request lines. It needs
+a short exclusive lock on the table. It does not rewrite existing items
+or history.
+Apply [162](migrations/162_physical_advance_booking.sql) after 161.
+It adds a check for an earlier loan and changes the approval and picking
+checks. It keeps the exclusion constraint, request history and custody data.
+Apply [163](migrations/163_physical_self_approval.sql) after 162. It removes
+the explanation requirement for approval of a request or loan extension
+by the requester. It keeps the authority checks and the existing history.
+Deploy the matching API and WebUI. Synchronize the catalogue.
+Install the [Word picklist](../templates/physical-requests/README.md). Check the
+[notification setup](seeds/README.md#notification-installation) on this database.
 
 ### Text indexing formats
 
@@ -557,6 +592,12 @@ backend/services/api/.venv/bin/python -m backend.services.api.manage_auth \
 The command emits a unique 24-hour temporary password, requires it to be
 changed on first login, and refuses to run after users exist. See
 [`../docs/authentication.md`](../docs/authentication.md).
+
+Select the categories independently. For example, to activate physical request notifications, add
+`--activate-physical-request-notifications --operational-owner "Archive operations"`
+to this command. Use the name of your team. Run the command only once.
+For a database that already has users, use the
+[deployment utility](seeds/README.md#notification-installation).
 
 ## Tests
 

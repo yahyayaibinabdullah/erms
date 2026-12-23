@@ -190,12 +190,12 @@ def test_send_email(payload: SmtpTestSend):
     message["From"] = formataddr((settings.sender_name or "", settings.sender_email))
     if settings.reply_to:
         message["Reply-To"] = settings.reply_to
-    message["Subject"] = "Wathiq SMTP test / اختبار إرسال البريد من واثق"
+    message["Subject"] = "Wathiq SMTP test / اختبار إرسال البريد من وثق"
     message["Date"] = formatdate(usegmt=True)
     message["Message-ID"] = make_msgid()
     message.set_content(
         "This is a test email from Wathiq using the saved SMTP configuration.\n\n"
-        "هذه رسالة اختبار من واثق باستخدام إعدادات خادم البريد المحفوظة.\n"
+        "هذه رسالة اختبار من وثق باستخدام إعدادات خادم البريد المحفوظة.\n"
     )
     values = settings.safe_values()
     values["password"] = settings.password.get_secret_value() if settings.password else None

@@ -913,6 +913,7 @@ def test_messaging_translation_artifact_valid_and_curated_items_preserved(client
     import json, hashlib, subprocess
     from pathlib import Path
     from backend.services.api.localization import _translation_import_plan
+    from tools.tests.arabic_preservation import assert_arabic_preservation
 
     root = Path(__file__).resolve().parents[4]
     en = root / "frontend/webui/i18n/messages.en.json"
@@ -930,35 +931,7 @@ def test_messaging_translation_artifact_valid_and_curated_items_preserved(client
             text=True,
         )
     )
-    current = {x["message_key"]: x for x in artifact["items"]}
-    for row in baseline["items"]:
-        if row['message_key'] not in current:
-            assert row in artifact.get('deprecated_items', [])
-            assert row['message_key'] not in {r['message_key'] for r in definitions}
-            continue
-        candidate = current[row['message_key']]
-        if candidate != row:
-            if candidate.get('provenance', {}).get('kind') == 'user_approved_correction':
-                # Preserve the exact one-line correction explicitly approved
-                # by the user, including its prior curated provenance.
-                assert row['message_key'] == 'settings.field.search_result_limit.description'
-                assert row['translated_text'] == 'الحد الأقصى لعدد النتائج في جميع صفحات البحث الشامل والبحث المتقدم.'
-                assert candidate['translated_text'] == 'الحد الأقصى لعدد النتائج في جميع صفحات البحث الشامل والبحث المتقدم وعوامل تصفية الملفات أو الوثائق.'
-                provenance = candidate['provenance']
-                assert provenance['previous_provenance'] == row['provenance']
-                assert provenance['previous_translated_text'] == row['translated_text']
-                assert provenance['source_origin'] == 'manual' and provenance['source_status'] == 'reviewed'
-                assert provenance['review_source'] == 'Explicit user approval in the custom-code-generator implementation chat, 27 November 2026'
-                assert provenance['date_reviewed'] and candidate['quality_flags'] == []
-                continue
-            # Only explicitly invalidated, unreviewed machine drafts may be
-            # corrected. Administrator export provenance remains byte-for-byte.
-            assert row.get('origin') == candidate.get('origin') == 'generated'
-            assert row.get('status') == candidate.get('status') == 'draft'
-            assert 'provenance' not in row and 'provenance' not in candidate
-            assert row['translated_text'] in artifact['superseded_translations'][row['message_key']]
-            assert candidate['generation_metadata']['terminology_correction']['previous_text'] == row['translated_text']
-            assert candidate['quality_flags'] == ['needs_human_review']
+    assert_arabic_preservation(baseline, artifact, {row["message_key"] for row in definitions})
     with db() as c:
         _, _, summary = _translation_import_plan(c, "ar", artifact)
         # New feature candidates deliberately remain draft until human review.

@@ -194,8 +194,7 @@ def main():
             print(f'Created disposable database {name}', flush=True)
             with psycopg.connect(test_url) as connection:
                 initialize(connection)
-                for seed in ('messaging.sql', 'hold-notification-producers.sql', 'physical-request-notification-producers.sql', 'space-wizard-notification-producers.sql', 'relationship-types.sql'):
-                    connection.execute((ROOT / 'database/seeds' / seed).read_text(), prepare=False)
+                connection.execute((ROOT / 'database/seeds/relationship-types.sql').read_text(), prepare=False)
             seed_command = ('import os; from tools.preview_application_settings import seed; seed(dict(os.environ))'
                             if args.preview else 'from tools.seed_webui_regression import seed; seed()')
             if args.fixed_fixture:
@@ -210,6 +209,8 @@ def main():
                 seed_command += f'; from tools.webui_browser_spaces import seed_spaces; seed_spaces(request_browser={args.browser_scope == "physical-requests"})'
             if args.browser_scope in ('physical-wizard','physical-transfer'):
                 seed_command += '; from tools.webui_browser_spaces import enable_site_notices; enable_site_notices()'
+            if args.browser_scope == 'physical-requests':
+                seed_command += '; from tools.webui_browser_spaces import enable_site_notices; enable_site_notices("physical-request")'
             if args.browser_scope in {'disposition', 'application'}:
                 seed_command += '; from tools.seed_webui_disposition import seed as seed_disposition; seed_disposition()'
             result['fixture'] = 'fixed-v1' if args.fixed_fixture else ('settings-preview' if args.preview else 'assembled-v1')

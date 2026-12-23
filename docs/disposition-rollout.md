@@ -119,10 +119,12 @@ migrations and use `seeding` event source:
 
 ```sh
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f database/seeds/messaging.sql
-psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f database/seeds/hold-notification-producers.sql
 psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f database/seeds/relationship-types.sql
-psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f database/seeds/disposition-notification-producers.sql
+backend/services/api/.venv/bin/python -m tools.configure_notifications --administrator-id USER_ID --register-only
 ```
+
+Use a notification administrator ID for `USER_ID`. See [installation options](../database/seeds/README.md#notification-installation)
+to activate disposition or other categories independently.
 
 Preserve existing configured settings, role/profile assignments, evidence,
 template revisions and immutable history. These commands do not reset them.

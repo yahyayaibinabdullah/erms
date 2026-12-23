@@ -41,9 +41,10 @@ history visibly identify tests. Tests cannot be replied to, forwarded or capture
 Safe audit events record configuration changes, activation and test outcomes
 without retaining message bodies or placeholder values.
 
-No production feature triggers were invented. `application_definitions()` is an
-explicit empty registry until a feature supplies its separately approved contract,
-seed/migration and integration. The preview producer exists only in the disposable
+The initial registry had no production triggers. The current
+`application_definitions()` uses the [shared catalogue](../backend/services/api/messaging/notification_catalogue.py).
+See the [installation and activation procedure](../database/seeds/README.md#notification-installation).
+The preview producer exists only in the disposable
 test application. There is no production system-send REST endpoint.
 
 ## Requirement traceability

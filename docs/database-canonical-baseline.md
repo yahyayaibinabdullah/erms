@@ -17,17 +17,25 @@ commands, measured libc differences, `ar` versus `und` rationale and conversion
 checks. Provider selection is outside the canonical DDL. Existing databases and
 local volumes retain their locale until an operator deliberately rebuilds them.
 
-The fresh initializer reads these three maintained SQL inputs in order:
+The fresh installer reads eight SQL files in order.
 
-1. `database/schema.sql`: current object definitions only.
-2. `database/seeds/000_required_reference_data.sql`: required built-in settings,
-   languages, security levels, permissions, profiles, dependencies and protected
-   service-role defaults. These are the final values, not a sequence of changes.
-3. `database/baseline.sql`: registers the installation’s version. It executes no
-   historical migrations. It records one explicit list of upgrade versions
-   already included in this fresh schema.
+1. `database/schema.sql` defines the current objects.
+2. `database/seeds/000_required_reference_data.sql` sets the initial values
+   for settings, languages, security levels, permissions, profiles, dependencies
+   and the protected service role.
+3. `database/seeds/messaging.sql` installs the standard messaging privileges.
+4. `database/seeds/hold-notification-producers.sql` registers two legal hold types.
+5. `database/seeds/disposition-notification-producers.sql` registers five disposition types.
+6. `database/seeds/physical-request-notification-producers.sql` registers 22 physical request types.
+7. `database/seeds/space-wizard-notification-producers.sql` registers six Site types.
+8. `database/baseline.sql` records the upgrade versions that the schema includes.
+   It runs no historical migrations.
 
-Run `tools/initialize_database.py` with the API Python runtime. It checks the target, creates a temporary marker and executes all three inputs under one transaction. Receipt recording consumes the marker. The Python CLI, emitted SQL for `psql`, Docker bootstrap and local setup use the same transaction body. Optional feature and tenant seeds remain separate. See the [installation commands](../database/README.md#new-database).
+Run `tools/initialize_database.py` with the API Python runtime. It checks the target
+and runs all eight files in one transaction. The baseline consumes the temporary
+installation marker. Python, the SQL output for `psql`, Docker and local setup
+use the same transaction. See the [installation commands](../database/README.md#new-database)
+and [optional activation during administrator setup](../database/seeds/README.md#notification-installation).
 
 Fresh seed events use source `seeding`. The previous schema created a mixture
 of seed, database and migration audit rows while replaying its construction
@@ -39,7 +47,7 @@ are independently generated, as before.
 Existing databases and historical migration files are unaffected. Upgrade them
 with the migrations newer than their installed baseline; never replay older
 files just because a fresh baseline did not list every historical marker.
-Never load the three fresh-install files over an existing database.
+Never run the fresh installer on an existing database.
 
 ## Maintaining the canonical files
 

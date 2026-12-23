@@ -4,13 +4,14 @@
 **Approval reaffirmed:** 12 October 2026 for revision 1.5
 **Prepared:** 7 October 2026
 **Project:** ERMS / Wathiq
-**Revision:** 1.27
-**Amendment approved:** 9 November 2026
+**Revision:** 1.28
+**Amendment approved:** 21 December 2026
 
 ## Revision history
 
 | Revision | Date | Summary |
 | --- | --- | --- |
+| 1.28 | 21 December 2026 | Register five disposition types and supply standard English and Arabic templates for optional activation. |
 | 1.27 | 9 November 2026 | Use existing application navigation instead of duplicate My Tasks buttons in progress cards; show digital progress only after an execution request |
 | 1.26 | 9 November 2026 | Define a personal My Tasks inbox for all disposition types while preserving authorized job-based reassignment and current eligibility checks |
 | 1.25 | 9 November 2026 | Require durable nonblocking background execution for long operations across all disposition types; share operation tracking without adding future workflows |
@@ -741,6 +742,16 @@ failure, and background processing notifications use the user-facing job number
 as `{job_number}` in their English and Arabic templates. Their Job details
 links follow current workspace access rules. Assignment messages also link
 to the specific task.
+
+Register all five types during installation. Allow separate activation of
+the disposition category. See [MSG-018 and MSG-019](notifications-and-messaging.md#msg-018--production-of-system-notifications).
+The standard English and Arabic templates identify the event and explain
+the next action. Task messages direct the recipient to My tasks.
+Eligibility reminders tell the reader to check retention and holds.
+They grant no authority to destroy an item. Outcome messages explain
+how to check the result, evidence or certificate and what to do on failure.
+Do not infer success from the end of processing. Keep task, run, job,
+operation and recipient IDs out of the standard text.
 
 ### 10.1.0 Job creation and numbering
 

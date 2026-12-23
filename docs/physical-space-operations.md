@@ -9,6 +9,11 @@ history, before the maintenance window. Keep the API, WebUI, and workers on the 
 that matches the database. Run the release rehearsal on disposable databases before an
 authorized deployment.
 
+The fresh installer registers all 35 notification types.
+To activate their standard English and Arabic templates, use the
+[activation options during first administrator setup](../database/seeds/README.md#notification-installation).
+For an upgrade, use the following procedure.
+
 1. Apply migrations 135 through 137 in order. They add Sites, permissions, boxes, and
    box placement. If old location text exists, prepare and publish the destination spaces
    before you map that text.
@@ -27,10 +32,7 @@ authorized deployment.
    evidence. Check representative full addresses, Missing reasons, inherited locations, and
    issued generator values.
 5. Apply migrations 139 through 144 in order. They add bulk assignments, scanning,
-   requests, loans, Site transfer, and the seven Spaces privileges for `ALL_PRIVS`. Use the matching API and WebUI. Configure the
-   physical-request message producers with the [current seed](../database/seeds/physical-request-notification-producers.sql).
-   Activate their English and Arabic templates. Check pending deliveries,
-   a due reminder, and the recipient's access. See the [notification setup procedure](physical-space-implementation.md#upgrade-and-activate-notifications).
+   requests, loans, Site transfer, and the seven Spaces privileges for `ALL_PRIVS`.
 6. After migrations 145 and 146, apply [migration 147](../database/migrations/147_digital_medium_storage.sql)
    to enforce the storage and loan checks when a user changes an aggregation to Digital.
 7. Apply [migration 148](../database/migrations/148_transport_box_packing.sql) to enable
@@ -52,11 +54,43 @@ authorized deployment.
     It replaces the function that checks the load of a space. It keeps the existing
     locations, reservations, capacity limits, and security rules. This change needs
     no service restart or server configuration change.
-11. Use the matching API and WebUI. On a new database, use the current schema.
-   For both installation types, run the [Site notification seed](../database/seeds/space-wizard-notification-producers.sql)
-   on the selected database. Run `tools/configure_hold_notifications.py` with
-   `--feature space-wizard`, `--administrator-id` and `--operational-owner`.
-   Use an authorized notification administrator and the name of the responsible team.
+11. After migration 155, apply [migration 156](../database/migrations/156_physical_request_cancellation.sql)
+    and [migration 157](../database/migrations/157_physical_request_referrals.sql).
+    Check cancellation and rejection on a new database connection. Existing
+    referrals keep the Site approval rules in effect before the upgrade.
+12. Apply [migration 158](../database/migrations/158_physical_request_groups.sql)
+    after migration 157. It updates the checks for group referrals and for the
+    designated recipient. It keeps the existing requests, workers and deadlines.
+13. Apply [migration 159](../database/migrations/159_physical_request_dates.sql)
+    after migration 158. It permits workers to request new dates before dispatch.
+    Install the [Word picklist](../templates/physical-requests/README.md) on
+    the API server. Check LibreOffice conversion.
+    Check the target database before you synchronize the UI catalogue. Follow the
+    [local restart procedure](local-tooling.md#ui-catalogue-updates-after-pulling-code)
+    to add the missing Arabic drafts. Review the drafts before publication.
+14. Apply [migration 160](../database/migrations/160_physical_return_requests.sql)
+    after migration 159. It changes the loan checks. It keeps existing loans,
+    return requests, deadlines and custody records. A new installation
+    includes the checks.
+15. Apply [migration 161](../database/migrations/161_physical_request_explanations.sql)
+    after migration 160. This permits routine actions without an explanation.
+    Keep the existing request history. Synchronize the catalogue on the target
+    database. Add missing Arabic drafts and review them before publication.
+16. Apply [migration 162](../database/migrations/162_physical_advance_booking.sql)
+    after migration 161. This permits advance approval for a later period.
+    Keep existing loans and custody records. Synchronize the catalogue.
+    Add missing Arabic drafts and review them before publication.
+17. Apply [migration 163](../database/migrations/163_physical_self_approval.sql)
+    after migration 162. Synchronize the catalogue. Add the two missing
+    Arabic drafts and review them before publication.
+18. Use the matching API and WebUI. On an upgrade, use the
+   [deployment utility](../database/seeds/README.md#notification-installation)
+   to add missing physical request notification types. Select registration
+   only or activate the types that have no saved version. After activation,
+   check pending deliveries, a due reminder and the recipient's access.
+   Use `--feature physical-request` and `--feature space-wizard` to activate
+   both categories on upgrade. To activate Site notifications on a new
+   installation, use `--activate-space-wizard-notifications` during setup.
    Check all six producers in **Notification Administration**. Existing active versions
    and pending administrator drafts stay unchanged. The API starts the background worker.
 
@@ -364,6 +398,31 @@ If the Site is known, open its **Holdings** tab and select **Register box**.
 Enter the external reference if you have one. Select **Register box** to get
 the new code. The list opens at the new box under **Awaiting placement**.
 
+### Pack several aggregations with one reason
+
+1. Open **Physical spaces → Boxes**. Open the destination box and select
+   **Pack aggregations**. Check the box code and location.
+2. Enter part of a number or title. Select each aggregation that you want
+   to pack. Use **Browse** to open a classification scheme and its branches.
+   To use a scanner, select **Scan labels**. Scan each aggregation label.
+   You can also enter the exact aggregation number and press Enter.
+3. Open **Packing list** to check your selections. You can add more items
+   or remove an item. Check the count under **After packing**. A position
+   that the box already reserves for an item counts only once.
+4. Select **Review batch**. Check the selected items and any affected
+   records. Enter one **Reason for the entire batch**. For example, enter
+   “Prepare the December files for delivery to Amana Wathaiq.”
+5. Select **Save batch** once. Wait for **Packing complete**. Wathiq
+   saves the reason in each selected aggregation’s history. The list shows
+   the items that you just packed first. If a check fails, the batch stays
+   unsaved. Check the list and review it again.
+
+Use **Back** to change the list without losing the reason. **Cancel** closes
+the dialog without packing the selection. **Pack more** starts a new batch.
+If the box has no assigned home, packing keeps the existing assigned
+locations. If both membership choices appear, check which locations will
+change before you save.
+
 ### Pack before the storage address is known
 
 1. Open the aggregation. Select **Change location**. At **Current location**,
@@ -405,10 +464,24 @@ Use **View contents** to check the aggregations and their existing homes.
   and assigned address. This replaces their previous homes. You can use the same
   space where you put the box temporarily.
 
-Enter a reason. Select **Review placement**. Check each affected item. If an item
-belongs to the box but is away, a home change updates only its assigned location.
-Confirm that the box and its contents are at the destination. Select the placement
-action. If the box or its contents changed, review the new information before you try again.
+1. Enter a reason. Select **Review placement**.
+2. Check the operation and destination under **Proposed placement**. The
+   changes are still pending.
+3. Compare **Existing assigned home** and **New assigned home** for each
+   affected aggregation. For example, an aggregation can show **Not assigned**
+   in the first column and the destination slot in the second. Permanent
+   placement gives it that home when you save. If an assigned aggregation
+   is away, only its home changes.
+4. Check **Previous homes to replace** for permanent placement. A warning
+   appears only if the operation replaces an existing home.
+5. When the box and its contents are at the destination, select the
+   confirmation checkbox above the buttons. The checkbox stays visible
+   when you scroll. Select **Place temporarily** or **Place permanently**
+   to save the change.
+
+Use **Back** to make a correction. Confirm the placement again after the
+correction. If the box or its contents changed, review the new information
+before you try again.
 
 For a reservation without a physical move, use **Other location choices** and
 **Assign a home to this box**. This does not assign the box to items that only
@@ -479,13 +552,250 @@ must publish a Site before you can make a new request.
    zone shown. Set a later return time. Enter the purpose and any delivery instructions.
 4. Select **Review request**. Use **Edit** to correct a section. Select **Submit request**.
 
-Use **My requests** for items you requested or will receive. Search by title or
-aggregation number. Apply a status to narrow the results. Select a row to see its
-progress and actions. The Site can approve each item separately. When you change an
-item, check its existing recipient and give a reason. The item needs a new decision.
+### When to give an explanation
 
-Authorized staff can use **Staff queue** to review items or select several items for
-the same handling action. Check the recipient and each label before you confirm.
+Enter **Purpose** once when you make a request. For a group, give one answer
+to the question on the form. You can omit the note when you propose dates
+during review. After approval, explain a change to the dates, items or
+recipient. If the system suggests a cause, check it and correct it as necessary.
+
+You can withdraw your own items before dispatch without an explanation.
+If you cancel for another person, explain why.
+
+If you have authority to approve your own request or a loan extension
+for that request, the form shows one notice. Check the terms and select
+**Approve** or **Approve extension**. You do not need to give a reason.
+Wathiq records your decision in the history of each selected item.
+When you request an extension, you must still explain why you need more time.
+See the [complete list of actions](../specs/physical-records-and-space-management.md#explanations-for-physical-requests).
+
+### Approve a later booking
+
+After the requester accepts new dates, open **Staff queue** and select
+the request. Select **Continue review**. Check the accepted dates. If the
+period is available, select **Approve** or **Refer for approval**.
+You do not need to propose the same dates again.
+
+An item can still be **On loan** or **In return transit**. The next
+delivery window must start in the future, at or after the end of the
+earlier booking. For an overlap, propose a later window. During outward
+transit or after receipt, wait for reshelving before a new approval.
+
+If you have access to the earlier item, use **Open request** to check
+its return. Close the earlier item to go back. An advance approval stays
+valid during receipt. The worker must confirm reshelving on the earlier
+request before picking or dispatching the item for the next request.
+Reopen the later request to see the available actions.
+
+### Process a request
+
+Use **My requests** for requests you made or will receive. Staff use **Staff queue**.
+Search by request number, purpose, recipient name, aggregation number or title.
+Select a status and select **Search**. A matching request includes its other
+visible items. **Mixed status** shows how many items are at each stage.
+
+1. In **Staff queue**, open the request. Select **Show details** to check
+   the recipient and the dates. Select an aggregation title to inspect or
+   change that item. An amendment requires a new decision.
+   For a large request, use the page numbers. Select five or ten rows per
+   page. The header check box applies to the current page. **Select all**
+   includes eligible review items on other pages. Check the count before
+   you continue.
+2. Select **Start review**, **Continue review** or **Review selected**.
+   Select **Approve**, **Refer for approval**, **Reject** or **Propose new
+   dates**. The count on each action shows how many selected items qualify.
+   Check the aggregation numbers. Answer the question if it is required.
+   Confirm the decision. If an item changed, open the request again.
+   Use **Back** to choose another action. **Cancel review** returns to
+   the original page and selection. It does not cancel a request item.
+   Until you confirm a decision, other users see the original status.
+3. Select **Create picklist**. Follow the storage addresses and box numbers.
+   Use **Print picklist** for an Arabic-first bilingual A4 copy.
+   Check the worker, Site, recipient and item count. Use **Save PDF** or
+   **Print**. Use **Back** to return. The copy includes all selected items
+   across all pages. Printing does not confirm collection.
+   Scan a label with the scanner workflow or enter the unit number. You
+   can also check each collected item. Each page shows up to five items.
+   Check the total and select **Confirm picked items**.
+   Unchecked items stay ready to pick.
+4. In **Request details**, compare **Now** with **Starts** and **Ends** in
+   **Delivery window**. Use the time zone in the heading.
+   Select **Dispatch items**. Check the recipient, window and instructions. Use
+   **Dispatch together** for items in the same delivery. A partial dispatch
+   leaves other items in the request.
+   You can pick early. Wait for the start of the window before dispatch.
+   For a date change, follow [Change dates before dispatch](#change-dates-before-dispatch).
+5. **In transit** means that staff recorded dispatch. Check **Dispatched**
+   below the status. For separate dispatches, check the time beside each
+   item in transit. Staff can select **Confirm delivery**. The designated recipient can also
+   select **Acknowledge receipt** in **My requests**. Confirm only the items
+   that arrived. If delivery fails, staff must record the cause and the next action.
+6. On loan, the recipient can select **Request extension** or **Start return**.
+   For an extension, enter the new deadline and explain why you need more time.
+   Staff select **Receive return** and record
+   the condition and discrepancies. Check the assigned home and box for
+   each item before you confirm reshelving.
+
+### Receive a return
+
+1. In **Staff queue**, open the request. Select **Receive return**.
+   Check the items against the delivery. Clear the check for each missing
+   item. For a large batch, select **View aggregations**. Search by title
+   or number. Use the page buttons to see five items at a time.
+2. Enter the **Condition on receipt**. Record damage or missing pages
+   in **Discrepancies**. Receive items in separate batches if their
+   condition or staging area differs.
+3. If necessary, enter a **Staging area**, for example, “Returns desk,
+   trolley 2”. This text tells the next worker where to find the items.
+   You can leave it empty. You do not need a slot or a space label.
+4. Check the count and select **Receive return**.
+   You now have custody of these items. Borrower reminders stop for
+   them. Their assigned boxes and locations stay reserved.
+
+### Confirm reshelving
+
+1. Select **Open reshelving** after receipt, or select **Confirm reshelving**
+   later in **Staff queue**. Check the worker and the staging area.
+2. Check the address and box for each destination. You can search a
+   large batch by box, address, title or number. Expand a destination
+   to see its contents. A match shows the complete destination.
+3. Put each item back. Check only the items you put back. Use the
+   destination check only if you put back all its items. Checks stay
+   active across pages. If the assignment is incorrect, leave the item
+   unchecked and ask the Site manager to check its home.
+4. Check the verified count and select **Confirm
+   reshelving**. Unchecked items stay in custody until a worker puts
+   them back and confirms their placement.
+
+### Approve an extension
+
+1. In **Staff queue**, open the request. Select the items for the decision.
+   Select **Approve extension**. Items with different proposed deadlines
+   need separate decisions.
+2. Compare the current and proposed deadlines. Check the time zone and
+   the extra time. An overdue warning refers to the current deadline.
+3. If the current deadlines differ, select a count to see the items for
+   that deadline. Select **Show all** to remove this filter. For more than
+   three items, select **View affected aggregations**. Search by title or
+   number. Use the arrows to see the other pages.
+4. Check the count on **Approve extension**. For example, you can inspect
+   15 of 100 items. If the button shows 100, approval changes all 100 items.
+   To approve fewer items, select **Back** and change the selection.
+5. Select **Approve extension**.
+   Check the new return deadline in the confirmation. If an item changed,
+   open the latest request details and check your selection again.
+
+### Reject an extension
+
+1. In **Staff queue**, open the request. Select the items with a pending
+   extension. Select **Reject extension**. Check the number of items.
+   Different proposed deadlines need separate decisions.
+2. Compare the blue current deadline with the grey proposal. Check the
+   time zone and duration. The current deadline stays in effect.
+3. Explain why you cannot extend the loan. Select **Reject extension** to remove the proposal.
+   Check the confirmation. The items keep their current deadlines.
+
+### Request a return
+
+1. Open the request in **Staff queue**. Select the items on loan.
+   Select **Request return**. The count includes only eligible items.
+2. Check the calendar and time zone. If the deadlines differ, select the
+   count beside a deadline to see the items in that group.
+3. If any item is due later, explain why you need it early.
+   If all items are due or overdue, there is no question.
+   Select **Request return** to ask the borrower to
+   return the items. Check **Return requested** in the details.
+   The items stay on loan. The deadlines do not change.
+4. The recipient can select **Start return**. When the items arrive,
+   select **Receive return**.
+
+| Why is **Request return** absent? | What to do |
+| --- | --- |
+| The items are in transit to the recipient. | Confirm delivery when the items arrive. Report a failed delivery if necessary. |
+| An extension is pending. | Wait for an authorized person to approve or reject it. |
+| The borrower already received a return request. | Check the request time. The borrower can start the return. |
+| The return has started. | Check for **In return transit**. Receive the items when they arrive. |
+| You do not manage loans at this Site. | Ask the Site manager to request the return. |
+
+For either action, select **View affected aggregations** for more than
+three items. Search by title or number. The list shows five items per page.
+A search or a deadline filter changes only the view. The button count
+is the number of items that the action changes. Select **Back** to change
+the selection. The same action keeps any explanation if you open it again for
+the same unchanged items before you close the request.
+
+### Change dates before dispatch
+
+1. Select the approved items or the items in preparation in **Request details**.
+   Check the warning beside the actions. You can also select **View dates**
+   during picking. At dispatch, check the dates
+   above the item list. Compare the current time and time zone with the
+   window and the return terms. A duration starts at actual dispatch.
+2. If the dates must change, select **Request new dates**. Check the
+   affected aggregation numbers. Enter a future start, a later end and
+   a return after the end. Check or enter the cause. Select **Send to reviewer**.
+   To leave without a change, select **Back** before you send the suggestion.
+   The items return to review. They can disappear from a worker's queue
+   until the next approval. Keep collected items in storage.
+3. The reviewer checks the suggestion and uses **Propose new dates**.
+   The requester must accept the offer before approval. Repeat the referral
+   if necessary. Confirm picking again after approval.
+4. If an item is already on loan, use **Request extension**.
+
+| Delivery window | Worker action |
+| --- | --- |
+| **Upcoming** | You can collect items now. Wait until the start time to dispatch them, or request new dates. |
+| **Open** | Dispatch prepared items if the return deadline permits it. The end time is included. |
+| **Expired** | Request new dates for items that you have not dispatched. Continue delivery for items in transit. |
+
+For example, a window starts on 22 December at 09:09 and ends on 23 December
+at 09:09. At 10:56 on 22 December, the window is open. Check the day as
+well as the time. A fixed return deadline blocks dispatch at that deadline.
+
+For print layout changes, see the
+[Word template instructions](../templates/physical-requests/README.md).
+
+### Refer an item for approval
+
+1. In **Staff queue**, open the item and select **Start review**. Resolve any
+   proposed dates before you select **Refer for approval**.
+2. Check the Site and the aggregation. Select one person or **All eligible
+   approvers**. One decision is sufficient. The requester cannot receive a
+   referral. If the list is empty, check
+   the role profile, the Site approval permission,
+   the active user assignment and access to the aggregation.
+3. State what the approver must decide and select **Send referral**. **Request details**
+   shows who sent it, when, why and who can decide. Dispatch must wait for
+   approval. An older referral can have no named recipients. In that case,
+   a qualified Site approver can decide.
+4. Open the notification in **Inbox**. Use the item link to open **Request
+   details**. Check the return terms before approval. Explain a rejection.
+   Use **Back to Inbox** to return to the message. If you lose
+   access, the reading pane hides the item details and link.
+
+Cancellation and rejection close only the confirmed items. They do not require
+a current storage location. The requester's other items keep their status.
+
+### Check the return date
+
+Check **Return date** in either queue. If the dates differ, open the request.
+Select an aggregation to see its calendar and return terms.
+
+| Indicator | Meaning |
+| --- | --- |
+| **Proposed** | The requester asked to return the item at this time. If staff suggest a different time, the proposal changes when the requester accepts it. |
+| **Approved** | The approver selected a fixed date or a number of days after dispatch. A duration has no exact date yet. |
+| **Due** | Staff dispatched the item. Return it by the time shown. An approved extension changes this time. |
+| **Return overdue** | The deadline has passed. Staff have not recorded receipt. |
+
+For example, a request can show **25 Dec 2026, 09:41 PM** with **Proposed**.
+If the approver selects four days and staff dispatch the item on 21 December
+at 10:00 AM, the deadline is 25 December at 10:00 AM. A fixed date stays the
+same when the dispatch time changes.
+
+Select **Return date** to sort by date. Items without a date come last.
+After receipt, the date stays in the list without an active indicator. A dash
+means the item has no return date. Open the details to see its original request.
 
 ## Use a scanner
 
@@ -586,7 +896,8 @@ and confirm to discard the session. After completion, select **New scan** or **C
 | Inventory | Select the direct space or subtree. Scan the space and each observed box and aggregation. Finish the item list, scan your own badge, review discrepancies, and confirm. Scan the contents separately when verifying them. |
 | Move | Select the move mode. Scan the destination and the units. For multiple destinations, start the next destination group. Finish the list, scan your badge, review the mappings, and confirm. |
 | Pick, dispatch, or hand over | Open the eligible request lines. Scan the selected items. Check the intended recipient at handover. Scan your badge and confirm. Record custody and **Taken to** at dispatch. |
-| Receive and reshelve | Record the receiving space where applicable and the condition. For reshelving, scan the assigned terminal space, item, and assigned box when applicable. Scan your badge and confirm. Receipt stops borrower reminders. Reshelving completes the line. |
+| Receive return | Select **Scan labels**. Scan the items you received. Select **Finish item scans** and scan your badge. Record the condition, any discrepancies, the optional staging area. Confirm receipt. |
+| Confirm reshelving | Scan the assigned location, the assigned box if applicable, then each item you put back there. Repeat for the next destination. Select **Finish item scans**. Scan your badge. Confirm placement. |
 | Replace or reprint | To replace a damaged box, scan the old and new boxes and your badge. Review the member and home changes. To reprint, select the existing identity and print its registered label. |
 
 ## Recover interrupted work

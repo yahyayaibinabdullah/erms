@@ -1,0 +1,1028 @@
+{
+  "search": {
+    "platform": "macOS-15.6.1-arm64-arm-64bit",
+    "cpu_count": 8,
+    "postgres": "PostgreSQL 18.4 (Postgres.app) on aarch64-apple-darwin23.6.0, compiled by Apple clang version 15.0.0 (clang-1500.3.9.4), 64-bit",
+    "aggregations": 51003,
+    "records": 153009,
+    "chunks": 306018,
+    "repeats": 3,
+    "page_size": 100,
+    "result_cap": 1000,
+    "test_profile": "existing_workload",
+    "jit_default": "on",
+    "jit_available": false,
+    "search_execution": {
+      "jit": "off",
+      "work_mem": "4MB"
+    },
+    "cleanup": {
+      "database": "erms_search_perf_5f9607c5718f4d91a7098df4466affc2",
+      "dropped": true
+    },
+    "clients": 1,
+    "count": 1566,
+    "median": 99.8,
+    "p95": 378.7,
+    "maximum": 2423.1,
+    "unit": "ms",
+    "cases": {
+      "results": {
+        "count": 192,
+        "median": 47.75,
+        "p95": 474.1,
+        "maximum": 2423.1
+      },
+      "denied-tab-cache-results": {
+        "count": 72,
+        "median": 164.2,
+        "p95": 620.0,
+        "maximum": 673.8
+      },
+      "denied-child-aggregations": {
+        "count": 6,
+        "median": 35.55,
+        "p95": 59.7,
+        "maximum": 59.7
+      },
+      "reader-child-aggregations": {
+        "count": 333,
+        "median": 114.3,
+        "p95": 148.7,
+        "maximum": 368.3
+      },
+      "reader-global-ui-page": {
+        "count": 12,
+        "median": 969.8,
+        "p95": 2195.9,
+        "maximum": 2195.9
+      },
+      "denied-contained-records": {
+        "count": 12,
+        "median": 40.65,
+        "p95": 48.2,
+        "maximum": 48.2
+      },
+      "denied-audit-results": {
+        "count": 21,
+        "median": 53.996,
+        "p95": 61.96,
+        "maximum": 65.849
+      },
+      "activity-reader": {
+        "count": 9,
+        "median": 53.729,
+        "p95": 205.009,
+        "maximum": 205.009
+      },
+      "denied-global-ui-page": {
+        "count": 6,
+        "median": 399.5,
+        "p95": 422.7,
+        "maximum": 422.7
+      },
+      "activity-denied": {
+        "count": 9,
+        "median": 9.516,
+        "p95": 14.828,
+        "maximum": 14.828
+      },
+      "reader-contained-records": {
+        "count": 261,
+        "median": 90.8,
+        "p95": 141.5,
+        "maximum": 187.7
+      },
+      "reader-audit-results": {
+        "count": 21,
+        "median": 59.682,
+        "p95": 80.09,
+        "maximum": 126.445
+      },
+      "reader-tab-cache-results": {
+        "count": 612,
+        "median": 102.6,
+        "p95": 516.7,
+        "maximum": 2067.8
+      }
+    },
+    "over_target": [],
+    "failures": []
+  },
+  "request_ui": {
+    "browser": "159.0.8154.108",
+    "languages": [
+      "en",
+      "ar"
+    ],
+    "database": "erms_webui_test_43f5ec65b6a345cdb50f6b2d0a3b634d",
+    "dropped": true,
+    "checks": [
+      {
+        "name": "real sign-in and Settings drawer caller",
+        "language": "en",
+        "status": "pass",
+        "milliseconds": 10274.65
+      },
+      {
+        "name": "request, approve, dispatch and return physical items",
+        "language": "en",
+        "status": "pass",
+        "milliseconds": 145637.91
+      },
+      {
+        "name": "switch to Arabic from the space detail page",
+        "language": "en",
+        "status": "pass",
+        "milliseconds": 2916.82
+      },
+      {
+        "name": "request, approve, dispatch and return physical items",
+        "language": "ar",
+        "status": "pass",
+        "milliseconds": 163194.29
+      }
+    ]
+  },
+  "upgrade": {
+    "baseline": "570ba07032fd36b3681c0c9c1ed5aad1d03cae0d",
+    "scripts": [
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158
+    ],
+    "match": true,
+    "runs": {
+      "source": {
+        "databases": [
+          "erms_messaging_test_acl_c589076e5ca14917a7dea4be0ebfe6f3"
+        ],
+        "removed": [
+          "erms_messaging_test_acl_c589076e5ca14917a7dea4be0ebfe6f3"
+        ],
+        "exit_code": 0
+      },
+      "destination": {
+        "databases": [
+          "erms_messaging_test_acl_9a076566812447159d90ae6bf7ca0484"
+        ],
+        "removed": [
+          "erms_messaging_test_acl_9a076566812447159d90ae6bf7ca0484"
+        ],
+        "exit_code": 0
+      }
+    }
+  },
+  "space": {
+    "profile": {
+      "host": "macOS-15.6.1-arm64-arm-64bit",
+      "cpu_count": 8,
+      "postgres": "18.4",
+      "jit": false,
+      "clients": 1,
+      "spaces": 78524,
+      "slots": 76800,
+      "language": "en",
+      "aggregations": 51003,
+      "records": 153009,
+      "sites": 105,
+      "api_profile": "analyzed-v2",
+      "repeats": 3,
+      "chrome": "159.0.8154.108"
+    },
+    "unit": "ms",
+    "api_samples": 2931,
+    "api_overall": {
+      "count": 2931,
+      "median": 9.87,
+      "p95": 40.23,
+      "maximum": 878.41
+    },
+    "cleanup": [
+      {
+        "database": "erms_search_perf_f45a99710c6f402eb69f0e5cdb039d23",
+        "dropped": true
+      },
+      {
+        "database": "erms_webui_test_15f95e0fb4284a70b62a1489be3e1d1c",
+        "dropped": true
+      },
+      {
+        "database": "erms_webui_test_3a99341d501f4e0db8b826174706f97f",
+        "dropped": true
+      }
+    ],
+    "baseline": "space-three-reference-2026-12-18.json",
+    "failures": [],
+    "over_target": [],
+    "clicks": 54,
+    "tab_times": {
+      "Room/history/complete": {
+        "count": 6,
+        "median": 50.0,
+        "p95": 56,
+        "maximum": 56
+      },
+      "Room/history/paint": {
+        "count": 6,
+        "median": 50.0,
+        "p95": 56,
+        "maximum": 56
+      },
+      "Room/history/selected": {
+        "count": 6,
+        "median": 13.5,
+        "p95": 21,
+        "maximum": 21
+      },
+      "Room/holdings/complete": {
+        "count": 6,
+        "median": 65.5,
+        "p95": 112,
+        "maximum": 112
+      },
+      "Room/holdings/paint": {
+        "count": 6,
+        "median": 65.5,
+        "p95": 112,
+        "maximum": 112
+      },
+      "Room/holdings/selected": {
+        "count": 6,
+        "median": 13.5,
+        "p95": 18,
+        "maximum": 18
+      },
+      "Room/properties/complete": {
+        "count": 6,
+        "median": 81.0,
+        "p95": 97,
+        "maximum": 97
+      },
+      "Room/properties/paint": {
+        "count": 6,
+        "median": 62.0,
+        "p95": 69,
+        "maximum": 69
+      },
+      "Room/properties/selected": {
+        "count": 6,
+        "median": 14.5,
+        "p95": 19,
+        "maximum": 19
+      },
+      "Site/history/complete": {
+        "count": 6,
+        "median": 70.0,
+        "p95": 89,
+        "maximum": 89
+      },
+      "Site/history/paint": {
+        "count": 6,
+        "median": 70.0,
+        "p95": 89,
+        "maximum": 89
+      },
+      "Site/history/selected": {
+        "count": 6,
+        "median": 18.0,
+        "p95": 22,
+        "maximum": 22
+      },
+      "Site/holdings/complete": {
+        "count": 6,
+        "median": 66.5,
+        "p95": 99,
+        "maximum": 99
+      },
+      "Site/holdings/paint": {
+        "count": 6,
+        "median": 66.5,
+        "p95": 99,
+        "maximum": 99
+      },
+      "Site/holdings/selected": {
+        "count": 6,
+        "median": 16.5,
+        "p95": 20,
+        "maximum": 20
+      },
+      "Site/properties/complete": {
+        "count": 6,
+        "median": 77.5,
+        "p95": 83,
+        "maximum": 83
+      },
+      "Site/properties/paint": {
+        "count": 6,
+        "median": 61.0,
+        "p95": 65,
+        "maximum": 65
+      },
+      "Site/properties/selected": {
+        "count": 6,
+        "median": 15.0,
+        "p95": 17,
+        "maximum": 17
+      },
+      "Small Site/history/complete": {
+        "count": 6,
+        "median": 62.5,
+        "p95": 76,
+        "maximum": 76
+      },
+      "Small Site/history/paint": {
+        "count": 6,
+        "median": 62.5,
+        "p95": 76,
+        "maximum": 76
+      },
+      "Small Site/history/selected": {
+        "count": 6,
+        "median": 15.5,
+        "p95": 19,
+        "maximum": 19
+      },
+      "Small Site/holdings/complete": {
+        "count": 6,
+        "median": 71.5,
+        "p95": 89,
+        "maximum": 89
+      },
+      "Small Site/holdings/paint": {
+        "count": 6,
+        "median": 71.5,
+        "p95": 89,
+        "maximum": 89
+      },
+      "Small Site/holdings/selected": {
+        "count": 6,
+        "median": 17.0,
+        "p95": 23,
+        "maximum": 23
+      },
+      "Small Site/properties/complete": {
+        "count": 6,
+        "median": 75.5,
+        "p95": 126,
+        "maximum": 126
+      },
+      "Small Site/properties/paint": {
+        "count": 6,
+        "median": 59.5,
+        "p95": 78,
+        "maximum": 78
+      },
+      "Small Site/properties/selected": {
+        "count": 6,
+        "median": 14.0,
+        "p95": 22,
+        "maximum": 22
+      }
+    },
+    "regressions": {},
+    "groups": {
+      "API/denied/physical requests groups absent": {
+        "count": 3,
+        "median": 15.42,
+        "p95": 17.6,
+        "maximum": 17.6
+      },
+      "API/denied/physical requests groups approvers": {
+        "count": 3,
+        "median": 16.22,
+        "p95": 16.52,
+        "maximum": 16.52
+      },
+      "API/denied/physical requests groups filtered": {
+        "count": 3,
+        "median": 24.01,
+        "p95": 30.06,
+        "maximum": 30.06
+      },
+      "API/denied/physical requests groups history": {
+        "count": 3,
+        "median": 16.93,
+        "p95": 17.63,
+        "maximum": 17.63
+      },
+      "API/denied/physical requests groups items": {
+        "count": 3,
+        "median": 20.33,
+        "p95": 22.96,
+        "maximum": 22.96
+      },
+      "API/denied/physical requests groups mine": {
+        "count": 3,
+        "median": 20.93,
+        "p95": 22.31,
+        "maximum": 22.31
+      },
+      "API/denied/physical requests groups purpose": {
+        "count": 3,
+        "median": 22.23,
+        "p95": 23.59,
+        "maximum": 23.59
+      },
+      "API/denied/physical requests groups staff": {
+        "count": 3,
+        "median": 26.04,
+        "p95": 27.48,
+        "maximum": 27.48
+      },
+      "API/reader/physical requests groups absent": {
+        "count": 3,
+        "median": 14.67,
+        "p95": 16.24,
+        "maximum": 16.24
+      },
+      "API/reader/physical requests groups approvers": {
+        "count": 15,
+        "median": 36.11,
+        "p95": 45.52,
+        "maximum": 45.52
+      },
+      "API/reader/physical requests groups filtered": {
+        "count": 3,
+        "median": 27.07,
+        "p95": 29.41,
+        "maximum": 29.41
+      },
+      "API/reader/physical requests groups history": {
+        "count": 9,
+        "median": 63.48,
+        "p95": 147.4,
+        "maximum": 147.4
+      },
+      "API/reader/physical requests groups items": {
+        "count": 6,
+        "median": 76.46,
+        "p95": 144.11,
+        "maximum": 144.11
+      },
+      "API/reader/physical requests groups mine": {
+        "count": 3,
+        "median": 49.33,
+        "p95": 200.55,
+        "maximum": 200.55
+      },
+      "API/reader/physical requests groups purpose": {
+        "count": 3,
+        "median": 26.18,
+        "p95": 27.58,
+        "maximum": 27.58
+      },
+      "API/reader/physical requests groups staff": {
+        "count": 3,
+        "median": 28.9,
+        "p95": 30.29,
+        "maximum": 30.29
+      }
+    },
+    "groups_overall": {
+      "count": 69,
+      "median": 29.798,
+      "p95": 117.334,
+      "maximum": 200.551
+    },
+    "group_samples": [
+      {
+        "identity": "reader",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.029797540977597237
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.20055116713047028
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.04932583216577768
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.03028529044240713
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.024832707829773426
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.028904417529702187
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.029410541988909245
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.027067375369369984
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.02437620796263218
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.02758374996483326
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.023321750573813915
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.02618050016462803
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.016239999793469906
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.014673333615064621
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.009074707515537739
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.06348062492907047
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.06458387430757284
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.14739837497472763
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 1,
+        "repeat": 0,
+        "seconds": 0.06413895916193724
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 1,
+        "repeat": 1,
+        "seconds": 0.05425470881164074
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 1,
+        "repeat": 2,
+        "seconds": 0.053866167552769184
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 2,
+        "repeat": 0,
+        "seconds": 0.06732633337378502
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 2,
+        "repeat": 1,
+        "seconds": 0.05211350042372942
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups history",
+        "page": 2,
+        "repeat": 2,
+        "seconds": 0.053401374258100986
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.14410629216581583
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.11502954177558422
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.11733420845121145
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 1,
+        "repeat": 0,
+        "seconds": 0.03715112525969744
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 1,
+        "repeat": 1,
+        "seconds": 0.037880999967455864
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups items",
+        "page": 1,
+        "repeat": 2,
+        "seconds": 0.03530899994075298
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.02231233287602663
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.020932874642312527
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups mine",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.018309500068426132
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.025049750693142414
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.02748004160821438
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups staff",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.02604495733976364
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.024009542539715767
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.030057708732783794
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups filtered",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.02156870812177658
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.02359087485820055
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.022234958596527576
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups purpose",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.022187083959579468
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.01541554182767868
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.017599083483219147
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups absent",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.013283750042319298
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.01763274986296892
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.016932417638599873
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups history",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.016611999832093716
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.018556667491793633
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.020331292413175106
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups items",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.022962957620620728
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.042146249674260616
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.035574665293097496
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.03195366635918617
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 1,
+        "repeat": 0,
+        "seconds": 0.03541574999690056
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 1,
+        "repeat": 1,
+        "seconds": 0.04005804192274809
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 1,
+        "repeat": 2,
+        "seconds": 0.04023499973118305
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 2,
+        "repeat": 0,
+        "seconds": 0.0400297911837697
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 2,
+        "repeat": 1,
+        "seconds": 0.04551791585981846
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 2,
+        "repeat": 2,
+        "seconds": 0.04224095866084099
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 3,
+        "repeat": 0,
+        "seconds": 0.03304004203528166
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 3,
+        "repeat": 1,
+        "seconds": 0.03301825001835823
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 3,
+        "repeat": 2,
+        "seconds": 0.03554575052112341
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 4,
+        "repeat": 0,
+        "seconds": 0.03502991609275341
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 4,
+        "repeat": 1,
+        "seconds": 0.036106458865106106
+      },
+      {
+        "identity": "reader",
+        "query": "physical requests groups approvers",
+        "page": 4,
+        "repeat": 2,
+        "seconds": 0.040292625315487385
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 0,
+        "seconds": 0.0165161257609725
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 1,
+        "seconds": 0.016218874603509903
+      },
+      {
+        "identity": "denied",
+        "query": "physical requests groups approvers",
+        "page": 0,
+        "repeat": 2,
+        "seconds": 0.015624042600393295
+      }
+    ],
+    "browser_complete": {
+      "count": 54,
+      "median": 68.5,
+      "p95": 99,
+      "maximum": 126
+    },
+    "compared_metrics": 246,
+    "group_expected_counts": {
+      "reader/physical requests/groups mine": 1,
+      "reader/physical requests/groups staff": 1,
+      "reader/physical requests/groups filtered": 1,
+      "reader/physical requests/groups purpose": 1,
+      "reader/physical requests/groups absent": 0,
+      "reader/physical requests/groups history": 56,
+      "reader/physical requests/groups items": 56,
+      "denied/physical requests/groups mine": 0,
+      "denied/physical requests/groups staff": 0,
+      "denied/physical requests/groups filtered": 0,
+      "denied/physical requests/groups purpose": 0,
+      "denied/physical requests/groups absent": 0,
+      "denied/physical requests/groups history": 0,
+      "denied/physical requests/groups items": 0,
+      "reader/physical requests/groups approvers": 110,
+      "denied/physical requests/groups approvers": 0
+    }
+  },
+  "api_tests": {
+    "passed": 41,
+    "warnings": 2,
+    "dropped": true
+  },
+  "interaction_tests": {
+    "passed": 5
+  }
+}

@@ -327,6 +327,11 @@ def verify_pdf(content):
 
 def render(content,kind,snapshot,settings):
     filled=fill(content,kind,snapshot,settings['MAX_RENDITION_SIZE_BYTES'])
+    return render_filled(filled,settings)
+
+
+def render_filled(filled,settings):
+    """Convert a validated Word document with private files and local fonts."""
     with tempfile.TemporaryDirectory(prefix='wathiq-disposition-') as temporary:
         root=Path(temporary);source=root/'document.docx';source.write_bytes(filled)
         profile=root/'profile';profile.mkdir()

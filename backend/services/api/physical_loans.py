@@ -57,7 +57,7 @@ STATES = {
     "return_transit": ("on_loan", "in_transit"),
     "receive": ("in_transit", "on_loan", "return_in_transit"),
     "reshelve": ("received",),
-    "recall": ("in_transit", "on_loan", "return_in_transit"),
+    "recall": ("on_loan",),
     "extend": ("in_transit", "on_loan"),
     "approve_extension": ("in_transit", "on_loan"),
     "reject_extension": ("in_transit", "on_loan"),
@@ -78,13 +78,14 @@ class Handling(ApiModel):
     command_id: UUID
     action: Action
     lines: list[Selected] = Field(min_length=1)
-    reason: NonBlank
+    reason: NonBlank | None = None
     custodian_id: Positive | None = None
     recipient_id: Positive | None = None
     taken_to: NonBlank | None = None
     next_action: NonBlank | None = None
     condition: NonBlank | None = None
     discrepancies: str = ""
+    staging_area: str | None = Field(default=None, max_length=180)
     deadline: AwareDatetime | None = None
     scan_session_id: UUID | None = None
 
@@ -148,7 +149,7 @@ def active_custodian(c, key):
     return key
 
 
-def movement(c, line, space, box, reason):
+def movement(c, line, space, box, action):
     if space and space > 0:
         dest = c.execute("SELECT site_id FROM spaces WHERE id=%s", (space,)).fetchone()
         if not dest:
@@ -162,7 +163,8 @@ def movement(c, line, space, box, reason):
         line["unit_id"],
         dict(current_space_id=space, current_box_id=box),
         line["unit_version"],
-        reason,
+        # The location history requires a source for each move.
+        f"Physical request #{line['request_id']} · {action} · {line['id']}",
     )
     c.execute("SELECT set_config('app.physical_custody_change','',true)")
 
@@ -170,10 +172,26 @@ def movement(c, line, space, box, reason):
 def handle(c, line, selection, p, worker, now, observed):
     action = p.action
     authorize(c, line, action)
+    if (
+        action in ("approve_extension", "reject_extension")
+        and line["referred"]
+        and line["referral"] is not None
+        and not any(person["id"] == worker for person in line["referral"]["people"])
+    ):
+        fail(403, "request_access")
     if line["version"] != selection.version:
         fail(412, "request_changed")
     if line["state"] not in STATES[action]:
         fail(409, "request_step")
+    if action in ("recall", "extend") and (
+        line["recalled_at"] or line["requested_extension"]
+    ):
+        fail(409, "request_step")
+    if not p.reason and (
+        action in ("failed_delivery", "extend", "reject_extension")
+        or (action == "recall" and now < line["due_at"])
+    ):
+        fail(422, "value_required")
     if action not in ("recall", "reject_extension") and not surviving(c, line):
         fail(409, "request_item_unavailable")
     if action in ("pick", "dispatch", "handover", "extend", "approve_extension"):
@@ -207,13 +225,17 @@ def handle(c, line, selection, p, worker, now, observed):
     if action == "pick":
         fields["state"] = "preparing"
     elif action == "dispatch":
-        if not line["starts_at"] <= now <= line["ends_at"]:
-            fail(409, "loan_window")
+        if line["approved_deadline"] and line["approved_deadline"] <= now:
+            fail(409, "req_pick_return_passed")
+        if now < line["starts_at"]:
+            fail(409, "req_pick_early")
+        if now > line["ends_at"]:
+            fail(409, "req_pick_missed")
         due = line["approved_deadline"] or now.astimezone(timezone.utc) + timedelta(
             days=line["approved_days"]
         )
         if due <= now:
-            fail(409, "loan_window")
+            fail(409, "req_pick_return_passed")
         custodian = active_custodian(c, p.custodian_id or worker)
         c.execute(
             """INSERT INTO physical_custody(line_id,aggregation_id,custodian_id,last_space_id,taken_to,dispatched_at)
@@ -227,7 +249,7 @@ def handle(c, line, selection, p, worker, now, observed):
                 now,
             ),
         )
-        movement(c, line, -3, None, p.reason)
+        movement(c, line, -3, None, "Dispatch")
         fields.update(
             state="in_transit",
             sender_id=worker,
@@ -272,19 +294,26 @@ def handle(c, line, selection, p, worker, now, observed):
             != (line["assigned_id"], line["home_box"])
         ):
             fail(409, "loan_home")
-        if selection.space_id:
-            movement(c, line, selection.space_id, selection.box_id, p.reason)
-        if selection.space_id or action == "reshelve":
+        if action == "reshelve":
+            movement(c, line, selection.space_id, selection.box_id, "Reshelving")
             c.execute(
                 """UPDATE physical_custody SET custodian_id=%s,received_at=coalesce(received_at,%s),
                 taken_to=NULL,last_space_id=%s WHERE line_id=%s""",
                 (worker, now, selection.space_id, line["id"]),
             )
         else:
-            c.execute(
-                "UPDATE physical_custody SET custodian_id=%s,taken_to=NULL WHERE line_id=%s",
-                (worker, line["id"]),
-            )
+            # Keep active custody until the worker confirms the storage location.
+            if selection.space_id or selection.box_id:
+                fail(409, "request_step")
+            if (
+                c.execute(
+                    """UPDATE physical_custody SET custodian_id=%s,taken_to=%s
+                   WHERE line_id=%s AND received_at IS NULL""",
+                    (worker, (p.staging_area or "").strip() or None, line["id"]),
+                ).rowcount
+                != 1
+            ):
+                fail(409, "request_step")
         fields.update(
             state="received" if action == "receive" else "reshelved",
             next_action=None,
@@ -341,7 +370,13 @@ def confirm(p: Handling, connection: Transaction):
     ids = sorted(s.id for s in p.lines)
     if len(ids) != len(set(ids)):
         fail(422, "request_duplicate")
-    cmd = SpaceCommand(c, p.command_id, "physical_loan", p.model_dump(mode="json"))
+    if p.action != "receive" and p.staging_area is not None:
+        fail(422, "request_step")
+    # Keep the command identity for retries of requests without a staging note.
+    body = p.model_dump(
+        mode="json", exclude={"staging_area"} if p.staging_area is None else set()
+    )
+    cmd = SpaceCommand(c, p.command_id, "physical_loan", body)
     if cmd.previous:
         if not all(can_read(c, key) for key in ids):
             unavailable()
@@ -353,16 +388,14 @@ def confirm(p: Handling, connection: Transaction):
         observations = verified(c, p, worker)
     now = handling_time(c)
     try:
+        proposal = None
         for selection in sorted(p.lines, key=lambda s: s.id):
-            handle(
-                c,
-                load(c, selection.id, lock=True),
-                selection,
-                p,
-                worker,
-                now,
-                observations.get(selection.id),
-            )
+            line = load(c, selection.id, lock=True)
+            handle(c, line, selection, p, worker, now, observations.get(selection.id))
+            if p.action in ("approve_extension", "reject_extension"):
+                if proposal is not None and line["requested_extension"] != proposal:
+                    fail(409, "request_step")
+                proposal = line["requested_extension"]
     except (ExclusionViolation, UniqueViolation):
         fail(409, "request_overlap")
     if p.scan_session_id:

@@ -153,6 +153,7 @@ class TranslationArtifactImport(StrictModel):
 
 
 ARABIC_TERMINOLOGY = {
+    "Wathiq": "وثق",
     "Room (physical storage)": "قاعة",
     "Rooms (physical storage)": "قاعات",
     "Bay (physical storage)": "وحدة رفوف",
@@ -183,7 +184,7 @@ ARABIC_TERMINOLOGY = {
     "Tasks": "مهام",
     "My Tasks": "مهامي",
     "Role": "الدور",
-    "Legal Hold": "تعليق القنوني",
+    "Legal Hold": "التعليق القانوني",
     "Mixed (record medium)": "هجين",
     "Physical (record medium)": "مادي",
     "Records Unit (organizational unit)": "وحدة الوثائق",
@@ -191,7 +192,7 @@ ARABIC_TERMINOLOGY = {
     "Security Level": "درجة السرية",
     "Selective Preservation": "الإنتقاء",
     "Permanent Preservation": "حفظ الدائم",
-    "Vital record": "الوثائق الهيوية",
+    "Vital record": "الوثائق الحيوية",
     "Close (aggregation lifecycle action)": "إغلاق",
     "Checksum": "مجموع التحقق",
     "Inherit": "يستمد",

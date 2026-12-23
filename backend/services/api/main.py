@@ -239,17 +239,19 @@ def full_text_search(
 
 
 app.include_router(converted_previews.router)
-from . import physical_bulk, physical_placement, physical_runs, physical_scan_labels, physical_scanning
+from . import physical_bulk, physical_packing, physical_placement, physical_runs, physical_scan_labels, physical_scanning
 from . import physical_finder
 app.include_router(physical_finder.router)
 app.include_router(physical_placement.router)
-from . import physical_requests, physical_loans, physical_loan_scans
+from . import physical_requests, physical_loans, physical_loan_scans, physical_request_groups
 app.include_router(physical_loans.router)
 app.include_router(physical_loan_scans.router)
 app.include_router(physical_requests.router)
+app.include_router(physical_request_groups.router)
 app.include_router(physical_scanning.router)
 app.include_router(physical_scan_labels.router)
 app.include_router(physical_bulk.router)
+app.include_router(physical_packing.router)
 app.include_router(physical_runs.router)
 app.include_router(physical_spaces.router)
 app.include_router(space_setup.router)

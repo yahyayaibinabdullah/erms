@@ -1,0 +1,231 @@
+"""Select physical aggregations and pack a reviewed list into one box."""
+
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import Field, model_validator
+
+from .dashboard_visibility import visibility_ctes
+from .operation_policy import operation_policy
+from .physical_bulk import (
+    LIMIT,
+    SIDES,
+    CommandKey,
+    Group,
+    Item,
+    Positive,
+    change_units,
+    confirm,
+    conflict,
+    digest,
+    inventory,
+    lock_group,
+    protected_custody,
+    review,
+)
+from .physical_placement import (
+    _MOVABLE_SITES,
+    _escape_like,
+    box_contents,
+    box_destination,
+    box_review_token,
+    box_scope,
+)
+from .physical_scan_labels import resolve, unavailable
+from .physical_spaces import BOX_LIMIT, Database
+from .schemas import ApiModel, NonBlankString
+
+router = APIRouter(prefix="/api/v1/physical-spaces/boxes", tags=["physical spaces"])
+Mode = Literal["move", "home", "relocate"]
+
+
+class Member(ApiModel):
+    id: Positive
+    version: Positive
+
+
+class Packing(ApiModel):
+    box_version: Positive
+    mode: Mode = "move"
+    items: list[Member] = Field(min_length=1, max_length=LIMIT)
+
+    @model_validator(mode="after")
+    def distinct_items(self):
+        if len({item.id for item in self.items}) != len(self.items):
+            raise ValueError("Select each aggregation once.")
+        return self
+
+
+class SavePacking(Packing):
+    review_token: NonBlankString
+    reason: NonBlankString
+
+
+def destination(c, box_id, mode):
+    box, _ = box_scope(c, box_id, {}, lock=False)
+    for side in SIDES[mode]:
+        if side == "assigned" and not box["assigned_space_id"]:
+            raise HTTPException(422, detail="The box has no assigned home")
+        box_destination(c, box_id, side)
+    return box
+
+
+def options(c, box_id, *, q="", classification=None, parent=None, label=None, offset=0, limit=4):
+    """Check access before paging. Resolve source box codes only for the page."""
+    filters = [
+        "a.medium IN ('physical','mixed')",
+        "a.disposition_status<>10",
+        "disposition_private.physical_item_remaining('aggregations',a.id)",
+    ]
+    params = dict(box=box_id, offset=offset, limit=limit)
+    if label is not None:
+        if label.startswith("W1-"):
+            entry = resolve(c, label)
+            if entry["kind"] != "aggregation":
+                unavailable()
+            filters.append("a.id=%(id)s")
+            params["id"] = entry["id"]
+        else:
+            filters.append("a.aggregation_number=%(number)s")
+            params["number"] = label
+    if q:
+        filters.append("(a.aggregation_number ILIKE %(term)s OR a.title ILIKE %(term)s)")
+        params["term"] = _escape_like(q)
+    if parent is not None:
+        if not c.execute("SELECT current_user_can_view_aggregation(%s) AS ok", (parent,)).fetchone()["ok"]:
+            unavailable()
+        filters.append("a.parent_aggregation_id=%(parent)s")
+        params["parent"] = parent
+    elif classification is not None:
+        filters.append("""a.parent_aggregation_id IS NULL AND a.classification_id=%(branch)s AND EXISTS (
+            SELECT FROM classifications cl JOIN classification_schemes cs ON cs.id=cl.classification_scheme_id
+            WHERE cl.id=a.classification_id AND cl.is_terminal AND cs.date_published<=now())""")
+        params["branch"] = classification
+    access = visibility_ctes(candidate_resource="aggregations", ordinary_access=True, movement_items=True)
+    row = c.execute(
+        f"""WITH RECURSIVE candidate_ids AS (
+            SELECT a.id FROM aggregations a WHERE {' AND '.join(filters)}
+        ), {access},
+        eligible AS MATERIALIZED (SELECT id FROM authorized_aggregations WHERE can_move),
+        page AS MATERIALIZED (
+            SELECT a.id,a.version,a.aggregation_number AS code,a.title,a.current_box_id,a.assigned_box_id
+            FROM eligible JOIN aggregations a USING(id)
+            ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s
+        ), allowed AS MATERIALIZED ({_MOVABLE_SITES}),
+        packing_roles AS MATERIALIZED (SELECT physical_box_roles('aggregation.location.change') AS id),
+        items AS (
+            SELECT p.id,p.version,p.code,p.title,p.current_box_id IS NOT NULL AS boxed,
+                coalesce(p.current_box_id=%(box)s,false) AS present,
+                coalesce(p.assigned_box_id=%(box)s,false) AS home,
+                CASE WHEN coalesce(s.site_id,b.site_id) IN (SELECT id FROM allowed) OR
+                    (b.site_id IS NULL AND b.registering_role_id IN (SELECT id FROM packing_roles))
+                    THEN b.code END AS current_box_code
+            FROM page p LEFT JOIN physical_boxes b ON b.id=p.current_box_id
+            LEFT JOIN spaces s ON s.id=b.current_space_id
+        ) SELECT (SELECT count(*) FROM eligible) AS total,
+                 (SELECT jsonb_agg(items ORDER BY code,id) FROM items) AS items""",
+        params,
+    ).fetchone()
+    return dict(items=row["items"] or [], total=row["total"], has_more=row["total"] > offset + limit)
+
+
+@router.get("/{box_id}/packing-options")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def packing_options(
+    box_id: int,
+    connection: Database,
+    mode: Mode = "move",
+    q: str = Query("", max_length=200),
+    classification_id: Positive | None = None,
+    parent_id: Positive | None = None,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(4, ge=1, le=50),
+):
+    destination(connection, box_id, mode)
+    return options(
+        connection,
+        box_id,
+        q=q.strip(),
+        classification=classification_id,
+        parent=parent_id,
+        offset=offset,
+        limit=limit,
+    )
+
+
+@router.get("/{box_id}/packing-item")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def packing_item(
+    box_id: int, connection: Database, label: str = Query(min_length=1, max_length=200), mode: Mode = "move"
+):
+    destination(connection, box_id, mode)
+    result = options(connection, box_id, label=label.strip(), limit=2)
+    if result["total"] != 1:
+        unavailable()
+    return result["items"][0]
+
+
+def pack(c, box_id, p):
+    box = destination(c, box_id, p.mode)
+    group = Group(items=[Item(kind="aggregation", id=item.id) for item in p.items], mode=p.mode)
+    _, _, units = inventory(c, group)
+    locations = [box["current_space_id"] or box["site_id"], box["assigned_space_id"]]
+    boxes = {box_id}
+    for unit in units.values():
+        for side in ("current", "assigned"):
+            locations.append(unit["effective"][side + "_id"])
+            if unit[side + "_box_id"]:
+                boxes.add(unit[side + "_box_id"])
+    lock_group(c, locations, boxes, units)
+    if destination(c, box_id, p.mode)["version"] != p.box_version or box["version"] != p.box_version:
+        conflict("The boxes or their contents have changed")
+    fields = {side + "_box_id": box_id for side in SIDES[p.mode]}
+    for item in p.items:
+        unit = units[item.id]
+        if item.version != unit["version"] or all(unit[k] == v for k, v in fields.items()):
+            conflict("The group has changed. Review it again.")
+        if "current_box_id" in fields and (
+            unit["effective"]["current_id"] == -3 or protected_custody(c, item.id)
+        ):
+            conflict("An item in custody can only have its home reassigned")
+
+    # Bind the review to all claims, including reservations and restricted members.
+    state = c.execute(
+        f"""SELECT {BOX_LIMIT} AS box_limit,
+            (SELECT md5(string_agg(concat_ws('/',id,version,current_box_id,assigned_box_id),',' ORDER BY id))
+             FROM aggregations WHERE current_box_id=b.id OR assigned_box_id=b.id) AS claims
+            FROM physical_boxes b WHERE b.id=%s""",
+        (box_id,),
+    ).fetchone()
+    evidence = [box_review_token(c, box, {"registration": box["site_id"]}, state, p.mode)]
+    used = None
+    if not isinstance(p, SavePacking):
+        members = box_contents(box_id, c, None, offset=0, limit=1)
+        used = None if members["restricted"] else members["total"]
+    # The review runs inside a savepoint that always rolls back.
+    reason = p.reason if isinstance(p, SavePacking) else "Review packing"
+    rows = change_units(c, units, {k: fields for k in units}, reason, evidence)
+    c.execute("SET CONSTRAINTS ALL IMMEDIATE")
+    affected = [entry for row in rows for entry in row["inherited"]]
+    return dict(
+        count=len(rows),
+        used=used,
+        box_limit=state["box_limit"],
+        review_token=digest(evidence),
+        affected_count=sum(row["inherited_count"] for row in rows),
+        affected=affected[:50],
+        access=dict(units=sorted(units), spaces=sorted({k for k in locations if k and k > 0})),
+    )
+
+
+@router.post("/{box_id}/packing-preview")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def preview_packing(box_id: int, p: Packing, connection: Database):
+    return review(connection, pack, box_id, p)
+
+
+@router.post("/{box_id}/pack")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def save_packing(box_id: int, p: SavePacking, connection: Database, command_id: CommandKey):
+    destination(connection, box_id, p.mode)
+    return confirm(connection, p, command_id, "pack_aggregations", pack, box_id, p)

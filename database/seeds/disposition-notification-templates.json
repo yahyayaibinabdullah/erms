@@ -1,0 +1,52 @@
+{
+  "disposition.task_assigned": {
+    "en": [
+      "A disposition task is ready for you · {job_number}",
+      "<p><strong>Action required</strong></p><p>A task for disposition job <strong>{job_number}</strong> is available to you. Open the task to see the required action, the affected aggregations and any review notes.</p><p><strong>Next step</strong></p><p>Check the assignment in My tasks. If the task is available to your role, claim it before you start work.</p>"
+    ],
+    "ar": [
+      "مهمة تصرف بانتظارك · {job_number}",
+      "<p><strong>إجراء مطلوب</strong></p><p>توجد مهمة متاحة لك ضمن عملية التصرف <strong>{job_number}</strong>. افتح المهمة للاطلاع على الإجراء المطلوب والملفات المعنية وأي ملاحظات للمراجعة.</p><p><strong>الخطوة التالية</strong></p><p>راجع الإسناد في «مهامي». إذا كانت المهمة متاحة لأصحاب دورك، فتولَّها قبل بدء العمل.</p>"
+    ]
+  },
+  "disposition.eligibility_reminder": {
+    "en": [
+      "Review aggregations eligible for destruction",
+      "<p><strong>Scheduled review</strong></p><p>Wathiq found aggregations eligible for destruction at the last check. This reminder does not authorize destruction.</p><p><strong>Next step</strong></p><p>Open Disposition eligibility and select Destruction. Review the retention dates and any holds or other conditions that prevent action. Only the aggregations you can access appear in the list.</p>"
+    ],
+    "ar": [
+      "مراجعة الملفات المؤهلة للإتلاف",
+      "<p><strong>مراجعة دورية</strong></p><p>وجد وثق ملفات مؤهلة للإتلاف في آخر فحص. لا يُعدّ هذا التذكير إذنًا بالإتلاف.</p><p><strong>الخطوة التالية</strong></p><p>افتح «أهلية التصرف» واختر «الإتلاف». راجع تواريخ الاستبقاء وأي حالات تعليق أو موانع أخرى. تعرض القائمة الملفات التي يحق لك الاطلاع عليها فقط.</p>"
+    ]
+  },
+  "disposition.destruction_outcome": {
+    "en": [
+      "Review the digital destruction result · {job_number}",
+      "<p><strong>Digital destruction</strong></p><p>The digital destruction run for job <strong>{job_number}</strong> has ended. Open Job details to check the result and the items that still need action.</p><p><strong>Next steps</strong></p><ul><li>If the run succeeded, check the destruction evidence and any remaining tasks.</li><li>If it failed, review the reported errors before you try again.</li></ul>"
+    ],
+    "ar": [
+      "مراجعة نتيجة الإتلاف الرقمي · {job_number}",
+      "<p><strong>الإتلاف الرقمي</strong></p><p>انتهت محاولة الإتلاف الرقمي للعملية <strong>{job_number}</strong>. افتح «تفاصيل العملية» للتحقق من النتيجة والعناصر التي تتطلب إجراءً إضافيًا.</p><p><strong>الخطوات التالية</strong></p><ul><li>إذا نجح الإتلاف، فراجع أدلة الإتلاف وأي مهام متبقية.</li><li>إذا فشل، فراجع الأخطاء المسجلة قبل إعادة المحاولة.</li></ul>"
+    ]
+  },
+  "disposition.completion_outcome": {
+    "en": [
+      "Check the destruction certificate and job status · {job_number}",
+      "<p><strong>Destruction certificate</strong></p><p>Open Job details for destruction job <strong>{job_number}</strong> to check whether Wathiq issued the certificate.</p><p><strong>Next steps</strong></p><ul><li>If the job is complete, review the certificate and its supporting evidence.</li><li>If Wathiq could not issue the certificate, check the error and resolve it before you retry the certificate step.</li></ul>"
+    ],
+    "ar": [
+      "التحقق من شهادة الإتلاف وحالة العملية · {job_number}",
+      "<p><strong>شهادة الإتلاف</strong></p><p>افتح «تفاصيل العملية» لعملية الإتلاف <strong>{job_number}</strong> للتحقق مما إذا أصدر وثق الشهادة.</p><p><strong>الخطوات التالية</strong></p><ul><li>إذا اكتملت العملية، فراجع الشهادة والأدلة المؤيدة لها.</li><li>إذا تعذر على وثق إصدار الشهادة، فراجع الخطأ وعالجه قبل إعادة محاولة إصدارها.</li></ul>"
+    ]
+  },
+  "disposition.operation_outcome": {
+    "en": [
+      "Your background operation has ended · {job_number}",
+      "<p><strong>Disposition job {job_number}</strong></p><p>Wathiq has finished processing your request in the background. Open Job details to check the result.</p><p><strong>Next steps</strong></p><ul><li>If the result is ready, review it before you continue with the job.</li><li>If processing failed, check the error details and correct the cause before you try again.</li></ul>"
+    ],
+    "ar": [
+      "انتهت معالجة طلبك في الخلفية · {job_number}",
+      "<p><strong>عملية التصرف {job_number}</strong></p><p>انتهى وثق من معالجة طلبك في الخلفية. افتح «تفاصيل العملية» للتحقق من النتيجة.</p><p><strong>الخطوات التالية</strong></p><ul><li>إذا كانت النتيجة جاهزة، فراجعها قبل متابعة العمل.</li><li>إذا فشلت المعالجة، فراجع تفاصيل الخطأ وعالج السبب قبل إعادة المحاولة.</li></ul>"
+    ]
+  }
+}

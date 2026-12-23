@@ -172,3 +172,37 @@ def delivery_tick():
                 schedule(c)
             return deliver_pending(c)
     return 0
+
+
+def request_card(c, user, envelope):
+    """Resolve only the original delivery. Never copy live details into a message."""
+    code = envelope.get("system_producer_code") or ""
+    kind = code.removeprefix("physical_requests.")
+    if (
+        not code.startswith("physical_requests.")
+        or kind not in KINDS
+        or envelope.get("is_test")
+        or "delivery_id" not in envelope
+    ):
+        return None
+    source = envelope.get("source_event_id") or ""
+    if not source.isdecimal() or len(source) > 19 or int(source) > 2**63 - 1:
+        return {"available": False}
+    row = c.execute(
+        """SELECT l.id,l.request_id,l.state,l.starts_at,l.ends_at,l.return_at,
+        a.aggregation_number,a.title,s.name AS site_name,u.name AS requester,
+        h.requester_id=%(user)s AS own, n.kind,
+        CASE WHEN n.version=l.version THEN l.action END AS event_action,
+        l.state='awaiting_approval' AND physical_request_staff(%(user)s,l.site_id,'physical_requests.approve')
+           AND (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',%(user)s::bigint))) AS review,
+        jsonb_array_length(l.referral->'people') AS referral_count,
+        CASE WHEN jsonb_array_length(l.referral->'people')<=2 THEN l.referral->'people'->0->>'name' END AS first,
+        CASE WHEN jsonb_array_length(l.referral->'people')=2 THEN l.referral->'people'->1->>'name' END AS second
+        FROM physical_request_notices n JOIN physical_request_lines l ON l.id=n.line_id
+        JOIN physical_requests h ON h.id=l.request_id JOIN users u ON u.id=h.requester_id
+        JOIN aggregations a ON a.id=l.aggregation_id JOIN spaces s ON s.id=l.site_id
+        WHERE n.id=%(id)s AND n.kind=%(kind)s AND n.user_id=%(user)s
+          AND physical_request_line_visible(%(user)s,l.id)""",
+        dict(id=int(source), kind=kind, user=user),
+    ).fetchone()
+    return dict(available=True, **row) if row else {"available": False}

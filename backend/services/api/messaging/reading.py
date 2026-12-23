@@ -366,7 +366,21 @@ def delivery(c, user, identity, mark_read=False):
             "UPDATE message_deliveries SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=%s RETURNING read_at",
             (identity,),
         ).fetchone()["read_at"]
-    return present(c, user, [row], detail=True)[0]
+    item = present(c, user, [row], detail=True)[0]
+    if row["readable"] and row["message_kind"] == "system_notification":
+        from ..physical_request_notifications import request_card
+
+        card = request_card(c, user, row)
+        if card is not None:
+            if card["available"]:
+                number = card["request_id"]
+                # Replace only the original navigation text. Keep custom templates.
+                card["standard_body"] = item["body_rich_text"].strip() in (
+                    f"<p>Open Physical requests and select request {number} to see the items you can access.</p>",
+                    f"<p>افتح الطلبات المادية وحدد الطلب رقم {number} لعرض العناصر التي يمكنك الوصول إليها.</p>",
+                )
+            item["physical_request"] = card
+    return item
 
 
 def owned_outbox_row(c, user, identity):

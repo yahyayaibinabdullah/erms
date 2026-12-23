@@ -3,7 +3,7 @@
 **Status:** Approved — implementation baseline  
 **Project:** ERMS / Wathiq  
 **Prepared:** 26 September 2026  
-**Revision:** 0.29 — Shared field placement in LTR and RTL (1 December 2026)
+**Revision:** 0.30 — Arabic terminology and validation (23 December 2026)
 
 ## 1. Purpose
 
@@ -1822,6 +1822,7 @@ terminology as reference and translator guidance:
 
 | English term | Approved Arabic reference |
 | --- | --- |
+| Wathiq | وثق |
 | Record | وثيقة |
 | Records | وثائق |
 | Aggregation | ملف |
@@ -1846,7 +1847,7 @@ terminology as reference and translator guidance:
 | Tasks | مهام |
 | My Tasks | مهامي |
 | Role | الدور |
-| Legal Hold | تعليق القنوني |
+| Legal Hold | التعليق القانوني |
 | Mixed (record medium) | هجين |
 | Physical (record medium) | مادي |
 | Room (physical storage) | قاعة |
@@ -1860,7 +1861,7 @@ terminology as reference and translator guidance:
 | Security Level | درجة السرية |
 | Selective Preservation | الإنتقاء |
 | Permanent Preservation | حفظ الدائم |
-| Vital record | الوثائق الهيوية |
+| Vital record | الوثائق الحيوية |
 | Close (aggregation lifecycle action) | إغلاق |
 | Checksum | مجموع التحقق |
 | Inherit | يستمد |
@@ -1895,6 +1896,16 @@ naturally. Generated results remain `draft`, retain `origin = generated`, and
 require administrator review and explicit publication. Administrators may
 correct a generated phrase where context requires it without changing the
 approved underlying domain meaning.
+
+Use **وثق** for the application name. Use **وثيقة حيوية** for one vital
+record and **الوثائق الحيوية** for a count of vital records. Use **الملفات**
+for aggregations in general. Use **الملفات الحاوية** for parent aggregations.
+
+During a terminology check, ignore Arabic vowel marks for comparison only.
+Keep the stored text unchanged. Keep the example numbers `INV-1`, `UNT-1`
+and `REG-1` in the numbering example. Keep `Re:` as the reply subject prefix.
+These exceptions apply only to their specified messages. Check all other
+text and placeholders in those messages.
 
 Best-effort output must use clear, idiomatic, accessible Modern Standard Arabic
 appropriate for an enterprise records-management application. It must translate

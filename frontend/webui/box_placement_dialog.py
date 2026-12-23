@@ -13,28 +13,52 @@ from .physical_location_controls import display_location
 from .physical_space_messages import space_text as t
 
 
-def member_list(items):
-    with ui.column().classes(view.GROUP + " gap-0"):
-        with ui.grid(columns="minmax(0,1fr) minmax(0,1.25fr)").classes(
-            "w-full text-sm font-semibold text-slate-600 pb-2"
-        ):
+def member_home(address, restricted=False):
+    if restricted:
+        ui.label(t("holdings_restricted")).classes(view.MUTED)
+    elif not address:
+        ui.label(t("holdings_unassigned")).classes(view.MUTED)
+    elif address in ("Missing", "Outside registered spaces"):
+        ui.label(display_location(address))
+    else:
+        view.technical(address).classes("text-[13px]")
+
+
+def member_list(items, *, mode=None, assigned_address=None):
+    compare = mode is not None
+    columns = (
+        "sm:grid-cols-[minmax(0,.66fr)_minmax(0,1fr)_18px_minmax(0,1fr)]"
+        if compare else "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]"
+    )
+    row = "w-full items-center gap-x-2 gap-y-1 px-3 py-2 text-sm " + columns
+    with ui.column().classes("w-full gap-0 rounded-lg overflow-hidden border border-[#dce5ef]"):
+        with ui.element("div").classes(row + " grid max-sm:hidden bg-[#edf6fd] text-[#345774] font-semibold"):
             ui.label(t("holdings_aggregation"))
             ui.label(t("loc_existing"))
+            if compare:
+                ui.label(t("loc_new_home")).classes("col-start-4")
         for item in items:
             old = item.get("assigned") or {}
-            with ui.grid(columns="minmax(0,1fr) minmax(0,1.25fr)").classes(
-                "w-full border-t border-slate-200 py-2 text-sm"
-            ):
+            address = old.get("address") or item.get("old_address")
+            restricted = old.get("restricted") or item.get("restricted")
+            with ui.element("div").classes(row + " grid border-t border-[#dce5ef]").props("data-placement-member"):
                 with ui.column().classes("min-w-0 gap-0"):
                     view.technical(item["code"]).classes("font-semibold")
                     if not item["present"]:
                         ui.label(t("loc_away")).classes(view.MUTED)
-                if old.get("restricted") or item.get("restricted"):
-                    ui.label(t("holdings_restricted"))
-                elif address := old.get("address") or item.get("old_address"):
-                    view.technical(display_location(address))
-                else:
-                    ui.label(t("holdings_unassigned")).classes(view.MUTED)
+                with ui.column().classes("min-w-0 gap-0").props("data-existing-home"):
+                    ui.label(t("loc_existing")).classes("sm:hidden text-xs text-slate-600")
+                    member_home(address, restricted)
+                if compare:
+                    ui.icon("arrow_forward", size="18px").props("aria-hidden=true").classes(
+                        "max-sm:hidden text-primary rtl:-scale-x-100"
+                    )
+                    with ui.column().classes("min-w-0 gap-0").props("data-new-home"):
+                        ui.label(t("loc_new_home")).classes("sm:hidden text-xs text-slate-600")
+                        if mode in ("permanent", "home"):
+                            member_home(assigned_address)
+                        else:
+                            member_home(address, restricted)
 
 
 def open_placement(api, box, error_text, on_saved, *, assigned_only, destination, members):
@@ -149,8 +173,8 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
                     ui.label(t("loc_independent")).classes(view.MUTED)
             elif mode.startswith("clear_"):
                 view.note(t("loc_clear_hint"), warning=True)
-            else:
-                view.note(t("loc_keep" if mode == "temporary" else "loc_replace"), warning=mode == "permanent")
+            elif mode == "temporary":
+                view.note(t("loc_keep"))
         if keep_destination:
             inputs_changed()
         else:
@@ -228,9 +252,11 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
         save.set_enabled(not moving or confirm.value)
         summary.clear()
         with summary:
-            ui.label(
-                t("loc_" + mode) if moving else t("loc_assign") if mode == "home" else t("clear_location")
-            ).classes("text-lg font-bold")
+            with view.action_row().classes(view.LINE):
+                title = "loc_proposed" if moving else "loc_assign" if mode == "home" else "clear_location"
+                ui.label(t(title)).classes("text-lg font-bold")
+                if moving:
+                    ui.label(t("loc_" + mode)).classes("rounded-full bg-blue-50 text-blue-900 text-sm px-3 py-1")
             if not mode.startswith("clear_"):
                 view.hero(choices["home" if mode == "home" else "current"])
             with ui.column().classes(view.GROUP):
@@ -252,15 +278,17 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
                 )
             if mode == "home" and assigned_only:
                 view.note(t("loc_independent"))
-            elif moving:
-                view.note(t("loc_replace" if mode == "permanent" else "loc_keep"), warning=mode == "permanent")
+            elif mode == "temporary":
+                view.note(t("loc_keep"))
+            elif mode == "permanent" and result["replaced_homes"]:
+                view.note(t("loc_replace"), warning=True)
             if result["affected_members"] > result["packed"]:
                 view.note(t("loc_away_hint"))
             with view.action_row().classes(view.LINE + " justify-between"):
                 ui.label(t("affected_members") + " · " + str(result["affected_members"])).classes("font-bold")
                 view.pager(page, (page + 1) * 10 < result["affected_members"], preview)
             if result["members"]:
-                member_list(result["members"])
+                member_list(result["members"], mode=mode, assigned_address=result.get("assigned_address"))
             view.fact(t("move_reason"), data["reason"])
 
     async def submit():
@@ -359,11 +387,8 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
                 .props("outlined rows=2 aria-required=true")
                 .classes("w-full")
             )
-        with ui.column().classes(view.BODY) as details:
+        with ui.column().classes(view.BODY).props("data-placement-details") as details:
             summary = ui.column().classes("w-full gap-3")
-            confirm = ui.checkbox(t("loc_confirm"), on_change=lambda e: save.set_enabled(e.value)).props(
-                "data-placement-confirm"
-            )
         feedback = ui.label().props("role=alert").classes("text-negative px-5 text-sm")
         feedback.bind_visibility_from(feedback, "text", backward=bool)
         progress = ui.linear_progress().props("indeterminate")
@@ -373,9 +398,15 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
             review = ui.button(t("loc_review_home" if assigned_only else "loc_review"), on_click=preview).props(
                 view.PRIMARY + " data-placement-review"
             )
-        with view.action_row().classes(view.FOOT, remove="row") as final:
-            ui.button(t("loc_back"), on_click=edit).props(view.FLAT)
-            save = ui.button(icon="check", on_click=submit).props(view.PRIMARY + " data-placement-save")
+        with ui.column().classes("w-full shrink-0 gap-2 border-t border-slate-200 px-4 sm:px-6 py-3").props(
+            "data-placement-footer"
+        ) as final:
+            confirm = ui.checkbox(t("loc_confirm"), on_change=lambda e: save.set_enabled(e.value)).props(
+                "dense data-placement-confirm"
+            ).classes("text-sm font-medium")
+            with view.action_row().classes(view.LINE + " justify-between", remove="row"):
+                ui.button(t("loc_back"), on_click=edit).props(view.FLAT + " data-placement-back")
+                save = ui.button(icon="check", on_click=submit).props(view.PRIMARY + " data-placement-save")
         edit()
         change_mode(mode, initial=True)
     dialog.open()

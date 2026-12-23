@@ -181,6 +181,10 @@ backend/services/api/.venv/bin/python tools/initialize_database.py
 
 If the `DATABASE_URL` in `.env` is not already a reachable local PostgreSQL instance, update it before running the schema import.
 
+The installer registers all 35 notifications. To activate
+their English and Arabic templates, use the
+[first administrator options](../database/seeds/README.md#notification-installation).
+
 ## 7. Install the local PDF validator for message capture
 
 Message capture is optional for normal local usage, but it is required for the Save record PDF validation flow.

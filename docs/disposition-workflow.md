@@ -567,10 +567,12 @@ matching API/WebUI and restarting the existing disposition worker. Fresh install
 use canonical `schema.sql`, current required reference data and `baseline.sql`.
 No new service, environment variable or privilege is required. The existing worker
 now runs bounded registered disposition operations as well as destruction and
-certificate work. Seed the idempotent
-`database/seeds/disposition-notification-producers.sql` reference catalogue and
-configure/activate `disposition.operation_outcome` through the existing
-Notification Administration workflow for out-of-page notifications. Its context
+certificate work. The installer registers all five disposition types.
+To publish the standard English and Arabic templates, select
+`--activate-disposition-notifications` and supply the operational owner.
+See [setup and upgrades](../database/seeds/README.md#notification-installation).
+For a single type, use **Notification Administration**. The background
+operation type is `disposition.operation_outcome`. Its context
 includes the displayed number as `job_number` alongside `job_id` and
 `operation_id`. Only the initiating, currently authorized Manager receives it.
 Existing destruction/completion producers are retained. Notification

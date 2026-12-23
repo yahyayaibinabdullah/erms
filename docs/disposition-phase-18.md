@@ -55,12 +55,11 @@ history evidence is recorded in `maildev-verification.json` and screenshots.
 ## Deployment
 
 Apply **063_disposition_communications.sql** after **062** and any pending
-predecessors; new empty databases use `database/schema.sql` alone. Run the
-separate idempotent `database/seeds/disposition-notification-producers.sql`
-seed to register the optional reminder contract. Configure and activate its
-English/Arabic notification templates and dynamic current-governance-person
-audience through existing Notification Administration. The producer remains
-dormant until configured/enabled. The first worker pass persists the future
+predecessors. The [fresh installer](../database/seeds/README.md#notification-installation)
+registers the optional reminder. On upgrade, use the deployment utility.
+Select the disposition category for standard English and Arabic templates.
+Use Notification Administration for individual changes. The reminder stays
+inactive until activation. The first worker pass persists the future
 calendar anchor; interval-setting revisions establish a new future schedule.
 
 Restart API and WebUI. Deploy/enable

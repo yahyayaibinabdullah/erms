@@ -15266,7 +15266,7 @@ CREATE TRIGGER physical_box_history AFTER INSERT OR UPDATE OR DELETE ON public.p
 
 -- Use this table only for an installation with old location text.
 -- Keep the review report with the approved mappings. Each row covers one explicit value.
-CREATE TABLE IF NOT EXISTS public.physical_location_upgrade_map (
+CREATE TABLE public.physical_location_upgrade_map (
     aggregation_id bigint NOT NULL,
     field_name text NOT NULL CHECK (field_name IN ('current_location','assigned_location')),
     original_value text NOT NULL,
@@ -15945,7 +15945,7 @@ CREATE TABLE public.physical_request_lines (
     state text NOT NULL DEFAULT 'submitted',
     version integer NOT NULL DEFAULT 1,
     action text NOT NULL DEFAULT 'submit',
-    reason text NOT NULL CHECK (btrim(reason)<>''),
+    reason text CHECK (btrim(reason)<>''),
     updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     dispatched_at timestamptz,
     due_at timestamptz,
@@ -15962,6 +15962,9 @@ CREATE TABLE public.physical_request_lines (
     overdue_days integer CHECK (overdue_days>0),
     escalation_days integer CHECK (escalation_days>0),
     observed_at timestamptz,
+    referred_to_id bigint REFERENCES public.users(id),
+    referral jsonb,
+    decision_by_id bigint REFERENCES public.users(id),
     CHECK (starts_at<=ends_at AND ends_at<return_at),
     CHECK (num_nonnulls(proposed_start,proposed_end,proposed_return)=0 OR
        (num_nonnulls(proposed_start,proposed_end,proposed_return)=3 AND state='under_review'
@@ -16034,6 +16037,36 @@ LANGUAGE sql STABLE AS $$
         AND public.user_can_aggregation_operation(p_user,p_item,'physical_requests.fulfil','aggregation.physical_request.fulfil')
 $$;
 
+-- Check each set of active roles once. A person can hold more than one Site role.
+CREATE FUNCTION public.physical_request_approvers(p_site bigint, p_item bigint, p_requester bigint)
+RETURNS TABLE(id bigint, role_id bigint) LANGUAGE sql STABLE AS $$
+    WITH candidates AS MATERIALIZED (
+        SELECT a.user_id AS id,min(a.role_id) AS role_id
+        FROM public.space_site_grants g
+        JOIN public.user_role_assignments a USING (role_id)
+        JOIN public.users u ON u.id=a.user_id
+        WHERE g.site_id=p_site AND g.permission_code='physical_requests.approve'
+          AND u.id<>p_requester AND u.status='active' AND u.account_type='person'
+          AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
+          AND public.role_effectively_active(a.role_id)
+        GROUP BY a.user_id
+    ), members AS MATERIALIZED (
+        SELECT p.id,p.role_id,array_agg(DISTINCT a.role_id ORDER BY a.role_id) AS roles
+        FROM candidates p JOIN public.user_role_assignments a ON a.user_id=p.id
+        WHERE a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
+        GROUP BY p.id,p.role_id
+    ), groups AS MATERIALIZED (
+        SELECT roles,min(id) AS member FROM members GROUP BY roles
+    ), permitted AS MATERIALIZED (
+        SELECT roles FROM groups
+        WHERE public.user_has_global_privilege(member,'physical_requests.approve')
+          AND public.user_can_view_aggregation(member,p_item)
+    )
+    SELECT m.id,m.role_id FROM members m JOIN permitted USING(roles)
+    WHERE nullif(current_setting('app.request_approver_ids',true),'') IS NULL
+       OR m.id=ANY(nullif(current_setting('app.request_approver_ids',true),'')::bigint[])
+$$;
+
 CREATE FUNCTION public.physical_request_line_visible(p_user bigint,p_line bigint)
 RETURNS boolean LANGUAGE sql STABLE AS $$
     SELECT EXISTS (SELECT FROM public.physical_request_lines l JOIN public.physical_requests h ON h.id=l.request_id
@@ -16042,7 +16075,8 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
          OR public.physical_request_staff(p_user,l.site_id,'physical_requests.view_all')
          OR (l.state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved')
               AND public.physical_loan_worker(p_user,l.site_id,l.aggregation_id))
-         OR (l.referred AND public.physical_request_staff(p_user,l.site_id,'physical_requests.approve'))))
+         OR (l.referred AND public.physical_request_staff(p_user,l.site_id,'physical_requests.approve')
+             AND (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',p_user))))))
 $$;
 
 CREATE TABLE public.physical_request_notices (
@@ -16058,19 +16092,47 @@ CREATE TABLE public.physical_request_notices (
 );
 CREATE INDEX physical_request_notice_pending ON public.physical_request_notices(next_attempt,id) WHERE sent_at IS NULL;
 
+-- Only a loan with active custody can permit approval before reshelving.
+CREATE FUNCTION public.physical_request_outstanding(p_unit bigint,p_current bigint,p_start timestamptz)
+RETURNS TABLE(line_id bigint,can_book boolean) LANGUAGE sql STABLE AS $$
+    SELECT l.id, l.state IN ('on_loan','return_in_transit')
+        AND p_start>statement_timestamp() AND p_start>=l.allocation_end
+    FROM public.physical_request_lines l
+    JOIN public.physical_custody c ON c.line_id=l.id AND c.aggregation_id=l.unit_id AND c.received_at IS NULL
+    WHERE p_current=-3 AND l.unit_id=p_unit
+      AND l.state IN ('in_transit','on_loan','return_in_transit','received')
+$$;
+
 CREATE FUNCTION public.guard_physical_request_line() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
     who bigint := public.current_user_id();
     requester bigint;
     authority_code text;
     scope record;
+    people jsonb;
 BEGIN
+    IF NEW.action IS DISTINCT FROM 'refer' AND TG_OP<>'DELETE' THEN
+        IF TG_OP='INSERT' OR NEW.action IN ('amend','request_dates') THEN
+            NEW.referral:=NULL;
+            NEW.referred_to_id:=NULL;
+        ELSE
+            NEW.referral:=OLD.referral;
+            NEW.referred_to_id:=OLD.referred_to_id;
+        END IF;
+    END IF;
+    IF TG_OP='UPDATE' AND NEW.action IN ('approve','reject','cancel') THEN
+        NEW.decision_by_id:=who;
+    ELSIF TG_OP='UPDATE' THEN
+        NEW.decision_by_id:=CASE WHEN NEW.action NOT IN ('amend','request_dates') THEN OLD.decision_by_id END;
+    ELSIF TG_OP='INSERT' THEN
+        NEW.decision_by_id:=NULL;
+    END IF;
     IF TG_OP='UPDATE' AND NEW.action IN ('pick','dispatch','handover','failed_delivery','return_transit','receive','reshelve',
         'extend','approve_extension','reject_extension','recall') THEN
         PERFORM public.guard_physical_loan_change(OLD,NEW);
         RETURN NEW;
     END IF;
-    IF TG_OP='UPDATE' AND (OLD.dispatched_at IS NOT NULL OR (OLD.state='preparing' AND NEW.action NOT IN ('cancel','amend'))) THEN
+    IF TG_OP='UPDATE' AND (OLD.dispatched_at IS NOT NULL OR (OLD.state='preparing' AND NEW.action NOT IN ('cancel','amend','request_dates'))) THEN
         RAISE EXCEPTION 'Use the loan workflow' USING ERRCODE='23514';
     END IF;
     IF TG_OP='DELETE' THEN
@@ -16084,6 +16146,24 @@ BEGIN
         END IF;
         IF NEW.action IN ('submit','accept','amend') OR (NEW.action='cancel' AND who=requester) THEN
             IF requester<>who THEN RAISE EXCEPTION 'Requester required' USING ERRCODE='42501'; END IF;
+        ELSIF NEW.action='request_dates' THEN
+            IF NOT coalesce(public.physical_loan_worker(who,OLD.site_id,OLD.aggregation_id)
+                     AND public.physical_loan_worker(who,OLD.site_id,OLD.unit_id),false) THEN
+                RAISE EXCEPTION 'Worker authority required' USING ERRCODE='42501';
+            END IF;
+            -- Only the reviewer can send these dates to the requester.
+            IF NEW.proposed_start IS NULL OR NEW.proposed_start<=clock_timestamp()
+               OR NEW.proposed_end<=NEW.proposed_start
+               OR NEW.worker_id IS DISTINCT FROM who OR NEW.self_approval OR NEW.approver_id IS NOT NULL
+               OR (to_jsonb(NEW)-ARRAY['state','version','action','reason','updated_at','worker_id','proposed_start',
+                   'proposed_end','proposed_return','approver_id','self_approval','approved_deadline','approved_days',
+                   'allocation_end','decision_by_id','referral','referred_to_id'])
+                 IS DISTINCT FROM
+                  (to_jsonb(OLD)-ARRAY['state','version','action','reason','updated_at','worker_id','proposed_start',
+                   'proposed_end','proposed_return','approver_id','self_approval','approved_deadline','approved_days',
+                   'allocation_end','decision_by_id','referral','referred_to_id']) THEN
+                RAISE EXCEPTION 'Invalid date request' USING ERRCODE='23514';
+            END IF;
         ELSE
             authority_code:=CASE WHEN OLD.state='awaiting_approval' AND NEW.action IN ('approve','reject')
                 THEN 'physical_requests.approve' ELSE 'physical_requests.manage' END;
@@ -16099,11 +16179,36 @@ BEGIN
                 RAISE EXCEPTION 'Invalid physical request item or recipient' USING ERRCODE='23514';
             END IF;
         END IF;
-        IF NEW.action='approve' AND (scope.current_id IS NULL OR scope.current_id<1 OR NEW.approver_id<>who
-            OR NEW.self_approval IS DISTINCT FROM (who=requester)
-            OR (who=requester AND NOT EXISTS (SELECT FROM public.aggregations a WHERE a.id=NEW.aggregation_id
-                 AND public.user_has_governance_clearance(who,a.security_level_id)))) THEN
-            RAISE EXCEPTION 'Invalid physical request approval' USING ERRCODE='23514';
+        IF NEW.action='refer' THEN
+            SELECT jsonb_agg(jsonb_build_object('id',p.id,'role_id',p.role_id,
+                        'name',u.name,'role',r.name) ORDER BY u.name,u.id)
+            INTO people FROM public.physical_request_approvers(NEW.site_id,NEW.aggregation_id,requester) p
+            JOIN public.users u ON u.id=p.id JOIN public.roles r ON r.id=p.role_id
+            WHERE NEW.referred_to_id IS NULL OR p.id=NEW.referred_to_id;
+            IF people IS NULL OR NEW.proposed_start IS NOT NULL OR NOT NEW.referred
+               OR NEW.manager_id IS DISTINCT FROM who THEN
+                RAISE EXCEPTION 'No eligible approval destination' USING ERRCODE='23514';
+            END IF;
+            NEW.referral:=jsonb_build_object('by_id',who,'at',NEW.updated_at,'reason',NEW.reason,
+                'people',people,'version',NEW.version);
+        ELSIF NEW.action IN ('approve','reject') AND OLD.state='awaiting_approval'
+           AND OLD.referral IS NOT NULL AND NOT (OLD.referral->'people' @> jsonb_build_array(jsonb_build_object('id',who))) THEN
+            RAISE EXCEPTION 'Referral assignment required' USING ERRCODE='42501';
+        END IF;
+        -- Cancellation and rejection do not load the location record.
+        IF NEW.action='approve' THEN
+            IF coalesce(scope.current_id,0)<1 AND NOT EXISTS (
+                SELECT FROM public.physical_request_outstanding(scope.unit_id,scope.current_id,NEW.starts_at)
+                WHERE can_book
+            ) THEN
+                RAISE EXCEPTION 'Item unavailable for approval' USING ERRCODE='23514';
+            END IF;
+            IF (NEW.approver_id<>who
+                OR NEW.self_approval IS DISTINCT FROM (who=requester)
+                OR (who=requester AND NOT EXISTS (SELECT FROM public.aggregations a WHERE a.id=NEW.aggregation_id
+                     AND public.user_has_governance_clearance(who,a.security_level_id)))) THEN
+                RAISE EXCEPTION 'Invalid physical request approval' USING ERRCODE='23514';
+            END IF;
         END IF;
         IF TG_OP='UPDATE' AND (NEW.purpose<>OLD.purpose OR NEW.instructions<>OLD.instructions
            OR (OLD.referred AND NOT NEW.referred)
@@ -16119,9 +16224,10 @@ BEGIN
           AND (NEW.id,NEW.request_id,NEW.aggregation_id)=(OLD.id,OLD.request_id,OLD.aggregation_id)
           AND (CASE NEW.action
               WHEN 'review' THEN OLD.state='submitted' AND NEW.state='under_review'
-              WHEN 'queue' THEN OLD.state='under_review' AND NEW.state='under_review'
+              WHEN 'request_dates' THEN OLD.state IN ('approved','preparing') AND NEW.state='under_review'
+              WHEN 'queue' THEN OLD.action<>'request_dates' AND OLD.state='under_review' AND NEW.state='under_review'
               WHEN 'propose' THEN OLD.state='under_review' AND NEW.state='under_review'
-              WHEN 'accept' THEN OLD.proposed_start IS NOT NULL AND NEW.state='under_review'
+              WHEN 'accept' THEN OLD.action<>'request_dates' AND OLD.proposed_start IS NOT NULL AND NEW.state='under_review'
               WHEN 'refer' THEN OLD.state='under_review' AND NEW.state='awaiting_approval'
               WHEN 'approve' THEN NEW.state='approved' AND OLD.proposed_start IS NULL AND
                   (OLD.state='awaiting_approval' OR (OLD.state='under_review' AND NOT OLD.referred))
@@ -16134,6 +16240,28 @@ BEGIN
 END $$;
 CREATE TRIGGER guard_physical_request_line BEFORE INSERT OR UPDATE OR DELETE ON public.physical_request_lines
     FOR EACH ROW EXECUTE FUNCTION public.guard_physical_request_line();
+
+CREATE FUNCTION public.require_physical_request_explanation() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE required boolean;
+BEGIN
+    IF NEW.reason IS NOT NULL AND NEW.reason ~ '[^[:space:]]' THEN RETURN NEW; END IF;
+    required := NEW.action IN ('submit','refer','reject','request_dates','failed_delivery','extend','reject_extension');
+    IF NEW.action='cancel' THEN
+        SELECT requester_id <> public.current_user_id()
+        INTO STRICT required FROM public.physical_requests WHERE id=NEW.request_id;
+    ELSIF NEW.action='amend' THEN
+        required := OLD.state IN ('approved','preparing');
+    ELSIF NEW.action='recall' THEN
+        required := OLD.due_at > statement_timestamp();
+    END IF;
+    IF required THEN
+        RAISE EXCEPTION 'An explanation is required for this physical request action' USING ERRCODE='23514';
+    END IF;
+    NEW.reason := NULL;
+    RETURN NEW;
+END $$;
+CREATE TRIGGER require_physical_request_explanation BEFORE INSERT OR UPDATE ON public.physical_request_lines
+    FOR EACH ROW EXECUTE FUNCTION public.require_physical_request_explanation();
 
 CREATE FUNCTION public.record_physical_request_line() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE requester bigint;
@@ -16158,10 +16286,11 @@ BEGIN
     WITH people AS (
         SELECT unnest(ARRAY[requester,NEW.recipient_id,NEW.manager_id,NEW.worker_id,NEW.approver_id]) AS id
         UNION SELECT a.user_id FROM public.space_site_grants g JOIN public.user_role_assignments a ON a.role_id=g.role_id
-        WHERE g.site_id=NEW.site_id AND (g.permission_code='physical_requests.manage'
-              OR (NEW.action='refer' AND g.permission_code='physical_requests.approve'))
+        WHERE g.site_id=NEW.site_id AND g.permission_code='physical_requests.manage'
           AND a.valid_from<=now() AND (a.valid_until IS NULL OR a.valid_until>now())
           AND public.role_effectively_active(g.role_id) AND public.user_has_global_privilege(a.user_id,g.permission_code)
+        UNION SELECT p.id FROM jsonb_to_recordset(NEW.referral->'people') AS p(id bigint)
+        WHERE NEW.action IN ('refer','approve','reject','cancel')
     ) SELECT NEW.id,NEW.version,kind,u.id,public.current_user_id() FROM people JOIN public.users u USING(id)
     CROSS JOIN LATERAL (SELECT CASE WHEN NEW.action='submit' THEN 'submitted' WHEN NEW.action='refer' THEN 'referred'
         WHEN NEW.action IN ('approve','reject','cancel') THEN 'decision' ELSE 'changed' END AS kind
@@ -16280,10 +16409,28 @@ BEGIN
         RAISE EXCEPTION 'Invalid loan command' USING ERRCODE='23514';
     END IF;
     SELECT requester_id INTO STRICT requester FROM public.physical_requests WHERE id=next.request_id;
-    IF next.action IN ('recall','extend','approve_extension','reject_extension') THEN
+    IF current_setting('app.physical_recipient',true)='yes' THEN
+        -- Keep the worker and the approved terms. Only the recipient can give this evidence.
+        allowed:=who=prior.recipient_id AND public.physical_request_line_visible(who,prior.id)
+            AND public.user_can_view_aggregation(who,prior.unit_id)
+            AND (to_jsonb(next)-ARRAY['state','version','action','updated_at','reason','handed_to_id',
+                                      'next_action','requested_extension'])
+                = (to_jsonb(prior)-ARRAY['state','version','action','updated_at','reason','handed_to_id',
+                                         'next_action','requested_extension'])
+            AND (next.action='handover' OR next.handed_to_id IS NOT DISTINCT FROM prior.handed_to_id)
+            AND (next.action='extend' OR next.requested_extension IS NOT DISTINCT FROM prior.requested_extension)
+            AND CASE next.action
+                WHEN 'handover' THEN prior.state='in_transit' AND next.next_action IS NULL
+                WHEN 'return_transit' THEN prior.state='on_loan' AND next.next_action IS NULL
+                WHEN 'extend' THEN prior.state='on_loan' AND prior.requested_extension IS NULL
+                    AND prior.recalled_at IS NULL AND next.next_action IS NOT DISTINCT FROM prior.next_action
+                ELSE false END;
+    ELSIF next.action IN ('recall','extend','approve_extension','reject_extension') THEN
         allowed:=public.physical_request_staff(who,next.site_id,CASE WHEN prior.referred AND next.action IN ('approve_extension','reject_extension')
                THEN 'physical_requests.approve' ELSE 'physical_requests.manage' END)
-               AND public.user_can_view_aggregation(who,next.aggregation_id);
+               AND public.user_can_view_aggregation(who,next.aggregation_id)
+               AND (next.action NOT IN ('approve_extension','reject_extension') OR NOT prior.referred
+                    OR prior.referral IS NULL OR prior.referral->'people' @> jsonb_build_array(jsonb_build_object('id',who)));
     ELSE
         allowed:=public.physical_loan_worker(who,next.site_id,next.aggregation_id) AND public.physical_loan_worker(who,next.site_id,next.unit_id)
             AND next.worker_id=who;
@@ -16299,6 +16446,8 @@ BEGIN
     SELECT * INTO custody FROM public.physical_custody WHERE line_id=next.id;
     allowed:=CASE next.action
         WHEN 'pick' THEN prior.state='approved' AND next.state='preparing'
+          AND EXISTS (SELECT FROM public.physical_location_ids(prior.unit_id) WHERE current_id>0)
+          AND NOT EXISTS (SELECT FROM public.physical_custody WHERE aggregation_id=prior.unit_id AND received_at IS NULL)
         WHEN 'dispatch' THEN prior.state IN ('approved','preparing') AND next.state='in_transit' AND next.sender_id=who
           AND next.dispatched_at BETWEEN prior.starts_at AND prior.ends_at AND custody.received_at IS NULL
           AND custody.dispatched_at=next.dispatched_at AND custody.aggregation_id=next.unit_id
@@ -16311,9 +16460,15 @@ BEGIN
           AND next.received_by_id=who AND btrim(next.condition_on_return)<>''
         WHEN 'reshelve' THEN prior.state='received' AND next.state='reshelved' AND custody.received_at IS NOT NULL
           AND EXISTS (SELECT FROM public.physical_location_ids(next.unit_id) WHERE current_id=assigned_id AND current_id>0)
-        WHEN 'recall' THEN prior.state IN ('in_transit','on_loan','return_in_transit') AND next.state=prior.state
-        WHEN 'extend' THEN prior.state IN ('in_transit','on_loan') AND next.state=prior.state AND next.requested_extension>prior.due_at
-        WHEN 'reject_extension' THEN prior.requested_extension IS NOT NULL AND next.state=prior.state AND next.requested_extension IS NULL
+        WHEN 'recall' THEN prior.state='on_loan' AND next.state=prior.state
+          AND prior.recalled_at IS NULL AND next.recalled_at IS NOT NULL
+          AND prior.requested_extension IS NULL AND next.requested_extension IS NULL
+          AND next.due_at IS NOT DISTINCT FROM prior.due_at
+        WHEN 'extend' THEN prior.state IN ('in_transit','on_loan') AND next.state=prior.state
+          AND prior.recalled_at IS NULL AND prior.requested_extension IS NULL AND next.requested_extension>prior.due_at
+        WHEN 'reject_extension' THEN prior.state IN ('in_transit','on_loan') AND next.state=prior.state
+          AND prior.requested_extension IS NOT NULL AND next.requested_extension IS NULL
+          AND next.due_at IS NOT DISTINCT FROM prior.due_at
         WHEN 'approve_extension' THEN prior.state IN ('in_transit','on_loan') AND next.state=prior.state
           AND next.due_at=prior.requested_extension AND next.requested_extension IS NULL
           AND (who<>requester OR public.user_has_governance_clearance(who,(SELECT security_level_id FROM public.aggregations WHERE id=next.aggregation_id)))
@@ -16373,6 +16528,17 @@ BEGIN
         RAISE EXCEPTION 'Keep loan custody evidence' USING ERRCODE='23514';
     END IF;
     SELECT * INTO item FROM public.physical_request_lines WHERE id=key;
+    IF current_setting('app.physical_recipient',true)='yes' THEN
+        IF TG_OP='UPDATE' AND operation='handover' AND item.state='in_transit'
+           AND current_setting('app.physical_loan_line',true)=key::text
+           AND public.current_user_id()=item.recipient_id AND NEW.custodian_id=item.recipient_id
+           AND public.physical_request_line_visible(item.recipient_id,item.id)
+           AND public.user_can_view_aggregation(item.recipient_id,item.unit_id)
+           AND OLD.received_at IS NULL AND to_jsonb(NEW)-'custodian_id'=to_jsonb(OLD)-'custodian_id' THEN
+            RETURN NEW;
+        END IF;
+        RAISE EXCEPTION 'Invalid recipient custody change' USING ERRCODE='23514';
+    END IF;
     IF current_setting('app.physical_loan_line',true) IS DISTINCT FROM key::text OR NEW.line_id IS DISTINCT FROM key
         OR NEW.aggregation_id IS DISTINCT FROM item.unit_id OR operation IS NULL
         OR NOT public.physical_loan_worker(public.current_user_id(),item.site_id,item.unit_id)

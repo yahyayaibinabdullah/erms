@@ -157,6 +157,70 @@ async def test_child_selector_paging_cancel_confirm_review_and_change_destinatio
     api.change_aggregation_location.assert_not_awaited()
 
 
+async def test_pack_list_across_pages_saves_one_reason_and_starts_fresh(user):
+    from frontend.webui.physical_packing import PackingDialog
+
+    box = dict(id=4, version=3, code="BX000004", box_limit=2, assigned_space_id=None,
+               can_pack_current=True, full=False)
+    rows = [dict(id=i, version=i+1, code=f"AG-{i}", title=f"Report {i}",
+                 boxed=False, present=False, home=False) for i in range(1, 6)]
+    members = dict(total=0, restricted=False, items=[], has_more=False)
+    saves, pages = [], []
+    pair = dict(mode="move", box_version=3, items=[dict(id=1, version=2), dict(id=5, version=6)])
+
+    def reply(method, path, **kwargs):
+        assert path.startswith("/api/v1/physical-spaces/boxes/4")
+        if path.endswith("/packing-options"):
+            start = kwargs["params"]["offset"]
+            pages.append(start)
+            return dict(items=rows[start:start+4], total=5, has_more=start == 0)
+        if path.endswith("/packing-preview"):
+            assert kwargs["json"] == pair
+            return dict(used=0, box_limit=2, review_token="reviewed", affected_count=0)
+        if path.endswith("/pack"):
+            assert method == "POST" and kwargs["headers"]["Idempotency-Key"]
+            saves.append(kwargs["json"])
+            members.update(total=2, items=[dict(rows[i], present=True) for i in (0, 4)])
+            return dict(count=2)
+        if path.endswith("/members"):
+            assert kwargs["params"] == dict(limit=4, offset=0, first=[1, 5])
+            return members
+        assert path.endswith("/4")
+        return dict(box, box_limit=4)
+
+    browser = Mock(api=AsyncMock(), current=lambda _: True)
+    browser.api.request.side_effect = reply
+    dialog = PackingDialog(browser, box, members, Mock(), 1)
+
+    @ui.page("/batch")
+    def page():
+        ui.button("Open", on_click=dialog.open)
+
+    await user.open("/batch")
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see("Report 1")
+    with user:
+        next(e for e in user.client.elements.values() if "data-pack-next" in e.props).mark("next")
+        next(e for e in user.client.elements.values() if isinstance(e, ui.checkbox)).set_value(True)
+    user.find(marker="next").click()
+    await user.should_see("Report 5")
+    user.find(kind=ui.checkbox).click()
+    await user.should_see(space_text("pack_filled"))
+    assert pages == [0, 4]
+    user.find(kind=ui.button, content=space_text("pack_review")).click()
+    await user.should_see(kind=ui.button, content=space_text("pack_save"))
+    await user.should_see(space_text("pack_reason"))
+    assert not dialog.primary.enabled and not saves
+    user.find(kind=ui.textarea).type("Prepare shipment")
+    user.find(kind=ui.button, content=space_text("pack_save")).click()
+    await user.should_see(space_text("pack_done"))
+    await user.should_see(space_text("pack_just"))
+    assert saves == [dict(pair, reason="Prepare shipment", review_token="reviewed")]
+    user.find(kind=ui.button, content=space_text("pack_more")).click()
+    await user.should_see(space_text("pack_select"))
+    assert not dialog.chosen and not dialog.reason.value and not dialog.approved
+
+
 async def test_one_packing_review_keeps_reason_until_save(user):
     from frontend.webui.aggregation_movement_dialog import open_movement_dialog
 
@@ -1562,8 +1626,13 @@ async def test_capacity_illustrates_the_selected_level_and_only_visible_occupanc
         assert picture.name == unoccupied + "|0 0 116 94"
 
 
-@pytest.mark.parametrize("mode", ["temporary", "permanent"])
-async def test_box_placement_requires_review_and_physical_confirmation(user, mode):
+@pytest.mark.parametrize("mode,old_home", [
+    ("temporary", "OLD/SH01"),
+    ("permanent", "OLD/SH01"),
+    ("permanent", None),
+    ("permanent", "AW/SL01"),
+])
+async def test_box_placement_requires_review_and_physical_confirmation(user, mode, old_home):
     from frontend.webui.physical_location_controls import box_placement_dialog
 
     api = AsyncMock()
@@ -1580,18 +1649,20 @@ async def test_box_placement_requires_review_and_physical_confirmation(user, mod
         box_usage="required",
         ceiling="TS",
     )
+    replaced = mode == "permanent" and old_home not in (None, target["address"])
+    count = 1 if old_home else 4
     impact = dict(
         version=7,
         review_token="approval",
-        packed=1,
-        affected_members=1,
-        prior_homes=1,
-        replaced_homes=int(mode == "permanent"),
+        packed=count,
+        affected_members=count,
+        prior_homes=int(bool(old_home)),
+        replaced_homes=int(replaced),
         current_address="AW/SL01",
-        assigned_address="AW/SL01",
-        members=[dict(present=True, code="AG1", old_address="OLD/SH01")],
+        assigned_address="AW/SL01" if mode == "permanent" else None,
+        members=[dict(present=True, code=f"AG{i}", old_address=old_home) for i in range(count)],
     )
-    api.request.side_effect = [impact, {}]
+    api.request.side_effect = [impact, impact, {}]
 
     @ui.page("/review-placement")
     def page():
@@ -1603,7 +1674,7 @@ async def test_box_placement_requires_review_and_physical_confirmation(user, mod
                 str,
                 AsyncMock(side_effect=saved.set),
                 destination=target,
-                members=dict(packed_count=1, reserved_count=1),
+                members=dict(packed_count=count, reserved_count=int(bool(old_home))),
             ),
         )
 
@@ -1616,24 +1687,69 @@ async def test_box_placement_requires_review_and_physical_confirmation(user, mod
         assert buttons["permanent"].props["aria-checked"] == "false"
         buttons[mode].mark("mode")
     user.find(marker="mode").click()
-    await user.should_see(space_text("loc_keep" if mode == "temporary" else "loc_replace"))
+    await user.should_not_see(space_text("loc_replace"))
     assert buttons[mode].props["aria-checked"] == "true"
     user.find(kind=ui.textarea).type("Received")
     user.find(kind=ui.button, content=space_text("loc_review")).click()
-    await user.should_see("OLD/SH01")
+    await user.should_see(space_text("loc_proposed"))
+    await user.should_see(space_text("loc_new_home"))
+    if replaced:
+        await user.should_see(space_text("loc_replace"))
+    else:
+        await user.should_not_see(space_text("loc_replace"))
+    rows = [e for e in user.client.elements.values() if "data-placement-member" in e.props]
+    assert len(rows) == count
+    for row in rows:
+        for field, value in (
+            ("data-existing-home", old_home or space_text("holdings_unassigned")),
+            ("data-new-home", old_home if mode == "temporary" else target["address"]),
+        ):
+            cell = next(e for e in row.descendants() if field in e.props)
+            assert any(e.text == value for e in cell.descendants() if isinstance(e, ui.label))
     save = next(e for e in user.find(ui.button).elements if "data-placement-save" in e.props)
+    assert not save.enabled
+    user.find(kind=ui.checkbox).click()
+    assert save.enabled
+    user.find(kind=ui.button, content=space_text("loc_back")).click()
+    await user.should_see(space_text("loc_how"))
+    user.find(kind=ui.button, content=space_text("loc_review")).click()
+    await user.should_see(space_text("loc_proposed"))
     assert not save.enabled
     user.find(kind=ui.checkbox).click()
     assert save.enabled
     save.mark("save")
     user.find(marker="save").click()
     await asyncio.wait_for(saved.wait(), timeout=2)
-    review, commit = api.request.await_args_list
+    review, repeat, commit = api.request.await_args_list
+    assert review == repeat
     payload = review.kwargs["json"]
     assert payload["placement_mode"] == mode
     assert (payload.get("assigned_space_id") == 42) == (mode == "permanent")
     assert commit.kwargs["json"] == dict(payload, physical_confirmed=True, review_token="approval")
     assert commit.kwargs["headers"]["If-Match"] == "7"
+
+
+@pytest.mark.parametrize("mode", ["temporary", "permanent", "home"])
+async def test_placement_compares_restricted_and_unassigned_homes(user, mode):
+    from frontend.webui.box_placement_dialog import member_list
+
+    @ui.page("/placement-members")
+    def page():
+        member_list([
+            dict(code="A", present=mode == "temporary", restricted=True, old_address="PRIVATE/01"),
+            dict(code="B", present=True, old_address=None),
+        ], mode=mode, assigned_address="NEW/SL01")
+
+    await user.open("/placement-members")
+    await user.should_see(space_text("holdings_restricted"))
+    await user.should_not_see("PRIVATE/01")
+    cells = [e for e in user.client.elements.values() if "data-new-home" in e.props]
+    values = [list(cell.descendants())[-1].text for cell in cells]
+    if mode == "temporary":
+        assert values == [space_text("holdings_restricted"), space_text("holdings_unassigned")]
+    else:
+        await user.should_see(space_text("loc_away"))
+        assert values == ["NEW/SL01", "NEW/SL01"]
 
 
 async def test_pack_from_assigned_changes_current_only_and_keeps_search_page(user):

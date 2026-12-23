@@ -782,7 +782,7 @@
       "consumers": [
         {
           "path": "backend/services/api/manage_auth.py",
-          "line": 259
+          "line": 305
         },
         {
           "path": "backend/services/api/database.py",

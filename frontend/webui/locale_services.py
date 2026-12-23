@@ -128,6 +128,11 @@ def format_instant(value: datetime | str, timezone_name: str, language_tag: str,
     return f"{local.day} {months[local.month]} {local.year}, {hour:02d}:{local.minute:02d}{seconds} {period}"
 
 
+def month_label(month: int, language_tag: str) -> str:
+    months = _ARABIC_MONTHS if language_tag.lower().split("-", 1)[0] == "ar" else _ENGLISH_MONTHS
+    return months[month]
+
+
 def format_local_date(value: date | str, language_tag: str) -> str:
     if isinstance(value, datetime):
         parsed = value.date()
@@ -138,5 +143,4 @@ def format_local_date(value: date | str, language_tag: str) -> str:
         # datetime by older API/database paths. Preserve the stored calendar
         # date; do not apply a timezone conversion to a date-only value.
         parsed = date.fromisoformat(str(value).strip()[:10])
-    months = _ARABIC_MONTHS if language_tag.lower().split("-", 1)[0] == "ar" else _ENGLISH_MONTHS
-    return f"{parsed.day} {months[parsed.month]} {parsed.year}"
+    return f"{parsed.day} {month_label(parsed.month, language_tag)} {parsed.year}"

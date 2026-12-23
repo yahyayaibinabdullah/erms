@@ -247,13 +247,15 @@ def verify_pair(old_url,clean_url,pg_dump,*,archive_mode=False):
                     'database_locale':source_locale,'triggers_reenabled':True,
                     'comparison_note':'Both disposable databases restored the same archive snapshot; no runtime tables, audit rows, timestamps or settings were excluded.'}
         x=reference_snapshot(old);y=reference_snapshot(clean)
-        # Initial language INSERTs now run with the final notification-coverage
-        # trigger installed. Its serialization counter is runtime bookkeeping,
-        # not a setting, permission or tenant row. Validate the exact seed effect.
+        # Each initial language and producer row advances the coverage counter.
         guard='public.messaging_notification_configuration_guard'
         coverage_guard={'reference':x.pop(guard),'clean':y.pop(guard)}
         assert coverage_guard['reference']==[]
-        assert coverage_guard['clean']==[{'singleton':True,'revision':len(y['public.supported_languages'])}]
+        producers = y['public.system_notification_producers']
+        # The hold seed also fills the names in a separate update.
+        expected_revision = len(y['public.supported_languages']) + len(producers)
+        expected_revision += sum(p['feature_code'] == 'holds' for p in producers)
+        assert coverage_guard['clean']==[{'singleton':True,'revision':expected_revision}]
         differences=[name for name in sorted(x.keys()|y.keys()) if x.get(name)!=y.get(name)]
         if differences:raise AssertionError('Required reference data differs: '+', '.join(differences))
         audit=lambda c:{r['source']:r['count'] for r in c.execute('SELECT source,count(*) count FROM event_history GROUP BY source ORDER BY source')}

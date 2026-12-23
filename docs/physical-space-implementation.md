@@ -313,13 +313,40 @@ affected membership. The API checks the token in the locked transaction.
 A review page contains at most 50 members. The dialog requests ten at a time.
 No migration or transfer case is necessary.
 
+For SPM-03, SPM-04 and SPM-13, **Proposed placement** uses the existing
+preview response. The dialog reads the effective old address of each member.
+For temporary placement, it repeats that address and its access restriction.
+For permanent placement or a change to the box home, it shows the proposed
+assigned address for each affected member. The total `replaced_homes` for
+the entire review controls the warning. The dialog makes no additional request
+for a member. The fixed footer keeps confirmation above the action buttons.
+See the [placement review checks](verification/placement-review-2026-12-20.md).
+
 SPM-06 and SPM-11 to SPM-13 have [API tests](../backend/services/api/tests/test_physical_placement.py),
 [interaction tests](../frontend/webui/interaction/tests/test_physical_space_editors.py),
 and a [browser check](../tools/webui_browser_spaces.py) in English and Arabic.
 See the [manual placement procedure](physical-space-operations.md#place-a-box-at-the-receiving-store)
 and the [verification record](verification/manual-placement-2026-12-17.md).
 
-Open the placed box and choose **Pack aggregation**. Select the aggregation and choose
+For SPM-03, SPM-04, SPM-06 and SPM-12, the [packing dialog](../frontend/webui/physical_packing.py)
+uses the [packing API](../backend/services/api/physical_packing.py).
+Under `/api/v1/physical-spaces/boxes/{box_id}`, use `GET /packing-options`
+for a page and `GET /packing-item` for one label or number. Both check
+movement access. `POST /packing-preview` uses the selected IDs and versions,
+box version and mode. It rolls back the trial changes. `POST /pack` also
+requires the review token, one reason and an `Idempotency-Key`. The group
+transaction changes explicit children first. A failed check rolls back the
+whole batch. The existing receipts and history need no schema change.
+After a save, `GET /members` takes the list of selected IDs in `first`.
+This parameter changes only the order of permitted members. The server
+checks access before it selects the page.
+See the [API checks](../backend/services/api/tests/test_physical_packing.py),
+[interaction checks](../frontend/webui/interaction/tests/test_physical_space_editors.py),
+[browser checks](../tools/webui_browser_spaces.py),
+[packing procedure](physical-space-operations.md#pack-several-aggregations-with-one-reason)
+and [verification record](verification/batch-packing-2026-12-20.md).
+
+Open the placed box and choose **Pack aggregations**. Select the aggregations and choose
 which membership to change. Choose both to record the box as the present container and
 the home container. A current move leaves the assigned home in place. To unpack a unit,
 open its location editor, clear the applicable box, and select an eligible loose storage
@@ -766,17 +793,189 @@ The general search timing check remains failed. The database was removed. See
 
 Open **Physical requests** in **Records management**. Use **My requests** for
 items you requested or expect to receive. Use **Staff queue** for the Sites at
-which you manage, approve, or inspect requests. Select one item and open its
-details. Search and paging apply only to items the signed-in user can view.
+which you manage, approve, fulfil or inspect requests. Each row is a request.
+Search and paging apply only to items the signed-in user can view.
+
+### Approval by the requester, 23 December 2026
+
+Revision 1.36 changes rule 7 for SPM-09, SPM-10 and SPM-11.
+The [shared notice](../frontend/webui/physical_request_views.py) uses the
+requester identity for both approvals. The single item form, group review
+and extension form show one notice in the working language. They send
+the decision without an explanation. The API still checks the effective
+role, Site, permissions and each item.
+
+[Migration 163](../database/migrations/163_physical_self_approval.sql)
+changes only the explanation check. The existing history event records
+the actor and the self-approval flag for each item. See the
+[verification record](verification/physical-self-approval-2026-12-23.md).
+
+### Advance approval, 23 December 2026
+
+Revision 1.35 applies to SPM-09 and SPM-10.
+[Migration 162](../database/migrations/162_physical_advance_booking.sql)
+checks the active custody of the same physical unit. The approval check
+accepts a future period that starts at or after the earlier allocation end.
+The exclusion constraint still prevents overlapping reservations. The
+picking check requires a storage location and no outstanding custody.
+
+The [request service](../backend/services/api/physical_requests.py)
+and the [group service](../backend/services/api/physical_request_groups.py)
+use the same database function. The initial staff selection includes
+eligibility for review. Only the visible page can contain links to earlier
+items. The service checks access to these items together. The
+[request view](../frontend/webui/physical_request_views.py) checks access
+again through the item service when a user opens the link.
+
+See the [service tests](../backend/services/api/tests/test_physical_advance_booking.py)
+and [verification record](verification/physical-advance-booking-2026-12-23.md).
+
+### Request explanations, 23 December 2026
+
+Revision 1.34 applies to Phases 6 and 7. Use the
+[28 rules](../specs/physical-records-and-space-management.md#explanations-for-physical-requests)
+for SPM-09 to SPM-13. The [WebUI](../frontend/webui/physical_request_views.py)
+uses the action, requester, state and deadlines to select a question.
+The form omits the field for routine work. A reviewer can add a note to
+a date proposal. A worker who requests new dates after approval must
+give a cause. Check a suggested cause before submission.
+
+The [decision service](../backend/services/api/physical_requests.py),
+[recipient service](../backend/services/api/physical_request_groups.py)
+and [loan service](../backend/services/api/physical_loans.py) check the
+command again. Each selected item uses the same answer. Store a null
+value when there is no answer. An earlier client can still send its
+explanation. A review and a decision have separate events. Keep the
+answer with the decision. For dispatch and reshelving, the location
+event identifies the request, operation and line.
+
+[Migration 161](../database/migrations/161_physical_request_explanations.sql)
+keeps earlier values and adds a check on the request line. No privilege
+or custody transition changes. See the
+[verification record](verification/physical-request-explanations-2026-12-23.md).
+
+### Return requests and extension rejection, 22 December 2026
+
+For SPM-09, SPM-10, SPM-11 and SPM-13, the
+[loan form](../frontend/webui/physical_loan_dialogs.py) and
+[request details](../frontend/webui/physical_request_group_views.py)
+use the same action rules. The [deadline view](../frontend/webui/physical_extension.py)
+uses the calendar with a clock for the deadline that stays in effect.
+Only an extension decision shows a proposal. The form keeps a separate
+draft for each action, item selection and set of versions.
+
+The [inspection route](../backend/services/api/physical_request_groups.py)
+accepts `recall`, `reject_extension` or the default `approve_extension` in
+`action`. It checks the full selection before each page. PostgreSQL groups,
+filters, sorts and selects the page. The [handling command](../backend/services/api/physical_loans.py)
+checks the locked items. [Migration 160](../database/migrations/160_physical_return_requests.sql)
+and the fresh schema enforce the transition rules.
+See the [verification record](verification/physical-return-decisions-2026-12-22.md).
+
+### Extension approval, 22 December 2026
+
+For SPM-09, SPM-10, SPM-11 and SPM-13, the [approval dialog](../frontend/webui/physical_loan_dialogs.py)
+uses a [deadline comparison](../frontend/webui/physical_extension.py).
+It uses the open request for up to three items. Larger selections first
+request a summary. The self-approval notice stays in place when the list changes.
+
+The [group route](../backend/services/api/physical_request_groups.py)
+`POST /api/v1/physical-requests/groups/{key}/extension-items` reads the
+selected IDs and versions. It makes no change. PostgreSQL checks the
+request, Site, permissions and proposal before it filters or sorts items.
+The response has up to three deadline groups and, on request, five items.
+The item ID resolves equal sort values. Each new search starts on page one.
+The dialog ignores results from earlier searches and closed dialogs.
+
+The handling command receives the selection without an approval reason.
+See the [verification record](verification/physical-extension-approval-2026-12-22.md).
+
+### Delivery window in Request details, 22 December 2026
+
+For SPM-09 and SPM-10, [the delivery controls](../frontend/webui/physical_delivery_window.py)
+use the same time limits as the dispatch form. The dialog checks the clock
+every two seconds. It changes the affected text and actions without a new
+API call. Closing the dialog stops the timer.
+
+For SPM-11, the [group query](../backend/services/api/physical_request_groups.py)
+checks for different dispatch times across the visible items before pagination.
+The [group dialog](../frontend/webui/physical_request_group_views.py) uses
+the recorded times. The existing decision route checks each selected version
+and the worker's access. See the [verification record](verification/physical-delivery-window-2026-12-22.md).
+
+### Picklist and delivery dates, 22 December 2026
+
+For SPM-09 through SPM-13, see [the release checks](verification/physical-picklist-2026-12-22.md).
+
+| Control | Implementation | Verification |
+| --- | --- | --- |
+| Picklist and scan | [The group API](../backend/services/api/physical_request_groups.py) checks the request and selected versions. PostgreSQL orders the stops and finds the page for a scanned number. The [picklist](../frontend/webui/physical_picklist.py) keeps the checked IDs across five-item pages. | [Group tests](../backend/services/api/tests/test_physical_request_groups.py) and the [50-item fixture](../tools/physical_space_performance.py) check access, scans and order. |
+| Print | The [renderer](../backend/services/api/physical_picklist.py) checks the [Word template](../templates/physical-requests/README.md) and fills it. The API releases the database connection during conversion. It checks the worker, selection and print data again before it returns the PDF. | Group tests check A4 size, custom text, invalid fields, access loss and stale versions. [Browser checks](../tools/webui_browser_spaces.py) open the PDF from each interface. |
+| Timing and date changes | [Date controls](../frontend/webui/physical_dispatch_dates.py) show the local times. The [loan API](../backend/services/api/physical_loans.py) checks the dispatch time. [Migration 159](../database/migrations/159_physical_request_dates.sql) permits the worker to send a suggestion for review. | [Interaction tests](../frontend/webui/interaction/tests/test_physical_request_groups.py) check time limits. Group tests cover two items, a stale version, acceptance, new approval and dispatch. |
+
+### Review in request details, 21 December 2026
+
+Revision 1.28 covers SPM-09, SPM-11, SPM-12 and SPM-13.
+The [group view](../frontend/webui/physical_request_group_views.py) keeps
+the page and selection. The [decision form](../frontend/webui/physical_request_review.py)
+keeps one answer when necessary. The [group routes](../backend/services/api/physical_request_groups.py)
+return only visible details for the page. Staff can request up to 100 review
+references at a time. Each reference has the version and the data necessary
+to determine the permitted actions. The server checks each item again before
+it records the start and the decision in one transaction. Existing requests
+under review keep their history. There is no schema change.
+
+The [API tests](../backend/services/api/tests/test_physical_request_groups.py)
+check access, joint confirmation, stale versions and rollback. The
+[interaction tests](../frontend/webui/interaction/tests/test_physical_request_groups.py)
+check a 50-item selection and cancellation. The
+[browser checks](../tools/webui_browser_spaces.py) cover both languages.
+See the [verification record](verification/physical-request-review-2026-12-21.md)
+and [Process a request](physical-space-operations.md#process-a-request).
+
+### Grouped requests, 21 December 2026
+
+[Revision 1.27](../specs/physical-records-and-space-management.md#8-requests-loans-delivery-and-return--spm-09)
+retains the original creation wizard. The [group routes](../backend/services/api/physical_request_groups.py)
+select visible requests and items, resolve common approvers and order picklists.
+The [group view](../frontend/webui/physical_request_group_views.py) shows the
+eligible count for each action. [Migration 158](../database/migrations/158_physical_request_groups.sql)
+limits the recipient actions on a loan. See the
+[verification record](verification/physical-request-groups-2026-12-21.md) for
+SPM-09 through SPM-13.
 
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
 | SPM-09, online requests | A header identifies the requester. Each item has its own recipient, purpose, delivery instructions, period, state, and version. The item selector checks view and request access. Submission checks the recipient. | Request API tests cover selection, direct IDs, multiple items, and partial decisions. |
 | SPM-09, availability | Each line identifies the aggregation a worker must retrieve. An accompanying child uses the parent's physical unit. A child with its own placement uses a separate unit. The database prevents overlapping approved periods for one unit. | Two reviewers try to approve competing lines at the same time. Tests also cover a separately stored child and an accompanying child. |
-| SPM-09 and SPM-11, decisions | A Site manager can review, queue, propose dates, refer, approve a routine line, or reject it. Only the requester can accept proposed dates. A referral goes to the Site's authorized approvers. A change to the recipient, period, or item requires another decision. A previously referred line requires another referral. | Tests cover referral, access loss, the qualified governance exception, and a change after approval. |
+| SPM-09 and SPM-11, decisions | A Site manager can review, propose dates, refer, approve a routine line, or reject it. Only the requester can accept proposed dates. A manager can refer a line to one eligible person or to all eligible people at the Site. A change to the recipient, period, or item requires another decision. A previously referred line requires another referral. | Tests cover named recipients, access loss, the qualified governance exception, cancellation, rejection and a change after approval. |
 | SPM-10, return terms | Approval records either a fixed deadline or the Site's loan duration in days. For the duration option, reserve through the end of the delivery window plus that duration. Phase 7 calculates the due time from actual dispatch. | The approval tests check the Site default, the fixed deadline, and the item's unchanged physical location. |
 | SPM-10, notifications | Each request event writes the intended deliveries in the same transaction. The messaging worker sends them through the in-app message service. It checks access again at delivery and retries pending deliveries. | The notification test checks recipients, stored messages, and replay. |
-| SPM-12, history and destruction | Each decision writes an aggregation event for the item and the global Audit Trail. It records the actor, reason, line version, and agreed terms. The request access rule also applies to the event. Final destruction removes the operational line and its notices. The existing finalizer reduces the event to the permitted facts. | The access tests check a signed-in person outside the Site scope. The destruction tests check physical confirmation and final destruction. |
+| SPM-12, history and destruction | Each decision writes an aggregation event for the item and the global Audit Trail. It records the actor, any explanation, line version, and agreed terms. The request access rule also applies to the event. Final destruction removes the operational line and its notices. The existing finalizer reduces the event to the permitted facts. | The access tests check a signed-in person outside the Site scope. The destruction tests check physical confirmation and final destruction. |
+
+### Return dates in the queues and the item dialog, 21 December 2026
+
+For SPM-09 and SPM-10, the [request API](../backend/services/api/physical_requests.py)
+returns `return_at`, `approved_deadline`, and `approved_days` with `due_at` and
+`overdue` on each authorized page. The existing `due_at` sort uses the displayed
+date. PostgreSQL puts undated items last and uses the item ID for equal values.
+The result has no additional request per row.
+
+The [return date display](../frontend/webui/physical_return_date.py) supplies
+the [queue cells](../frontend/webui/physical_request_views.py) and the
+[item dialog](../frontend/webui/physical_request_screen.py). The calendar uses
+the same time zone as the text. Before dispatch, a duration uses a day count.
+The [loan service](../backend/services/api/physical_loans.py) still sets the
+deadline at dispatch and updates it on approval of an extension. Receipt ends
+the active indicator.
+
+SPM-13 uses the same paged table for both screen sizes. The standard table
+can wrap text in a cell. It cannot move the date cells below the title.
+The grid option replaces the table headings and the selection column.
+The [queue layout rules](../frontend/webui/app.py) apply to the physical
+request table only. They use the available table width. The sort controls,
+row actions and staff checkboxes stay in the same table. See the
+[verification record](verification/physical-request-return-dates-2026-12-21.md).
 
 ### Request page and selectors, 16 December 2026
 
@@ -809,26 +1008,55 @@ check amendments, late responses and changes to the selected items. See the
 [verification record](verification/physical-requests-2026-12-16.md) for the results
 and performance measurements.
 
+### Referral and decision checks
+
+The [request API](../backend/services/api/physical_requests.py) checks the
+manager's access to the request and to the Site. The approver list and the
+database write use the same eligibility function. The database records the
+people, roles, sender, time and reason at referral. The application checks
+current authority before a listed person can decide. An earlier referral
+without a list retains Site approval. The upgrade sends no new messages.
+
+Migration 156 limits the location record check to approval. Cancellation
+and rejection skipped the location lookup but the database could still try
+to read the empty record. A new connection could fail before the change
+was saved. Migration 157 keeps this correction. See the
+[verification record](verification/physical-request-referral-2026-12-21.md).
+
 ### Upgrade and activate notifications
 
 Apply migration `141_physical_requests.sql` after migration 140. A fresh
 installation uses the canonical schema and baseline. The migration requires no
 conversion of existing boxes, placements, scanner labels, or disposition data.
 
-Apply `database/seeds/physical-request-notification-producers.sql` to register
-the five producers. An authorized notification administrator can activate the
-English and Arabic templates through the existing configuration utility.
+The [fresh installer](../tools/initialize_database.py) registers 35 types. These include
+22 physical request types and six Site types. It installs the messaging privileges.
+It creates no users or active versions.
+The [first administrator command](../backend/services/api/manage_auth.py) accepts
+`--activate-physical-request-notifications` and `--operational-owner` together.
+The option publishes 44 templates and activates the 22 versions in the same
+transaction as the administrator account.
+
+For an upgrade, continue through migrations 156 and 157. Follow the
+[notification setup procedure](../database/seeds/README.md#notification-installation).
+Use `--register-only` and the administrator ID to register all types
+and keep the activation settings. To register missing types and activate
+the standard templates for types without a saved version, run this command.
 
 ```sh
-PYTHONPATH=. backend/services/api/.venv/bin/python tools/configure_hold_notifications.py \
+backend/services/api/.venv/bin/python -m tools.configure_notifications \
     --feature physical-request --administrator-id USER_ID --operational-owner "Archive operations"
 ```
 
 Replace `USER_ID` with the authorized administrator's ID. The utility preserves
-active configurations and existing drafts. Use Notification Administration to
+active configurations, disabled versions and drafts. Use Notification Administration to
 complete an existing draft. Until the message configuration is active, Wathiq
-keeps pending deliveries. Messages direct recipients to the access-controlled
-queue. They contain no item title, delivery instructions, or decision reason.
+keeps pending deliveries. The stored standard message identifies the request,
+explains the event and gives the next action in English and Arabic.
+When a recipient opens the original delivery, the API checks access to that
+item. The reading pane shows a live summary and opens that item in **Physical
+requests**. It never adds the referral reason to the message. A copy or a
+forward does not carry the live summary.
 
 ### Request history
 
@@ -884,23 +1112,32 @@ Each runner removed its disposable database.
 
 ## Phase 7 — Dispatch and return
 
-Open **Records management → Physical requests**. A worker can open one item or select
-several items in the queue. **Handle selected items** shows the actions that apply to
-every selected line. Each confirmation changes the selected lines in one transaction.
+Open **Records management → Physical requests**. Open a request and select
+the items for one action. Each confirmation changes the listed items in one transaction.
 An item that remains in storage keeps its own status and has no dispatch deadline.
 
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
 | SPM-03, SPM-04, SPM-09. Dispatch and custody | Pick the item. At dispatch, Wathiq checks the delivery window, the approval, physical existence, and the access of the worker, requester, and recipient. Dispatch sets the current location to Outside registered spaces and removes current box membership. The assigned location and box stay reserved. The item, its inheriting children, and their records can show the current custodian, Taken to, and the last confirmed space. | The [loan tests](../backend/services/api/tests/test_physical_loans.py) check separate dispatch dates, a fixed deadline, failed delivery, custody, a changed home, and return to a deactivated home. |
-| SPM-05, SPM-06, SPM-08. Selection and scanning | **Start or resume scanning** opens the saved work for the signed-in worker, selected lines, and action. Scan the items and the worker's badge. For delivery, verify each recipient. For receipt, scan a registered receiving space if applicable. For reshelving, scan the terminal location, items, and assigned box if applicable. Review the selection and confirm it. Wathiq checks the labels, item versions, access, and home again. | The scanner tests check interrupted sessions, duplicates, wrong labels, an omitted box, retries, and the worker's identity. The [browser check](../tools/webui_browser_spaces.py) takes an English manual loan and an Arabic scanned loan through reshelving. |
-| SPM-09, SPM-10. Deadline and return | Dispatch stores a deadline for each line and a copy of the Site reminder settings. A fixed approved deadline takes precedence. Otherwise, the approved duration starts at dispatch. Record the next action for a failed delivery. Staff can recall an item or propose an extension. An approved extension replaces the previous deadline and its pending reminders. Receipt records condition and discrepancies and stops borrower reminders. Staff confirm the current assigned location and box to finish reshelving. | The [handling commands](../backend/services/api/physical_loans.py) and [scheduled notices](../backend/services/api/physical_request_notifications.py) have tests for partial returns, retained box reservations, access loss, notification delivery, and repeat processing. |
-| SPM-11, SPM-12. Access and evidence | Workers need the fulfil privilege, the Site grant, and the aggregation fulfil permission for both the requested item and its physical unit. A location change also requires the location privilege, grants, and permissions. Each handling action records the worker, line, and reason in event history. The scanner also records observation and confirmation evidence. Final destruction removes the operational details and retains the permitted event facts, including whether custody was outstanding. | The [physical destruction tests](../backend/services/api/tests/test_disposition_physical.py) check destruction after approval and during a loan. The loan tests check denied access and transaction rollback if the audit event fails. |
+| SPM-05, SPM-06, SPM-08. Selection and scanning | **Start or resume scanning** opens the saved work for the signed-in worker, selected lines, and action. Scan the items and the worker's badge. For delivery, verify each recipient. For receipt, scan only the items and your badge. For reshelving, scan the assigned location, the box if applicable, and the items. Repeat for each destination. Scan your badge. Review the selection and confirm it. Wathiq checks the labels, item versions, access, and home again. | The scanner tests check interrupted sessions, duplicates, wrong labels, an omitted box, retries, and the worker's identity. The [browser check](../tools/webui_browser_spaces.py) takes an English manual loan and an Arabic scanned loan through reshelving. |
+| SPM-09, SPM-10. Receipt and reshelving | The [return dialogs](../frontend/webui/physical_returns.py) keep checks across pages. The [request service](../backend/services/api/physical_request_groups.py) checks access and versions before it searches or groups items. It returns up to four destinations and five item details. | See the [receipt and reshelving checks](verification/physical-receipt-reshelving-2026-12-22.md) for manual checks, scanning, partial selection, custody, and the large batch. |
+| SPM-09, SPM-10. Deadline and return | Dispatch stores a deadline for each line and a copy of the Site reminder settings. A fixed approved deadline takes precedence. Otherwise, the approved duration starts at dispatch. Record the next action for a failed delivery. Staff can recall an item or propose an extension. An approved extension replaces the previous deadline and its pending reminders. Receipt transfers custody and stops borrower reminders. A separate confirmation restores each verified item to its assigned home and box. | The [handling commands](../backend/services/api/physical_loans.py) and [scheduled notices](../backend/services/api/physical_request_notifications.py) have tests for partial returns, retained box reservations, access loss, notification delivery, and repeat processing. |
+| SPM-11, SPM-12. Access and evidence | Workers need the fulfil privilege, the Site grant, and the aggregation fulfil permission for both the requested item and its physical unit. A location change also requires the location privilege, grants, and permissions. Each handling action records the worker, line and any explanation in event history. The scanner also records observation and confirmation evidence. Final destruction removes the operational details and retains the permitted event facts, including whether custody was outstanding. | The [physical destruction tests](../backend/services/api/tests/test_disposition_physical.py) check destruction after approval and during a loan. The loan tests check denied access and transaction rollback if the audit event fails. |
 | SPM-13. Upgrade | Apply migration 142 to a database at the Phase 6 schema version. Configure the additional in-app message producers and templates with the existing physical-request deployment procedure. | The [upgrade test](../backend/services/api/tests/test_physical_request_upgrade.py) preserves an approved request, its return terms, a scanner label, and a stored item's home. |
 
 The Site settings control the reminder days, overdue interval, and escalation interval.
 The defaults send reminders three days and one day before the deadline, at the deadline,
 and daily after it. The default escalation interval is seven days. Wathiq checks current
 access before message delivery and sends one notice per person for each occurrence.
+**Receive return** records the worker and receipt time on the request line.
+It uses the active custody record for the temporary place. The optional
+`staging_area` replaces `taken_to`. An empty value clears the external destination.
+The line receipt time stops the reminders. The custody record stays open.
+**Confirm reshelving** checks the live location and box for each line before
+it records placement. It clears the temporary place and closes custody.
+An earlier receipt with a recorded storage location can still use this step.
+A receipt must not contain a storage ID or box ID.
+
 An authorized worker can receive an item after the borrower loses access.
 
 ### Phase 7 local checks

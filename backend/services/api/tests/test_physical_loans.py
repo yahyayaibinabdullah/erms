@@ -58,7 +58,11 @@ def command(c, key, action, **values):
         command_id=str(uuid4()),
         lines=[selected],
         action=action,
-        reason="Physical handling",
+        **(
+            dict(reason="Physical handling")
+            if action in ("recall", "failed_delivery", "extend", "reject_extension")
+            else {}
+        ),
         **values,
     )
 
@@ -139,13 +143,23 @@ def test_manual_loan(client, aggregation):
             == 5
         )
     assert send(client, key, "failed_delivery").status_code == 422
-    ok(send(client, key, "failed_delivery", next_action="Try again tomorrow"))
+    failed = command(client, key, "failed_delivery", next_action="Try again tomorrow")
+    assert (
+        client.post(BASE + "/handling", json=dict(failed, reason=None)).status_code
+        == 422
+    )
+    ok(client.post(BASE + "/handling", json=failed))
     assert send(client, key, "handover", recipient_id=worker).status_code == 409
     ok(send(client, key, "handover", recipient_id=me))
     new_due = (datetime.fromisoformat(line["due_at"]) + timedelta(days=3)).isoformat()
     ok(send(client, key, "extend", deadline=new_due))
     assert detail(client, key)["due_at"] == line["due_at"]
     ok(send(client, key, "approve_extension"))
+    extended = ok(client.get(BASE, params=dict(scope="staff", sort="due_at")))["items"][
+        0
+    ]
+    assert datetime.fromisoformat(extended["due_at"]) == datetime.fromisoformat(new_due)
+    assert not extended["overdue"]
     ok(send(client, key, "recall"))
     ok(send(client, key, "return_transit"))
     ok(send(client, key, "receive", condition="Good"))
@@ -156,6 +170,24 @@ def test_manual_loan(client, aggregation):
     assert detail(client, key)["taken_to"] is None
     ok(send(client, key, "reshelve"))
     assert detail(client, key)["state"] == "reshelved"
+    with db() as conn:
+        events = conn.execute(
+            """SELECT operation, after_state->>'request_reason' AS explanation
+            FROM event_history WHERE after_state->>'physical_request_line_id'=%s
+            AND operation LIKE 'PHYSICAL_REQUEST_%%'""",
+            (str(key),),
+        ).fetchall()
+    reasons = {r["operation"]: r["explanation"] for r in events}
+    for action in (
+        "DISPATCH",
+        "HANDOVER",
+        "APPROVE_EXTENSION",
+        "RETURN_TRANSIT",
+        "RECEIVE",
+        "RESHELVE",
+    ):
+        assert reasons["PHYSICAL_REQUEST_" + action] is None
+    assert reasons["PHYSICAL_REQUEST_FAILED_DELIVERY"] == "Physical handling"
 
 
 def test_scanned_round_trip_and_recovery(client, aggregation):
@@ -229,6 +261,8 @@ def test_scanned_round_trip_and_recovery(client, aggregation):
 
         if action == "reshelve":
             s = ok(frame(place))
+        if action == "receive":
+            assert frame(place).status_code == 404
         assert frame("unregistered").status_code == 404
         s = ok(frame(unit))
         assert frame(unit).status_code == 409
@@ -346,11 +380,33 @@ def test_partial_dispatch_terms_home_change_and_failed_batch(
     (a, b), me, worker, role, site = ready(
         client, [first, second], days_before=2, deadline=fixed
     )
+
+    def page(index, reverse=False):
+        criteria = dict(
+            scope="staff", sort="due_at", descending=reverse, limit=1, offset=index
+        )
+        return ok(client.get(BASE, params=criteria))["items"][0]
+
+    for reverse in (False, True):
+        dated, duration = page(0, reverse), page(1, reverse)
+        assert (
+            dated["id"] == b
+            and datetime.fromisoformat(dated["approved_deadline"]) == fixed
+        )
+        assert duration["id"] == a and duration["approved_days"] == 4
+        assert dated["due_at"] is duration["due_at"] is None
     combined = command(client, a, "dispatch")
     combined["lines"] += command(client, b, "dispatch")["lines"]
     combined["lines"][1]["version"] += 1
     assert client.post(BASE + "/handling", json=combined).status_code == 412
     assert detail(client, a)["state"] == "approved"
+    for unit, error in ((a, "req_pick_missed"), (b, "req_pick_return_passed")):
+        with monkeypatch.context() as patch:
+            patch.setattr(physical_loans, "handling_time", lambda _: fixed)
+            response = send(client, unit, "dispatch")
+            assert response.status_code == 409
+            assert response.json()["detail"]["code"] == error
+            assert detail(client, unit)["state"] == "approved"
     yesterday = datetime.now(timezone.utc) - timedelta(days=1)
     with monkeypatch.context() as patch:
         patch.setattr(physical_loans, "handling_time", lambda _: yesterday)
@@ -361,6 +417,9 @@ def test_partial_dispatch_terms_home_change_and_failed_batch(
         days=4
     )
     assert datetime.fromisoformat(detail(client, b)["due_at"]) == fixed
+    assert [page(i)["id"] for i in (0, 1)] == [a, b]
+    assert [page(i, True)["id"] for i in (0, 1)] == [b, a]
+    assert datetime.fromisoformat(page(0)["due_at"]) == yesterday + timedelta(days=4)
     assert (
         ok(client.get(f"{BASE}/aggregations/{first}/custody"))["taken_to"]
         == "Reading room"
@@ -481,8 +540,20 @@ def test_boxed_return_requires_the_assigned_box(client, aggregation):
     assert unit["current_box_id"] is None and unit["assigned_box_id"] == box["id"]
     payload = command(client, key, "receive", condition="Good")
     payload["lines"][0]["space_id"] = home
+    assert client.post(BASE + "/handling", json=payload).status_code == 409
+    payload = command(
+        client, key, "receive", condition="Good", staging_area="Returns desk"
+    )
     ok(client.post(BASE + "/handling", json=payload))
-    assert ok(client.get(path))["current_box_id"] is None
+    unit = ok(client.get(path))
+    assert unit["current_box_id"] is None and unit["assigned_box_id"] == box["id"]
+    assert detail(client, key)["taken_to"] == "Returns desk"
+    assert detail(client, key)["state"] == "received"
+    with db() as c:
+        assert c.execute(
+            "SELECT 1 FROM aggregations WHERE id=%s AND current_space_id=-3 AND assigned_space_id=%s",
+            (item, home),
+        ).fetchone()
     payload = command(client, key, "reshelve")
     sid = str(uuid4())
     scan = BASE + "/handling-scans/" + sid
@@ -510,6 +581,14 @@ def test_boxed_return_requires_the_assigned_box(client, aggregation):
         == 409
     )
     s = observe("box", box["id"])
+    ok(client.post(scan + "/step", json=dict(action="cancel", version=s["version"])))
+    sid = str(uuid4())
+    scan = BASE + "/handling-scans/" + sid
+    s = ok(client.put(scan, json=dict(action="reshelve", lines=payload["lines"])))
+    s = observe("space", home)
+    s = observe("box", box["id"])
+    assert not s["lines"][0]["scanned"]
+    s = observe("aggregation", item)
     s = ok(
         client.post(scan + "/step", json=dict(action="finish", version=s["version"]))
     )

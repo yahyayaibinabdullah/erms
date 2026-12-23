@@ -1,16 +1,42 @@
 """Confirm custody changes for the request items that the worker selected."""
 
 import asyncio
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from nicegui import ui
 
 from .api_client import ApiError
 from .disposition.screens import date_filter
-from .physical_request_views import BASE, CARD, FOOT, ICONS, heading, item_card, tr
+from .physical_request_views import (
+    explanation_key,
+    self_approval_notice,
+    BASE,
+    CARD,
+    FOOT,
+    LINE,
+    item_card,
+    tr,
+    warning,
+)
+from .physical_request_group_views import (
+    arrow,
+    badge,
+    banner,
+    label_for,
+    refs,
+    fact,
+    item_count,
+)
 from .physical_request_wizard import required_note
 from .physical_scan_workbench import FRAME, error_text, label_button
 from .physical_space_messages import space_text as t
+
+DEADLINE_ACTIONS = {
+    "approve_extension": ("ext_approved", "check"),
+    "reject_extension": ("loan_rejected", "highlight_off"),
+    "recall": ("loan_recalled", "assignment_return"),
+}
 
 STEPS = {
     "approved": ("pick", "dispatch"),
@@ -20,16 +46,21 @@ STEPS = {
     "return_in_transit": ("receive",),
     "received": ("reshelve",),
 }
-SCANNABLE = {"pick", "dispatch", "handover", "receive", "reshelve"}
+SCANNABLE = {"pick", "dispatch", "handover"}
+RETURN_ACTIONS = {"receive", "reshelve"}
 
 
 def allowed(row):
     state = row["state"]
+    if state in ("approved", "preparing") and not row.get("in_storage", True):
+        return []
     actions = list(STEPS.get(state, ())) if row["can_fulfil"] else []
-    if state in ("in_transit", "on_loan", "return_in_transit") and row["manage"]:
-        actions.append("recall")
-        if state != "return_in_transit":
-            actions.append("extend")
+    if state not in ("in_transit", "on_loan"):
+        return actions
+    if row["manage"] and not row["requested_extension"] and not row["recalled_at"]:
+        if state == "on_loan":
+            actions.append("recall")
+        actions.append("extend")
     if row["requested_extension"] and (
         row["decide"] if row["referred"] else row["manage"]
     ):
@@ -39,70 +70,172 @@ def allowed(row):
     return actions
 
 
-def choose(page, rows):
-    if not rows:
-        return
-    with (
-        page.container,
-        ui.dialog() as dialog,
-        ui.card().classes(CARD),
-    ):
-        heading(dialog, tr("handle_selected"), "inventory_2")
-        for row in rows:
-            item_card(row)
-        options = [k for k in allowed(rows[0]) if all(k in allowed(r) for r in rows)]
-        if not options:
-            ui.label(tr("no_common_action"))
-        for action in options:
+def form(
+    page,
+    rows,
+    action,
+    *,
+    recipient=False,
+    partial_dispatch=False,
+    first=None,
+    parent=None,
+    notes=None,
+):
+    from .physical_picklist import pick_list, preview
+    from .physical_dispatch_dates import dispatch_issue, schedule
+    from .locale_services import current_locale_context
 
-            def select(k=action):
-                dialog.close()
-                form(page, rows, k)
+    if action in RETURN_ACTIONS:
+        from .physical_returns import ReturnDialog
 
-            ui.button(tr(action), icon=ICONS[action], on_click=select).props(
-                "outline no-caps"
-            )
-        ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
-    dialog.open()
-
-
-def form(page, rows, action):
+        return ReturnDialog(page, rows, action, parent, notes)
     scan = {}
     receipt = {}
     inputs = {}
     verified = {}
     by_id = {row["id"]: row for row in rows}
-    selected = [dict(id=r["id"], version=r["version"]) for r in rows]
+    selected = refs(rows)
+    line = rows[0]
+    group = line["request_id"]
+    delivery = action in ("dispatch", "handover", "failed_delivery", "acknowledge")
+    pick = action == "pick"
+    prompt = explanation_key(action, rows)
+    mandatory = {"reason", "next_action"}
+    decision = action in DEADLINE_ACTIONS
+    preview_panel = None
+    if decision:
+        success, icon = DEADLINE_ACTIONS[action]
+        note_key = action, tuple(sorted((r["id"], r["version"]) for r in selected))
+        if notes is None:
+            notes = {}
+    title = tr("group_picklist") if pick else label_for(action)
+    scene = "pick" if pick else "van" if delivery else "return"
+    checked = set()
+    save = None
+    submitting = False
+
+    def refresh():
+        if save is None or save._deleted:
+            return
+        now = datetime.now(timezone.utc)
+        can_dispatch = action != "dispatch" or not any(
+            dispatch_issue(row, now) for row in rows
+        )
+        ready = all((inputs[k].value or "").strip() for k in mandatory & inputs.keys())
+        ready = ready and all(v.value for v in verified.values())
+        if scan:
+            ready = ready and scan["step"] == "review"
+        if decision:
+            ready = ready and preview_panel.ready
+        if pick:
+            n = len(checked) if not scan else sum(i["scanned"] for i in scan["lines"])
+            save.text = tr("group_confirm_pick") + f" ({n})"
+            ready = ready and bool(n)
+        save.set_enabled(bool(ready and can_dispatch and not submitting))
+
     session_path = BASE + "/handling-scans/"
     lock = asyncio.Lock()
     with (
         page.container,
-        ui.dialog() as dialog,
-        ui.card().props(f"data-loan-form={action}").classes(CARD),
+        ui.dialog().on("hide", lambda: dialog.clear()) as dialog,
+        ui.card()
+        .props(f"data-loan-form={action}")
+        .classes(
+            CARD + (" !gap-3 !p-4" if decision or pick or action == "dispatch" else "")
+        ),
     ):
-        heading(dialog, tr(action), ICONS[action])
-        for row in rows:
+        with banner(
+            scene,
+            title,
+            None if decision else line["purpose"] if pick else tr("group_applies"),
+            line,
+            len(rows),
+            hide_mobile_art=decision,
+        ):
+            if decision:
+                if len({r["state"] for r in rows}) == 1:
+                    badge(line["state"])
+                else:
+                    ui.badge(
+                        tr("group_mixed"), color="purple-1", text_color="purple-10"
+                    )
+            if pick:
+
+                async def show_pdf():
+                    await preview(page, rows, dialog, printer)
+
+                printer = ui.button(
+                    tr("pick_print_list"), icon="print", on_click=show_pdf
+                ).props("unelevated no-caps data-print-picklist")
+            close_button = (
+                ui.button(icon="close", on_click=dialog.close)
+                .props("round flat")
+                .tooltip(t("close"))
+            )
+        if partial_dispatch:
+            warning(tr("group_partial"))
+        if delivery or pick:
+            with ui.element("div").classes(
+                "w-full grid grid-cols-1 gap-2 "
+                + ("sm:grid-cols-3" if pick else "sm:grid-cols-2")
+            ):
+                if pick:
+                    fact(
+                        "group_worker",
+                        page.user["name"],
+                        (
+                            line["site_name"]
+                            if len({r["site_id"] for r in rows}) == 1
+                            else tr("group_varies")
+                        ),
+                    )
+                fact(
+                    "recipient",
+                    (
+                        line["recipient"]
+                        if len({r["recipient_id"] for r in rows}) == 1
+                        else tr("group_recipients")
+                    ),
+                    (
+                        line["instructions"]
+                        if len({r["instructions"] for r in rows}) == 1
+                        else tr("group_varies")
+                    ),
+                )
+                if pick or action != "dispatch":
+                    same = len({(r["starts_at"], r["ends_at"]) for r in rows}) == 1
+                    fact(
+                        "window",
+                        (
+                            page.format_time(line["starts_at"])
+                            if same
+                            else tr("group_varies")
+                        ),
+                        (page.format_time(line["ends_at"]) + " · " if same else "")
+                        + current_locale_context()[1],
+                    )
+        if pick or action == "dispatch":
+            tick = schedule(page, rows, dialog, pick, lambda: checked, refresh)
+        if pick:
+            panel = pick_list(page, rows, first or rows, checked, refresh)
+        if action == "acknowledge":
+            verified["receipt"] = ui.checkbox(tr("group_received"))
+        for row in ([] if pick or decision else rows):
             item_card(row)
             if action == "handover":
                 verified[row["id"]] = ui.checkbox(
                     tr("verify_recipient") + " · " + row["recipient"]
                 )
-            if action == "reshelve":
-                verified[row["id"]] = ui.checkbox(
-                    tr("verify_home")
-                    + " · "
-                    + " / ".join(
-                        str(v) for v in (row["home_address"], row["home_box"]) if v
-                    )
-                )
 
-        required_note()
-        mandatory = {"reason", "condition", "next_action"}
+        if action in ("extend", "failed_delivery"):
+            required_note()
 
         def field(key):
             required = key in mandatory
             inputs[key] = (
-                ui.textarea(tr(key) + (" *" if required else ""))
+                ui.textarea(
+                    tr(prompt if key == "reason" else key) + (" *" if required else "")
+                )
                 .props(
                     "outlined dense autogrow"
                     + (" aria-required=true" if required else "")
@@ -110,10 +243,49 @@ def form(page, rows, action):
                 .classes("w-full")
             )
 
-        field("reason")
-        if action in ("dispatch", "handover", "return_transit"):
+        if decision:
+            from .physical_extension import ExtensionPreview
+
+            preview_panel = ExtensionPreview(
+                page, dialog, rows, selected, refresh, action
+            )
+        self_approval_notice(action, rows)
+        if decision and prompt:
+            with ui.row().classes(
+                "w-full items-center justify-between gap-1"
+            ) as question:
+                ui.label(tr(prompt) + " *").classes("font-bold text-sm")
+                if len(rows) > 1:
+                    ui.label(
+                        tr("ext_both")
+                        if len(rows) == 2
+                        else tr("ext_scope", count=len(rows))
+                    ).classes("text-xs text-slate-600")
+            inputs["reason"] = (
+                ui.textarea(value=notes.pop(note_key, ""))
+                .props(
+                    "outlined dense rows=2 maxlength=480 aria-required=true data-extension-reason"
+                )
+                .classes("w-full")
+            )
+            inputs["reason"].props["aria-label"] = tr(prompt)
+            if action == "recall":
+
+                def check_deadline():
+                    if explanation_key(action, rows) is None:
+                        clock.deactivate()
+                        question.set_visibility(False)
+                        inputs.pop("reason").set_visibility(False)
+                        refresh()
+
+                clock = ui.timer(2, check_deadline)
+        elif prompt:
+            field("reason")
+        if pick:
+            ui.label(tr("group_unchecked")).classes("text-xs text-slate-600")
+        if not recipient and action in ("dispatch", "handover", "return_transit"):
             field("taken_to")
-        if action in ("dispatch", "return_transit"):
+        if not recipient and action in ("dispatch", "return_transit"):
             inputs["custodian_id"] = page.selector(
                 "custodians",
                 "optional_custodian",
@@ -121,29 +293,19 @@ def form(page, rows, action):
             )
         if action == "failed_delivery":
             field("next_action")
-        if action == "receive":
-            field("condition")
-            field("discrepancies")
-            desk = page.selector(
-                "spaces",
-                "receiving_space",
-                f"{BASE}/lines/{rows[0]['id']}/handling-options/spaces",
-            )
+        for key in mandatory & inputs.keys():
+            inputs[key].on_value_change(refresh)
+        for check in verified.values():
+            check.on_value_change(refresh)
         if action == "extend":
             deadline = page.date_input("requested_extension", required=True)
-        if action in ("approve_extension", "reject_extension", "recall"):
-            for row in rows:
-                ui.label(tr("due_at") + " · " + page.format_time(row["due_at"]))
-                if row["requested_extension"]:
-                    ui.label(
-                        tr("requested_extension")
-                        + " · "
-                        + page.format_time(row["requested_extension"])
-                    )
         error = ui.label().props("role=alert").classes("text-negative empty:hidden")
 
         def update(data):
             scan.update(data)
+            refresh()
+            if pick:
+                panel.set_visibility(False)
             progress.text = (
                 t("scan_step_" + data["step"])
                 + " · "
@@ -173,14 +335,9 @@ def form(page, rows, action):
             if action == "handover" and data["recipient_verified"]:
                 for box in verified.values():
                     box.set_value(True)
-            if action == "reshelve" and data["step"] == "review":
-                for box in verified.values():
-                    box.set_value(True)
-            save.set_enabled(data["step"] == "review")
+            refresh()
             begin.set_visibility(False)
             cancel_scans.set_visibility(True)
-            if action == "receive":
-                desk.set_visibility(False)
             if frame.visible:
                 frame.run_method("focus")
 
@@ -236,13 +393,13 @@ def form(page, rows, action):
                 except ApiError as exc:
                     error.text = error_text(exc, page.on_error)
 
-        if action in SCANNABLE:
+        if not recipient and action in SCANNABLE:
             with ui.row().classes("items-center"):
                 begin = ui.button(
                     tr("use_scanner"), icon="qr_code_scanner", on_click=begin_scan
                 ).props("outline no-caps")
                 label_button(page.api, "worker", None, page.on_error)
-            if action in ("handover", "receive", "reshelve"):
+            if action == "handover":
                 ui.label(tr("scan_help_" + action)).classes("text-sm text-slate-600")
             observations = ui.column().classes("w-full gap-1")
             progress = ui.label().props("role=status aria-live=polite")
@@ -264,6 +421,13 @@ def form(page, rows, action):
                 control.set_visibility(False)
 
         async def confirm():
+            nonlocal submitting
+            if submitting or decision and not preview_panel.ready:
+                return
+            if action == "dispatch":
+                tick()
+                if not save.enabled:
+                    return
             if any(
                 not (inputs[key].value or "").strip()
                 for key in mandatory & inputs.keys()
@@ -280,16 +444,15 @@ def form(page, rows, action):
                     for i in scan["lines"]
                 ]
                 payload["scan_session_id"] = scan["id"]
-            for line, row in zip(
-                sorted(lines, key=lambda s: s["id"]),
-                sorted(rows, key=lambda s: s["id"]),
-            ):
+            elif pick:
+                lines = [s for s in lines if s["id"] in checked]
+                if not lines:
+                    error.text = tr("group_check_required")
+                    return
+            for line in lines:
+                row = by_id[line["id"]]
                 if action == "handover":
                     line["recipient_id"] = row["recipient_id"]
-                if not scan and action == "reshelve":
-                    line.update(space_id=row["home_id"], box_id=row["home_box_id"])
-                if not scan and action == "receive":
-                    line["space_id"] = desk.value
             try:
                 if action == "extend":
                     payload["deadline"] = date_filter(
@@ -298,28 +461,95 @@ def form(page, rows, action):
                 payload.update(action=action, lines=lines)
                 if payload != receipt.get("payload"):
                     receipt.update(key=str(uuid4()), payload=payload)
+                submitting = True
+                if decision:
+                    dialog.props("persistent")
+                    close_button.disable()
+                    back_button.disable()
                 save.disable()
                 await page.api.request(
                     "POST",
-                    BASE + "/handling",
+                    f"{BASE}/groups/{group}/"
+                    + ("recipient" if recipient else "handling"),
                     json=dict(command_id=receipt["key"], **payload),
                 )
             except ApiError as exc:
                 error.text = error_text(exc, page.on_error)
                 return
             finally:
+                submitting = False
                 if not save._deleted:
-                    save.enable()
+                    if decision:
+                        dialog.props(remove="persistent")
+                        close_button.enable()
+                        back_button.enable()
+                    refresh()
             dialog.close()
+            if parent is not None:
+                parent.close()
             if page.active():
-                page.table.table.selected = []
                 await page.table.load()
-                if len(rows) == 1:
-                    await page.show(rows[0]["id"])
+                if page.active():
+                    if decision:
+                        if action == "approve_extension":
+                            outcome = tr(
+                                "ext_new",
+                                date=page.format_time(rows[0]["requested_extension"]),
+                            )
+                        elif len({r["due_at"] for r in rows}) == 1:
+                            outcome = (
+                                tr("ext_current")
+                                + " · "
+                                + page.format_time(rows[0]["due_at"])
+                            )
+                        else:
+                            outcome = tr("loan_unchanged")
+                        await page.show_group(
+                            group,
+                            feedback=" · ".join(
+                                (tr(success), item_count(len(rows)), outcome)
+                            ),
+                        )
+                    else:
+                        await page.show_group(group)
+
+        async def back():
+            if decision:
+                if submitting:
+                    return
+                if "reason" in inputs:
+                    notes[note_key] = inputs["reason"].value
+            dialog.close()
+            if parent is None and page.active():
+                await page.show_group(group)
 
         with ui.row().classes(FOOT):
-            ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
-            save = ui.button(tr("confirm"), icon="check", on_click=confirm).props(
-                "no-caps unelevated"
+            back_button = ui.button(tr("route_back"), on_click=back).props(
+                "flat no-caps"
             )
+            if decision:
+                back_button.icon = (
+                    "arrow_back" if arrow() == "chevron_right" else "arrow_forward"
+                )
+            label = (
+                tr("group_confirm_pick")
+                if pick
+                else (
+                    tr("group_together")
+                    if action == "dispatch" and len(rows) > 1
+                    else title if recipient or len(rows) > 1 else tr("confirm")
+                )
+            )
+            if decision:
+                label = f"{title} ({len(rows)})"
+            save = ui.button(
+                label,
+                icon=icon if decision else "check",
+                color="negative" if action == "reject_extension" else "primary",
+                on_click=confirm,
+            ).props("no-caps unelevated data-confirm-handling")
+        refresh()
+        if pick or action == "dispatch":
+            tick()
+            ui.timer(2, tick)
     dialog.open()

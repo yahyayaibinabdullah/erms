@@ -4,7 +4,7 @@
 **Approved:** 2 October 2026
 **Project:** ERMS / Wathiq  
 **Prepared:** 30 September 2026  
-**Revision:** 1.20 — editorial clarification; approved behavior unchanged
+**Revision:** 1.22 — Registration and activation by category, 21 December 2026
 
 ## 1. Purpose
 
@@ -494,6 +494,14 @@ to the sender through the messaging interface.
 
 ### MSG-011 — Resource links
 
+For physical request notifications, use the original delivery's notice ID
+to find the specific request item. Only the original recipient can use this
+reference. Check item access on each read and when the user opens the item.
+Show current details and the action in the reading pane. If access ends,
+hide the details and the action. Do not store the live summary or the action
+in rich text. Do not copy either into a reply or forward. See
+[physical requests, section 8](physical-records-and-space-management.md).
+
 A body may contain structured links to Wathiq records and aggregations. These
 links reference existing resources; they do not copy files into the message or
 grant access to the resources. Digital components are not selectable message
@@ -923,7 +931,7 @@ receipt or action, require the recipient to read the message, or require a toast
 or live event to reach a connected client before commit. The required outcome
 is durable database creation, not user attention or real-time presentation.
 
-The initial producer registry may be empty. Each feature that later introduces
+The installer registers all 35 types. Each feature that later introduces
 a system notification must define and test its producer contract in its
 approved specification and backend code before enabling the producer. The
 messaging subsystem does not require a list of all future producers in advance.
@@ -953,6 +961,20 @@ producer row and contract version with the Python registry. A missing, unknown,
 duplicate, or incompatible definition whose
 `required_for_business_commit = true` fails readiness with a clear configuration
 error instead of silently dropping required notifications.
+
+The [fresh installer](../database/README.md#new-database) installs the
+messaging privilege catalogue and registers all approved notification types
+in its transaction. It creates no configuration versions. Both installation
+modes use the same files. For an existing database, the deployment utility
+adds missing types and verifies the contracts. It must preserve saved
+versions. API startup cannot register or activate a type.
+
+Use one catalogue for the application registry, both installation modes
+and deployment. Register two legal hold types, five disposition types,
+22 physical request types and six Site types. Use the same procedure for
+each future type. Include its registration file in the installation transaction.
+Offer a category option only when all its types have standard English and
+Arabic templates. Check the files against the registry in installation tests.
 
 Feature backend code calls one internal Python application-service operation at
 the exact point where the approved business outcome is written. The conceptual
@@ -1056,6 +1078,19 @@ Administration** page under the Messages navigation category. Access requires
 the new `messaging.notifications.administer` global privilege, granted by
 default only to `SYS_ADMIN` and `ALL_PRIVS`. The privilege is independent of
 `messaging.monitor` and `audit.view`.
+
+First administrator setup must allow independent activation of each
+supported category. Allow any combination. Leave all categories inactive
+by default. The administrator must have the normal privilege. Require
+the operational owner. Use the standard save, language validation and
+activation rules. Publish the English and Arabic templates for each type.
+Use source `seeding` and actor type `automated_process`. Record the new
+administrator ID and the setup correlation ID. An error rolls back the
+account and all selected configurations. Each standard message must
+identify the event and explain the next action. Use approved placeholders.
+Keep protected details behind the existing access checks.
+For later deployment, activate only
+types without a saved version. See [physical requests, section 8.2](physical-records-and-space-management.md#82-due-dates-and-notifications--spm-10).
 
 The administration page operates on producer definitions registered by
 application features. Feature code supplies the immutable `producer_code`,

@@ -14,6 +14,7 @@ from .physical_request_views import (
     BASE,
     CARD,
     DATE_FIELDS,
+    explanation_key,
     FOOT,
     GRID,
     LINE,
@@ -65,10 +66,13 @@ def required_note():
     ).classes("text-xs text-slate-500")
 
 
-def reason_input():
+def reason_input(key, required=True):
     return (
-        ui.textarea(tr("reason") + " *")
-        .props("outlined dense autogrow aria-required=true")
+        ui.textarea(tr(key) + (" *" if required else ""))
+        .props(
+            "outlined dense autogrow data-explanation"
+            + (" aria-required=true" if required else "")
+        )
         .classes("w-full")
     )
 
@@ -139,7 +143,8 @@ def request_form(page, line=None):
                     .classes("w-full")
                 )
             else:
-                reason = reason_input()
+                prompt = explanation_key(action, [line])
+                reason = reason_input(prompt) if prompt else None
         review = ui.column().classes("w-full gap-3")
         error = ui.label("").props("role=alert").classes("text-negative empty:hidden")
         foot = ui.row().classes(FOOT)
@@ -155,7 +160,8 @@ def request_form(page, line=None):
         def payload():
             selected = selection()
             window = read_window(dates)
-            if not ((purpose if create else reason).value or "").strip():
+            required = purpose if create else reason
+            if required is not None and not (required.value or "").strip():
                 raise ApiError(422, {"code": "value_required"})
             if create:
                 return dict(
@@ -166,7 +172,7 @@ def request_form(page, line=None):
                 )
             return dict(
                 action=action,
-                reason=reason.value.strip(),
+                **({"reason": reason.value.strip()} if reason is not None else {}),
                 version=line["version"],
                 window=window,
                 recipient_id=selected["recipient_id"],

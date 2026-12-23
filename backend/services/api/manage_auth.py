@@ -14,6 +14,7 @@ from psycopg.rows import dict_row
 from .authentication import SYSTEM_ADMIN_ROLE, hash_password, revoke_sessions_for_user, temporary_password
 from .config import required_environment
 from .application_settings import load_snapshot
+from .messaging.notification_catalogue import ACTIVATABLE, CATEGORIES
 
 
 BOOTSTRAP_ORG_UNIT_CODE = "SYSTEM"
@@ -147,6 +148,31 @@ def bootstrap_administrator(
     )
 
 
+def _activate_notifications(
+    connection: Connection, administrator_id: int, owner: str, categories: list[str]
+) -> int:
+    """Activate the standard templates in the administrator setup transaction."""
+    from .messaging.notification_defaults import configure
+    from .audit_context import actor_type_context, correlation_id_context
+    from .messaging.notification_registry import initialize_registry
+
+    initialize_registry()
+    correlation = connection.execute("SELECT current_setting('app.correlation_id') AS id").fetchone()
+    actor_token = actor_type_context.set("automated_process")
+    correlation_token = correlation_id_context.set(correlation["id"])
+    try:
+        count = 0
+        for feature in dict.fromkeys(categories):
+            installed = configure(connection, administrator_id, owner, feature)
+            if len(installed) != len(CATEGORIES[feature].definitions()):
+                raise RuntimeError(f"Could not activate all notifications for {feature}.")
+            count += len(installed)
+        return count
+    finally:
+        correlation_id_context.reset(correlation_token)
+        actor_type_context.reset(actor_token)
+
+
 def set_temporary_password(
     connection: Connection,
     email: str,
@@ -241,6 +267,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     bootstrap.add_argument("--name", default=BOOTSTRAP_USER_NAME)
     bootstrap.add_argument("--email", default=BOOTSTRAP_USER_EMAIL)
+    for feature in ACTIVATABLE:
+        bootstrap.add_argument(
+            f"--activate-{feature}-notifications",
+            action="append_const",
+            const=feature,
+            dest="categories",
+            help=f"Activate {CATEGORIES[feature].label} notifications in English and Arabic.",
+        )
+    bootstrap.add_argument(
+        "--operational-owner",
+        help="Team responsible for the selected notifications. Required for activation.",
+    )
     reset = commands.add_parser(
         "reset-password", help="issue a temporary password to an existing person account"
     )
@@ -255,24 +293,34 @@ def main() -> None:
     # Preserve the original `manage_auth EMAIL ...` recovery syntax.
     if arguments and arguments[0] not in {"bootstrap", "reset-password", "-h", "--help"}:
         arguments.insert(0, "reset-password")
-    args = _parser().parse_args(arguments)
+    parser = _parser()
+    args = parser.parse_args(arguments)
+    if args.command == "bootstrap":
+        owner = (args.operational_owner or "").strip()
+        if args.categories:
+            if not 1 <= len(owner) <= 200:
+                parser.error("Specify --operational-owner with 1 to 200 characters for activation.")
+        elif args.operational_owner is not None:
+            parser.error("--operational-owner requires at least one notification category")
     with psycopg.connect(required_environment("DATABASE_URL"), row_factory=dict_row) as connection:
         if args.command == "bootstrap":
+            connection.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
             result = bootstrap_administrator(connection, name=args.name, email=args.email)
-            print(f"Bootstrap administrator created: {result.email}")
-            print("Temporary password (shown once):")
-            print(result.temporary_password)
-            print(
-                f"It expires in {TEMPORARY_PASSWORD_HOURS} hours and must be changed "
-                "at first login."
+            if args.categories:
+                activated = _activate_notifications(connection, result.user_id, owner, args.categories)
+            password = result.temporary_password
+        else:
+            password = set_temporary_password(
+                connection,
+                args.email,
+                make_admin=args.make_system_administrator,
+                org_unit_code=args.org_unit_code,
             )
-            return
-        password = set_temporary_password(
-            connection,
-            args.email,
-            make_admin=args.make_system_administrator,
-            org_unit_code=args.org_unit_code,
-        )
+    # Show the password only after the database commits all changes.
+    if args.command == "bootstrap":
+        print(f"Bootstrap administrator created: {result.email}")
+        if args.categories:
+            print(f"Activated {activated} notifications in English and Arabic.")
     print("Temporary password (shown once):")
     print(password)
     print(

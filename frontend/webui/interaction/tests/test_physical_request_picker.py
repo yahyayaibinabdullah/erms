@@ -16,8 +16,10 @@ pytest_plugins = ["nicegui.testing.user_plugin"]
 pytestmark = pytest.mark.asyncio
 
 
-async def test_amendment_keeps_recipient_and_item(user):
+@pytest.mark.parametrize("state", ["submitted", "approved"])
+async def test_amendment_keeps_recipient_and_item(user, state):
     line = dict(
+        state=state,
         aggregation_id=12,
         title="Signed contracts",
         aggregation_number="AW-12",
@@ -53,6 +55,10 @@ async def test_amendment_keeps_recipient_and_item(user):
     await user.should_see("Signed contracts")
     user.find(kind=ui.button, content=tr("continue")).click()
     await user.should_see(tr("review_request"))
+    if state == "approved":
+        await user.should_see(tr("why_amend"))
+    else:
+        await user.should_not_see(kind=ui.textarea)
     request.assert_awaited_once_with(
         "POST",
         "/api/v1/physical-requests/check-selection",

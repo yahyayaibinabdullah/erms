@@ -1,4 +1,4 @@
-"""Use the request queues and review one physical item at a time."""
+"""Show requests and the items that the user can process."""
 
 from datetime import datetime
 from uuid import uuid4
@@ -8,6 +8,7 @@ from nicegui import ui
 from .api_client import ApiError
 from .disposition.screens import date_filter, wall_filter
 from .locale_services import current_locale_context, utc_instant_to_working
+from .physical_delivery_window import DELIVERY_STATES, DeliveryTiming, can_request_dates
 from .physical_scan_workbench import error_text
 from .physical_space_messages import space_text as t
 from .remote_select import RemoteSelect
@@ -21,10 +22,12 @@ from .physical_request_views import (
     FOOT,
     GRID,
     ICONS,
-    STAGES,
     STATUS,
     arrow,
+    booking_status,
     decorate_table,
+    explanation_key,
+    self_approval_notice,
     field,
     heading,
     item_card,
@@ -36,9 +39,23 @@ from .physical_request_wizard import (
     read_window,
     reason_input,
     request_form,
-    required_note,
     time_fields,
 )
+from .physical_request_group_views import (
+    ART,
+    STAGE,
+    STAGES,
+    banner,
+    group_dialog,
+    item_count,
+    recipient_actions,
+    label_for,
+    state_label,
+    refs,
+)
+from .physical_return_date import ReturnDate, duration, return_date, return_panel
+from .physical_referral import refer, referral_panel
+from .physical_request_review import reviewable
 
 
 def actions(line):
@@ -54,12 +71,12 @@ def actions(line):
     options = []
     if line["own"]:
         options.append("amend")
-        if line["proposed_start"]:
+        if line["proposed_start"] and line.get("action") != "request_dates":
             options.append("accept")
     if state == "submitted" and line["manage"]:
         options.append("review")
     if state == "under_review" and line["manage"]:
-        options.extend(("queue", "propose"))
+        options.append("propose")
         if not line["proposed_start"]:
             options.append("refer")
     decision = (
@@ -72,7 +89,7 @@ def actions(line):
         if (
             line["eligible"]
             and line["participants_eligible"]
-            and line["in_storage"]
+            and (line["in_storage"] or line.get("can_book_ahead"))
             and not line["proposed_start"]
             and (not line["own"] or line["governance"])
             and (not line["referred"] or state == "awaiting_approval")
@@ -111,6 +128,7 @@ class Requests:
         self.aggregations = aggregations
         self.organization = organization
         self.scope = "mine"
+        self.inbox_link = None
         self.criteria = dict(q="", state=None)
 
     def selector(self, kind, label, path=None):
@@ -202,7 +220,13 @@ class Requests:
                 "physical-request-queue w-full min-w-0 p-4 sm:p-5 gap-3"
             ),
         ):
-            with ui.row().classes("w-full items-center justify-between gap-3"):
+            with banner("route", tr("heading"), tr("group_hint")):
+                if creator:
+                    new = ui.button(
+                        tr("new"), icon="add", on_click=lambda: request_form(self)
+                    ).props("no-caps unelevated data-new-request")
+                    new.disable()
+            with ui.row().classes("w-full items-center border-b border-slate-200"):
                 with (
                     ui.tabs(value="mine", on_change=self.switch)
                     .props(
@@ -210,29 +234,30 @@ class Requests:
                     )
                     .classes("text-slate-600 max-w-full")
                 ):
-                    mine = ui.tab("mine", tr("mine"), "assignment_ind")
+                    mine = (
+                        ui.tab("mine", tr("mine"), "assignment_ind")
+                        .props("data-mine")
+                        .classes("max-sm:!px-1")
+                    )
                     if staff:
-                        team = ui.tab("staff", tr("staff"), "groups").props(
-                            "data-staff"
+                        team = (
+                            ui.tab("staff", tr("staff"), "groups")
+                            .classes("max-sm:!px-1")
+                            .props("data-staff")
                         )
-                if creator:
-                    new = ui.button(
-                        tr("new"), icon="add", on_click=lambda: request_form(self)
-                    ).props("no-caps unelevated data-new-request")
-                    new.disable()
             if creator:
                 notice = warning(tr("no_sites"), tr("no_sites_help"))
                 notice.set_visibility(False)
             with ui.row().classes("w-full items-center gap-3"):
                 query = (
-                    ui.input(tr("filter"))
+                    ui.input(tr("group_search"))
                     .props("outlined dense clearable")
                     .classes("w-full min-w-0 sm:w-auto sm:flex-1")
                 )
                 state = (
-                    ui.select({v: tr(v) for v in STATUS}, label=tr("state"))
+                    ui.select({v: state_label(v) for v in STATUS}, label=tr("state"))
                     .props("outlined dense clearable")
-                    .classes("w-48")
+                    .classes("flex-1 min-w-0 sm:flex-none sm:w-48")
                 )
 
                 async def search():
@@ -249,9 +274,10 @@ class Requests:
                     field=k,
                     label=tr(
                         {
-                            "title": "item",
+                            "title": "group_purpose",
                             "starts_at": "window",
                             "request_id": "request",
+                            "due_at": "return_date",
                         }.get(k, k)
                     ),
                     align="right" if current_locale_context()[0] == "ar" else "left",
@@ -269,20 +295,60 @@ class Requests:
                     descending=page.descending if page.sort else True,
                     **{k: v for k, v in self.criteria.items() if v is not None},
                 )
-                result = await self.api.request("GET", BASE, params=params)
+                result = await self.api.request("GET", BASE + "/groups", params=params)
                 for row in result["items"]:
                     _, icon, color = STATUS[row["state"]]
+                    display = (
+                        ReturnDate(tr("group_dates"))
+                        if row["multiple_returns"]
+                        else return_date(row, self.format_time)
+                    )
+                    mixed = len(row["states"]) > 1
                     row.update(
+                        scope=params["scope"],
+                        title=(
+                            tr("group_varies")
+                            if row["multiple_purposes"]
+                            else row["purpose"]
+                        ),
+                        count_label=item_count(row["item_count"]),
+                        recipient=(
+                            tr("group_recipients")
+                            if row["multiple_recipients"]
+                            else row["recipient"]
+                        ),
+                        breakdown=(
+                            [
+                                f"{n} · {state_label(k, row.get('awaiting_reshelving'))}"
+                                for k, n in row["states"].items()
+                            ]
+                            if mixed
+                            else []
+                        ),
                         symbol=icon,
                         tone=color,
-                        state=tr(row["state"]),
-                        arrow=arrow(),
-                        overdue_label=tr("overdue"),
-                        ends_at=self.format_time(row["ends_at"]),
-                        due_at=(
-                            self.format_time(row["due_at"]) if row["due_at"] else "—"
+                        state=(
+                            tr("group_mixed")
+                            if mixed
+                            else state_label(
+                                row["state"], row.get("awaiting_reshelving")
+                            )
                         ),
-                        starts_at=self.format_time(row["starts_at"]),
+                        arrow=arrow(),
+                        return_value=display.value,
+                        return_label=display.label,
+                        return_icon=display.icon,
+                        return_color=display.color,
+                        ends_at=(
+                            ""
+                            if row["multiple_windows"]
+                            else self.format_time(row["ends_at"])
+                        ),
+                        starts_at=(
+                            tr("group_dates")
+                            if row["multiple_windows"]
+                            else self.format_time(row["starts_at"])
+                        ),
                     )
                 return result
 
@@ -306,59 +372,61 @@ class Requests:
                 selection=None,
             )
             # The queue supplies the inset for the table and its controls.
-            decorate_table(self.table.table, self.show)
+            decorate_table(self.table.table, self.show_group)
             self.table.table.style("width: 100% !important; margin: 0")
             self.table.status.classes("empty:hidden")
             self.table.no_data.classes("empty:hidden")
 
-            async def handle_selected():
-                try:
-                    rows = await self.api.request(
-                        "POST",
-                        BASE + "/handling-selection",
-                        json={"line_ids": [r["id"] for r in self.table.table.selected]},
-                    )
-                    if self.active():
-                        from .physical_loan_dialogs import choose
-
-                        choose(self, rows)
-                except ApiError as error:
-                    ui.notify(error_text(error, self.on_error), type="negative")
-
-            if staff:
-                with (
-                    ui.row()
-                    .classes("w-full items-center gap-2")
-                    .bind_visibility_from(self.table.table, "selected", backward=bool)
-                ):
-                    ui.button(
-                        tr("open"),
-                        icon="description",
-                        on_click=lambda: self.show(self.table.table.selected[0]["id"]),
-                    ).props("outline no-caps").bind_enabled_from(
-                        self.table.table,
-                        "selected",
-                        backward=lambda rows: len(rows) == 1,
-                    )
-                    if staff - {"physical_requests.view_all"}:
-                        ui.button(
-                            tr("handle_selected"),
-                            icon="inventory_2",
-                            on_click=handle_selected,
-                        ).props("unelevated no-caps")
         await self.table.load()
 
     async def switch(self, event):
         if self.scope == event.value:
             return
         self.scope = event.value
-        self.table.table.selected = []
-        self.table.table.props["selection"] = (
-            "multiple" if self.scope == "staff" else "none"
-        )
         await self.table.load(reset=True)
 
-    async def show(self, key):
+    async def show_group(
+        self, key, offset=0, selected=None, scope=None, *, size=5, feedback=None
+    ):
+        scope = scope or self.scope
+        try:
+            data = await self.api.request(
+                "GET",
+                f"{BASE}/groups/{key}",
+                params=dict(
+                    scope=scope,
+                    offset=offset,
+                    limit=size,
+                    **({"review_offset": 0} if scope == "staff" else {}),
+                ),
+            )
+        except ApiError as error:
+            if self.active():
+                ui.notify(error_text(error, self.on_error), type="negative")
+            return
+        if not self.active():
+            return
+        if not data["items"]:
+            return await self.show_group(key, scope=scope, size=size, feedback=feedback)
+        if data["total"] == 1 and not (
+            scope == "staff" and reviewable(data["items"][0])
+        ):
+            if feedback:
+                ui.notify(feedback, type="positive")
+            self.item_dialog(data["items"][0])
+        else:
+            group_dialog(
+                self,
+                data,
+                actions,
+                offset,
+                selected,
+                scope,
+                size=size,
+                feedback=feedback,
+            )
+
+    async def show(self, key, *, item=False):
         try:
             row = await self.api.request("GET", f"{BASE}/lines/{key}")
         except ApiError as error:
@@ -367,31 +435,63 @@ class Requests:
             return
         if not self.active():
             return
+        if item or self.inbox_link and self.inbox_link[0] == key:
+            self.item_dialog(row)
+        else:
+            scope = (
+                self.scope
+                if self.scope == "staff" or row["own"] or row["is_recipient"]
+                else "staff"
+            )
+            await self.show_group(row["request_id"], scope=scope)
+
+    def item_dialog(self, row):
+        notes = {}
+        live = row["state"] in DELIVERY_STATES
+        timing = DeliveryTiming(self)
         with (
             self.container,
-            ui.dialog() as dialog,
+            ui.dialog().on("hide", lambda: dialog.clear()) as dialog,
             ui.card()
             .props(f"data-request-detail={row['state']}")
             .classes(DIALOG + " !max-w-[850px]"),
         ):
-            heading(
-                dialog,
-                tr("details"),
-                "description",
-                tr("request_id") + " · " + str(row["request_id"]),
-            )
+            phase = STAGE.get(row["state"], 6)
+            with banner(ART[phase], tr("details"), row["purpose"], row, 1):
+                if live:
+                    timing.clock()
+                ui.button(icon="close", on_click=dialog.close).props(
+                    "round flat"
+                ).tooltip(t("close"))
             item_card(row)
             stage = STATUS[row["state"]][0]
             if stage is not None:
-                steps(STAGES, stage)
-            if row.get("overdue"):
-                warning(tr("overdue"), self.format_time(row["due_at"]))
+                with ui.element("div").classes("w-full max-sm:hidden"):
+                    steps(STAGES, phase)
+            if row["action"] in ("approve", "cancel", "reject"):
+                with (
+                    ui.grid()
+                    .classes(GRID + " rounded-lg bg-slate-50 p-3")
+                    .props("data-request-outcome")
+                ):
+                    field(
+                        tr("route_" + row["action"] + "_by"),
+                        row.get("decided_by") or row.get("approver") or "—",
+                    )
+                    field(tr("route_date"), self.format_time(row["updated_at"]))
+                    if row.get("reason"):
+                        field(tr("reason"), row["reason"], True)
+            referral_panel(self, row, dialog)
+            booking_status(self, row)
+            display = return_date(row, self.format_time)
+            if display.label:
+                return_panel(display, row)
             if row.get("proposed_start"):
                 warning(
-                    tr("offer"),
+                    tr("pick_pending" if row["action"] == "request_dates" else "offer"),
                     " – ".join(
                         self.format_time(row[k])
-                        for k in ("proposed_start", "proposed_end")
+                        for k in ("proposed_start", "proposed_end", "proposed_return")
                     ),
                 )
             if (
@@ -399,34 +499,126 @@ class Requests:
                 and row["state"] != "in_transit"
                 and (
                     not row["eligible"]
-                    or not row["in_storage"]
+                    or (not row["in_storage"] and not row.get("awaiting_reshelving"))
                     or not row["participants_eligible"]
                 )
             ):
                 warning(tr("unavailable"))
             if row["competing"]:
                 warning(tr("competing"))
-            from .physical_loan_dialogs import allowed, form
+            from .physical_loan_dialogs import (
+                DEADLINE_ACTIONS,
+                RETURN_ACTIONS,
+                allowed,
+                form,
+            )
 
             decisions = actions(row)
             handling = allowed(row)
-            with ui.row().classes("w-full items-start gap-4"):
-                with ui.element("div").classes(GRID + " sm:flex-1 min-w-0"):
+            personal = recipient_actions(row) if self.scope == "mine" else []
+            handling = list(dict.fromkeys(personal + handling))
+            main = [
+                name
+                for name in ("cancel", "reject", "approve", "refer")
+                if name in decisions
+            ]
+            secondary = [name for name in decisions if name not in main] + handling
+            if can_request_dates(row):
+                secondary.insert(secondary.index("dispatch"), "request_dates")
+
+            def action_button(action, primary=False):
+                async def choose():
+                    if action in DEADLINE_ACTIONS or action in RETURN_ACTIONS:
+                        form(self, [row], action, parent=dialog, notes=notes)
+                        return
+                    if action == "request_dates":
+                        from .physical_dispatch_dates import change_dates
+
+                        change_dates(self, [row], dialog)
+                        return
+                    dialog.close()
+                    if action in handling:
+                        form(self, [row], action, recipient=action in personal)
+                    elif action == "amend":
+                        request_form(self, row)
+                    elif action == "review":
+                        group_dialog(
+                            self,
+                            dict(items=[row], total=1),
+                            actions,
+                            0,
+                            None,
+                            "staff",
+                            from_item=True,
+                        )
+                    elif action == "refer":
+                        await refer(self, row)
+                    else:
+                        self.decision(row, action)
+
+                negative = action in ("reject", "cancel", "reject_extension")
+                style = (
+                    "flat"
+                    if not primary
+                    else (
+                        "outline"
+                        if negative or action == "refer" and "approve" in main
+                        else "unelevated"
+                    )
+                )
+                button = ui.button(
+                    label_for(action) if action in personal else tr(action),
+                    icon="send" if action == "refer" else ICONS.get(action, "task_alt"),
+                    on_click=choose,
+                    color="negative" if negative else "primary",
+                ).props(f"{style} no-caps data-item-action={action}")
+                if action in ("dispatch", "request_dates"):
+                    button.props(remove="flat")
+                    timing.action(button, action, [row])
+
+            with ui.expansion(
+                tr("route_information"),
+                icon="assignment",
+                value=not (row.get("referral") or row["state"] == "under_review"),
+            ).classes("w-full border border-slate-200 rounded-lg"):
+                with ui.element("div").classes(GRID + " px-4 pb-3 min-w-0"):
+                    field(t("site"), row["site_name"])
+                    if display.label and (
+                        row.get("approved_days") or row.get("approved_deadline")
+                    ):
+                        field(tr("return_at"), self.format_time(row["return_at"]))
+                        if row.get("dispatched_at"):
+                            field(
+                                tr("dispatched_at"),
+                                self.format_time(row["dispatched_at"]),
+                            )
+                        else:
+                            field(tr("due_at"), tr("return_at_dispatch"))
+                    history = (
+                        ()
+                        if display.label
+                        else ("return_at", "dispatched_at", "due_at")
+                    )
+                    terms = (
+                        ("approved_days", "approved_deadline")
+                        if row.get("due_at")
+                        else ()
+                    )
+                    if live:
+                        timing.window(row)
                     for key in (
+                        *(() if live else ("starts_at", "ends_at")),
+                        *history,
                         "requester",
                         "recipient",
                         "manager",
                         "approver",
                         "purpose",
                         "instructions",
-                        *DATE_FIELDS,
                         "proposed_start",
                         "proposed_end",
                         "proposed_return",
-                        "approved_days",
-                        "approved_deadline",
-                        "dispatched_at",
-                        "due_at",
+                        *terms,
                         "custodian",
                         "taken_to",
                         "last_address",
@@ -440,7 +632,10 @@ class Requests:
                         "discrepancies",
                         "reason",
                     ):
-                        if key == "reason" and row.get(key) == row.get("purpose"):
+                        if key == "reason" and (
+                            row.get(key) == row.get("purpose")
+                            or row["action"] in ("refer", "approve", "cancel", "reject")
+                        ):
                             continue
                         if row.get(key) is None or row[key] == "":
                             continue
@@ -461,78 +656,118 @@ class Requests:
                             )
                             else str(row[key])
                         )
-                        field(
-                            tr(key),
-                            value,
-                            key
-                            in ("reason", "instructions", "purpose", "discrepancies"),
+                        label = (
+                            "receipt_area"
+                            if key == "taken_to" and row["state"] == "received"
+                            else key
                         )
-                if decisions or handling:
-                    with ui.column().classes(
-                        "w-full sm:w-56 rounded-xl p-3 bg-slate-50 gap-1"
-                    ):
-                        ui.label(tr("actions")).classes("font-bold text-slate-600 px-2")
-                        for action in decisions + handling:
-
-                            def choose(value=action):
-                                dialog.close()
-                                if value in handling:
-                                    form(self, [row], value)
-                                elif value == "amend":
-                                    request_form(self, row)
-                                else:
-                                    self.decision(row, value)
-
-                            destructive = action in (
-                                "reject",
-                                "cancel",
-                                "reject_extension",
-                            )
-                            ui.button(
-                                tr(action),
-                                icon=ICONS[action],
-                                on_click=choose,
-                                color="negative" if destructive else "primary",
-                            ).props(
-                                f"flat no-caps align=left data-item-action={action}"
-                                if current_locale_context()[0] != "ar"
-                                else f"flat no-caps align=right data-item-action={action}"
-                            ).classes(
-                                "w-full"
-                            )
+                        field(tr(label), value, key in ("reason", "discrepancies"))
+            if secondary:
+                with ui.row().classes("w-full gap-1 items-center") as bar:
+                    ui.label(tr("actions")).classes("text-sm font-bold text-slate-600")
+                    if can_request_dates(row):
+                        bar.classes("px-2 py-1 border rounded-lg")
+                        timing.warning([row], bar)
+                    for name in secondary:
+                        action_button(name)
+            if timing.updates:
+                ui.timer(2, timing.tick)
             with ui.row().classes(FOOT):
-                ui.space()
-                ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
+                if self.inbox_link and self.inbox_link[0] == row["id"]:
+
+                    async def inbox():
+                        dialog.close()
+                        await self.inbox_link[1]()
+
+                    ui.button(
+                        tr("mail_back"),
+                        icon=(
+                            "chevron_right"
+                            if current_locale_context()[0] == "ar"
+                            else "chevron_left"
+                        ),
+                        on_click=inbox,
+                    ).props("flat no-caps")
+                else:
+                    ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
+                with ui.row().classes("items-center gap-2"):
+                    for name in main:
+                        action_button(name, True)
         dialog.open()
 
-    def decision(self, line, action):
+    def decision(self, line, action, rows=None):
+        group = bool(rows)
+        rows = rows or [line]
         with (
             self.container,
             ui.dialog() as dialog,
             ui.card().props(f"data-request-form={action}").classes(CARD),
         ):
-            heading(
-                dialog,
-                tr(action),
-                ICONS[action],
-                tr("request_id") + " · " + str(line["request_id"]),
-            )
-            item_card(line)
-            if action == "propose":
-                dates = time_fields(self, line)
-            if action == "approve":
-                ui.label(tr("site_days") + " · " + str(line["loan_days"])).classes(
-                    "font-semibold"
+            if group:
+                with banner(
+                    "route", label_for(action), tr("group_applies"), line, len(rows)
+                ):
+                    ui.button(icon="close", on_click=dialog.close).props(
+                        "round flat"
+                    ).tooltip(t("close"))
+            else:
+                heading(
+                    dialog,
+                    tr(action),
+                    ICONS[action],
+                    tr("request_id") + " · " + str(line["request_id"]),
                 )
-                deadline = self.date_input("optional_deadline")
+            for member in rows:
+                item_card(member)
+            if action == "propose":
+                from .physical_dispatch_dates import offered
+
+                dates = time_fields(self, offered(line))
+            if action == "approve":
+                with ui.row().classes(
+                    "w-full items-center bg-sky-50 rounded-lg p-3 gap-2"
+                ):
+                    ui.icon("info", color="primary")
+                    ui.label(tr("route_terms_help")).classes("flex-1")
+                with ui.column().classes(
+                    "w-full rounded-lg border border-slate-200 p-3 gap-2"
+                ):
+                    ui.label(tr("route_terms")).classes("font-bold")
+                    terms = ui.radio(
+                        {
+                            "days": duration(line["loan_days"]),
+                            "fixed": tr("route_fixed"),
+                        },
+                        value="days",
+                    ).props("inline dense data-return-options")
+                    with (
+                        ui.column()
+                        .classes("w-full gap-1")
+                        .bind_visibility_from(terms, "value", value="fixed")
+                    ):
+                        deadline = self.date_input(
+                            "return_date", line["return_at"], required=True
+                        )
+                        ui.label(
+                            tr("route_after") + " " + self.format_time(line["ends_at"])
+                        ).classes("text-sm text-slate-600")
             if action == "accept":
                 with ui.element("div").classes(GRID):
                     for key in ("proposed_start", "proposed_end", "proposed_return"):
                         field(tr(key), self.format_time(line[key]))
             if action in ("cancel", "reject"):
-                warning(tr("final_warning"))
-            required_note()
-            reason = reason_input()
+                warning(tr("group_final" if group else "final_warning"))
+            final = action in ("approve", "reject", "cancel")
+            self_approval_notice(action, rows)
+            prompt = explanation_key(action, rows)
+            required = bool(prompt and action != "propose")
+            reason = reason_input(prompt, required) if prompt else None
+            if reason is not None and final:
+                reason.props(remove="autogrow", add="rows=2")
+
+            def ready():
+                return not required or bool((reason.value or "").strip())
+
             error_label = (
                 ui.label("").props("role=alert").classes("text-negative empty:hidden")
             )
@@ -540,18 +775,24 @@ class Requests:
 
             async def confirm():
                 try:
-                    if not (reason.value or "").strip():
+                    if not ready():
                         raise ApiError(422, {"code": "value_required"})
-                    payload = dict(
-                        action=action, reason=reason.value, version=line["version"]
-                    )
+                    payload = dict(action=action, version=line["version"])
+                    if reason is not None and (reason.value or "").strip():
+                        payload["reason"] = reason.value.strip()
                     if action == "propose":
                         payload["window"] = read_window(dates)
-                    if action == "approve" and deadline[0].value:
+                    if action == "approve" and terms.value == "fixed":
+                        if not deadline[0].value:
+                            raise ApiError(422, {"code": "request_invalid_dates"})
                         payload["approved_deadline"] = date_filter(
                             deadline[0].value, deadline[1].value
                         )
                     url = f"{BASE}/lines/{line['id']}/decisions"
+                    if group:
+                        url = f"{BASE}/groups/{line['request_id']}/decisions"
+                        payload.pop("version")
+                        payload["lines"] = refs(rows)
                     if receipt.get("body") != payload:
                         receipt.update(body=payload, key=str(uuid4()))
                     save.disable()
@@ -563,18 +804,46 @@ class Requests:
                     return
                 finally:
                     if not save._deleted:
-                        save.enable()
+                        save.set_enabled(ready())
+                still_open = dialog.value
                 dialog.close()
                 if self.active():
                     await self.table.load()
-                    await self.show(result["id"])
+                    if self.active() and still_open:
+                        if group:
+                            await self.show_group(line["request_id"])
+                        else:
+                            await self.show(result["id"])
 
             with ui.row().classes(FOOT):
-                ui.button(t("close"), on_click=dialog.close).props("flat no-caps")
+
+                async def back():
+                    dialog.close()
+                    if self.active():
+                        if group:
+                            await self.show_group(line["request_id"])
+                        else:
+                            await self.show(line["id"])
+
+                ui.button(
+                    tr("route_back") if final or group else t("close"),
+                    on_click=back if final or group else dialog.close,
+                ).props("flat no-caps")
                 save = ui.button(
-                    tr("confirm"),
-                    icon="check",
+                    (
+                        (label_for(action) + f" ({len(rows)})")
+                        if group
+                        else tr(
+                            "route_confirm_cancel"
+                            if action == "cancel"
+                            else action if final else "confirm"
+                        )
+                    ),
+                    icon=ICONS[action] if final else "check",
                     on_click=confirm,
                     color="negative" if action in ("reject", "cancel") else "primary",
-                ).props("unelevated no-caps")
+                ).props("unelevated no-caps data-save-decision")
+                if required:
+                    save.disable()
+                    reason.on_value_change(lambda: save.set_enabled(ready()))
         dialog.open()

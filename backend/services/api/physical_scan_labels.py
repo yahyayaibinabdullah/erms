@@ -3,12 +3,12 @@ from base64 import b64encode
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, Response
+from fastapi import APIRouter, HTTPException, Response
 from reportlab.graphics.barcode import createBarcodeDrawing
 
 from .entity_localization import localized_projection, preferred_language_for_user
 from .operation_policy import operation_policy
-from .physical_placement import authorize_unit, box_destination, box_detail
+from .physical_placement import box_detail
 from .physical_spaces import Database, _detail, _require_admin
 from .resource_authorization import require_resource_operation
 from .schemas import ApiModel
@@ -114,22 +114,6 @@ def resolve(c, value):
     if not row or TYPES[row["kind"]]!=parts[1]:
         unavailable()
     return row
-
-
-@router.get("/boxes/{box_id}/packing-item")
-@operation_policy("resource_scoped", "aggregation.location.change")
-def packing_item(box_id:int, connection:Database, label:str=Query(min_length=1,max_length=100)):
-    """Find the physical aggregation from its label before the worker confirms packing."""
-    box_destination(connection, box_id, "current")
-    entry = resolve(connection, label)
-    if entry["kind"] != "aggregation":
-        unavailable()
-    unit = authorize_unit(connection, entry["id"], lock=False)
-    if unit["medium"] == "digital" or not connection.execute(
-        "SELECT disposition_private.physical_item_remaining('aggregations',%s) AS remaining", (unit["id"],)
-    ).fetchone()["remaining"]:
-        unavailable()
-    return {"id":unit["id"], "code":unit["aggregation_number"], "title":unit["title"]}
 
 
 def printable(c, kind, key):

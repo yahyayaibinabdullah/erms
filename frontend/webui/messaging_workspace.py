@@ -202,6 +202,7 @@ async def messaging_workspace(
     capture_record=None,
     browse_recipients=None,
     inspect_resource=None,
+    open_physical_request=None,
     open_disposition_task=None,
     open_disposition_job=None,
     open_disposition_eligibility=None,
@@ -1154,7 +1155,11 @@ async def messaging_workspace(
                             mailbox_badge(text("state.action_completed"), "done")
                         if message.get("expiry_warning"):
                             mailbox_badge(text("state.expiring"), "warning")
-                    heading = ui.label(message["subject"]).classes(
+                    subject = message["subject"]
+                    if message.get("physical_request"):
+                        from .physical_referral import mail_heading
+                        subject = mail_heading(message)
+                    heading = ui.label(subject).classes(
                         "w-full text-2xl font-bold break-words"
                     ).props("role=heading aria-level=2 tabindex=-1").mark("mailbox-message-heading")
                     if focus:
@@ -1287,6 +1292,11 @@ async def messaging_workspace(
                                 )).classes("text-xs text-slate-600")
 
     def render_body(message, link_active):
+        if message.get("physical_request") and open_physical_request:
+            from .physical_referral import mail_panel
+            mail_panel(message, format_timestamp, open_physical_request, link_active)
+            if not message["physical_request"]["available"] or message["physical_request"].get("standard_body"):
+                return
         job_id = message.get('disposition_job') or (message.get('disposition_task') or {}).get('job_id')
         if job_id and open_disposition_job:
             from .disposition.messages import text as disposition_text

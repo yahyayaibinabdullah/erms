@@ -28,6 +28,26 @@ def configure(c,enabled=True):
     config.activate(c,1,notifications.ASSIGNED,version['id'],config.Expected(expected_version=version['version']),'Activate disposable task producer')
 
 
+def test_deployment_templates_render_in_both_languages(client, monkeypatch):
+    from tools.configure_notifications import configure as install, register
+
+    monkeypatch.setattr(registry, 'registry', registry.NotificationRegistry(registry.application_definitions()))
+    with db() as c:
+        c.execute('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE')
+        actor(c)
+        register(c, 1, ['disposition'])
+        assert len(install(c, 1, 'Records office', 'disposition')) == 5
+        job = setup(c)
+        rows = c.execute('''SELECT l.language_tag,l.body_rich_text
+            FROM message_request_receipts r JOIN message_envelope_localizations l
+              ON l.envelope_id=r.result_envelope_id WHERE r.producer_code=%s''',
+            (notifications.ASSIGNED,)).fetchall()
+        messages = {row['language_tag']: row['body_rich_text'] for row in rows}
+        assert len(rows) == 2
+        assert 'My tasks' in messages['en'] and 'مهامي' in messages['ar']
+        assert all(job['job_number'] in body and '{' not in body for body in messages.values())
+
+
 def test_feature_seed_contract_matches_registry_and_remains_optional(client):
     with db() as c:
         c.execute((ROOT/'database/seeds/disposition-notification-producers.sql').read_text())

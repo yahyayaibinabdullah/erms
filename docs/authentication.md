@@ -168,6 +168,17 @@ backend/services/api/.venv/bin/python -m backend.services.api.manage_auth \
   --email bootstrap@erms.local
 ```
 
+The database installer registers all 35 notification types.
+Administrator setup leaves them inactive by default. Select categories independently.
+For example, to activate physical requests, add
+`--activate-physical-request-notifications --operational-owner "Archive operations"`
+to the command above. Use your team's name. The command uses the normal
+notification administration privilege of the first administrator.
+It publishes both the English and Arabic templates. An error rolls back
+the account and all activations together. The password appears only after
+the transaction succeeds. For an existing account, follow the
+[deployment procedure](../database/seeds/README.md#notification-installation).
+
 `DATABASE_URL` selects the target database. As elsewhere in the application, a
 real process environment variable takes precedence over the local `.env` file.
 The command performs one transaction and creates:
@@ -227,6 +238,11 @@ assignment are grouped by one correlation ID and recorded with actor type
 bootstrap`, and secret-free bootstrap metadata. The actor is an automated
 process because the utility runs before the new bootstrap user has authenticated;
 it does not impersonate that user.
+
+With optional activation, the 22 save events and 22 activation events have
+the same correlation ID. Their source is `seeding` and their actor type is
+`automated_process`. The metadata identifies the administrator. Each version
+and both template reviews refer to that administrator's ID.
 
 Do not confuse this with `users.account_type = service`. Account type classifies
 a stored identity (`person` or `service`), while event actor type classifies how

@@ -105,3 +105,6 @@ erms on localhost:5433.session.sql
 .local-tools/
 # Local development processes, captured email, TLS keys and logs
 .runtime/
+
+# Keep the local Word layout when you update the API.
+/templates/physical-requests/picklist.custom.docx

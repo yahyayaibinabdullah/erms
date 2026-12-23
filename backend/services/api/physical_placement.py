@@ -841,15 +841,17 @@ def box_detail(box_id:int,connection:Database,request:Request=None):
 @router.get("/boxes/{box_id}/members")
 @operation_policy("relationship_scoped")
 def box_contents(box_id:int,connection:Database,request:Request,offset:int=Query(0,ge=0),
-                 limit:int=Query(50,ge=1,le=100), locations:bool=False):
+                 limit:int=Query(50,ge=1,le=100), locations:bool=False,
+                 first: Annotated[list[int] | None, Query(max_length=100)] = None):
     box_detail(box_id,connection)
     rows=connection.execute("""WITH RECURSIVE candidate_ids AS MATERIALIZED (
         SELECT id FROM aggregations WHERE current_box_id=%(box)s OR assigned_box_id=%(box)s), """+
         visibility_ctes(candidate_resource="aggregations",ordinary_access=True)+"""
         , page AS (
         SELECT a.id,a.aggregation_number AS code,a.title,a.current_box_id=%(box)s AS present,
+            array_position(%(first)s::bigint[],a.id) AS batch_order,
             a.assigned_box_id=%(box)s AS home FROM authorized_aggregations v JOIN aggregations a USING(id)
-        ORDER BY a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
+        ORDER BY batch_order,a.aggregation_number,a.id LIMIT %(limit)s OFFSET %(offset)s)
         SELECT page.*,summary.* FROM (
             SELECT count(*) AS total,
                 count(*) FILTER(WHERE m.current_box_id=%(box)s) AS packed_count,
@@ -857,12 +859,13 @@ def box_contents(box_id:int,connection:Database,request:Request,offset:int=Query
                 SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
             ) AS restricted FROM authorized_aggregations v JOIN aggregations m ON m.id=v.id
             CROSS JOIN LATERAL physical_location_ids(m.id) loc
-        ) summary LEFT JOIN page ON true ORDER BY page.code,page.id""",
-        {"box":box_id,"limit":limit,"offset":offset}).fetchall()
+        ) summary LEFT JOIN page ON true ORDER BY page.batch_order,page.code,page.id""",
+        {"box":box_id,"limit":limit,"offset":offset,"first":first}).fetchall()
     total, restricted = rows[0]["total"], rows[0]["restricted"]
     counts = {k:None if restricted else rows[0][k] for k in ("packed_count","reserved_count")}
     rows = [row for row in rows if row["id"] is not None]
     for row in rows:
+        row.pop("batch_order")
         row.pop("total")
         row.pop("restricted")
         for key in counts:

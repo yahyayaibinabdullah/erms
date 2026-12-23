@@ -40,4 +40,14 @@
     <path fill="#235888" d="m52 29 25-13v8L52 37Z"/>
     <path fill="#fafdff" opacity=".65" d="m3 20 49 9v1L3 21Z"/>
   </symbol>
+  <symbol id="folder" viewBox="0 0 82 72">
+    <path d="M5 56 24 48l53 8-18 12-53-8Z" fill="#dce5ef"/>
+    <path d="M8 52 5 11l19 3 6 6 37 5 1 35Z" fill="#82c3f5" stroke="#3d7eb6" stroke-linejoin="round" stroke-width="1.8"/>
+    <path d="M11 50 13 15l15 2 5-4 32 5-2 39Z" fill="#fafdff" stroke="#3d7eb6" stroke-width="1.5"/>
+    <path d="M14 52 19 20l15 2 4-4 33 5-5 34Z" fill="#badfff" stroke="#3d7eb6" stroke-width="1.5"/>
+    <path d="m8 54 9-28 21 3 6-4 33 5-12 32Z" fill="#3d7eb6" stroke="#3d7eb6" stroke-linejoin="round" stroke-width="2"/>
+    <path d="m9 52 9-25 19 3 5-3 31 4-11 28Z" fill="#82c3f5"/>
+    <path d="m24 33 22 3-3 9-22-3Z" fill="#fafdff"/>
+    <path d="m26 36 16 2m-17 1 10 1" stroke="#3d7eb6" stroke-width="1.4"/>
+  </symbol>
 </svg>

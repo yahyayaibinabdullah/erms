@@ -3,8 +3,9 @@
 Seed scripts create reference, demonstration, or load-test data.
 `000_required_reference_data.sql` installs the required built-in defaults for a
 new canonical database; it is not optional and must run before the API starts.
-It refuses an already initialized reference catalogue. Other seeds remain
-explicit optional feature/demo/load fixtures unless documented otherwise. They
+It refuses an already initialized reference catalogue. The fresh installer
+also runs `messaging.sql` and all four files for notification registration.
+Other seeds are optional unless specified below. They
 are not schema migrations and must not insert rows into `schema_migrations`.
 Apply them explicitly with `psql`, after the canonical schema and required
 migrations have been installed.
@@ -104,31 +105,115 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
 
 ## Messaging privilege catalogue
 
-After creating a new database from `database/schema.sql`, or applying migration
-033 to an existing database, run `database/seeds/messaging.sql` separately.
+The fresh installer includes [messaging.sql](messaging.sql). For an existing
+database without the messaging privileges, run it after migration 033.
 The seed is idempotent and records catalogue events with source `seeding`.
 It grants `messaging.user_messages.exchange` only to `ALL_PRIVS` by default,
 and grants `messaging.monitor` and `messaging.notifications.administer` to
 `ALL_PRIVS` and `SYS_ADMIN`. Other profiles require explicit administration.
 The schema and upgrade migration do not invoke this seed.
 
-System notification producer contracts are owned by the features that introduce
-them. Phase 4 supplies the registry and administration infrastructure but no
-unapproved business triggers, so the generic messaging seed does not create a
-sample production producer. Each approved feature must add its matching
-canonical producer seed and upgrade migration together with its explicit Python
-definition. API startup only compares those contracts; it does not rewrite them.
-The test producer under `tools/notification_preview.py` refuses any database
-whose name does not have the disposable messaging-test prefix.
+### Notification installation
+
+Use the [fresh installer](../README.md#new-database) for an empty database.
+Run the commands from the repository root. Set `DATABASE_URL` to the same
+database for installation and administrator setup. Check the database name
+before each command.
+
+#### New database
+
+The installer registers all 35 types in **Messages → Notification Administration**.
+The installer sends no messages and creates no users or configuration versions.
+All types start inactive. The Python installer and its SQL output use the same files.
+
+| Category | Types | Option for first administrator setup | Standard templates |
+| --- | ---: | --- | --- |
+| Legal holds | 2 | `--activate-hold-notifications` | [English and Arabic](hold-notification-templates.json) |
+| Disposition | 5 | `--activate-disposition-notifications` | [English and Arabic](disposition-notification-templates.json) |
+| Physical requests | 22 | `--activate-physical-request-notifications` | [English and Arabic](physical-request-notification-templates.json) |
+| Site hierarchy and transfers | 6 | `--activate-space-wizard-notifications` | [English and Arabic](space-wizard-notification-templates.json) |
+
+Use any combination of these options. Give the name of the responsible team
+once. To leave all categories inactive, omit all four options and the owner.
+This example activates all categories.
+
+```sh
+backend/services/api/.venv/bin/python -m backend.services.api.manage_auth bootstrap \
+    --name "Bootstrap Administrator" --email bootstrap@erms.local \
+    --activate-hold-notifications --activate-disposition-notifications \
+    --activate-physical-request-notifications --activate-space-wizard-notifications \
+    --operational-owner "Archive operations"
+```
+
+The command checks the new administrator's notification privilege.
+It validates and publishes each template in English and Arabic.
+If you enable all categories, check for 35 active types and 70 published
+templates. A failure rolls back the account and all activations.
+Correct the cause and repeat administrator setup. The registered types stay
+in the database. The temporary password appears only after success. Keep it private.
+
+#### Existing database
+
+Do not repeat database creation or first administrator setup.
+After the required upgrades, check the [messaging privileges](#messaging-privilege-catalogue).
+Replace `USER_ID` with the numeric ID of an active person who has
+`messaging.notifications.administer`. Include this command in deployment to
+register all missing types and keep all activation settings.
+
+```sh
+backend/services/api/.venv/bin/python -m tools.configure_notifications \
+    --administrator-id USER_ID --register-only
+```
+
+To register all types and activate selected categories, use this command instead.
+Repeat `--feature` for each category. Use `hold`, `disposition`,
+`physical-request` or `space-wizard`. This example activates two categories.
+
+```sh
+backend/services/api/.venv/bin/python -m tools.configure_notifications \
+    --administrator-id USER_ID --feature disposition --feature physical-request \
+    --operational-owner "Archive operations"
+```
+
+With `--register-only`, an explicit `--feature` limits registration to that
+category. The previous command `tools.configure_hold_notifications` still
+accepts its original options. Its default category is `hold`.
+
+The utility checks the registered contracts. It activates only types without
+a saved version. It keeps active and disabled versions, drafts, custom text
+and owners. Each command uses one transaction. An error cancels all changes
+in that command. Each installation event has source `seeding`.
+If another enabled language needs translations, use **Notification Administration**
+to review and publish all required translations. Use the same page to update
+existing templates. API startup checks registrations and makes no changes.
+
+### Physical request notifications
+
+Use the [category option](#notification-installation) for the 22 types.
+Activation gives no approval authority. Each message explains the event and
+the next action. The request card shows only details the reader can access.
 
 ### Legal-hold notification producers
 
-After schema creation or migrations through 039, run `hold-notification-producers.sql`
-separately to register the two optional built-in hold producers. It is
-idempotent and preserves existing administration configuration. Install the
-reviewed English/Arabic template pairs from `hold-notification-templates.json`
-with `python -m tools.configure_hold_notifications --administrator-id ID
---operational-owner 'Legal governance'` using an authorized administrator.
-The installer uses ordinary configuration validation and activation, preserves
-existing versions, and records source `seeding`. See the deployment guide for
-runtime behavior and language coverage requirements.
+Use the [category option](#notification-installation) for the two types.
+See the [deployment guide](../../docs/deployment.md#built-in-legal-hold-notifications)
+for the delivery rules.
+
+### Add a notification type
+
+1. Define the event, audience, data and tests in the feature specification.
+2. Add its Python definition and its entry in the category registration file.
+   Use `ON CONFLICT` to keep local settings. Supply an upgrade for a changed contract.
+3. For a new category, add one entry to the [shared catalogue](../../backend/services/api/messaging/notification_catalogue.py).
+   Use `<category>-notification-producers.sql`. Set `bilingual` to true only
+   with a complete `<category>-notification-templates.json` file.
+   The registry, installer and deployment commands use the same entry.
+4. Provide a subject and a body in each language for each supported type.
+   Explain the event and the next action. Use only approved placeholders.
+   Keep restricted details behind access checks.
+5. Update the expected counts and the [installation tests](../../tools/tests/test_fresh_database_install.py).
+   Test registration, separate activation, combined activation, repeat
+   deployment, failure recovery and message delivery.
+
+The test producer in `tools/notification_preview.py` requires a disposable
+messaging test database. Do not register it for production.

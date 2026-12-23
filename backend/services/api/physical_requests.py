@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from psycopg import Connection
-from psycopg.errors import ExclusionViolation
+from psycopg.errors import CheckViolation, ExclusionViolation
 from pydantic import AwareDatetime, Field, StringConstraints, model_validator
 
 from .continuity_lock import acquire_continuity_shared_lock
@@ -27,7 +27,7 @@ NonBlank = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)
 Positive = Annotated[int, Field(gt=0)]
 Action = Literal[
     "review",
-    "queue",
+    "request_dates",
     "propose",
     "accept",
     "refer",
@@ -88,11 +88,13 @@ class Decision(ApiModel):
     command_id: UUID
     version: Positive
     action: Action
-    reason: NonBlank
+    reason: NonBlank | None = None
     window: Window | None = None
     recipient_id: Positive | None = None
     aggregation_id: Positive | None = None
     approved_deadline: AwareDatetime | None = None
+    referred_to_id: Positive | None = None
+    referral_site_id: Positive | None = None
 
 
 def set_action(c, action):
@@ -369,7 +371,8 @@ STAFF_SCOPE = """staff_sites AS MATERIALIZED (
     JOIN effective_roles r ON r.id=g.role_id JOIN effective_privileges p ON p.code=g.permission_code
     WHERE g.permission_code IN ('physical_requests.manage','physical_requests.view_all','physical_requests.approve','physical_requests.fulfil'))"""
 STAFF = """EXISTS (SELECT FROM staff_sites s WHERE s.site_id=l.site_id AND
-             (s.permission_code<>'physical_requests.approve' OR l.referred) AND (s.permission_code<>'physical_requests.fulfil' OR (v.can_fulfil AND l.state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved'))))"""
+             (s.permission_code<>'physical_requests.approve' OR (l.referred AND
+                 (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id()))))) AND (s.permission_code<>'physical_requests.fulfil' OR (v.can_fulfil AND l.state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved'))))"""
 OVERLAP = """EXISTS (SELECT FROM physical_request_lines other WHERE other.id<>l.id
     AND other.unit_id=l.unit_id AND other.state NOT IN ('cancelled','rejected','reshelved')
     AND other.starts_at<coalesce(l.allocation_end,l.return_at)
@@ -403,11 +406,13 @@ def queue(
         ordinary_access=True,
         fulfil_items=True,
     )
-    order = (
-        ("a.title" if sort == "title" else "l." + sort)
-        + (" DESC" if descending else " ASC")
-        + ",l.id"
-    )
+    sort_value = "a.title" if sort == "title" else "l." + sort
+    if sort == "due_at":
+        # Sort the visible return dates. A duration has no date until dispatch.
+        sort_value = """COALESCE(l.due_at, l.approved_deadline,
+            CASE WHEN l.state IN ('submitted','under_review','awaiting_approval')
+                 THEN l.return_at END)"""
+    order = sort_value + (" DESC" if descending else " ASC") + " NULLS LAST,l.id"
     query = (
         """WITH RECURSIVE candidate_ids AS (SELECT DISTINCT l.aggregation_id AS id FROM physical_request_lines l
         JOIN aggregations a ON a.id=l.aggregation_id WHERE (%(state)s::text IS NULL OR l.state=%(state)s)
@@ -428,7 +433,10 @@ def queue(
             (SELECT count(*) FROM scoped WHERE mine) AS mine_count,
             (SELECT count(*) FROM scoped WHERE staff) AS staff_count,
             (SELECT count(*) FROM visible) AS total,coalesce((SELECT jsonb_agg(to_jsonb(page)) FROM (
-            SELECT l.id,l.request_id,l.state,l.starts_at,l.ends_at,l.due_at,(l.due_at<now() AND l.received_at IS NULL) AS overdue,a.aggregation_number,a.title FROM visible v
+            SELECT l.id,l.request_id,l.state,l.starts_at,l.ends_at,l.return_at,
+                   l.approved_deadline,l.approved_days,l.due_at,
+                   (l.due_at<now() AND l.received_at IS NULL) AS overdue,
+                   a.aggregation_number,a.title FROM visible v
             JOIN physical_request_lines l USING(id) JOIN aggregations a ON a.id=l.aggregation_id
             ORDER BY """
         + order
@@ -439,29 +447,108 @@ def queue(
     ).fetchone()
 
 
-def line_detail(c, key):
+@router.get("/lines/{key}/approvers")
+@operation_policy("relationship_scoped")
+def approvers(
+    key: int,
+    connection: Database,
+    offset: int = Query(0, ge=0),
+    limit: int = Query(25, ge=1, le=50),
+):
+    c = connection
+    actor(c)
     if not can_read(c, key):
         unavailable()
-    row = c.execute(
-        """SELECT l.*,h.requester_id,a.aggregation_number,a.title,
+    line = c.execute(
+        """SELECT l.site_id,l.state,l.proposed_start,l.aggregation_id,h.requester_id,
+        live.site_id AS destination,l.version FROM physical_request_lines l
+        JOIN physical_requests h ON h.id=l.request_id
+        LEFT JOIN LATERAL physical_request_binding(l.aggregation_id) live ON true
+        WHERE l.id=%s""",
+        (key,),
+    ).fetchone()
+    if not line:
+        unavailable()
+    staff(c, line["site_id"], MANAGE)
+    if line["state"] != "under_review" or line["proposed_start"]:
+        fail(409, "request_step")
+    if not line["destination"]:
+        fail(409, "request_item_unavailable")
+    if line["site_id"] != line["destination"]:
+        staff(c, line["destination"], MANAGE)
+    return c.execute(
+        """WITH candidates AS MATERIALIZED (
+        SELECT * FROM physical_request_approvers(%(destination)s,%(aggregation_id)s,%(requester_id)s)
+    )
+    SELECT s.name AS site_name,s.id AS site_id,%(version)s::int AS version,
+        (SELECT count(*) FROM candidates) AS total,
+        coalesce((SELECT jsonb_agg(page) FROM (
+            SELECT p.id,u.name,r.name AS role FROM candidates p
+            JOIN users u ON u.id=p.id JOIN roles r ON r.id=p.role_id
+            ORDER BY u.name,p.id LIMIT %(limit)s OFFSET %(offset)s
+        ) page),'[]') AS items
+    FROM spaces s WHERE s.id=%(destination)s""",
+        dict(**line, limit=limit, offset=offset),
+    ).fetchone()
+
+
+def line_detail(c, key, referral_offset=0):
+    if not can_read(c, key):
+        unavailable()
+    return detail_rows(c, [key], referral_offset)[0]
+
+
+def outstanding_links(c, ids):
+    """Read only the earlier lines that the caller can open."""
+    if not ids:
+        return {}
+    from .physical_request_groups import visible
+
+    scope = visible(
+        c,
+        "mine",
+        "SELECT id,aggregation_id FROM physical_request_lines WHERE id=ANY(%(ids)s::bigint[])",
+    )
+    return {
+        r["id"]: r
+        for r in c.execute(
+            scope + """SELECT s.id,s.request_id,l.state
+            FROM scoped s JOIN physical_request_lines l ON l.id=s.id
+            WHERE s.mine OR s.staff""",
+            dict(ids=sorted(ids)),
+        ).fetchall()
+    }
+
+
+def detail_rows(c, keys, referral_offset=0):
+    """Read one page. The caller must first check access to all these lines."""
+    rows = c.execute(
+        """SELECT l.id,l.request_id,l.aggregation_id,l.unit_id,l.site_id,l.recipient_id,
+        l.manager_id,l.approver_id,l.worker_id,l.purpose,l.instructions,l.starts_at,l.ends_at,l.return_at,
+        l.proposed_start,l.proposed_end,l.proposed_return,l.approved_days,l.approved_deadline,l.allocation_end,
+        l.referred,l.referred_to_id,l.referral-'people' AS referral,l.decision_by_id,l.self_approval,
+        l.state,l.version,l.action,l.reason,l.updated_at,l.dispatched_at,l.due_at,l.received_at,
+        l.sender_id,l.handed_to_id,l.received_by_id,l.condition_on_return,l.discrepancies,l.next_action,
+        l.recalled_at,l.requested_extension,l.reminder_days,l.overdue_days,l.escalation_days,l.observed_at,
+        h.requester_id,a.aggregation_number,a.title,site.name AS site_name,
+        decision.name AS decided_by,referrer.name AS referred_by,
+        jsonb_array_length(l.referral->'people') AS referral_count,
+        coalesce((SELECT jsonb_agg(page.person) FROM (
+            SELECT person FROM jsonb_array_elements(l.referral->'people') WITH ORDINALITY AS members(person,n)
+            ORDER BY n LIMIT 25 OFFSET %(referral_offset)s) page),'[]') AS referral_page,
         requester.name AS requester,recipient.name AS recipient,manager.name AS manager,approver.name AS approver,
         physical_request_people_allowed(h.requester_id,l.recipient_id,l.aggregation_id) AS participants_eligible,
         st.loan_days,live.unit_id IS NOT NULL AS eligible,live.current_id>0 AS in_storage,
+        coalesce(prior.can_book,false) AS can_book_ahead,prior.line_id AS outstanding_id,
         live.site_id IS DISTINCT FROM l.site_id AS site_changed,"""
         + OVERLAP
         + """ AS competing,
         current_user_id()=h.requester_id AS own,space_site_access(l.site_id,'physical_requests.manage') AS manage,
-        space_site_access(l.site_id,'physical_requests.approve') AS decide,
-        user_has_governance_clearance(current_user_id(),a.security_level_id) AS governance
-        FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
-        JOIN aggregations a ON a.id=l.aggregation_id JOIN space_sites st ON st.id=l.site_id
-        JOIN users requester ON requester.id=h.requester_id JOIN users recipient ON recipient.id=l.recipient_id
-        LEFT JOIN users manager ON manager.id=l.manager_id LEFT JOIN users approver ON approver.id=l.approver_id
-        LEFT JOIN LATERAL physical_request_binding(l.aggregation_id) live ON true WHERE l.id=%s""",
-        (key,),
-    ).fetchone()
-    extra = c.execute(
-        """SELECT physical_loan_worker(current_user_id(),l.site_id,l.aggregation_id)
+        space_site_access(l.site_id,'physical_requests.approve') AND
+            (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id()))) AS decide,
+        user_has_governance_clearance(current_user_id(),a.security_level_id) AS governance,
+        current_user_id()=l.recipient_id AS is_recipient,
+        physical_loan_worker(current_user_id(),l.site_id,l.aggregation_id)
             AND physical_loan_worker(current_user_id(),l.site_id,l.unit_id) AS can_fulfil,
             l.due_at<now() AND l.received_at IS NULL AS overdue, CASE WHEN cs.received_at IS NULL THEN cust.name END AS custodian,
             CASE WHEN cs.received_at IS NULL THEN cs.taken_to END AS taken_to,
@@ -470,22 +557,54 @@ def line_detail(c, key):
             CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN loc.assigned_id END AS home_id,
             CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN b.id END AS home_box_id,
             CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN b.code END AS home_box,
-            CASE WHEN user_can_view_aggregation(current_user_id(),unit.id) THEN unit.aggregation_number END AS unit_code
-            FROM physical_request_lines l JOIN aggregations unit ON unit.id=l.unit_id
+            CASE WHEN user_can_view_aggregation(current_user_id(),unit.id) THEN unit.aggregation_number END AS unit_code,
+        physical_visible_address(loc.current_id) AS pick_address,
+        CASE WHEN physical_readable_space(loc.current_id) IS NOT NULL THEN pack.code END AS pick_box
+        FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
+        JOIN aggregations a ON a.id=l.aggregation_id JOIN space_sites st ON st.id=l.site_id
+        JOIN spaces site ON site.id=l.site_id
+        LEFT JOIN users decision ON decision.id=l.decision_by_id
+        LEFT JOIN users referrer ON referrer.id=(l.referral->>'by_id')::bigint
+        JOIN users requester ON requester.id=h.requester_id JOIN users recipient ON recipient.id=l.recipient_id
+        LEFT JOIN users manager ON manager.id=l.manager_id LEFT JOIN users approver ON approver.id=l.approver_id
+        LEFT JOIN LATERAL physical_request_binding(l.aggregation_id) live ON true
+        LEFT JOIN LATERAL physical_request_outstanding(live.unit_id,live.current_id,l.starts_at) prior
+            ON l.state IN ('submitted','under_review','awaiting_approval','approved','preparing')
+        JOIN aggregations unit ON unit.id=l.unit_id
             LEFT JOIN physical_custody cs ON cs.line_id=l.id LEFT JOIN users cust ON cust.id=cs.custodian_id
             CROSS JOIN LATERAL physical_location_ids(l.unit_id) loc LEFT JOIN aggregations src ON src.id=loc.assigned_source
-            LEFT JOIN physical_boxes b ON b.id=src.assigned_box_id WHERE l.id=%s""",
-        (key,),
-    ).fetchone()
-    row.update(extra)
-    row.pop("unit_id")
-    return row
+            LEFT JOIN physical_boxes b ON b.id=src.assigned_box_id
+        LEFT JOIN aggregations current_unit ON current_unit.id=loc.current_source
+        LEFT JOIN physical_boxes pack ON pack.id=current_unit.current_box_id
+        WHERE l.id=ANY(%(keys)s::bigint[])
+        ORDER BY array_position(%(keys)s::bigint[],l.id)""",
+        dict(referral_offset=referral_offset, keys=keys),
+    ).fetchall()
+    links = outstanding_links(
+        c, {r["outstanding_id"] for r in rows if r["outstanding_id"]}
+    )
+    for row in rows:
+        earlier = row.pop("outstanding_id")
+        row["awaiting_reshelving"] = earlier is not None
+        row["outstanding"] = links.get(earlier)
+        if row["referral"]:
+            row["referral"]["people"] = row.pop("referral_page")
+        else:
+            row.pop("referral_page")
+            if row["state"] == "awaiting_approval":
+                # Old items have no list of addressees. Keep their original decision rules.
+                row["referred_by"] = row["manager"]
+                row["referral"] = dict(
+                    at=row["updated_at"], reason=row["reason"], people=[]
+                )
+        row.pop("unit_id")
+    return rows
 
 
 @router.get("/lines/{key}")
 @operation_policy("relationship_scoped")
-def detail(key: int, connection: Database):
-    return line_detail(connection, key)
+def detail(key: int, connection: Database, referral_offset: int = Query(0, ge=0)):
+    return line_detail(connection, key, referral_offset)
 
 
 def staff(c, site, priv):
@@ -517,14 +636,30 @@ def decide(key: int, p: Decision, connection: Transaction):
         c,
         p.command_id,
         "physical_request_decision",
-        dict(line=key, **p.model_dump(mode="json")),
+        dict(
+            line=key,
+            **p.model_dump(
+                mode="json",
+                exclude={
+                    name
+                    for name in ("referred_to_id", "referral_site_id")
+                    if getattr(p, name) is None
+                },
+            ),
+        ),
     )
     if cmd.previous:
         if not can_read(c, cmd.previous["id"]):
             unavailable()
         return cmd.previous
     c.execute("SELECT id FROM physical_request_lines WHERE id=%s FOR UPDATE", (key,))
-    line = line_detail(c, key)
+    result = dict(id=apply_decision(c, line_detail(c, key), p, me))
+    cmd.finish(result)
+    return result
+
+
+def apply_decision(c, line, p, me):
+    key = line["id"]
     action, state = p.action, line["state"]
     if line["version"] != p.version:
         fail(412, "request_changed")
@@ -540,12 +675,17 @@ def decide(key: int, p: Decision, connection: Transaction):
             "reshelved",
         )
         or state == "preparing"
-        and action not in ("amend", "cancel")
+        and action not in ("amend", "cancel", "request_dates")
     ):
         fail(409, "request_step")
     if action in ("accept", "amend") or (action == "cancel" and line["own"]):
         if not line["own"]:
             fail(403, "request_access")
+    elif action == "request_dates":
+        if not line["can_fulfil"]:
+            fail(403, "request_access")
+        if line["site_changed"]:
+            fail(409, "request_item_unavailable")
     else:
         staff(
             c,
@@ -556,9 +696,17 @@ def decide(key: int, p: Decision, connection: Transaction):
                 else MANAGE
             ),
         )
+    if (
+        state == "awaiting_approval"
+        and action in ("approve", "reject")
+        and not line["decide"]
+    ):
+        fail(403, "request_access")
+    if (p.referred_to_id or p.referral_site_id) and action != "refer":
+        fail(422, "request_step")
     allowed = {
         "review": ["submitted"],
-        "queue": ["under_review"],
+        "request_dates": ["approved", "preparing"],
         "propose": ["under_review"],
         "accept": ["under_review"],
         "refer": ["under_review"],
@@ -569,13 +717,19 @@ def decide(key: int, p: Decision, connection: Transaction):
         fail(409, "request_step")
     if (
         p.window
-        and action not in ("propose", "amend")
+        and action not in ("propose", "amend", "request_dates")
         or p.approved_deadline
         and action != "approve"
         or (p.aggregation_id or p.recipient_id)
         and action != "amend"
     ):
         fail(422, "request_step")
+    if not p.reason and (
+        action in ("request_dates", "reject", "refer")
+        or (action == "cancel" and not line["own"])
+        or (action == "amend" and state in ("approved", "preparing"))
+    ):
+        fail(422, "value_required")
     fields = {}
     if action not in ("cancel", "reject"):
         item = p.aggregation_id or line["aggregation_id"]
@@ -599,8 +753,26 @@ def decide(key: int, p: Decision, connection: Transaction):
     result_id = key
     if action == "review":
         fields.update(state="under_review", manager_id=me)
-    elif action == "queue":
-        fields.update(manager_id=me)
+    elif action == "request_dates":
+        now = c.execute("SELECT clock_timestamp() AS moment").fetchone()["moment"]
+        if not p.window or not now < p.window.starts_at < p.window.ends_at:
+            fail(422, "req_pick_future")
+        if (
+            not line["in_storage"]
+            or not c.execute(
+                "SELECT unit_id=%s AS same FROM physical_request_lines WHERE id=%s",
+                (live["unit_id"], key),
+            ).fetchone()["same"]
+        ):
+            fail(409, "request_item_unavailable")
+        fields.update(
+            state="under_review",
+            worker_id=me,
+            proposed_start=p.window.starts_at,
+            proposed_end=p.window.ends_at,
+            proposed_return=p.window.return_at,
+            **clear_approval,
+        )
     elif action == "propose":
         if not p.window:
             fail(422, "request_invalid_dates")
@@ -611,7 +783,7 @@ def decide(key: int, p: Decision, connection: Transaction):
             manager_id=me,
         )
     elif action == "accept":
-        if not line["proposed_start"]:
+        if line["action"] == "request_dates" or not line["proposed_start"]:
             fail(409, "request_step")
         fields.update(
             starts_at=line["proposed_start"],
@@ -622,7 +794,14 @@ def decide(key: int, p: Decision, connection: Transaction):
     elif action == "refer":
         if line["proposed_start"]:
             fail(409, "request_accept_first")
-        fields.update(state="awaiting_approval", referred=True, manager_id=me)
+        if p.referral_site_id and p.referral_site_id != live["site_id"]:
+            fail(412, "request_changed")
+        fields.update(
+            state="awaiting_approval",
+            referred=True,
+            manager_id=me,
+            referred_to_id=p.referred_to_id,
+        )
     elif action == "approve":
         if line["proposed_start"] or (
             line["referred"] and state != "awaiting_approval"
@@ -637,7 +816,7 @@ def decide(key: int, p: Decision, connection: Transaction):
             )
         if line["own"] and not line["governance"]:
             fail(403, "request_self")
-        if not live["current_id"] or live["current_id"] < 0:
+        if (live["current_id"] or 0) < 1 and not line["can_book_ahead"]:
             fail(409, "request_item_unavailable")
         if p.approved_deadline and p.approved_deadline <= line["ends_at"]:
             fail(422, "request_invalid_dates")
@@ -692,7 +871,7 @@ def decide(key: int, p: Decision, connection: Transaction):
                 window,
                 line["purpose"],
                 line["instructions"],
-                p.reason,
+                p.reason or line["purpose"],
                 line["referred"],
             )
         else:
@@ -707,8 +886,17 @@ def decide(key: int, p: Decision, connection: Transaction):
     if result_id == key:
         try:
             update_line(c, line, action, p.reason, **fields)
+        except CheckViolation as exc:
+            if exc.diag.message_primary == "Item unavailable for approval":
+                fail(409, "request_item_unavailable")
+            if exc.diag.message_primary == "Invalid date request":
+                fail(422, "request_invalid_dates")
+            if (
+                action == "refer"
+                and exc.diag.message_primary == "No eligible approval destination"
+            ):
+                fail(409, "req_route_changed")
+            raise
         except ExclusionViolation:
             fail(409, "request_overlap")
-    result = dict(id=result_id)
-    cmd.finish(result)
-    return result
+    return result_id

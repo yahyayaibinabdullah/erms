@@ -21,8 +21,8 @@ def main():
             "ar",
             "rtl",
             "رسالة محفوظة",
-            '<p><strong>المرسل:</strong> مرسل تجريبي</p><h2>الرسالة</h2><p>مرحباً بكم في واثق. تحفظ المحادثة كاملة.</p><ul><li><p>العنصر الأول</p><ol><li>عنصر متداخل</li></ol></li><li>العنصر الثاني</li></ul><p><a href="https://example.org/reference">وصف المرجع العام</a></p>',
-            "مرحباً بكم في واثق.",
+            '<p><strong>المرسل:</strong> مرسل تجريبي</p><h2>الرسالة</h2><p>مرحباً بكم في وثق. تحفظ المحادثة كاملة.</p><ul><li><p>العنصر الأول</p><ol><li>عنصر متداخل</li></ol></li><li>العنصر الثاني</li></ul><p><a href="https://example.org/reference">وصف المرجع العام</a></p>',
+            "مرحباً بكم في وثق.",
         ),
     ]:
         pdf = render(title, content, language, direction)

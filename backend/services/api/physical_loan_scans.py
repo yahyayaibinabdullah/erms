@@ -81,6 +81,8 @@ def start(key: UUID, p: Start, connection: Transaction):
     lines = [load(c, i.id) for i in selected]
     for line in lines:
         authorize(c, line, p.action)
+        if p.action in ("pick", "dispatch") and (line["current_id"] or 0) < 1:
+            fail(409, "request_item_unavailable")
     fingerprint = hashlib.sha256(
         (p.action + str([(i.id, i.version) for i in selected])).encode()
     ).hexdigest()
@@ -157,7 +159,7 @@ def scan(key: UUID, p: Input, connection: Transaction):
         if any(i["recipient_id"] != identity for i in items):
             fail(409, "loan_recipient")
         fields["recipient_badge"] = uid
-    elif kind == "space" and s["action"] in ("receive", "reshelve"):
+    elif kind == "space" and s["action"] == "reshelve":
         place = c.execute(
             """SELECT sp.site_id FROM spaces sp JOIN space_hierarchies h ON h.id=sp.hierarchy_id
             WHERE sp.id=%s AND sp.space_type=h.levels[cardinality(h.levels)]""",
@@ -167,17 +169,18 @@ def scan(key: UUID, p: Input, connection: Transaction):
             unavailable()
         for privilege in ("physical_requests.fulfil", "aggregation.location.change"):
             staff(c, place["site_id"], privilege)
+        if not c.execute(
+            """SELECT 1 FROM physical_scan_items i CROSS JOIN LATERAL physical_location_ids(i.entity_id) loc
+               WHERE i.session_id=%s AND i.identifier IS NULL AND loc.assigned_id=%s""",
+            (key, identity),
+        ).fetchone():
+            fail(409, "loan_home")
         fields.update(step="items", space_id=identity, space_label=uid)
-        if s["action"] == "receive":
-            if not any(i["identifier"] and i["destination_id"] is None for i in items):
-                fail(409, "scan_step")
-            # A receiving space applies to the items scanned since the previous space.
-            fields.update(space_id=None, space_label=None)
-            c.execute(
-                """UPDATE physical_scan_items SET destination_id=%s,destination_label=%s WHERE session_id=%s
-                AND identifier IS NOT NULL AND destination_id IS NULL""",
-                (identity, uid, key),
-            )
+        c.execute(
+            """UPDATE physical_scan_items SET group_box_id=NULL,box_label=NULL
+               WHERE session_id=%s AND identifier IS NULL AND group_box_id IS NOT NULL""",
+            (key,),
+        )
     elif kind == "aggregation" and s["step"] == "items":
         item = next((i for i in items if i["entity_id"] == identity), None)
         if not item:
@@ -195,21 +198,19 @@ def scan(key: UUID, p: Input, connection: Transaction):
             (uid, p.observed_at, s["space_id"], s["space_label"], key, identity),
         )
     elif kind == "box" and s["action"] == "reshelve" and s["step"] == "items":
-        matches = [
-            i["request_line_id"]
-            for i in items
-            if i["identifier"]
-            and not i["box_label"]
-            and i["destination_id"] == s["space_id"]
-            and load(c, i["request_line_id"])["home_box"] == identity
-        ]
-        if not matches:
+        # Accept the box before or after its items. Never count an unseen item.
+        if not c.execute(
+            """UPDATE physical_scan_items SET group_box_id=%s,box_label=%s
+               WHERE session_id=%s AND request_line_id IN (
+                 SELECT i.request_line_id FROM physical_scan_items i
+                 CROSS JOIN LATERAL physical_location_ids(i.entity_id) loc
+                 JOIN aggregations src ON src.id=loc.assigned_source
+                 WHERE i.session_id=%s AND loc.assigned_id=%s AND src.assigned_box_id=%s
+                   AND i.box_label IS NULL AND (i.identifier IS NULL OR i.destination_id=loc.assigned_id)
+               )""",
+            (identity, uid, key, key, s["space_id"], identity),
+        ).rowcount:
             fail(409, "loan_home")
-        c.execute(
-            """UPDATE physical_scan_items SET group_box_id=%s,box_label=%s WHERE session_id=%s
-            AND request_line_id=ANY(%s)""",
-            (identity, uid, key, matches),
-        )
     else:
         unavailable()
     change(c, s, **fields)
@@ -226,6 +227,10 @@ def step(key: UUID, p: Transition, connection: Transaction):
     if p.action == "cancel":
         change(c, s, step="cancelled")
     elif p.action == "finish" and s["step"] == "items":
+        if s["action"] in ("receive", "reshelve"):
+            items = [i for i in items if i["identifier"]]
+            if not items:
+                fail(409, "loan_scan_incomplete")
         for i in items:
             if not i["identifier"]:
                 fail(409, "loan_scan_incomplete")
@@ -249,6 +254,8 @@ def verified(c, p, worker):
     ):
         fail(409, "scan_step")
     selected = {i.id: (i.version, i.space_id, i.box_id) for i in p.lines}
+    if p.action in ("receive", "reshelve"):
+        items = [i for i in items if i["identifier"]]
     scanned = {
         i["request_line_id"]: (
             i["expected_version"],

@@ -2,221 +2,221 @@
   "physical_requests.submitted": {
     "en": [
       "Physical request submitted",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The request is waiting for review. Check the recipient and delivery window. If either is wrong, change the item before review starts.</p>"
     ],
     "ar": [
       "تم تقديم طلب مادي",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>الطلب بانتظار المراجعة. تحقق من المستلم وفترة التسليم. إذا وجدت خطأ، فعدّل العنصر قبل بدء المراجعة.</p>"
     ]
   },
   "physical_requests.conflict": {
     "en": [
       "Physical requests overlap",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>Another request overlaps the requested period. Check availability and the delivery dates before you arrange collection.</p>"
     ],
     "ar": [
       "تداخل في مواعيد الطلبات المادية",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>يتداخل طلب آخر مع الفترة المطلوبة. تحقق من التوافر ومواعيد التسليم قبل ترتيب الاستلام.</p>"
     ]
   },
   "physical_requests.referred": {
     "en": [
       "Physical request requires approval",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An item needs an approval decision. Check the purpose, recipient and proposed return. If you are an approver, open the item to approve or reject it.</p>"
     ],
     "ar": [
       "طلب مادي يتطلب الموافقة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>يحتاج أحد العناصر إلى قرار بالموافقة. راجع الغرض والمستلم وتاريخ الإرجاع المقترح. إذا كنت مخولًا بالبت في الطلب، فافتح العنصر للموافقة عليه أو رفضه.</p>"
     ]
   },
   "physical_requests.decision": {
     "en": [
       "Physical request decision recorded",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>A decision was recorded for an item. Open the request to check its status and any conditions before you arrange delivery.</p>"
     ],
     "ar": [
       "تم تسجيل القرار بشأن طلب مادي",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>سُجّل قرار بشأن أحد العناصر. افتح الطلب للاطلاع على حالته وأي شروط قبل ترتيب التسليم.</p>"
     ]
   },
   "physical_requests.changed": {
     "en": [
       "Physical request updated",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An item in the request has changed. Check its current status, recipient and delivery details before you continue.</p>"
     ],
     "ar": [
       "تم تحديث طلب مادي",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>طرأ تغيير على أحد عناصر الطلب. تحقق من حالته الحالية والمستلم وتفاصيل التسليم قبل المتابعة.</p>"
     ]
   },
   "physical_requests.pick": {
     "en": [
       "Items picked for dispatch",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An item has been collected from storage. Check the recipient and delivery instructions before dispatch. Delivery is still pending.</p>"
     ],
     "ar": [
       "تم تجهيز عناصر للإرسال",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>جُهّز أحد العناصر من المخزن. تحقق من المستلم وتعليمات التسليم قبل الإرسال. لم يُسلّم العنصر بعد.</p>"
     ]
   },
   "physical_requests.dispatch": {
     "en": [
       "Items dispatched",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An item is on its way to the recipient. Check the delivery window and return deadline. Acknowledge receipt only after the item arrives.</p>"
     ],
     "ar": [
       "تم إرسال العناصر",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>أُرسل أحد العناصر إلى المستلم. تحقق من فترة التسليم والموعد النهائي للإرجاع. لا تؤكد الاستلام إلا بعد وصول العنصر.</p>"
     ]
   },
   "physical_requests.handover": {
     "en": [
       "Items delivered",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>Delivery has been recorded. Check the return deadline and keep the item secure until you return it.</p>"
     ],
     "ar": [
       "تم تسليم العناصر",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>سُجّل تسليم أحد العناصر. تحقق من الموعد النهائي للإرجاع واحتفظ بالعنصر في مكان آمن حتى إعادته.</p>"
     ]
   },
   "physical_requests.failed_delivery": {
     "en": [
       "Delivery needs attention",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>Delivery could not be completed. Check who currently has the item and review the delivery instructions before arranging another attempt.</p>"
     ],
     "ar": [
       "يتطلب التسليم المتابعة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>تعذر إتمام التسليم. تحقق من هوية الحائز الحالي للعنصر وراجع تعليمات التسليم قبل ترتيب محاولة أخرى.</p>"
     ]
   },
   "physical_requests.return_transit": {
     "en": [
       "Items in return transit",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An item is on its way back to the repository. Receiving staff must check the item and record its receipt when it arrives.</p>"
     ],
     "ar": [
       "العناصر في طريق الإرجاع",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>أحد العناصر في طريق العودة إلى المستودع. على موظفي الاستلام فحص العنصر وتسجيل استلامه عند وصوله.</p>"
     ]
   },
   "physical_requests.receive": {
     "en": [
       "Returned items received",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The repository has received the returned item. Check the assigned return location before you put it back in storage.</p>"
     ],
     "ar": [
       "تم استلام العناصر المعادة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>استلم المستودع العنصر المعاد. تحقق من موقع الإرجاع المخصص قبل إعادة العنصر إلى المخزن.</p>"
     ]
   },
   "physical_requests.reshelve": {
     "en": [
       "Items returned to storage",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The return to storage has been recorded. Open the request to check which items, if any, still need to be returned.</p>"
     ],
     "ar": [
       "أعيدت العناصر إلى أماكن التخزين",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>سُجّلت إعادة العنصر إلى المخزن. افتح الطلب للتحقق مما إذا كانت هناك عناصر أخرى لم تُعد بعد.</p>"
     ]
   },
   "physical_requests.recall": {
     "en": [
       "Return requested",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The repository has requested an item back. Check the current deadline and arrange its return as soon as possible.</p>"
     ],
     "ar": [
       "طُلب إرجاع العناصر",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>طلب المستودع استرداد أحد العناصر. تحقق من الموعد النهائي الحالي ورتّب الإرجاع في أقرب وقت ممكن.</p>"
     ]
   },
   "physical_requests.extend": {
     "en": [
       "Loan extension requested",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An extension has been requested. Check the proposed date and the current deadline. The existing deadline applies until an extension is approved.</p>"
     ],
     "ar": [
       "طُلب تمديد الإعارة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>طُلب تمديد الإعارة. راجع التاريخ المقترح والموعد النهائي الحالي. يبقى الموعد الحالي ساريًا حتى الموافقة على التمديد.</p>"
     ]
   },
   "physical_requests.approve_extension": {
     "en": [
       "New return deadline approved",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The loan extension was approved. Check the updated return deadline and arrange the return for the new date.</p>"
     ],
     "ar": [
       "تم اعتماد موعد الإرجاع الجديد",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>تمت الموافقة على تمديد الإعارة. تحقق من الموعد النهائي المحدّث ورتّب الإرجاع في الموعد الجديد.</p>"
     ]
   },
   "physical_requests.reject_extension": {
     "en": [
       "Loan extension declined",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The extension request was declined. The existing deadline still applies. Check the date and arrange the return.</p>"
     ],
     "ar": [
       "تم رفض تمديد الإعارة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>رُفض طلب التمديد. يبقى الموعد النهائي الحالي ساريًا. تحقق من التاريخ ورتّب الإرجاع.</p>"
     ]
   },
   "physical_requests.home_changed": {
     "en": [
       "Assigned return location changed",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The return location has changed. Check the latest assigned address and box before you put the item back in storage.</p>"
     ],
     "ar": [
       "تغير موقع الإرجاع المعين",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>تغيّر موقع الإرجاع. تحقق من آخر عنوان وصندوق مخصصين قبل إعادة العنصر إلى المخزن.</p>"
     ]
   },
   "physical_requests.advance": {
     "en": [
       "Return deadline approaching",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The return deadline is near. Check the date and arrange the return. If you still need the item, request an extension before the deadline.</p>"
     ],
     "ar": [
       "اقترب موعد الإرجاع",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>اقترب موعد الإرجاع. تحقق من التاريخ ورتّب إعادة العنصر. إذا كنت لا تزال بحاجة إليه، فاطلب التمديد قبل الموعد النهائي.</p>"
     ]
   },
   "physical_requests.due": {
     "en": [
       "Loan due for return",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The loan is due for return. Check the deadline and arrange handover to the repository. If you already returned the item, check its receipt status.</p>"
     ],
     "ar": [
       "حان موعد إرجاع الإعارة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>حان موعد إعادة العنصر المعار. تحقق من المهلة ورتّب تسليمه إلى المستودع. إذا أعدته، فتحقق من حالة استلامه.</p>"
     ]
   },
   "physical_requests.overdue": {
     "en": [
       "Loan return overdue",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The return deadline has passed. Arrange the return now or contact the repository if the item is already on its way back.</p>"
     ],
     "ar": [
       "تأخر إرجاع الإعارة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>انقضى الموعد النهائي للإرجاع. رتّب إعادة العنصر الآن أو اتصل بالمستودع إذا كان العنصر في طريق العودة.</p>"
     ]
   },
   "physical_requests.escalation": {
     "en": [
       "Overdue loan requires review",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>An overdue item needs follow-up. Review the return deadline and latest custody details, then contact the responsible person to arrange return.</p>"
     ],
     "ar": [
       "تحتاج الإعارة المتأخرة إلى مراجعة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>يتطلب تأخر إعادة أحد العناصر متابعة. راجع الموعد النهائي للإرجاع وآخر بيانات الحيازة، ثم تواصل مع الشخص المسؤول لترتيب الإرجاع.</p>"
     ]
   },
   "physical_requests.review_required": {
     "en": [
       "Outstanding custody requires review",
-      "<p>Open Physical requests and select request {request_id} to see the items you can access.</p>"
+      "<p><strong>Physical request {request_id}</strong></p><p>The custody of an item needs review. Check the last recorded handover and confirm who has the item before you record the next action.</p>"
     ],
     "ar": [
       "تحتاج العهدة القائمة إلى مراجعة",
-      "<p>افتح الطلبات المادية وحدد الطلب رقم {request_id} لعرض العناصر التي يمكنك الوصول إليها.</p>"
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>تتطلب حيازة أحد العناصر مراجعة. راجع آخر عملية تسليم مسجلة وتحقق من الحائز الحالي قبل تسجيل الإجراء التالي.</p>"
     ]
   }
 }

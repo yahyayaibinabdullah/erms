@@ -32,7 +32,7 @@ def _mailbox_scope(principal):
 
 def build_messaging_controller(
     *, add_button, add_record_button, aggregation_mode_bar, aggregation_state, api, bind_remote_relationship_select, collection_state, enter_messages, error_message, format_timestamp, get_principal, get_resource, guarded_page_navigation, guidance, localized_navigation, medium_label, messaging_state, open_aggregation, open_record_draft_editor, preview_record_components, refresh_message_unread, register_navigation, search_bar, select_audit_trail, select_disposition, show_authenticated_view, show_organization_structure, subtitle, table_container, title, compose_host=None, get_language=lambda: None, linked_content_enabled=lambda: True,
-    format_date=str, load_page_size=None,
+    format_date=str, load_page_size=None, select_physical_requests=None,
 ):
     async def select_messages(mailbox: str = "inbox", *, initial_item=None) -> None:
         principal = get_principal()
@@ -179,6 +179,8 @@ def build_messaging_controller(
             relationship_select=relationship_select,
             bind_relationship=bind_remote_relationship_select,
             open_resource=open_message_resource, format_timestamp=format_timestamp, format_date=format_date,
+            open_physical_request=(lambda key, delivery: guarded_page_navigation(
+                lambda: select_physical_requests(key, delivery))) if select_physical_requests else None,
             open_disposition_eligibility=lambda:guarded_page_navigation(lambda:select_disposition("disposition-eligibility")),
             open_disposition_job=lambda job_id:guarded_page_navigation(lambda:select_disposition("disposition-job",job_id)),
             open_disposition_task=lambda job_id,task_id:guarded_page_navigation(lambda:select_disposition("disposition-job",job_id,task_id=task_id)),

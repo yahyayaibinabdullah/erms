@@ -1594,6 +1594,47 @@ def index(q: str = "") -> None:
         }
         .erms-page-table .q-table tbody td { color: #334155; font-size: .875rem; }
         .erms-page-table .q-table tbody tr:hover { background: #f7fbfe; }
+        /* Cell wrapping cannot put the two dates below the title. Keep the table
+           controls when the queue has too little space for all five columns. */
+        @container request-queue (max-width: 930px) {
+            .physical-request-queue .q-table,
+            .physical-request-queue .q-table :is(thead, tbody) { display: block; }
+            .physical-request-queue .q-table thead tr {
+                display: flex; flex-wrap: wrap; align-items: center; height: auto;
+                padding: 4px 8px;
+            }
+            .physical-request-queue .q-table thead th {
+                display: flex; align-items: center; height: 32px; padding: 0 4px; border: 0;
+                font-size: 11px; letter-spacing: normal;
+            }
+            .physical-request-queue .q-table tbody tr {
+                display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 10px; padding: 12px; height: auto; position: relative;
+                border-block-start: 1px solid #dce6ef;
+            }
+            .physical-request-queue .q-table tbody td {
+                height: auto; border: 0; padding: 0; white-space: normal; min-width: 0;
+                overflow-wrap: anywhere; font-size: 13px; text-wrap: balance;
+            }
+            .physical-request-queue [data-request-number] { grid-area: 1 / 2; text-align: end; }
+            .physical-request-queue [data-request-state] { grid-area: 1 / 1; align-self: center; }
+            .physical-request-queue [data-request-state] .q-badge {
+                white-space: normal; line-height: 1.3; max-width: 100%;
+            }
+            .physical-request-queue [data-request-title] { grid-area: 2 / 1 / 3 / -1; }
+            .physical-request-queue [data-request-window] { grid-area: 3 / 1; }
+            .physical-request-queue [data-return-cell] { grid-area: 3 / 2; }
+            .physical-request-queue .request-chevron { display: none; }
+            .physical-request-queue .request-title-chevron { display: inline-flex !important; margin-inline-start: auto; }
+            .physical-request-queue .request-date-caption { display: block !important; color: #35546f; margin-bottom: 4px; }
+            .physical-request-queue .q-table .q-table--col-auto-width { width: 40px; }
+            .physical-request-queue tbody td:has(.q-checkbox) { position: absolute; inset-inline-end: 8px; top: 8px; }
+            .physical-request-queue tr:has(.q-checkbox) [data-request-number] { margin-inline-end: 40px; }
+        }
+        @media (max-width: 430px) {
+            .physical-request-queue .q-tab__label { font-size: 12px; }
+            .physical-request-queue .q-tab__icon { display: none; }
+        }
         .aggregation-records-table .q-table { table-layout: fixed; width: 100%; }
         .aggregation-records-table .q-table th,
         .aggregation-records-table .q-table td { overflow: hidden; }
@@ -3430,7 +3471,7 @@ def index(q: str = "") -> None:
         else:
             await open_aggregation(await api.get("aggregations", identity), from_authorized_read=True)
 
-    async def select_physical_requests():
+    async def select_physical_requests(line_id=None, delivery_id=None):
         from .physical_request_screen import Requests
         principal=session.principal
         if not principal or not can_navigate("physical-requests",principal.get("global_privileges",[])):
@@ -3448,7 +3489,13 @@ def index(q: str = "") -> None:
             lambda:state.get("resource")=="physical-requests" and state.get("request_screen_token") is token and session.principal is principal,
             bind_remote_relationship_select,error_message,format_timestamp,principal.get("global_privileges",[]),
             principal["user"],browse_advanced_aggregation,show_organization_structure)
-        await screen.open()
+        if line_id is None:
+            await screen.open()
+        else:
+            import asyncio
+            screen.inbox_link = (line_id, lambda: guarded_page_navigation(
+                lambda: select_messages("inbox", initial_item=delivery_id)))
+            await asyncio.gather(screen.open(), screen.show(line_id))
 
     async def select_physical_spaces(saved=None) -> None:
         from .physical_space_browser import SpaceBrowser
@@ -3553,6 +3600,7 @@ def index(q: str = "") -> None:
         return configuration["MESSAGES_PAGE_SIZE"]
 
     select_messages = build_messaging_controller(
+        select_physical_requests=select_physical_requests,
         add_button=add_button,
         add_record_button=add_record_button,
         aggregation_mode_bar=aggregation_mode_bar,

@@ -451,7 +451,10 @@ def main():
           if args.role_profiles_only else []),
         *(['tools/physical_space_performance.py', 'tools/physical_space_measurements.py', 'tools/physical_movement_performance.py', 'tools/site_transfer_performance.py', 'backend/services/api/site_transfer.py', 'backend/services/api/site_transfer_format.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
             'backend/services/api/physical_scanning.py', 'backend/services/api/physical_inventory.py',
-            'backend/services/api/physical_holdings.py']
+            'backend/services/api/physical_packing.py', 'backend/services/api/physical_bulk.py',
+            'backend/services/api/physical_holdings.py', 'backend/services/api/physical_request_groups.py',
+            'backend/services/api/physical_requests.py', 'backend/services/api/physical_loan_scans.py',
+            'backend/services/api/physical_loans.py', 'tools/physical_extension_performance.py']
           if args.space_tree_only else []),
         *(['tools/code_generation_ordering_performance.py'] if args.code_generators else []),
         *(['tools/code_generator_counter_performance.py', 'backend/services/api/code_generator_routes.py']
@@ -524,7 +527,7 @@ def main():
                 'test_profile':('role_profile_selector' if args.role_profiles_only else
                                 'representative_space_tree' if args.space_tree_only else
                                 'representative_classification_tree' if args.classification_tree_only else 'existing_workload'),
-                'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else [5,24,25,50] if args.space_tree_only else 50 if args.classification_tree_only else args.mailbox_page_size if args.mailbox_only else
+                'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else [4,5,6,24,25,50] if args.space_tree_only else 50 if args.classification_tree_only else args.mailbox_page_size if args.mailbox_only else
                                                 50 if args.classification_schemes_only or args.audit_only else 100),
                 'result_cap':None if args.counter_pages_only or args.mailbox_only or args.classification_schemes_only or args.classification_tree_only or args.space_tree_only or args.role_profiles_only else 1000,
                 'classification_scheme_browse':args.classification_schemes_only,

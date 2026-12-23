@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.10, 18 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.19, 23 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -11,6 +11,23 @@ Implement the
 Its requirement IDs and approved decisions define the scope. Follow the nine phases in order.
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
+
+Revision 1.19 applies the 28 explanation rules to Phases 6 and 7.
+Revision 1.18 separates receipt and reshelving in Phase 7.
+
+Revision 1.17 adds return requests and extension rejection to Phase 7.
+
+Revision 1.16 adds the extension approval checks to Phase 7.
+
+Revision 1.15 adds grouped requests to Phases 6 and 7.
+
+Revision 1.14 adds notification installation checks to Phase 6.
+
+Revision 1.13 adds return date checks to Phases 6 and 7.
+
+Revision 1.12 adds the placement review checks to Phase 3.
+
+Revision 1.11 adds the packing list and shared reason to Phase 3.
 
 Revision 1.10 adds box number and link checks to Phase 3.
 
@@ -182,6 +199,9 @@ SPM-11 to SPM-13.
    Permit packing before placement. A current box can have an empty current space.
    For a box registered before a Site is known, use the registering role to control
    access. Support registration, lookup, label printing, and packing with zero Sites.
+   For SPM-03, SPM-04, SPM-06 and SPM-12, test one packing list per box.
+   Check paged selection, scans, review, and one reason for all changes.
+   Verify access loss, capacity conflicts, complete rollback and safe retries.
    At the first placement, verify the receiving Site and all contents before transferring
    control. Test a denied role, a failed placement, and a successful handover.
    For a box registered at a known Site, use that Site to check permission, security, and box capacity. The
@@ -191,6 +211,11 @@ SPM-11 to SPM-13.
    set both locations for the box and its packed members. Change only the home of
    an absent assigned member. Test a change from temporary to permanent storage
    at the same address. Check the affected members again at confirmation.
+   Compare the existing and new assigned homes in **Proposed placement**.
+   Test protected addresses and empty homes. Check the replacement warning
+   with zero and one or more replacements. In English and Arabic, scroll
+   the review and check that the checkbox stays above the actions.
+   Check that **Back** clears the confirmation.
    Accept an optional external box reference at each registration entry point. Show
    it in box details, where the box administrator can edit or clear it. Verify that
    an edit records an event and preserves the box code and scan identifier.
@@ -332,6 +357,23 @@ optional.
 **Depends on Phases 1 to 4.** Phase 5 provides scanner input for later fulfilment. Primary
 requirements are SPM-09 to SPM-12.
 
+For specification revision 1.27, keep the creation wizard. Count visible
+requests in both queues. Check mixed states and actions for selected items.
+Check the list of common approvers. Remove access to one item before
+confirmation. Check that the entire selection stays unchanged. See the
+[group checks](../docs/verification/physical-request-groups-2026-12-21.md).
+
+For specification revision 1.26, check both installer modes and first
+administrator setup with and without activation. Check all 22 types and
+both languages. Check privilege denial, rollback, retry and preservation of
+saved versions. See the [installation tests](../tools/tests/test_fresh_database_install.py).
+
+For revision 1.25, check a single approver, all eligible approvers, an empty
+list and loss of access. Check the selection and reason in both languages.
+Open the exact item from an original Inbox delivery. Test cancellation and
+rejection on new connections. Verify both a fresh installation and an upgrade
+through migration 157. See the [verification record](../docs/verification/physical-request-referral-2026-12-21.md).
+
 1. Implement request headers, item lines, guarded transitions, and versions. Deliver
    submission, routine review, conflict resolution, discretionary referral, approval,
    rejection, and cancellation before dispatch. Distinguish the requester, borrower,
@@ -351,11 +393,61 @@ checks, concurrent conflicts, pending referral, routine and referred decisions, 
 partial approval, and renewed approval. Test a mixed unit that loses its physical holdings
 after submission. Check durable notifications and denied access to linked details. Verify the
 queues in both languages. Approval alone must not start a loan clock.
+Compare the proposal and both types of approval in each queue and in the details.
+Check the calendar, the local date and the sort order across pages. Check that a
+new decision replaces the previous terms.
 
 ### Phase 7 — Dispatch, custody, return, and reminders
 
 **Depends on Phases 3 to 6.** Primary requirements are SPM-09 and SPM-10. This phase completes
 custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
+
+For revision 1.36, check [rule 7](physical-records-and-space-management.md#explanations-for-physical-requests)
+in Phases 6 and 7. Test single and group approval of requests and loan
+extensions. Check the notice in both languages. Test approval without an
+explanation, refusal without the required role and a retry. Check the
+actor and self-approval flag for each item. Verify that migration 163
+keeps earlier explanations.
+
+For revision 1.35, check [advance approval](physical-records-and-space-management.md#advance-approval-during-an-earlier-loan)
+in Phases 6 and 7. Test migration 162 with an active loan. Check accepted
+dates, adjacent periods, overlap, extensions, referral and self-approval.
+Check the earlier link with and without access. Test manual handling and
+scans before receipt, after receipt and after reshelving. Check both
+languages. Measure the first selection and all pages of a 100-item request.
+See the [verification record](../docs/verification/physical-advance-booking-2026-12-23.md).
+
+For revision 1.34, check the [28 rules](physical-records-and-space-management.md#explanations-for-physical-requests)
+for single items and groups. Check the purpose, optional note, suggested
+causes, own and staff actions, approval authority and mixed deadlines.
+Check the English and Arabic questions, empty answers, atomic rejection,
+retry, scan evidence and history. Test migration 161 with existing data.
+See the [verification record](../docs/verification/physical-request-explanations-2026-12-23.md).
+
+For revision 1.33, test receipt and reshelving separately in both languages.
+Use one, two and 100 items. Test a blank staging area, different staging
+areas and receipt at a Site with slots. Check the worker, custody and
+reminders. Check different homes, boxes and unboxed items. Test partial
+selection, paging, search, scans and a change to a home before confirmation.
+
+For revision 1.32, check **Request return** and **Reject extension** in
+English and Arabic. Use one, two and 100 items. Check the current deadline,
+the time zone, different deadlines, overdue items and separate proposals.
+Check the count and any required explanation after a search, a page change and **Back**.
+Test both directions of transit, repeated requests, a pending extension
+and a mixed selection. Check access, versions, rollback, custody and
+unchanged deadlines. Check the fresh schema and the upgrade from 159 to 160.
+
+For revision 1.31, test extension approval with one, two and 100 items.
+Check a shared deadline, different deadlines, overdue items and both languages.
+Search within a deadline group. Check that the approval count stays
+the same. Remove access to an item outside the page. Verify that the next
+read fails. Check the new deadline after approval.
+
+For revision 1.27, check the picklist in storage order. Pick part of a
+request. Dispatch compatible items together. Test staff confirmation and
+recipient acknowledgement separately. Check the worker, recipient, deadlines
+and history on each item through return. Verify the upgrade through migration 158.
 
 1. Implement pick, dispatch, handover, return transit, receipt, and reshelving through the
    shared commands and scanner workbench. Recheck authority, recipient access, approvals, and
@@ -367,7 +459,9 @@ custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
    aggregation and the dispatched unit. Check concurrent dispatch and medium changes.
    Preserve home and assigned box on loan. Confirm placement before restoring current box
    membership. Permit a verified return to the retained home in a deactivated branch.
-3. Establish each line's due timestamp from its actual dispatch. Apply the Site default of four
+3. Show the active deadline after dispatch. Check the date after an extension.
+   Remove the active indicator at receipt. Keep the deadline for reference.
+   Establish each line's due timestamp from its actual dispatch. Apply the Site default of four
    days or the explicitly approved deadline. Preserve the applicable settings for that
    dispatch. Implement durable reminders, due and overdue notices, and configurable escalation
    with the seven-day default.

@@ -8,9 +8,18 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
+import sys
 
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+
+from frontend.webui.scripts.check_approved_arabic_terminology import (  # noqa: E402
+    PRESERVED_TEXT,
+    terminology_errors,
+)
+
 SOURCE = ROOT / "frontend/webui/i18n/messages.en.json"
 SPEC = ROOT / "specs/internationalization-and-user-preferences.md"
 OUTPUT = ROOT / "frontend/webui/i18n/messages.ar.generated.json"
@@ -40,12 +49,12 @@ def placeholders(text: str) -> set[str]:
     return set(PLACEHOLDER.findall(text))
 
 
-def unexplained_latin(text: str) -> list[str]:
+def unexplained_latin(text: str, *, allowed: frozenset[str] = frozenset()) -> list[str]:
     without_placeholders = PLACEHOLDER.sub("", text)
     unexplained = []
     for token in LATIN_TOKEN.findall(without_placeholders):
         normalized = token.rstrip(".")
-        if normalized in ALLOWED_LATIN:
+        if normalized in ALLOWED_LATIN or normalized in allowed:
             continue
         if normalized.startswith(("/", "api/", "http://", "https://")):
             continue
@@ -79,43 +88,17 @@ def validate(definitions: list[dict], candidates: list[dict]) -> None:
         if not isinstance(text, str) or not text.strip():
             failures.append(f"{definition['message_key']}: blank translation")
             continue
-        if text == definition["default_text"] and unexplained_latin(text):
-            failures.append(f"{definition['message_key']}: unchanged English source copy")
-        if placeholders(text) != placeholders(definition["default_text"]):
-            failures.append(f"{definition['message_key']}: placeholder mismatch")
-        latin = unexplained_latin(text)
-        if latin:
-            failures.append(
-                f"{definition['message_key']}: unexplained Latin text {', '.join(latin)}"
-            )
         source = definition["default_text"]
-        if re.search(r"\bAggregations?\b", source, re.IGNORECASE):
-            if "ملف" not in text or "تجميع" in text:
-                failures.append(
-                    f"{definition['message_key']}: violates approved Aggregation → ملف/ملفات terminology"
-                )
-        # In an explicitly described imperative, initial "Record" is a verb
-        # (تسجيل), not the governed document noun (وثيقة). Remaining noun uses
-        # still require the approved terminology; no message-key exceptions.
-        record_source = source
-        if definition.get('grammatical_role') in {'action', 'action label', 'imperative sentence', 'action guidance', 'dialog-title action'}:
-            record_source = re.sub(r'^Record\b\s*', '', source, count=1)
-        if re.search(r"\bRecords?\b", record_source, re.IGNORECASE):
-            if "وث" not in text or "سجل" in text:
-                failures.append(
-                    f"{definition['message_key']}: violates approved Record → وثيقة/وثائق terminology"
-                )
-        required_terms = {
-            "Audit trail": "مسار التتبع",
-            "Selective preservation": "الإنتقاء",
-            "Vital record": "الوثائق الهيوية",
-        }
-        for english_term, approved_arabic in required_terms.items():
-            if re.search(rf"\b{re.escape(english_term)}s?\b", source, re.IGNORECASE):
-                if approved_arabic not in text:
-                    failures.append(
-                        f"{definition['message_key']}: violates approved {english_term} → {approved_arabic} terminology"
-                    )
+        key = definition["message_key"]
+        latin = unexplained_latin(text, allowed=PRESERVED_TEXT.get(key, frozenset()))
+        if text == source and latin:
+            failures.append(f"{key}: unchanged English source copy")
+        if placeholders(text) != placeholders(source):
+            failures.append(f"{key}: placeholder mismatch")
+        if latin:
+            failures.append(f"{key}: unexplained Latin text {', '.join(latin)}")
+        for term in terminology_errors(definition, text):
+            failures.append(f"{key}: violates approved terminology for {term}")
         flags = candidate.get("quality_flags")
         if not isinstance(flags, list) or any(not isinstance(flag, str) for flag in flags):
             failures.append(f"{definition['message_key']}: invalid quality_flags")

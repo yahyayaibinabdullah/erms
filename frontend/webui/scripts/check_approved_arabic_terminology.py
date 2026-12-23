@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 ENGLISH = ROOT / "frontend/webui/i18n/messages.en.json"
 ARABIC = ROOT / "frontend/webui/i18n/messages.ar.generated.json"
+ACTION_ROLES = {"action", "action label", "imperative sentence", "action guidance", "dialog-title action"}
+EXAMPLE_KEY = "code_generation.ui.precedence_examples"
+REPLY_KEY = "messaging.reply.subject_prefix"
+SYSTEM_HINT_KEYS = {
+    "code_generation.creation.chosen_number",
+    "code_generation.creation.entered_number",
+    "code_generation.creation.entered_text",
+    "code_generation.creation.number_example",
+}
+PRESERVED_TEXT = {
+    EXAMPLE_KEY: frozenset({"INV-1", "UNT-1", "REG-1"}),
+    REPLY_KEY: frozenset({"Re:"}),
+}
 
 
 @dataclass(frozen=True)
@@ -19,12 +33,14 @@ class Rule:
     source: str
     required: str
     forbidden: str | None = None
+    example: str = ""
 
 
 # Patterns allow ordinary Arabic agreement/definiteness while preserving the
 # approved Wathiq domain concept. Context-limited glossary entries are matched
 # by their complete English phrase, not by an ambiguous individual word.
 RULES = (
+    Rule("Wathiq", r"\bWathiq\b", r"\b[وف]?[بل]?وثق\b", r"\b[وف]?[بل]?(?:واثق|وثيق)\b", "وثق"),
     Rule("Parent aggregation", r"\bparent aggregations?\b", r"ملف[^\s]*\s+(?:ال)?حاوي"),
     Rule("Containing aggregation", r"\bcontaining aggregations?\b", r"ملف[^\s]*\s+(?:ال)?حاوي"),
     Rule("Digital component", r"\bdigital components?\b", r"(?:ال)?مكو[ّ]?ن(?:ات)?\s+(?:ال)?رقمي"),
@@ -32,13 +48,14 @@ RULES = (
     Rule("Audit Trail", r"\baudit trail\b", r"مسار التتبع"),
     Rule("Current period", r"\bcurrent period\b", r"الفترة الجارية"),
     Rule("Intermediate period", r"\bintermediate period\b", r"الفترة الوسيطة"),
-    Rule("Legal Hold", r"\blegal holds?\b", r"تعليق(?:ات|\s+حالات)?\s+قنوني|تعليق قنوني"),
+    Rule("Legal Hold", r"\blegal holds?\b", r"تعليق(?:ات)?\s+(?:ال)?قانوني(?:ة)?\b", example="التعليق القانوني"),
     Rule("Records Unit", r"\bRecords Unit\b", r"وحدة الوثائق"),
     Rule("Retention Rule", r"\bretention rules?\b", r"(?:قاعدة|قواعد)\s+(?:ال)?حفظ"),
     Rule("Security Level", r"\bsecurity levels?\b", r"درج(?:ة|ات)\s+(?:ال)?سرية", r"مستو(?:ى|يات)\s+(?:ال)?سرية"),
     Rule("Selective Preservation", r"\bselective preservation\b", r"الإنتقاء"),
     Rule("Permanent Preservation", r"\bpermanent preservation\b", r"حفظ الدائم"),
-    Rule("Vital record", r"\bvital records?\b", r"الوثائق الحيوية"),
+    Rule("Vital record", r"\bvital record\b", r"(?:ال)?وثيقة\s+(?:ال)?حيوية\b", example="وثيقة حيوية"),
+    Rule("Vital records", r"\bvital records\b", r"(?:ال)?وثائق\s+(?:ال)?حيوية\b", example="الوثائق الحيوية"),
     Rule("Checksum", r"\bchecksums?\b", r"مجموع التحقق"),
     Rule("System Administrator", r"\bSystem Administrators?\b", r"مسؤول(?:و|ي|ا)?\s+النظام"),
     Rule("Dashboard", r"\bdashboard\b", r"لوحة المعلومات"),
@@ -58,18 +75,59 @@ RULES = (
     Rule("Delete", r"^Delete$", r"حذف"),
     Rule("Filter", r"^Filter$", r"التصفية"),
     Rule("Title", r"^Title(?: \*)?$", r"العنوان"),
-    Rule("Aggregation", r"\baggregations?\b", r"ملف", r"تجميع"),
-    Rule("Record", r"\brecords?\b", r"وثيق|وثائق", r"سجل"),
+    Rule("Aggregation", r"\baggregations?\b", r"ملف", r"تجميع", "ملف/ملفات"),
+    Rule("Record", r"\brecords?\b", r"وثيق|وثائق", r"سجل", "وثيقة/وثائق"),
 )
 
 
-def is_record_verb(source: str) -> bool:
+def is_record_verb(source: str, role: str = "") -> bool:
     """Skip the noun check only when every use of 'record' is a verb."""
+    if role in ACTION_ROLES and source.startswith("Record "):
+        return not re.search(r"\brecords?\b", source[7:], re.IGNORECASE)
     remainder, verb_count = re.subn(
         r'^Record (?=external (?:approval|rejection|destruction approval)\b|'
         r'the required physical-destruction confirmation\b|the received decision\b)'
         r'|\brecord (?=the change in event history\b)', '', source, flags=re.IGNORECASE)
     return verb_count > 0 and not re.search(r'\brecords?\b', remainder, re.IGNORECASE)
+
+
+def terminology_errors(definition: dict, text: str, matched: dict[str, int] | None = None) -> list[str]:
+    """Check the terms in a copy. Keep the original text for display."""
+    source = definition["default_text"]
+    key = definition["message_key"]
+    role = definition.get("grammatical_role", "")
+    # Compose letters with hamza before removing vowel marks.
+    target = re.sub(r"[\u0610-\u061a\u064b-\u0652\u0670\u06d6-\u06ed]", "",
+                    unicodedata.normalize("NFC", text))
+    failures = []
+    if "قنوني" in target:
+        failures.append("Legal Hold spelling → قانوني")
+    if key in {"relationships.ui.aggregation", "relationships.ui.catalogue_help"} and "حاوي" in target:
+        failures.append("General aggregations → الملفات")
+    if key == REPLY_KEY and (source != "Re:" or text != source):
+        failures.append("Reply prefix → Re:")
+    if key == EXAMPLE_KEY:
+        for code in sorted(PRESERVED_TEXT[key]):
+            pattern = rf"(?<![\w-]){re.escape(code)}(?![\w-])"
+            if len(re.findall(pattern, source)) != 1 or len(re.findall(pattern, text)) != 1:
+                failures.append(f"Numbering example → {code}")
+    for rule in RULES:
+        if not re.search(rule.source, source, re.IGNORECASE):
+            continue
+        if rule.term == "Record" and is_record_verb(source, role):
+            continue
+        if matched is not None:
+            matched[rule.term] += 1
+        # The initial verb can occur before a document noun in the same instruction.
+        value = target
+        if rule.term == "Record" and role in ACTION_ROLES and source.startswith("Record "):
+            value = target.removeprefix("سجل ")
+        # Four approved numbering hints refer to the application as "the system".
+        if rule.term == "Wathiq" and key in SYSTEM_HINT_KEYS:
+            value = re.sub(r"\bالنظام\b", "وثق", value)
+        if not re.search(rule.required, value) or (rule.forbidden and re.search(rule.forbidden, value)):
+            failures.append(f"{rule.term} → {rule.example}" if rule.example else rule.term)
+    return failures
 
 
 def main() -> None:
@@ -80,23 +138,12 @@ def main() -> None:
     matched = {rule.term: 0 for rule in RULES}
     for definition in definitions:
         source = definition["default_text"]
-        # Diacritics enrich Arabic wording without changing its terminology.
-        # Normalize only for comparison; preserve the canonical translation.
-        target = re.sub(r"[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed]", "",
-                        translations[definition["message_key"]])
-        for rule in RULES:
-            if rule.term == 'Record' and is_record_verb(source):
-                continue
-            if not re.search(rule.source, source, re.IGNORECASE):
-                continue
-            matched[rule.term] += 1
-            if not re.search(rule.required, target) or (
-                rule.forbidden and re.search(rule.forbidden, target)
-            ):
-                failures.append(
-                    f"{rule.term}: {definition['message_key']}\n"
-                    f"  English: {source}\n  Arabic: {target}"
-                )
+        target = translations[definition["message_key"]]
+        for term in terminology_errors(definition, target, matched):
+            failures.append(
+                f"{term}: {definition['message_key']}\n"
+                f"  English: {source}\n  Arabic: {target}"
+            )
     if failures:
         raise SystemExit("Approved Arabic terminology violations:\n" + "\n".join(failures))
     print(

@@ -558,6 +558,11 @@ python -m backend.services.api.manage_auth bootstrap \
   --email bootstrap@erms.local
 ```
 
+The installer registers all 35 types. Select categories independently.
+To activate the 22 physical request notifications in English and Arabic,
+add `--activate-physical-request-notifications --operational-owner "Archive operations"`
+to the bootstrap command. See [setup and upgrades](../database/seeds/README.md#notification-installation).
+
 Reset a person account's password:
 
 ```bash
