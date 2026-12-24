@@ -1,5 +1,57 @@
 # Physical space implementation record
 
+## Revision 1.40
+
+For SPM-04 and SPM-09, the [dispatch and delivery forms](../frontend/webui/physical_loan_dialogs.py)
+use **Delivery location** for the optional outside destination. At dispatch
+the worker can enter one place for the selection. The delivery form shows
+that place with the recipient and the delivery window. The pencil opens
+the field in the same position. The [item details](../frontend/webui/physical_request_screen.py)
+use the same label during transit to the recipient and during the loan.
+
+The form omits `taken_to` for an empty, unchanged or cancelled edit.
+The [handover command](../backend/services/api/physical_loans.py) keeps the
+previous place for each item if the field is absent. A correction takes
+effect with the custody transfer. A scan session stores item and badge
+checks. It does not save the location edit. The return journey still uses
+**Taken to** for return transit and **Staging area** at receipt.
+
+See the [delivery location checks](verification/physical-delivery-location-2026-12-24.md)
+for SPM-06, SPM-09 and SPM-13. They cover both interface languages,
+manual delivery, scanned delivery and the custody records.
+
+## Revision 1.39
+
+For SPM-06, SPM-09 and SPM-13, the [delivery form](../frontend/webui/physical_loan_dialogs.py)
+uses one recipient check for the selected dispatch. It sends one recipient
+ID and all selected item IDs and versions. A [scan session](../backend/services/api/physical_loan_scans.py)
+can verify the recipient once. It still checks each item and the worker.
+
+The [shared item list](../frontend/webui/physical_loan_items.py) uses the
+open request for up to three items. For larger deliveries,
+`POST /api/v1/physical-requests/groups/{key}/handover-items` checks
+the selected `lines`. A null offset checks the selection without item
+details. An offset in steps of five requests a page. PostgreSQL applies
+the search and order. The item ID resolves equal sort values. The
+form ignores results for a closed dialog or a previous search.
+
+For SPM-11 and SPM-12, the [group route](../backend/services/api/physical_request_groups.py)
+checks Site and item access, versions, state, recipient and dispatch
+before it returns a page. The [handling command](../backend/services/api/physical_loans.py)
+checks the locked lines in one transaction. It keeps separate custody
+and event records. See the [verification record](verification/physical-delivery-verification-2026-12-24.md).
+
+## Revision 1.38
+
+For SPM-09, SPM-10 and SPM-12, the [request service](../backend/services/api/physical_requests.py)
+checks the Site permission for each item. It can record both actions
+in the same transaction. [Migration 165](../database/migrations/165_physical_request_dates_review.sql)
+checks the end of the delivery window on insert. It keeps both events
+and sends the final proposal notice. The [request wizard](../frontend/webui/physical_request_wizard.py)
+checks new windows before review and submission. The [worker dialog](../frontend/webui/physical_dispatch_dates.py)
+shows who receives the dates. The [request views](../frontend/webui/physical_request_views.py)
+identify who must act before approval. See the [verification record](verification/physical-date-proposals-2026-12-24.md).
+
 ## Revision 1.37
 
 [Migration 164](../database/migrations/164_physical_movement_reasons.sql)
@@ -686,7 +738,7 @@ linked entity needs an explicit integration test.
 | Event ID, operation, event time, actor ID, source, request ID, and correlation ID | Keep the ordinary event columns that the finalizer preserves. Keep the aggregation or record ID under its existing key and permissions. |
 | Other times, worker and confirmation IDs | Use an existing retained field only for its defined purpose. Drop operational times and identifiers that the retained projection does not permit. Exclude raw badge data from all events. |
 | Space IDs, box IDs and codes, address snapshots, membership, and custody locations | Remove from the destroyed unit's event payload. Keep the surviving unit's evidence in a shared operation. |
-| Missing reason, Taken to, recipient details, delivery notes, contact text, and scan contents | Remove from the destroyed unit's payload. Store these values in named operational fields. Keep free text out of the permanent event header and out of retained disposition justification fields. |
+| Missing reason, delivery or return location, recipient details, delivery notes, contact text, and scan contents | Remove from the destroyed unit's payload. Store these values in named operational fields. Keep free text out of the permanent event header and out of retained disposition justification fields. |
 | Box, request, and scan evidence | Identify the affected aggregation on each item entry. Apply the same projection to that entry in every linked history. Use one event for item and global views. A shared event must preserve the entries for the other items. |
 
 Physical destruction confirmation affects storage before final destruction. Verify
@@ -1134,7 +1186,7 @@ An item that remains in storage keeps its own status and has no dispatch deadlin
 
 | Requirement | Implementation | Verification |
 | --- | --- | --- |
-| SPM-03, SPM-04, SPM-09. Dispatch and custody | Pick the item. At dispatch, Wathiq checks the delivery window, the approval, physical existence, and the access of the worker, requester, and recipient. Dispatch sets the current location to Outside registered spaces and removes current box membership. The assigned location and box stay reserved. The item, its inheriting children, and their records can show the current custodian, Taken to, and the last confirmed space. | The [loan tests](../backend/services/api/tests/test_physical_loans.py) check separate dispatch dates, a fixed deadline, failed delivery, custody, a changed home, and return to a deactivated home. |
+| SPM-03, SPM-04, SPM-09. Dispatch and custody | Pick the item. At dispatch, Wathiq checks the delivery window, the approval, physical existence, and the access of the worker, requester, and recipient. Dispatch sets the current location to Outside registered spaces and removes current box membership. The assigned location and box stay reserved. The item, its inheriting children, and their records can show the current custodian, outside destination and last confirmed space. | The [loan tests](../backend/services/api/tests/test_physical_loans.py) check separate dispatch dates, a fixed deadline, failed delivery, custody, a changed home, and return to a deactivated home. |
 | SPM-05, SPM-06, SPM-08. Selection and scanning | **Start or resume scanning** opens the saved work for the signed-in worker, selected lines, and action. Scan the items and the worker's badge. For delivery, verify each recipient. For receipt, scan only the items and your badge. For reshelving, scan the assigned location, the box if applicable, and the items. Repeat for each destination. Scan your badge. Review the selection and confirm it. Wathiq checks the labels, item versions, access, and home again. | The scanner tests check interrupted sessions, duplicates, wrong labels, an omitted box, retries, and the worker's identity. The [browser check](../tools/webui_browser_spaces.py) takes an English manual loan and an Arabic scanned loan through reshelving. |
 | SPM-09, SPM-10. Receipt and reshelving | The [return dialogs](../frontend/webui/physical_returns.py) keep checks across pages. The [request service](../backend/services/api/physical_request_groups.py) checks access and versions before it searches or groups items. It returns up to four destinations and five item details. | See the [receipt and reshelving checks](verification/physical-receipt-reshelving-2026-12-22.md) for manual checks, scanning, partial selection, custody, and the large batch. |
 | SPM-09, SPM-10. Deadline and return | Dispatch stores a deadline for each line and a copy of the Site reminder settings. A fixed approved deadline takes precedence. Otherwise, the approved duration starts at dispatch. Record the next action for a failed delivery. Staff can recall an item or propose an extension. An approved extension replaces the previous deadline and its pending reminders. Receipt transfers custody and stops borrower reminders. A separate confirmation restores each verified item to its assigned home and box. | The [handling commands](../backend/services/api/physical_loans.py) and [scheduled notices](../backend/services/api/physical_request_notifications.py) have tests for partial returns, retained box reservations, access loss, notification delivery, and repeat processing. |

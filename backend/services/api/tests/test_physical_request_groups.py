@@ -602,7 +602,7 @@ def test_known_schedule_causes_and_mixed_selection(client, aggregation, monkeypa
         assert ok(client.post(url, json=payload)) == ok(client.post(url, json=payload))
         for i in selection:
             row = detail(client, i)
-            assert row["state"] == "under_review" and row["reason"] == cause
+            assert row["state"] == "under_review" and row["action"] == "propose"
             with db() as conn:
                 history = conn.execute("""
                     SELECT after_state->>'request_reason' AS reason FROM event_history
@@ -651,11 +651,15 @@ def test_worker_dates_require_review_agreement_and_reapproval(client, aggregatio
         c.post(path + "/handling", json=body(c, ids[:1], "dispatch")).status_code == 409
     )
     assert act(c, ids[0], "approve").status_code == 409
-    login(c, "phase7@test.invalid")
-    assert act(c, ids[0], "accept").status_code == 409
-    login(c, "second@test.invalid")
-    ok(c.post(endpoint, json=body(c, ids[:2], "propose", window=proposal)))
-    assert act(c, ids[0], "approve").status_code == 409
+    assert row["action"] == "propose" and row["manager_id"] == worker
+    assert row["version"] == before["version"] + 2
+    with db() as conn:
+        notices = conn.execute(
+            """SELECT version FROM physical_request_notices
+               WHERE line_id=%s AND version>%s AND user_id=%s AND kind='changed'""",
+            (ids[0], before["version"], me),
+        ).fetchall()
+        assert notices == [{"version": row["version"]}]
     login(c, "phase7@test.invalid")
     ok(c.post(endpoint, json=body(c, ids[:2], "accept")))
     assert detail(c, ids[0])["state"] == "under_review"
@@ -943,3 +947,207 @@ def test_upgrade_keeps_explanations_and_installs_action_check(client, aggregatio
         assert conn.execute(
             "SELECT 1 FROM schema_migrations WHERE version=%s", (upgrade.stem,)
         ).fetchone()
+
+
+def test_worker_without_site_review_cannot_send_proposal(client, aggregation):
+    from .test_physical_requests import act
+
+    c = client
+    (key,), _, _, role, site = ready(c, [aggregation["id"]])
+    with db() as conn:
+        conn.execute(
+            """DELETE FROM space_site_grants WHERE site_id=%s AND role_id=%s
+               AND permission_code='physical_requests.manage'""",
+            (site, role),
+        )
+    now = datetime.now(timezone.utc)
+    window = dict(
+        starts_at=(now + timedelta(days=1)).isoformat(),
+        ends_at=(now + timedelta(days=2)).isoformat(),
+        return_at=(now + timedelta(days=3)).isoformat(),
+    )
+    ok(act(c, key, "request_dates", window=window))
+    row = detail(c, key)
+    assert not row["manage"] and row["action"] == "request_dates"
+    assert act(c, key, "propose", window=window).status_code == 403
+    login(c, "phase7@test.invalid")
+    assert act(c, key, "accept").status_code == 409
+    with db() as conn:
+        conn.execute(
+            """INSERT INTO space_site_grants(site_id,role_id,permission_code)
+               VALUES (%s,%s,'physical_requests.manage')""",
+            (site, role),
+        )
+    login(c, "second@test.invalid")
+    ok(act(c, key, "propose", window=window))
+    assert act(c, key, "approve").status_code == 409
+    login(c, "phase7@test.invalid")
+    ok(act(c, key, "accept"))
+    assert detail(c, key)["state"] == "under_review"
+
+
+def test_submission_requires_positive_unexpired_window(client, aggregation):
+    unit = aggregation["id"]
+    me, *_ = prepare(client, [unit])
+    payload = dict(
+        command_id=str(uuid4()), aggregation_ids=[unit], recipient_id=me,
+        purpose="Review", return_at="2030-06-12T10:00:00+04:00",
+        starts_at="2030-06-10T00:05:01.123456+04:00",
+        ends_at="2030-06-09T20:05:01.123456Z",
+    )
+    for data in (
+        payload,
+        dict(payload, starts_at="2020-06-10T09:00:00Z", ends_at="2020-06-10T10:00:00Z"),
+    ):
+        response = client.post(BASE, json=data)
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "req_submission_window"
+    payload["ends_at"] = "2030-06-09T20:06:01.123456Z"
+    result = ok(client.post(BASE, json=payload))
+    assert ok(client.post(BASE, json=payload)) == result
+    row = detail(client, result["line_ids"][0])
+    assert row["starts_at"] == "2030-06-09T20:05:01.123456Z"
+    for path in (BASE, GROUP, f"{GROUP}/{result['id']}"):
+        item = ok(client.get(path, params={"scope": "mine"}))["items"][0]
+        assert all(item[field] == row[field] for field in ("starts_at", "ends_at", "return_at"))
+    with db() as conn:
+        stored = conn.execute(
+            "SELECT starts_at,ends_at FROM physical_request_lines WHERE id=%s",
+            (row["id"],),
+        ).fetchone()
+    for field, value in stored.items():
+        assert datetime.fromisoformat(row[field]) == value == datetime.fromisoformat(payload[field])
+
+
+def test_handover_inspection_and_dispatch_boundaries(client, aggregation):
+    c = client
+    units = items(c, aggregation)
+    ids, recipient, worker, role, _ = ready(c, units)
+    path = GROUP + "/" + str(detail(c, ids[0])["request_id"])
+    url = path + "/handover-items"
+    do = path + "/handling"
+    before = body(c, ids, "dispatch")
+    assert c.post(url, json=dict(lines=before["lines"])).status_code == 409
+    for batch in (ids[:2], ids[2:]):
+        ok(c.post(do, json=body(c, batch, "dispatch")))
+    all_items = body(c, ids, "handover", recipient_id=recipient)
+    assert c.post(url, json=dict(lines=before["lines"])).status_code == 412
+    assert (
+        c.post(url, json=dict(lines=all_items["lines"], q="PACK-2")).status_code == 409
+    )
+    assert c.post(do, json=all_items).status_code == 409
+    assert c.post(BASE + "/handling", json=all_items).status_code == 409
+    session = BASE + "/handling-scans/" + str(uuid4())
+    assert (
+        c.put(
+            session, json=dict(action="handover", lines=all_items["lines"])
+        ).status_code
+        == 409
+    )
+    assert all(detail(c, i)["state"] == "in_transit" for i in ids)
+
+    selected = dict(all_items, lines=all_items["lines"][:2])
+    lines = selected["lines"]
+    assert c.post(do, json=dict(selected, recipient_id=worker)).status_code == 409
+    assert c.post(url, json=dict(lines=lines * 2)).status_code == 422
+    assert (
+        c.post(GROUP + "/999999/handover-items", json=dict(lines=lines)).status_code
+        == 404
+    )
+    assert ok(c.post(url, json=dict(lines=lines)))["items"] == []
+    assert ok(c.post(url, json=dict(lines=lines, offset=0, q="%")))["total"] == 0
+    page = ok(c.post(url, json=dict(lines=lines, offset=0, q="pack-2")))
+    assert [r["id"] for r in page["items"]] == ids[1:2]
+    # The filter must not hide a loss of access to another selected item.
+    _set_aggregation_acl(units[0], role, set())
+    assert c.post(url, json=dict(lines=lines, offset=0, q="PACK-2")).status_code == 404
+    assert c.post(do, json=selected).status_code in (403, 404)
+    assert c.put(session, json=dict(action="handover", lines=lines)).status_code in (
+        403,
+        404,
+    )
+    ok(c.post(do, json=dict(selected, lines=lines[1:])))
+    assert detail(c, ids[2])["state"] == "in_transit"
+
+
+def test_one_recipient_badge_for_two_items(client, aggregation):
+    from .test_physical_scanning import label
+
+    c = client
+    units = items(c, aggregation)[:2]
+    ids, recipient, worker, _, _ = ready(c, units)
+    path = GROUP + "/" + str(detail(c, ids[0])["request_id"]) + "/handling"
+    ok(c.post(path, json=body(c, ids, "dispatch", taken_to="Office 1")))
+    worker_badge = label(c, "worker")["payload"]
+    login(c, "phase7@test.invalid")
+    badge = label(c, "worker")["payload"]
+    login(c, "second@test.invalid")
+    key = str(uuid4())
+    session = BASE + "/handling-scans/" + key
+    delivery = body(
+        c,
+        ids,
+        "handover",
+        recipient_id=recipient,
+        scan_session_id=key,
+        taken_to="مكتب الاستقبال",
+    )
+    scope = dict(action="handover", lines=delivery["lines"])
+    state = ok(c.put(session, json=scope))
+
+    def scan(code):
+        return c.post(
+            session + "/input",
+            json=dict(
+                event_id=str(uuid4()),
+                version=state["version"],
+                value=code,
+                observed_at=datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+
+    def finish():
+        return c.post(
+            session + "/step", json=dict(version=state["version"], action="finish")
+        )
+
+    assert not state["recipient_verified"]
+    assert scan(worker_badge).status_code == 409
+    state = ok(scan(badge))
+    assert state["recipient_verified"]
+    assert ok(c.put(BASE + "/handling-scans/" + str(uuid4()), json=scope))[
+        "recipient_verified"
+    ]
+    first_label = label(c, "aggregation", units[0])["payload"]
+    state = ok(scan(first_label))
+    assert finish().status_code == 409
+    assert scan(first_label).status_code == 409
+    state = ok(scan(label(c, "aggregation", units[1])["payload"]))
+    state = ok(finish())
+    assert state["step"] == "badge" and state["recipient_verified"]
+    assert scan(badge).status_code == 409
+    state = ok(scan(worker_badge))
+    assert state["step"] == "review"
+    for i in ids:
+        line = detail(c, i)
+        assert line["state"] == "in_transit" and line["taken_to"] == "Office 1"
+    assert ok(c.post(path, json=delivery))["line_ids"] == sorted(ids)
+    assert ok(c.post(path, json=delivery))["line_ids"] == sorted(ids)
+    with db() as conn:
+        rows = conn.execute(
+            """SELECT l.id,l.state,l.worker_id,l.handed_to_id,c.custodian_id,c.taken_to
+               FROM physical_request_lines l JOIN physical_custody c ON c.line_id=l.id
+               WHERE l.id=ANY(%s) ORDER BY l.id""",
+            (ids,),
+        ).fetchall()
+    assert rows == [
+        dict(
+            id=i,
+            state="on_loan",
+            worker_id=worker,
+            handed_to_id=recipient,
+            custodian_id=recipient,
+            taken_to="مكتب الاستقبال",
+        )
+        for i in sorted(ids)
+    ]

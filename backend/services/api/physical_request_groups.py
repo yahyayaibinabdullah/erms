@@ -120,7 +120,7 @@ def groups(
       count(*) FILTER(WHERE mine) AS mine_count,count(*) FILTER(WHERE staff) AS staff_count,
       count(*) FILTER(WHERE {scope}) AS total,
       coalesce((SELECT jsonb_agg(summary ORDER BY {order}) FROM summary),'[]') AS items FROM matches"""
-    return c.execute(
+    page = c.execute(
         sql,
         dict(
             q=req.pattern(q),
@@ -130,6 +130,9 @@ def groups(
             limit=limit,
         ),
     ).fetchone()
+    for row in page["items"]:
+        req.serialize_window(row)
+    return page
 
 
 @router.get("/{key}")
@@ -217,6 +220,8 @@ def members(
         req.unavailable()
     ids = page.pop("ids")
     page["items"] = req.detail_rows(connection, ids) if ids else []
+    for row in page["items"] + page["review_selection"]:
+        req.serialize_window(row)
     return page
 
 
@@ -630,6 +635,66 @@ def return_items(key: int, p: ReturnPage, connection: req.Transaction):
     if len(actual) != len(ids):
         req.unavailable()
     if actual != [r.version for r in sorted(p.lines, key=lambda x: x.id)]:
+        req.fail(412, "request_changed")
+    if not result.pop("ready"):
+        req.fail(409, "request_step")
+    return result
+
+
+class HandoverPage(Selection):
+    offset: int | None = Field(default=None, ge=0, multiple_of=5)
+    q: str = ""
+    sort: Literal["id", "title", "aggregation_number"] = "id"
+    descending: bool = False
+
+
+@router.post("/{key}/handover-items")
+@operation_policy("relationship_scoped")
+def handover_items(key: int, p: HandoverPage, connection: req.Transaction):
+    """Check the full delivery before a search or a page can show its items."""
+    ids = selection(connection, key, p.lines)
+    scope = visible(
+        connection,
+        "mine",
+        "SELECT id,aggregation_id,unit_id FROM physical_request_lines WHERE id=ANY(%(ids)s::bigint[])",
+        include_units=True,
+    )
+    order = p.sort + (" DESC" if p.descending else " ASC")
+    if p.sort != "id":
+        order += ",id"
+    result = connection.execute(
+        scope + f""", handover_lines AS MATERIALIZED (
+          SELECT l.id,l.version,l.state,l.recipient_id,l.dispatched_at,a.title,a.aggregation_number
+          FROM scoped s JOIN physical_request_lines l USING(id)
+          JOIN authorized_aggregations v ON v.id=l.aggregation_id AND v.can_fulfil
+          JOIN authorized_aggregations u ON u.id=l.unit_id AND u.can_fulfil
+          JOIN aggregations a ON a.id=l.aggregation_id
+          WHERE s.staff AND l.site_id IN
+            (SELECT site_id FROM staff_sites WHERE permission_code='physical_requests.fulfil')
+        ), matches AS (
+          SELECT id,title,aggregation_number FROM handover_lines
+          WHERE %(expanded)s AND (title ILIKE %(q)s OR aggregation_number ILIKE %(q)s)
+        )
+        SELECT array_agg(version ORDER BY id) AS versions,
+          bool_and(state='in_transit' AND dispatched_at IS NOT NULL)
+            AND count(DISTINCT (recipient_id,dispatched_at))=1 AS ready,
+          (SELECT count(*) FROM matches) AS total,
+          (SELECT coalesce(jsonb_agg(page ORDER BY {order}),'[]') FROM (
+            SELECT * FROM matches ORDER BY {order} LIMIT 5 OFFSET %(offset)s
+          ) page) AS items
+        FROM handover_lines""",
+        dict(
+            ids=ids,
+            expanded=p.offset is not None,
+            offset=p.offset or 0,
+            q=req.pattern(p.q),
+        ),
+    ).fetchone()
+    versions = result.pop("versions") or []
+    if len(versions) != len(ids):
+        req.unavailable()
+    expected = {r.id: r.version for r in p.lines}
+    if versions != [expected[i] for i in ids]:
         req.fail(412, "request_changed")
     if not result.pop("ready"):
         req.fail(409, "request_step")

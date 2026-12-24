@@ -1,5 +1,6 @@
 """Create a request or amend an existing request item."""
 
+from datetime import datetime, timezone
 from functools import partial
 from uuid import uuid4
 
@@ -47,15 +48,24 @@ def time_fields(page, line):
     return dates
 
 
-def read_window(dates):
+def read_window(dates, *, create=False, original=None):
     result = {
         key: date_filter(control.value, fold.value)
         for key, (control, fold) in dates.items()
     }
-    if (
-        not all(result.values())
-        or not result["starts_at"] <= result["ends_at"] < result["return_at"]
-    ):
+    if not all(result.values()):
+        raise ApiError(422, {"code": "request_invalid_dates"})
+    # The controls show minutes. Keep the full instant for each unchanged value.
+    if original:
+        for key in DATE_FIELDS:
+            if original.get(key):
+                saved = datetime.fromisoformat(original[key]).astimezone(timezone.utc)
+                if saved.replace(second=0, microsecond=0) == datetime.fromisoformat(result[key]):
+                    result[key] = saved.isoformat().replace("+00:00", "Z")
+    start, end, due = (datetime.fromisoformat(result[k]) for k in DATE_FIELDS)
+    if create and (start >= end or end < datetime.now(timezone.utc)):
+        raise ApiError(422, {"code": "req_submission_window"})
+    if not start <= end < due:
         raise ApiError(422, {"code": "request_invalid_dates"})
     return result
 
@@ -159,7 +169,7 @@ def request_form(page, line=None):
 
         def payload():
             selected = selection()
-            window = read_window(dates)
+            window = read_window(dates, create=create, original=line)
             required = purpose if create else reason
             if required is not None and not (required.value or "").strip():
                 raise ApiError(422, {"code": "value_required"})

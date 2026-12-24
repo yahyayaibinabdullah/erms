@@ -151,6 +151,11 @@ def test_manual_loan(client, aggregation):
     ok(client.post(BASE + "/handling", json=failed))
     assert send(client, key, "handover", recipient_id=worker).status_code == 409
     ok(send(client, key, "handover", recipient_id=me))
+    assert detail(client, key)["taken_to"] == "Sharjah Police"
+    assert (
+        ok(client.get(f"{BASE}/aggregations/{child['id']}/custody"))["taken_to"]
+        == "Sharjah Police"
+    )
     new_due = (datetime.fromisoformat(line["due_at"]) + timedelta(days=3)).isoformat()
     ok(send(client, key, "extend", deadline=new_due))
     assert detail(client, key)["due_at"] == line["due_at"]

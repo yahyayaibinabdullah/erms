@@ -25,6 +25,7 @@ from .physical_request_views import (
     STATUS,
     arrow,
     booking_status,
+    date_guidance,
     decorate_table,
     explanation_key,
     self_approval_notice,
@@ -486,9 +487,9 @@ class Requests:
             display = return_date(row, self.format_time)
             if display.label:
                 return_panel(display, row)
-            if row.get("proposed_start"):
+            if guidance := date_guidance(row):
                 warning(
-                    tr("pick_pending" if row["action"] == "request_dates" else "offer"),
+                    tr(guidance),
                     " – ".join(
                         self.format_time(row[k])
                         for k in ("proposed_start", "proposed_end", "proposed_return")
@@ -528,7 +529,7 @@ class Requests:
 
             def action_button(action, primary=False):
                 async def choose():
-                    if action in DEADLINE_ACTIONS or action in RETURN_ACTIONS:
+                    if action in DEADLINE_ACTIONS or action in RETURN_ACTIONS or action == "handover":
                         form(self, [row], action, parent=dialog, notes=notes)
                         return
                     if action == "request_dates":
@@ -661,11 +662,13 @@ class Requests:
                                 "The return deadline passed before dispatch.": tr("dates_passed"),
                                 "The delivery window ended before dispatch.": tr("dates_missed"),
                             }.get(value, value)
-                        label = (
-                            "receipt_area"
-                            if key == "taken_to" and row["state"] == "received"
-                            else key
-                        )
+                        label = key
+                        if key == "taken_to":
+                            label = {
+                                "in_transit": "delivery_location",
+                                "on_loan": "delivery_location",
+                                "received": "receipt_area",
+                            }.get(row["state"], key)
                         field(tr(label), value, key in ("reason", "discrepancies"))
             if secondary:
                 with ui.row().classes("w-full gap-1 items-center") as bar:
@@ -786,7 +789,7 @@ class Requests:
                     if reason is not None and (reason.value or "").strip():
                         payload["reason"] = reason.value.strip()
                     if action == "propose":
-                        payload["window"] = read_window(dates)
+                        payload["window"] = read_window(dates, original=offered(line))
                     if action == "approve" and terms.value == "fixed":
                         if not deadline[0].value:
                             raise ApiError(422, {"code": "request_invalid_dates"})

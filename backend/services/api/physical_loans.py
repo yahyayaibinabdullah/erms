@@ -357,6 +357,11 @@ def handle(c, line, selection, p, worker, now, observed):
     update_line(c, line, action, p.reason, **fields)
 
 
+def delivery_key(line):
+    """A recipient check applies to one dispatch in one request."""
+    return line["request_id"], line["recipient_id"], line["dispatched_at"]
+
+
 def handling_time(c):
     return c.execute("SELECT clock_timestamp() AS instant").fetchone()["instant"]
 
@@ -389,9 +394,14 @@ def confirm(p: Handling, connection: Transaction):
     now = handling_time(c)
     try:
         proposal = None
+        delivery = None
         for selection in sorted(p.lines, key=lambda s: s.id):
             line = load(c, selection.id, lock=True)
             handle(c, line, selection, p, worker, now, observations.get(selection.id))
+            if p.action == "handover":
+                if delivery is not None and delivery != delivery_key(line):
+                    fail(409, "request_step")
+                delivery = delivery_key(line)
             if p.action in ("approve_extension", "reject_extension"):
                 if proposal is not None and line["requested_extension"] != proposal:
                     fail(409, "request_step")

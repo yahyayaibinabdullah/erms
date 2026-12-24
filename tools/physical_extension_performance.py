@@ -1,4 +1,4 @@
-"""Measure loan decision summaries and five-item inspection pages."""
+"""Measure delivery and loan decision summaries and five-item inspection pages."""
 
 from datetime import datetime, timedelta, timezone
 from math import ceil
@@ -97,6 +97,20 @@ def exercise(
 
     key, ids, later = prepare(db, login, reader, requester, shelves)
     endpoint = f"/api/v1/physical-requests/groups/{key}/extension-items"
+    inspect_pages(
+        client,
+        db,
+        login,
+        endpoint.replace("extension-items", "handover-items"),
+        "handover",
+        "handover",
+        ids,
+        later,
+        repeats,
+        samples,
+        plans,
+        expectations,
+    )
     for action, name in (
         ("approve_extension", "extension"),
         ("reject_extension", "reject extension"),
@@ -379,6 +393,8 @@ def inspect_pages(
         ("reader", "absent", dict(q="no match"), []),
         ("denied", "pages", {}, []),
     )
+    if action == "handover":
+        cases = [c for c in cases if c[1] != "group"]
     if action == "receive":
         cases = [c for c in cases if c[1] not in ("group", "summary")]
     if action == "reshelve":
@@ -404,10 +420,10 @@ def inspect_pages(
 
         def read(page):
             offset = None if label == "summary" and not returns else page * 5
-            return client.post(
-                endpoint,
-                json=dict(action=action, lines=lines, offset=offset, **criteria),
-            )
+            body = dict(lines=lines, offset=offset, **criteria)
+            if action != "handover":
+                body["action"] = action
+            return client.post(endpoint, json=body)
 
         for page in range(max(1, ceil(len(expected) / 5))):
             for rep in range(repeats):
@@ -427,7 +443,10 @@ def inspect_pages(
                     continue
                 assert result.status_code == 200, result.text
                 data = result.json()
-                if returns:
+                if action == "handover":
+                    assert data["total"] == len(expected), data
+                    assert len(data["items"]) <= 5
+                elif returns:
                     assert data["total"] == len(expected), data
                     assert data["group_total"] == (
                         0
@@ -467,7 +486,11 @@ def inspect_pages(
                 and (
                     "return_lines AS MATERIALIZED"
                     if returns
-                    else "extension_lines AS MATERIALIZED"
+                    else (
+                        "handover_lines AS MATERIALIZED"
+                        if action == "handover"
+                        else "extension_lines AS MATERIALIZED"
+                    )
                 )
                 in query
             ):

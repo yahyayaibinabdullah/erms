@@ -50,6 +50,56 @@ SCANNABLE = {"pick", "dispatch", "handover"}
 RETURN_ACTIONS = {"receive", "reshelve"}
 
 
+def delivery_location(rows, inputs):
+    """Keep the dispatch location until the worker confirms a correction."""
+    places = {row.get("taken_to") or "" for row in rows}
+    shared = len(places) == 1
+    original = next(iter(places)) if shared else ""
+    value = original or tr("receipt_none" if shared else "group_varies")
+
+    def cancel():
+        inputs.pop("taken_to", None)
+        editor.clear()
+        editor.set_visibility(False)
+        summary.set_visibility(True)
+        edit_button.run_method("focus")
+
+    def edit():
+        summary.set_visibility(False)
+        editor.set_visibility(True)
+        with editor:
+            field = (
+                ui.textarea(tr("delivery_location"), value=original)
+                .props("outlined dense autogrow data-delivery-location-input")
+                .classes("min-w-0 flex-1")
+            )
+            if original or not shared:
+                field.props["hint"] = tr("keep_delivery_location")
+            inputs["taken_to"] = field
+            undo = ui.button(icon="undo", on_click=cancel).props(
+                "round dense flat data-cancel-location"
+            )
+            undo.props["aria-label"] = tr("cancel_location_edit")
+            undo.mark("cancel-location").tooltip(tr("cancel_location_edit"))
+            field.run_method("focus")
+
+    with ui.column().classes("min-w-0 gap-0"):
+        with ui.row().classes("w-full flex-nowrap items-start gap-1") as summary:
+            with ui.column().classes("min-w-0 gap-0"):
+                ui.label(tr("delivery_location")).classes("text-xs text-slate-600")
+                ui.label(value).props("dir=auto data-delivery-location").classes(
+                    "max-w-full break-words text-sm "
+                    + ("font-bold" if original else "text-slate-600")
+                )
+            edit_button = ui.button(icon="edit", on_click=edit).props(
+                "round dense flat size=sm data-edit-location"
+            )
+            edit_button.props["aria-label"] = tr("edit_delivery_location")
+            edit_button.mark("edit-location").tooltip(tr("edit_delivery_location"))
+        editor = ui.row().classes("w-full flex-nowrap items-start gap-1")
+        editor.set_visibility(False)
+
+
 def allowed(row):
     state = row["state"]
     if state in ("approved", "preparing") and not row.get("in_storage", True):
@@ -92,7 +142,8 @@ def form(
     scan = {}
     receipt = {}
     inputs = {}
-    verified = {}
+    verification = None
+    handover = action == "handover"
     by_id = {row["id"]: row for row in rows}
     selected = refs(rows)
     line = rows[0]
@@ -113,6 +164,7 @@ def form(
     checked = set()
     save = None
     submitting = False
+    starting_scan = False
 
     def refresh():
         if save is None or save._deleted:
@@ -122,16 +174,19 @@ def form(
             dispatch_issue(row, now) for row in rows
         )
         ready = all((inputs[k].value or "").strip() for k in mandatory & inputs.keys())
-        ready = ready and all(v.value for v in verified.values())
+        if verification is not None:
+            ready = ready and verification.value
         if scan:
             ready = ready and scan["step"] == "review"
-        if decision:
+        if preview_panel is not None:
             ready = ready and preview_panel.ready
         if pick:
             n = len(checked) if not scan else sum(i["scanned"] for i in scan["lines"])
             save.text = tr("group_confirm_pick") + f" ({n})"
             ready = ready and bool(n)
-        save.set_enabled(bool(ready and can_dispatch and not submitting))
+        save.set_enabled(
+            bool(ready and can_dispatch and not submitting and not starting_scan)
+        )
 
     session_path = BASE + "/handling-scans/"
     lock = asyncio.Lock()
@@ -141,18 +196,27 @@ def form(
         ui.card()
         .props(f"data-loan-form={action}")
         .classes(
-            CARD + (" !gap-3 !p-4" if decision or pick or action == "dispatch" else "")
+            CARD
+            + (
+                " !gap-3 !p-4"
+                if decision or pick or handover or action == "dispatch"
+                else ""
+            )
         ),
     ):
         with banner(
             scene,
             title,
-            None if decision else line["purpose"] if pick else tr("group_applies"),
+            (
+                None
+                if decision or handover
+                else line["purpose"] if pick else tr("group_applies")
+            ),
             line,
             len(rows),
-            hide_mobile_art=decision,
+            hide_mobile_art=decision or handover,
         ):
-            if decision:
+            if decision or handover:
                 if len({r["state"] for r in rows}) == 1:
                     badge(line["state"])
                 else:
@@ -177,7 +241,7 @@ def form(
         if delivery or pick:
             with ui.element("div").classes(
                 "w-full grid grid-cols-1 gap-2 "
-                + ("sm:grid-cols-3" if pick else "sm:grid-cols-2")
+                + ("sm:grid-cols-3" if pick or handover else "sm:grid-cols-2")
             ):
                 if pick:
                     fact(
@@ -202,7 +266,15 @@ def form(
                         else tr("group_varies")
                     ),
                 )
-                if pick or action != "dispatch":
+                if handover:
+                    delivery_location(rows, inputs)
+                if action == "dispatch":
+                    inputs["taken_to"] = (
+                        ui.textarea(tr("delivery_location"))
+                        .props("outlined dense autogrow data-delivery-location-input")
+                        .classes("w-full min-w-0")
+                    )
+                else:
                     same = len({(r["starts_at"], r["ends_at"]) for r in rows}) == 1
                     fact(
                         "window",
@@ -219,13 +291,27 @@ def form(
         if pick:
             panel = pick_list(page, rows, first or rows, checked, refresh)
         if action == "acknowledge":
-            verified["receipt"] = ui.checkbox(tr("group_received"))
-        for row in ([] if pick or decision else rows):
-            item_card(row)
-            if action == "handover":
-                verified[row["id"]] = ui.checkbox(
-                    tr("verify_recipient") + " · " + row["recipient"]
+            verification = ui.checkbox(tr("group_received"))
+        if handover:
+            from .physical_loan_items import HandoverPreview
+
+            name = line["recipient"]
+            statement = (
+                tr("handover_one", name=name)
+                if len(rows) == 1
+                else tr("handover_all", name=name, count=len(rows))
+            )
+            verification = (
+                ui.checkbox(statement)
+                .props("data-verify-delivery")
+                .classes(
+                    "w-full rounded-lg bg-sky-50 px-2 py-1 text-sm font-semibold text-sky-950"
                 )
+            )
+            preview_panel = HandoverPreview(page, dialog, rows, selected, refresh)
+        elif not pick and not decision:
+            for row in rows:
+                item_card(row)
 
         if action in ("extend", "failed_delivery"):
             required_note()
@@ -283,9 +369,9 @@ def form(
             field("reason")
         if pick:
             ui.label(tr("group_unchecked")).classes("text-xs text-slate-600")
-        if not recipient and action in ("dispatch", "handover", "return_transit"):
-            field("taken_to")
         if not recipient and action in ("dispatch", "return_transit"):
+            if action == "return_transit":
+                field("taken_to")
             inputs["custodian_id"] = page.selector(
                 "custodians",
                 "optional_custodian",
@@ -295,15 +381,14 @@ def form(
             field("next_action")
         for key in mandatory & inputs.keys():
             inputs[key].on_value_change(refresh)
-        for check in verified.values():
-            check.on_value_change(refresh)
+        if verification is not None:
+            verification.on_value_change(refresh)
         if action == "extend":
             deadline = page.date_input("requested_extension", required=True)
         error = ui.label().props("role=alert").classes("text-negative empty:hidden")
 
         def update(data):
             scan.update(data)
-            refresh()
             if pick:
                 panel.set_visibility(False)
             progress.text = (
@@ -313,6 +398,22 @@ def form(
                 + " / "
                 + str(len(rows))
             )
+            if handover:
+                preview_panel.update_scans(data["lines"])
+                if data["recipient_verified"]:
+                    verification.set_value(True)
+                    verification.disable()
+            else:
+                show_observations(data)
+            frame.set_visibility(data["step"] in ("items", "space", "badge"))
+            finish.set_visibility(data["step"] == "items")
+            refresh()
+            begin.set_visibility(False)
+            cancel_scans.set_visibility(True)
+            if frame.visible:
+                frame.run_method("focus")
+
+        def show_observations(data):
             observations.clear()
             with observations:
                 for observed in data["lines"]:
@@ -330,18 +431,14 @@ def form(
                         if value
                     )
                     ui.label(" · ".join(parts)).props("dir=auto")
-            frame.set_visibility(data["step"] in ("items", "space", "badge"))
-            finish.set_visibility(data["step"] == "items")
-            if action == "handover" and data["recipient_verified"]:
-                for box in verified.values():
-                    box.set_value(True)
-            refresh()
-            begin.set_visibility(False)
-            cancel_scans.set_visibility(True)
-            if frame.visible:
-                frame.run_method("focus")
 
         async def begin_scan():
+            nonlocal starting_scan
+            if submitting or starting_scan or scan:
+                return
+            starting_scan = True
+            begin.disable()
+            refresh()
             async with lock:
                 try:
                     data = await page.api.request(
@@ -349,10 +446,17 @@ def form(
                         session_path + str(uuid4()),
                         json=dict(action=action, lines=selected),
                     )
-                    update(data)
-                    error.text = ""
+                    if dialog.value and page.active():
+                        update(data)
+                        error.text = ""
                 except ApiError as exc:
-                    error.text = error_text(exc, page.on_error)
+                    if dialog.value and page.active():
+                        error.text = error_text(exc, page.on_error)
+                finally:
+                    starting_scan = False
+                    if not begin._deleted:
+                        begin.enable()
+                        refresh()
 
         async def scan_input(event):
             async with lock:
@@ -401,7 +505,8 @@ def form(
                 label_button(page.api, "worker", None, page.on_error)
             if action == "handover":
                 ui.label(tr("scan_help_" + action)).classes("text-sm text-slate-600")
-            observations = ui.column().classes("w-full gap-1")
+            if not handover:
+                observations = ui.column().classes("w-full gap-1")
             progress = ui.label().props("role=status aria-live=polite")
             frame = (
                 ui.input(t("scan_input"))
@@ -422,7 +527,11 @@ def form(
 
         async def confirm():
             nonlocal submitting
-            if submitting or decision and not preview_panel.ready:
+            if (
+                submitting
+                or starting_scan
+                or (preview_panel is not None and not preview_panel.ready)
+            ):
                 return
             if action == "dispatch":
                 tick()
@@ -431,10 +540,16 @@ def form(
             if any(
                 not (inputs[key].value or "").strip()
                 for key in mandatory & inputs.keys()
-            ) or any(not v.value for v in verified.values()):
+            ) or (verification is not None and not verification.value):
                 error.text = t("value_required")
                 return
             payload = {k: v.value for k, v in inputs.items() if v.value}
+            if action in ("dispatch", "handover"):
+                place = payload.pop("taken_to", "").strip()
+                if place and (
+                    not handover or any(r.get("taken_to") != place for r in rows)
+                ):
+                    payload["taken_to"] = place
             if not (payload.get("reason") or "").strip():
                 payload.pop("reason", None)
             lines = [dict(s) for s in selected]
@@ -451,10 +566,8 @@ def form(
                 if not lines:
                     error.text = tr("group_check_required")
                     return
-            for line in lines:
-                row = by_id[line["id"]]
-                if action == "handover":
-                    line["recipient_id"] = row["recipient_id"]
+            if handover:
+                payload["recipient_id"] = line["recipient_id"]
             try:
                 if action == "extend":
                     payload["deadline"] = date_filter(
@@ -464,7 +577,7 @@ def form(
                 if payload != receipt.get("payload"):
                     receipt.update(key=str(uuid4()), payload=payload)
                 submitting = True
-                if decision:
+                if decision or handover:
                     dialog.props("persistent")
                     close_button.disable()
                     back_button.disable()
@@ -481,7 +594,7 @@ def form(
             finally:
                 submitting = False
                 if not save._deleted:
-                    if decision:
+                    if decision or handover:
                         dialog.props(remove="persistent")
                         close_button.enable()
                         back_button.enable()
@@ -539,7 +652,11 @@ def form(
                 else (
                     tr("group_together")
                     if action == "dispatch" and len(rows) > 1
-                    else title if recipient or len(rows) > 1 else tr("confirm")
+                    else (
+                        title
+                        if recipient or handover or len(rows) > 1
+                        else tr("confirm")
+                    )
                 )
             )
             if decision:

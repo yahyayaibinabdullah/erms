@@ -373,12 +373,15 @@ def test_dispatch_limits(minute, issue):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("language", ["en", "ar"])
 @pytest.mark.parametrize("cause", [None, "dates_passed", "dates_missed", "mixed"])
-async def test_worker_sends_one_reason_and_local_dates(user, language, cause):
+@pytest.mark.parametrize("review_count", [0, 1, 2])
+async def test_worker_sends_one_reason_and_local_dates(user, language, cause, review_count):
     from datetime import datetime, timezone
     from frontend.webui.physical_dispatch_dates import change_dates
     from frontend.webui.physical_request_screen import Requests
 
     rows = [unit(1, "preparing"), unit(2, "preparing")]
+    for i, row in enumerate(rows):
+        row["manage"] = i < review_count
     if cause:
         for row in rows:
             row.update(starts_at="2020-04-01T09:00Z", ends_at="2020-04-01T10:00Z")
@@ -409,8 +412,11 @@ async def test_worker_sends_one_reason_and_local_dates(user, language, cause):
         change_dates(page, rows, parent)
 
     await user.open("/worker-dates")
-    await user.should_see(tr("pick_send"))
-    submit = user.find(kind=ui.button, content=tr("pick_send"))
+    send = tr(("pick_send", "mixed_send", "direct_send")[review_count])
+    await user.should_see(send)
+    hint = (tr("pick_hold"), tr("mixed_dates", count=1, total=2), tr("direct_dates"))
+    await user.should_see(hint[review_count])
+    submit = user.find(kind=ui.button, content=send)
     automatic = cause in ("dates_passed", "dates_missed")
     assert next(iter(submit.elements)).enabled == automatic
     if automatic:
@@ -505,7 +511,7 @@ async def test_inline_dispatch_clock_and_selection(user, monkeypatch, language):
         len([x for x in user.client.elements.values() if "data-window" in x.props]) == 1
     )
     user.find(kind=ui.button, content=tr("request_dates")).click()
-    await user.should_see(tr("pick_send"))
+    await user.should_see(tr("direct_send"))
     user.find(kind=ui.button, content=tr("route_back")).click()
     await user.should_see(tr("review_total", count=2, total=2))
     user.find(kind=ui.button, content=tr("review_hide")).click()
@@ -690,3 +696,76 @@ async def test_optional_request_notes(user, language, action):
     assert len(command["lines"]) == 2
     if action == "extend":
         assert command["deadline"] == "2030-04-10T09:00:00Z"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("action", ["request_dates", "propose"])
+async def test_pending_dates_explain_the_next_step_once(user, language, action):
+    from frontend.webui.physical_request_views import date_guidance
+
+    rows = [
+        dict(unit(n, "under_review"), action=action, proposed_start="2030-05-01T08:00Z",
+             proposed_end="2030-05-02T08:00Z", proposed_return="2030-05-06T08:00Z")
+        for n in (1, 2)
+    ]
+    page = Mock(active=lambda: True, format_time=str)
+    request_language(language)
+
+    @ui.page("/pending-dates")
+    def show():
+        request_language(language)
+        page.container = ui.column()
+        group_dialog(page, dict(items=rows, total=2), actions, 0, None, "staff")
+
+    await user.open("/pending-dates")
+    user.find(kind=ui.button, content=tr("review_continue") + " (2)").click()
+    label = tr("send_suggestion" if action == "request_dates" else "wait_requester")
+    await user.should_see(label)
+    assert len(user.find(kind=ui.label, content=label).elements) == 1
+    await user.should_see(tr("propose") + " (2)")
+    await user.should_not_see(tr("approve") + " (2)")
+    requester = dict(rows[0], own=True, manage=False)
+    assert ("accept" in actions(requester)) == (action == "propose")
+    assert date_guidance(requester) == (
+        "wait_reviewer" if action == "request_dates" else "accept_to_continue"
+    )
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+def test_submit_window_in_working_timezone(language):
+    from frontend.webui.api_client import ApiError
+    from frontend.webui.physical_request_wizard import read_window
+
+    def read(start, end, first=None, last=None, original=None):
+        return read_window({
+            "starts_at": (Mock(value=start), Mock(value=first)),
+            "ends_at": (Mock(value=end), Mock(value=last)),
+            "return_at": (Mock(value="2031-01-01T12:00"), Mock(value=None)),
+        }, create=original is None, original=original)
+
+    set_locale_context(language, "Asia/Dubai")
+    assert read("2030-04-01T00:01", "2030-04-01T01:02")["starts_at"] == "2030-03-31T20:01:00Z"
+    saved = dict(starts_at="2030-03-31T20:01:01.123456Z", ends_at="2030-03-31T21:03:04Z")
+    result = read("2030-04-01T00:01", "2030-04-01T01:02", original=saved)
+    assert result["starts_at"] == saved["starts_at"]
+    assert result["ends_at"] == "2030-03-31T21:02:00Z"
+    for start, end in [
+        ("2030-04-01T09:00", "2030-04-01T09:00"),
+        ("2030-04-01T09:00", "2030-04-01T08:59"),
+        ("2020-04-01T09:00", "2020-04-01T09:01"),
+    ]:
+        with pytest.raises(ApiError) as failure:
+            read(start, end)
+        assert failure.value.detail["code"] == "req_submission_window"
+    set_locale_context(language, "America/New_York")
+    with pytest.raises(ApiError) as gap:
+        read("2030-03-10T02:30", "2030-03-10T04:00")
+    assert "message_key" in gap.value.detail
+    repeated = "2030-11-03T01:30"
+    with pytest.raises(ApiError) as overlap:
+        read(repeated, repeated)
+    assert overlap.value.detail["message_key"].endswith(".ambiguous")
+    values = read(repeated, repeated, "earlier", "later")
+    assert values["starts_at"] == "2030-11-03T05:30:00Z"
+    assert values["ends_at"] == "2030-11-03T06:30:00Z"

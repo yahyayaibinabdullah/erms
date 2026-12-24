@@ -1508,6 +1508,24 @@ def request_click(page, find_control):
     page.wait.until(click_when_ready)
 
 
+def check_delivery_location_layout(page, form, language, stage):
+    """Check the delivery location at the normal width and on a narrow screen."""
+    page.check_dialog_field_layout(form, require_fields=False)
+    page.capture("delivery-location-"+stage+"-"+language, target=form)
+    if page.args.browser not in {"chrome","edge"}:
+        return
+    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+        "width":390,"height":844,"deviceScaleFactor":1,"mobile":False})
+    try:
+        page.wait.until(lambda _:page.driver.execute_script(
+            "return innerWidth===390 && arguments[0].scrollWidth<=arguments[0].clientWidth+1",form))
+        page.check_dialog_field_layout(form, require_fields=False)
+        page.capture("delivery-location-narrow-"+stage+"-"+language, target=form)
+    finally:
+        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+    page.wait.until(lambda _:page.driver.execute_script("return innerWidth>390"))
+
+
 def check_request_queue(page,site,level,contact,language,wording,button):
     from selenium.webdriver.common.by import By
     from selenium.webdriver.common.keys import Keys
@@ -1588,9 +1606,9 @@ def check_request_queue(page,site,level,contact,language,wording,button):
         return page.wait.until(lambda _:next((el for el in page.visible(".q-field",form) if
             any(plain(l.text).removesuffix(" *")==wording("req_"+key) for l in el.find_elements(By.CSS_SELECTOR,".q-field__label"))),None))
     def choose(kind,query,key,*,expanded=False):
-        control=page.one(f"[data-picker={kind}] input",scope=form)
-        page.activate(control)
-        control.send_keys(query)
+        selector=f"[data-picker={kind}] input"
+        request_click(page, lambda:page.one(selector,scope=form))
+        page.one(selector,scope=form).send_keys(query)
         row=page.one(f"[data-match='{key}']",scope=form)
         page.check_dialog_field_layout(form)
         if expanded:
@@ -1660,11 +1678,19 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     advance()
     field("starts_at")
     page.check_dialog_field_layout(form)
-    for key,v in (("starts_at","2020-06-01T09:00"),("ends_at","2030-06-01T10:00"),("return_at","2030-06-05T14:00")):
+    def set_time(key, v):
         inp=field(key).find_element(By.CSS_SELECTOR,"input")
         page.driver.execute_script("""Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(arguments[0],arguments[1]);
             arguments[0].dispatchEvent(new Event('input',{bubbles:true}));arguments[0].dispatchEvent(new Event('change',{bubbles:true}));""",inp,v)
+    set_time("starts_at","2020-06-01T09:00")
+    set_time("ends_at","2020-06-01T09:00")
+    set_time("return_at","2030-06-05T14:00")
     field("purpose").find_element(By.CSS_SELECTOR,"textarea").send_keys("Inspect "+language)
+    advance()
+    page.one('[role="alert"]',wording("req_submission_window"),scope=form)
+    assert not page.visible("[data-edit]",form)
+    page.capture("physical-invalid-window-"+language,target=form)
+    set_time("ends_at","2030-06-01T10:00")
     advance()
     page.one("[data-edit='0']",scope=form)
     page.capture("physical-request-review-"+language)
@@ -1779,6 +1805,8 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.wait.until(lambda _:page.one("[data-save-decision]",scope=form).is_enabled())
     page.capture("physical-request-approve-"+language)
     page.one("[data-save-decision]",scope=form).send_keys(Keys.ENTER)
+    destination="Reading room" if language=="en" else "قاعة المطالعة"
+    actual="Desk 4" if language=="en" else "المكتب ٤"
     for action,state in (("pick","approved"),("dispatch","preparing"),("handover","in_transit"),("receive","on_loan"),("reshelve","received")):
         detail=page.one(f'[data-request-detail="{state}"]')
         if state in ("approved","preparing","in_transit"):
@@ -1801,8 +1829,27 @@ def check_request_queue(page,site,level,contact,language,wording,button):
         def return_field(key):
             return page.one(f'[data-return-field="{key}"] textarea,textarea[data-return-field="{key}"]',scope=form)
         assert not page.visible('[data-return-field="reason"],[data-explanation]',form)
+        if action=="handover":
+            assert len(page.visible("[data-verify-delivery]",form))==1
+            assert not page.one("[data-confirm-handling]",scope=form).is_enabled()
+            assert not page.visible("textarea", form)
+            page.one("[data-delivery-location]",destination,form)
+            check_delivery_location_layout(page,form,language,"summary")
+            page.capture("physical-handover-one-"+language,target=form)
+            request_click(page,lambda:page.one("[data-edit-location]",wording("req_edit_delivery_location"),form))
+            place=field("delivery_location").find_element(By.CSS_SELECTOR,"textarea")
+            assert place.get_attribute("value")==destination
+            page.select_field_text(place)
+            place.send_keys(actual)
+            page.wait.until(lambda _:place.get_attribute("value")==actual)
+            check_delivery_location_layout(page,form,language,"edit")
         if action=="dispatch":
-            field("taken_to").find_element(By.CSS_SELECTOR,"textarea").send_keys("Reading room")
+            place=field("delivery_location").find_element(By.CSS_SELECTOR,"textarea")
+            assert not place.get_attribute("value")
+            request_click(page,lambda:place)
+            page.check_dialog_field_layout(form)
+            place.send_keys(destination)
+            check_delivery_location_layout(page,form,language,"dispatch")
         if action=="receive":
             return_field("condition").send_keys("Good")
             return_field("staging_area").send_keys("Desk 17")
@@ -1841,6 +1888,11 @@ def check_request_queue(page,site,level,contact,language,wording,button):
             page.wait.until(lambda _:page.one(".q-checkbox",scope=form).get_attribute("aria-checked")=="true")
         page.wait.until(lambda _:page.one("[data-confirm-handling]",scope=form).is_enabled())
         page.activate(page.one("[data-confirm-handling]",scope=form))
+        if action=="handover":
+            loan=page.one('[data-request-detail="on_loan"]')
+            page.wait.until(lambda _:actual in plain(loan.text) and
+                            wording("req_delivery_location").casefold() in plain(loan.text).casefold())
+            assert page.api.get(f"{requests}/aggregations/{item}/custody").json()["taken_to"]==actual
         if action in ("receive","reshelve"):
             result=page.one("[data-return-success]")
             page.one("[data-return-details]",scope=result)
@@ -1988,6 +2040,8 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.wait.until(lambda driver: dialog_ready(driver, change))
     assert all(f"GROUP-{language}-{i}" in change.text for i in (1,2))
     assert f"GROUP-{language}-3" not in change.text
+    page.one("[data-dates-send]",wording("req_direct_send"),scope=change)
+    assert wording("req_direct_dates") in plain(change.text)
     page.check_dialog_field_layout(change)
     page.capture("physical-window-change-"+language,target=change)
     page.one("[data-dates-back]",scope=change).send_keys(Keys.ENTER)
@@ -2083,6 +2137,8 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
                   lines=[dict(id=r["id"],version=r["version"]) for r in rows])
         if op=="approve":
             body["begin_review"]=True
+        if op=="dispatch":
+            body["taken_to"]="Building 8"
         if op=="extend":
             body["deadline"]="2030-01-12T09:00Z"
         page.api.post(path+("/decisions" if op=="approve" else "/handling"),json=body).raise_for_status()
@@ -2176,7 +2232,37 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
         request_click(page, lambda:page.one(target.format("staff"),title))
         return page.one(f'[data-request-group="{delivery.json()["id"]}"]')
 
-    loan_command("handover",recipient_id=contact)
+    request_click(page, lambda: action("handover",2))
+    selector='[data-loan-form="handover"]'
+    form=page.one(selector)
+    assert len(page.visible(".q-checkbox",form))==1
+    page.one("[data-delivery-location]","Building 8",form)
+    request_click(page,lambda:page.one("[data-edit-location]",scope=form))
+    page.one("textarea",scope=form).send_keys(" change")
+    request_click(page,lambda:page.one("[data-cancel-location]",wording("req_cancel_location_edit"),form))
+    page.one("[data-delivery-location]","Building 8",form)
+    assert not page.visible("textarea",form)
+    check=page.one("[data-verify-delivery]",scope=form)
+    assert check.get_attribute("aria-checked")=="false"
+    assert not page.one("[data-confirm-handling]",scope=form).is_enabled()
+    for row in rows:
+        assert row["aggregation_number"] in plain(page.one("[data-handover-items]",scope=form).text)
+        assert row["recipient"] in plain(check.text)
+    page.activate(check)
+    page.wait.until(lambda _:page.one("[data-confirm-handling]",scope=form).is_enabled())
+    page.check_dialog_field_layout(form,require_fields=False)
+    page.capture("physical-handover-two-"+language,target=form)
+    button("req_route_back",form)
+    page.wait.until(lambda _:not page.visible(selector))
+    request_click(page, lambda: action("handover",2))
+    form=page.one(selector)
+    assert page.one("[data-verify-delivery]",scope=form).get_attribute("aria-checked")=="false"
+    page.activate(page.one("[data-verify-delivery]",scope=form))
+    confirm_reopened(form)
+    page.wait.until(lambda _:not page.visible(selector))
+    page.one(f'[data-request-group="{delivery.json()["id"]}"]')
+    current=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert len(current)==2 and all(r["state"]=="on_loan" and r["taken_to"]=="Building 8" for r in current)
     loan_command("extend",deadline="2030-01-15T09:00Z")
     view=reopen()
     assert not page.visible("[data-group-action=recall]",view)
@@ -2262,6 +2348,94 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     page.capture("physical-advance-staff-"+language,target=view)
     page.activate(page.one("[data-cancel-review]",scope=view))
     button("req_staff",view)
+
+    # A reviewer who also picks items can send dates in one action.
+    title="Revised delivery "+language
+    created=page.api.post(requests,json=dict(command_id=str(uuid4()),aggregation_ids=units[6:8],
+        recipient_id=contact,purpose=title,starts_at="2031-03-01T09:00Z",
+        ends_at="2031-03-02T09:00Z",return_at="2031-03-05T09:00Z"))
+    created.raise_for_status()
+    group=created.json()["id"]
+    path=f"{requests}/groups/{group}"
+    page.api.post(path+"/decisions",json=dict(command_id=str(uuid4()),begin_review=True,
+        action="approve",lines=[dict(id=i,version=1) for i in created.json()["line_ids"]])).raise_for_status()
+    request_click(page,lambda:page.one("[data-mine]"))
+    page.one(target.format("mine"),title)
+    request_click(page,lambda:page.one("[data-staff]"))
+    request_click(page,lambda:page.one(target.format("staff"),title))
+    request_click(page,lambda:page.one("[data-group-action=request_dates]"))
+    change=page.one("[data-request-dates]")
+    values=page.visible('input[type="datetime-local"]',change)
+    assert len(values)==3
+    for field,value in zip(values,("2031-03-04T09:00","2031-03-05T09:00","2031-03-09T09:00")):
+        page.driver.execute_script("""Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(arguments[0],arguments[1]);
+            arguments[0].dispatchEvent(new Event('input',{bubbles:true}));arguments[0].dispatchEvent(new Event('change',{bubbles:true}));""",field,value)
+    page.one("textarea",scope=change).send_keys("Office closed")
+    request_click(page,lambda:page.one("[data-dates-send]",wording("req_direct_send"),scope=change))
+    page.wait.until(lambda _:not page.visible("[data-request-dates]"))
+    wait_for_notices()
+    revised=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert len(revised)==2 and all(r["action"]=="propose" and r["state"]=="under_review" for r in revised)
+    request_click(page,lambda:page.one("[data-mine]"))
+    request_click(page,lambda:page.one(target.format("mine"),title))
+    view=page.one(f'[data-request-group="{group}"]')
+    page.one("[data-date-guidance]",wording("req_accept_to_continue"),scope=view)
+    action("accept",2)
+    assert not page.visible("[data-group-action=approve]",view)
+    page.capture("physical-request-proposal-"+language,target=view)
+    button("req_mine",view)
+
+    # Check the complete selection across two pages of the same dispatch.
+    wait_for_notices()
+    title="One delivery "+language
+    batch=page.api.post(requests,json=dict(command_id=str(uuid4()),aggregation_ids=units[2:3]+units[5:],
+        recipient_id=contact,purpose=title,starts_at="2026-01-01T09:00Z",
+        ends_at="2030-01-01T12:00Z",return_at="2030-01-04T09:00Z",instructions="Desk 17"))
+    batch.raise_for_status()
+    group=batch.json()["id"]
+    path=f"{requests}/groups/{group}"
+    page.api.post(path+"/decisions",json=dict(command_id=str(uuid4()),begin_review=True,
+        action="approve",lines=[dict(id=i,version=1) for i in batch.json()["line_ids"]])).raise_for_status()
+    loan_command("pick")
+    loan_command("dispatch")
+    rows=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert len(rows)==6
+    request_click(page,lambda:page.one("[data-staff]"))
+    request_click(page,lambda:page.one(target.format("staff"),title))
+    view=page.one(f'[data-request-group="{group}"]')
+    action("handover",5)
+    pager=page.one(".q-pagination",scope=view)
+    page.activate(next(b for b in page.visible("button",pager) if b.text.strip()=="2"))
+    page.one(f'[data-group-line="{rows[5]["id"]}"]',scope=view)
+    page.activate(page.one("[data-mark-page]",scope=view))
+    request_click(page,lambda:action("handover",6))
+    form=page.one('[data-loan-form="handover"]')
+    page.one("[data-delivery-location]",wording("req_receipt_none"),form)
+    check=page.one("[data-verify-delivery]",scope=form)
+    assert len(page.visible(".q-checkbox",form))==1
+    assert "6" in plain(check.text) and not page.visible("[data-handover-table]",form)
+    page.activate(check)
+    request_click(page,lambda:page.one("[data-handover-toggle]",scope=form))
+    table=page.one("[data-handover-table]",scope=form)
+    assert len(page.visible('[role=row]',table))==6
+    page.check_dialog_field_layout(form)
+    page.capture("physical-handover-paged-"+language,target=form)
+    page.activate(page.one('[data-handover-items] button[aria-label="'+wording("next")+'"]',scope=form))
+    page.wait.until(lambda _:rows[-1]["aggregation_number"] in plain(page.one("[data-handover-table]",scope=form).text))
+    field=page.one("input[data-handover-search],[data-handover-search] input",scope=form)
+    field.send_keys(rows[0]["aggregation_number"])
+    page.wait.until(lambda _:rows[0]["aggregation_number"] in plain(page.one("[data-handover-table]",scope=form).text))
+    assert check.get_attribute("aria-checked")=="true"
+    page.check_dialog_field_layout(form)
+    page.capture("physical-handover-search-"+language,target=form)
+    confirm_reopened(form)
+    page.wait.until(lambda _:not page.visible('[data-loan-form="handover"]'))
+    latest=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert len(latest)==6 and all(r["state"]=="on_loan" for r in latest)
+    # Wait for the delivery notices before the next language starts.
+    page.one(f'[data-request-group="{group}"] [data-group-action=recall]')
+    wait_for_notices()
+    button("req_staff",page.one(f'[data-request-group="{group}"]'))
 
 
 def check_site_transfer(page, site, wording, button, option, enter, language):

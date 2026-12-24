@@ -1,6 +1,6 @@
 """Submit physical requests and decide each item before dispatch."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -62,6 +62,20 @@ def fail(status, code):
 
 def unavailable():
     fail(404, "request_unavailable")
+
+
+def serialize_window(row):
+    """Use the same UTC precision for database rows and JSON page entries."""
+    for name in (
+        "starts_at", "ends_at", "return_at",
+        "proposed_start", "proposed_end", "proposed_return",
+    ):
+        value = row.get(name)
+        if value is not None:
+            if isinstance(value, str):
+                value = datetime.fromisoformat(value)
+            row[name] = value.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+    return row
 
 
 class Window(ApiModel):
@@ -133,25 +147,30 @@ def add_line(
     check_people(c, requester, recipient, item)
     unit = binding(c, item)
     set_action(c, "submit")
-    return c.execute(
-        """INSERT INTO physical_request_lines(request_id,aggregation_id,unit_id,site_id,recipient_id,
-        starts_at,ends_at,return_at,purpose,instructions,reason,referred)
-        VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
-        (
-            header,
-            item,
-            unit["unit_id"],
-            unit["site_id"],
-            recipient,
-            window.starts_at,
-            window.ends_at,
-            window.return_at,
-            purpose,
-            instructions,
-            reason,
-            referred,
-        ),
-    ).fetchone()["id"]
+    try:
+        return c.execute(
+            """INSERT INTO physical_request_lines(request_id,aggregation_id,unit_id,site_id,recipient_id,
+            starts_at,ends_at,return_at,purpose,instructions,reason,referred)
+            VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id""",
+            (
+                header,
+                item,
+                unit["unit_id"],
+                unit["site_id"],
+                recipient,
+                window.starts_at,
+                window.ends_at,
+                window.return_at,
+                purpose,
+                instructions,
+                reason,
+                referred,
+            ),
+        ).fetchone()["id"]
+    except CheckViolation as exc:
+        if exc.diag.constraint_name == "physical_request_submit_window":
+            fail(422, "req_submission_window")
+        raise
 
 
 @router.post("", status_code=201)
@@ -442,9 +461,12 @@ def queue(
         + order
         + """ LIMIT %(limit)s OFFSET %(offset)s) page),'[]') AS items"""
     )
-    return c.execute(
+    page = c.execute(
         query, dict(state=state, q=pattern(q), limit=limit, offset=offset)
     ).fetchone()
+    for row in page["items"]:
+        serialize_window(row)
+    return page
 
 
 @router.get("/lines/{key}/approvers")
@@ -604,7 +626,7 @@ def detail_rows(c, keys, referral_offset=0):
 @router.get("/lines/{key}")
 @operation_policy("relationship_scoped")
 def detail(key: int, connection: Database, referral_offset: int = Query(0, ge=0)):
-    return line_detail(connection, key, referral_offset)
+    return serialize_window(line_detail(connection, key, referral_offset))
 
 
 def staff(c, site, priv):
@@ -909,7 +931,16 @@ def apply_decision(c, line, p, me):
             )
     if result_id == key:
         try:
+            direct = action == "request_dates" and line["manage"]
+            if action == "request_dates":
+                # Only the final step sends a notice for a combined proposal.
+                c.execute(
+                    "SELECT set_config('app.physical_request_direct_proposal',%s,true)",
+                    ("on" if direct else "off",),
+                )
             update_line(c, line, action, p.reason, **fields)
+            if direct:
+                update_line(c, line, "propose", None, manager_id=me)
         except CheckViolation as exc:
             if exc.diag.message_primary == "Item unavailable for approval":
                 fail(409, "request_item_unavailable")

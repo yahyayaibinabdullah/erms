@@ -157,6 +157,9 @@ by the requester. It keeps the authority checks and the existing history.
 Apply [164](migrations/164_physical_movement_reasons.sql) after 163 and before
 the matching API and WebUI. It replaces three trigger functions. It keeps
 existing movement and request history. No data conversion is necessary.
+Apply [165](migrations/165_physical_request_dates_review.sql) after 164.
+It checks delivery times on insert and sends one notice per recipient for
+a combined date proposal. It keeps existing requests and custody records.
 Deploy the matching API and WebUI. Synchronize the catalogue.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.

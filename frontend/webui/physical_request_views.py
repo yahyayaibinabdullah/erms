@@ -83,6 +83,15 @@ def tr(key, **values):
     return t("req_" + key, **values)
 
 
+def date_guidance(row):
+    """Identify who must act before approval can continue."""
+    if row.get("state") != "under_review" or not row.get("proposed_start"):
+        return None
+    if row.get("action") == "request_dates":
+        return "send_suggestion" if row.get("manage") else "wait_reviewer"
+    return "accept_to_continue" if row.get("own") else "wait_requester"
+
+
 def self_approval_notice(action, rows):
     if action not in ("approve", "approve_extension") or not any(
         row["own"] for row in rows

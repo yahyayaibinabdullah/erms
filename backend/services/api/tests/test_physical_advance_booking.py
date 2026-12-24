@@ -236,12 +236,12 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
 
         def functions():
             return conn.execute(
-                "SELECT proname,prosrc FROM pg_proc WHERE proname IN ('guard_physical_request_line','guard_physical_loan_change','physical_request_outstanding') ORDER BY proname"
+                "SELECT proname,prosrc FROM pg_proc WHERE proname IN ('guard_physical_request_line','record_physical_request_line','guard_physical_loan_change','physical_request_outstanding') ORDER BY proname"
             ).fetchall()
 
         before = snapshot()
         canonical = functions()
-        assert len(canonical) == 3 and before[1]
+        assert len(canonical) == 4 and before[1]
         for version in ("159", "160"):
             sql = next(folder.glob(version + "_*.sql")).read_text()
             conn.execute(
@@ -251,6 +251,10 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
         conn.execute(
             "DROP FUNCTION public.physical_request_outstanding(bigint,bigint,timestamptz)"
         )
+        conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
+        conn.execute(transaction_body(upgrade), prepare=False)
+        assert snapshot() == before
+        upgrade = folder / "165_physical_request_dates_review.sql"
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute(transaction_body(upgrade), prepare=False)
         assert functions() == canonical and snapshot() == before

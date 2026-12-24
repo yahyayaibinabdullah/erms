@@ -8,7 +8,7 @@ from fastapi import APIRouter
 from pydantic import Field
 
 from .operation_policy import operation_policy
-from .physical_loans import SCANNABLE, STATES, Selected, authorize, load
+from .physical_loans import SCANNABLE, STATES, Selected, authorize, delivery_key, load
 from .physical_requests import Transaction, actor, fail, staff, unavailable
 from .physical_scan_labels import resolve
 from .physical_scanning import Input, Transition, change, check, require_active
@@ -83,6 +83,8 @@ def start(key: UUID, p: Start, connection: Transaction):
         authorize(c, line, p.action)
         if p.action in ("pick", "dispatch") and (line["current_id"] or 0) < 1:
             fail(409, "request_item_unavailable")
+    if p.action == "handover" and len({delivery_key(line) for line in lines}) != 1:
+        fail(409, "request_step")
     fingerprint = hashlib.sha256(
         (p.action + str([(i.id, i.version) for i in selected])).encode()
     ).hexdigest()

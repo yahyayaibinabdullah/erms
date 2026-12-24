@@ -43379,6 +43379,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_accept_to_continue",
+    "context_group": "spaces.ui",
+    "default_text": "Accept the proposed dates in My requests so the reviewer can continue with approval.",
+    "semantic_meaning": "Tell the requester how to continue the review.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Accept the proposed dates in My requests so the reviewer can continue with approval.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_actions",
     "context_group": "spaces.ui",
     "default_text": "Item actions",
@@ -43695,6 +43710,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_cancel_location_edit",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel location edit",
+    "semantic_meaning": "Discard the location change and keep the delivery open.",
+    "common_locations": [
+      "Physical requests",
+      "Confirm delivery"
+    ],
+    "translator_guidance": "Use the physical place of delivery. The recipient is a separate person.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Cancel location edit",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_cancelled",
     "context_group": "spaces.ui",
     "default_text": "Cancelled",
@@ -43937,6 +43967,23 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_delivery_location",
+    "context_group": "spaces.ui",
+    "default_text": "Delivery location",
+    "semantic_meaning": "The place or organization that receives the physical items.",
+    "common_locations": [
+      "Physical requests",
+      "Dispatch items",
+      "Confirm delivery",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical place of delivery. The recipient is a separate person.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery location",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_details",
     "context_group": "spaces.ui",
     "default_text": "Request details",
@@ -43948,6 +43995,51 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Request details",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_direct_dates",
+    "context_group": "spaces.ui",
+    "default_text": "You can send these dates directly to the requester. After acceptance, staff must approve the request again and confirm picking before dispatch.",
+    "semantic_meaning": "Explain how a worker with review authority sends a date proposal.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "You can send these dates directly to the requester. After acceptance, staff must approve the request again and confirm picking before dispatch.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_direct_send",
+    "context_group": "spaces.ui",
+    "default_text": "Send to requester",
+    "semantic_meaning": "Send a date proposal directly to the requester.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Send to requester",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_direct_sent",
+    "context_group": "spaces.ui",
+    "default_text": "Dates sent to the requester for acceptance.",
+    "semantic_meaning": "Confirm that the requester can now accept the dates.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Dates sent to the requester for acceptance.",
     "is_html": false
   },
   {
@@ -44032,6 +44124,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Return deadline",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_edit_delivery_location",
+    "context_group": "spaces.ui",
+    "default_text": "Edit delivery location",
+    "semantic_meaning": "Open the location field for this delivery.",
+    "common_locations": [
+      "Physical requests",
+      "Confirm delivery"
+    ],
+    "translator_guidance": "Use the physical place of delivery. The recipient is a separate person.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Edit delivery location",
     "is_html": false
   },
   {
@@ -45589,6 +45696,41 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_handover_all",
+    "context_group": "spaces.ui",
+    "default_text": "I verified the identity of {name} for all {count} items.",
+    "semantic_meaning": "Confirm the identity of the recipient for all items in this delivery.",
+    "common_locations": [
+      "Physical requests",
+      "Confirm delivery"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {
+      "name": "text",
+      "count": "text"
+    },
+    "rendered_example": "I verified the identity of Yahya Yai Abdullah for all 15 items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_handover_one",
+    "context_group": "spaces.ui",
+    "default_text": "I verified the identity of {name} for this item.",
+    "semantic_meaning": "Confirm the identity of the recipient for one item.",
+    "common_locations": [
+      "Physical requests",
+      "Confirm delivery"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {
+      "name": "text"
+    },
+    "rendered_example": "I verified the identity of Yahya Yai Abdullah for this item.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_heading",
     "context_group": "spaces.ui",
     "default_text": "Physical requests",
@@ -45726,6 +45868,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Number, title or description",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_keep_delivery_location",
+    "context_group": "spaces.ui",
+    "default_text": "Leave blank to keep the recorded location.",
+    "semantic_meaning": "Keep the place recorded at dispatch if the worker leaves the field blank.",
+    "common_locations": [
+      "Physical requests",
+      "Confirm delivery"
+    ],
+    "translator_guidance": "Use the physical place of delivery. The recipient is a separate person.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Leave blank to keep the recorded location.",
     "is_html": false
   },
   {
@@ -46244,6 +46401,54 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Mixed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mixed_dates",
+    "context_group": "spaces.ui",
+    "default_text": "You can send dates directly to the requester for {count} of {total} items. A reviewer must send the other proposals. All items need new approval before picking and dispatch.",
+    "semantic_meaning": "Identify how many items the worker can review in a mixed selection.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {
+      "count": "text",
+      "total": "text"
+    },
+    "rendered_example": "You can send dates directly to the requester for 15 of 100 items. A reviewer must send the other proposals. All items need new approval before picking and dispatch.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mixed_send",
+    "context_group": "spaces.ui",
+    "default_text": "Send dates",
+    "semantic_meaning": "Send dates to the requester or reviewer for each item.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Send dates",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mixed_sent",
+    "context_group": "spaces.ui",
+    "default_text": "Dates sent to the requester and the reviewers for their items.",
+    "semantic_meaning": "Confirm both routes in a mixed selection.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Dates sent to the requester and the reviewers for their items.",
     "is_html": false
   },
   {
@@ -49347,6 +49552,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_send_suggestion",
+    "context_group": "spaces.ui",
+    "default_text": "Approval is on hold. Select “Propose new dates” to check the suggested dates and send them to the requester for acceptance.",
+    "semantic_meaning": "Tell the reviewer how to send a worker suggestion before approval.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Approval is on hold. Select “Propose new dates” to check the suggested dates and send them to the requester for acceptance.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_show_available",
     "context_group": "spaces.ui",
     "default_text": "Show requestable items",
@@ -49416,6 +49636,21 @@
       "number": "integer"
     },
     "rendered_example": "Step 1 of 3",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_submission_window",
+    "context_group": "spaces.ui",
+    "default_text": "Choose an end time after the start time. The delivery window must still be open or in the future when you submit the request.",
+    "semantic_meaning": "Explain the delivery window requirements at submission.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Choose an end time after the start time. The delivery window must still be open or in the future when you submit the request.",
     "is_html": false
   },
   {
@@ -49531,17 +49766,33 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.req_verify_recipient",
+    "message_key": "spaces.ui.req_wait_requester",
     "context_group": "spaces.ui",
-    "default_text": "I verified the recipient",
-    "semantic_meaning": "Physical storage. I verified the recipient",
+    "default_text": "Approval is on hold until the requester accepts the proposed dates.",
+    "semantic_meaning": "Explain why approval is unavailable after a proposal.",
     "common_locations": [
-      "Physical spaces"
+      "Physical requests",
+      "Request details"
     ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
     "parameter_schema": {},
-    "rendered_example": "I verified the recipient",
+    "rendered_example": "Approval is on hold until the requester accepts the proposed dates.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_wait_reviewer",
+    "context_group": "spaces.ui",
+    "default_text": "Approval is on hold. A reviewer must send the suggested dates to the requester for acceptance.",
+    "semantic_meaning": "Explain the reviewer step to other participants.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Use the physical loan terms. Keep each placeholder.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Approval is on hold. A reviewer must send the suggested dates to the requester for acceptance.",
     "is_html": false
   },
   {

@@ -85,7 +85,10 @@ For an upgrade, use the following procedure.
     Arabic drafts and review them before publication.
 18. Apply [migration 164](../database/migrations/164_physical_movement_reasons.sql)
     after migration 163. Synchronize the catalogue and review the Arabic batch hint.
-19. Use the matching API and WebUI. On an upgrade, use the
+19. Apply [migration 165](../database/migrations/165_physical_request_dates_review.sql)
+    after migration 164. Keep existing date suggestions for review. Synchronize
+    the catalogue and review the 11 Arabic drafts.
+20. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -549,7 +552,9 @@ must publish a Site before you can make a new request.
    to limit the results to people who can receive all selected items. Confirm your
    choice with **Use selection**.
 3. Select **Continue**. Enter the start and end of the delivery window in the time
-   zone shown. Set a later return time. Enter the purpose and any delivery instructions.
+   zone shown. Set the end after the start. Use a window that is open or
+   in the future when you submit the request. Set the return after the end.
+   Enter the purpose and any delivery instructions.
 4. Select **Review request**. Use **Edit** to correct a section. Select **Submit request**.
 
 ### When to give an explanation
@@ -622,14 +627,16 @@ visible items. **Mixed status** shows how many items are at each stage.
    Unchecked items stay ready to pick.
 4. In **Request details**, compare **Now** with **Starts** and **Ends** in
    **Delivery window**. Use the time zone in the heading.
-   Select **Dispatch items**. Check the recipient, window and instructions. Use
-   **Dispatch together** for items in the same delivery. A partial dispatch
+   Select **Dispatch items**. Check the recipient, window and instructions.
+   If you know the destination, enter it in **Delivery location**.
+   For example, enter “Head office, room 4”. You can leave this field empty.
+   Use **Dispatch together** for items in the same delivery. A partial dispatch
    leaves other items in the request.
    You can pick early. Wait for the start of the window before dispatch.
    For a date change, follow [Change dates before dispatch](#change-dates-before-dispatch).
 5. **In transit** means that staff recorded dispatch. Check **Dispatched**
    below the status. For separate dispatches, check the time beside each
-   item in transit. Staff can select **Confirm delivery**. The designated recipient can also
+   item in transit. Staff can [confirm delivery](#confirm-a-delivery). The designated recipient can also
    select **Acknowledge receipt** in **My requests**. Confirm only the items
    that arrived. If delivery fails, staff must record the cause and the next action.
 6. On loan, the recipient can select **Request extension** or **Start return**.
@@ -637,6 +644,44 @@ visible items. **Mixed status** shows how many items are at each stage.
    Staff select **Receive return** and record
    the condition and discrepancies. Check the assigned home and box for
    each item before you confirm reshelving.
+
+### Confirm a delivery
+
+1. Open the request in **Staff queue**. Select only the items that
+   arrived. Select **Confirm delivery**. Check the recipient, delivery
+   window and item count. Confirm each dispatch separately.
+2. For up to three items, check the titles and numbers in the list.
+   For more items, select **View affected aggregations**. Use the
+   search field or the page buttons to inspect five items at a time.
+   The check applies to all selected items, including items on other
+   pages. To change the selection, select **Back**.
+3. Check **Delivery location** beside the recipient. **Not recorded**
+   means that the worker did not enter a destination at dispatch.
+   To add or correct the place, select the pencil. Enter the actual
+   location for the selected items. Select **Cancel location edit** or
+   leave the field empty to keep the recorded location.
+4. Verify the recipient once for the selected items. For a manual
+   delivery, check the items against the list and select the identity
+   check box. For a barcode check, follow the steps below.
+5. Select **Confirm delivery**. Wathiq records the location correction,
+   transfers custody to the recipient and changes each confirmed item to
+   **On loan**. Other items stay in their previous state.
+
+#### Check delivery with a scanner
+
+1. Select **Start or resume scanning**. To continue a previous check,
+   open the same delivery with the same items under your account.
+2. Scan the barcode or QR code on each physical item. A box label
+   cannot replace the item labels. Check the count and the marks in
+   the list. Wathiq rejects a duplicate label or an unexpected item.
+   The items stay **In transit**.
+3. Verify the recipient with the check box or scan the recipient's
+   badge once during the item check.
+4. Select **Finish item scans** after you scan all selected items.
+   Scan your own badge. This check identifies the worker.
+5. Check the results and select **Confirm delivery**. To abandon
+   the scan session, select **Discard these scans**. This closes
+   the form without a transfer of custody.
 
 ### Receive a return
 
@@ -735,14 +780,21 @@ the same unchanged items before you close the request.
    window and the return terms. A duration starts at actual dispatch.
 2. If the dates must change, select **Request new dates**. Check the
    affected aggregation numbers. Enter a future start, a later end and
-   a return after the end. Check or enter the cause. Select **Send to reviewer**.
-   To leave without a change, select **Back** before you send the suggestion.
-   The items return to review. They can disappear from a worker's queue
-   until the next approval. Keep collected items in storage.
-3. The reviewer checks the suggestion and uses **Propose new dates**.
-   The requester must accept the offer before approval. Repeat the referral
-   if necessary. Confirm picking again after approval.
-4. If an item is already on loan, use **Request extension**.
+   a return after the end. Check or enter the cause. Select **Back** to
+   leave without a change.
+3. If you can review the items at this Site, select **Send to requester**.
+   Otherwise, select **Send to reviewer**. For a mixed selection, check the
+   count and select **Send dates**. Keep collected items in storage.
+   Items can leave the worker's queue until the next approval.
+4. If the status shows **Reviewer action required**, open **Staff queue**
+   and select **Continue review**. Select **Propose new dates**. Check the
+   worker's dates and select **Send proposal**. This step also applies to
+   suggestions that were pending at the upgrade.
+5. The requester selects **Accept proposed dates** in **My requests**.
+   The reviewer then selects **Continue review** in **Staff queue**.
+   Repeat the referral if necessary. Check availability, approve the new
+   terms and confirm picking again before dispatch.
+6. If an item is already on loan, use **Request extension**.
 
 | Delivery window | Worker action |
 | --- | --- |
@@ -897,7 +949,7 @@ and confirm to discard the session. After completion, select **New scan** or **C
 | --- | --- |
 | Inventory | Select the direct space or subtree. Scan the space and each observed box and aggregation. Finish the item list, scan your own badge, review discrepancies, and confirm. Scan the contents separately when verifying them. |
 | Move | Select the move mode. Scan the destination and the units. For multiple destinations, start the next destination group. Finish the list, scan your badge, review the mappings, and confirm. |
-| Pick, dispatch, or hand over | Open the eligible request lines. Scan the selected items. Check the intended recipient at handover. Scan your badge and confirm. Record custody and **Taken to** at dispatch. |
+| Pick, dispatch, or hand over | Open the eligible request lines. Scan the selected items. Verify the recipient once for the selected delivery. Scan your badge and confirm. Record custody and the optional **Delivery location** at dispatch. |
 | Receive return | Select **Scan labels**. Scan the items you received. Select **Finish item scans** and scan your badge. Record the condition, any discrepancies, the optional staging area. Confirm receipt. |
 | Confirm reshelving | Scan the assigned location, the assigned box if applicable, then each item you put back there. Repeat for the next destination. Select **Finish item scans**. Scan your badge. Confirm placement. |
 | Replace or reprint | To replace a damaged box, scan the old and new boxes and your badge. Review the member and home changes. To reprint, select the existing identity and print its registered label. |

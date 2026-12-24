@@ -417,6 +417,25 @@ maximum was 966 ms. No click exceeded three seconds.
 
 ## Space performance check after each change
 
+The [delivery location checks](verification/physical-delivery-location-2026-12-24.md)
+cover the optional destination at dispatch and the correction at handover.
+Deploy the WebUI and synchronize the catalogue. Review the four new Arabic
+drafts. Revision 1.40 uses the existing API and needs no database migration.
+Check one delivery with a scanner and one without a scanner.
+
+The [delivery checks](verification/physical-delivery-verification-2026-12-24.md)
+cover manual verification, badge scans and the complete 100-item selection.
+Deploy the API and WebUI together. This revision needs no database
+migration. Synchronize the catalogue and review the two new Arabic drafts.
+Check the retired draft and keep its database history. Measure the
+summary, all pages, sorting, searches and denied access.
+
+The [date proposal checks](verification/physical-date-proposals-2026-12-24.md)
+cover migration 165 after 164. Check the delivery window at submission,
+worker and reviewer access, requester acceptance, new approval and the
+history. Check the next action in English and Arabic. Keep the original
+performance baseline for comparison.
+
 The [self-approval checks](verification/physical-self-approval-2026-12-23.md)
 cover request and loan extension approval. Apply migration 163 after 162.
 Install the matching API and WebUI. Synchronize the catalogue and review

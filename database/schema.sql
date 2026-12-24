@@ -16225,7 +16225,13 @@ BEGIN
                IS DISTINCT FROM (OLD.proposed_start,OLD.proposed_end,OLD.proposed_return))) THEN
             RAISE EXCEPTION 'Invalid change to request terms' USING ERRCODE='23514';
         END IF;
-        IF TG_OP='INSERT' AND NEW.action='submit' AND NEW.version=1 AND NEW.state='submitted' THEN RETURN NEW; END IF;
+        IF TG_OP='INSERT' AND NEW.action='submit' AND NEW.version=1 AND NEW.state='submitted' THEN
+            IF NEW.starts_at>=NEW.ends_at OR NEW.ends_at<clock_timestamp() THEN
+                RAISE EXCEPTION 'Invalid delivery window at submission'
+                    USING ERRCODE='23514', CONSTRAINT='physical_request_submit_window';
+            END IF;
+            RETURN NEW;
+        END IF;
         IF TG_OP='UPDATE' AND OLD.state NOT IN ('cancelled','rejected') AND NEW.version=OLD.version+1
           AND (NEW.id,NEW.request_id,NEW.aggregation_id)=(OLD.id,OLD.request_id,OLD.aggregation_id)
           AND (CASE NEW.action
@@ -16283,6 +16289,10 @@ BEGIN
         || coalesce((SELECT jsonb_build_object('custodian_id',cs.custodian_id,'taken_to',cs.taken_to,
             'last_space_id',cs.last_space_id,'current_site_id',sp.site_id) FROM public.physical_custody cs
             LEFT JOIN public.spaces sp ON sp.id=cs.last_space_id WHERE cs.line_id=NEW.id),'{}'::jsonb);
+    -- Keep both events. Send the notice with the proposal in the same transaction.
+    IF NEW.action='request_dates' AND current_setting('app.physical_request_direct_proposal',true)='on' THEN
+        RETURN NEW;
+    END IF;
     IF NEW.action IN ('dispatch','approve_extension','receive') THEN PERFORM public.refresh_physical_loan_alarms(NEW); END IF;
     IF NEW.action IN ('pick','dispatch','handover','failed_delivery','return_transit','receive','reshelve','extend','approve_extension','reject_extension','recall') THEN
         PERFORM public.notify_physical_loan(NEW.id,NEW.action);

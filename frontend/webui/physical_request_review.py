@@ -134,7 +134,7 @@ def decision_panel(
                     referred_to_id=people.value or None,
                 )
             elif action == "propose":
-                payload["window"] = read_window(dates)
+                payload["window"] = read_window(dates, original=defaults)
             elif action == "approve" and terms.value == "fixed":
                 value = date_filter(deadline[0].value, deadline[1].value)
                 if not value:

@@ -21,6 +21,7 @@ from .physical_request_views import (
     STATUS,
     arrow,
     booking_status,
+    date_guidance,
     steps,
     tr,
 )
@@ -493,7 +494,7 @@ def group_dialog(
 
             change_dates(page, members, dialog)
             return
-        if op in DEADLINE_ACTIONS or op in RETURN_ACTIONS:
+        if op in DEADLINE_ACTIONS or op in RETURN_ACTIONS or op == "handover":
             form(page, members, op, parent=dialog, notes=notes)
             return
         if op == "dispatch" and issue_for(members, datetime.now(timezone.utc)):
@@ -814,6 +815,10 @@ def group_dialog(
                 with ui.column().classes("gap-0"):
                     ui.label(count).classes("font-bold text-sm").props("role=status")
                     timing.warning(date_rows, bar)
+                    for key in dict.fromkeys(filter(None, map(date_guidance, active.values()))):
+                        ui.label(tr(key)).classes(
+                            "text-sm text-amber-900"
+                        ).props("data-date-guidance")
                 if hint:
                     ui.label(hint).classes(MUTED)
             if not reviewing and (pending or (review_count and not n)):

@@ -26,6 +26,7 @@ RETIRED_DRAFTS = {
     "spaces.ui.req_scan_help_reshelve",
     "spaces.ui.req_site_days",
     "spaces.ui.req_verify_home",
+    "spaces.ui.req_verify_recipient",
 }
 
 

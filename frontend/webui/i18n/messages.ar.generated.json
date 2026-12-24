@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "589f64671f7992fa4419ac683b261c1321f2bff1e906fbd720126f78d8f975ae",
+  "catalogue_sha256": "86fbb8c486df338842197da382ffcec71a56495b5f7a7cd25160230dea9d04fb",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -36609,6 +36609,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_accept_to_continue",
+      "translated_text": "اقبل المواعيد المقترحة في «طلباتي» ليتمكّن المراجع من متابعة إجراءات الموافقة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_actions",
       "translated_text": "إجراءات العنصر",
       "quality_flags": [],
@@ -36875,6 +36890,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_cancel_location_edit",
+      "translated_text": "إلغاء تعديل مكان التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "delivery-location-v1",
+        "generated_at": "2026-12-24T15:20:54.975117+00:00",
+        "batch_id": "delivery-location-20261224152054"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_cancelled",
       "translated_text": "ملغى",
       "quality_flags": [],
@@ -37078,6 +37108,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_delivery_location",
+      "translated_text": "مكان التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "delivery-location-v1",
+        "generated_at": "2026-12-24T15:20:54.975117+00:00",
+        "batch_id": "delivery-location-20261224152054"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_details",
       "translated_text": "تفاصيل الطلب",
       "quality_flags": [],
@@ -37086,6 +37131,51 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_direct_dates",
+      "translated_text": "يمكنك إرسال هذه المواعيد مباشرةً إلى مقدّم الطلب. بعد قبوله، يجب الموافقة على الطلب مجدداً وتأكيد التجهيز قبل الإرسال.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_direct_send",
+      "translated_text": "إرسال إلى مقدّم الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_direct_sent",
+      "translated_text": "أُرسلت المواعيد إلى مقدّم الطلب لقبولها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
       }
     },
     {
@@ -37152,6 +37242,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_edit_delivery_location",
+      "translated_text": "تعديل مكان التسليم",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "delivery-location-v1",
+        "generated_at": "2026-12-24T15:20:54.975117+00:00",
+        "batch_id": "delivery-location-20261224152054"
       }
     },
     {
@@ -38578,6 +38683,36 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_handover_all",
+      "translated_text": "تحققت من هوية المستلم {name} لجميع العناصر وعددها {count}.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "handover-v1",
+        "generated_at": "2026-12-24T08:55:28.680380+00:00",
+        "batch_id": "handover-20261224085528"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_handover_one",
+      "translated_text": "تحققت من هوية المستلم {name} لهذا العنصر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "handover-v1",
+        "generated_at": "2026-12-24T08:55:28.680380+00:00",
+        "batch_id": "handover-20261224085528"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_heading",
       "translated_text": "الطلبات المادية",
       "quality_flags": [],
@@ -38685,6 +38820,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_keep_delivery_location",
+      "translated_text": "اترك الحقل فارغًا للإبقاء على مكان التسليم المسجّل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "delivery-location-v1",
+        "generated_at": "2026-12-24T15:20:54.975117+00:00",
+        "batch_id": "delivery-location-20261224152054"
       }
     },
     {
@@ -39182,6 +39332,51 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mixed_dates",
+      "translated_text": "يمكنك إرسال المواعيد المقترحة مباشرةً إلى مقدّم الطلب لقبولها لعدد {count} من أصل {total} من العناصر. يجب أن يرسل المراجع المقترحات الأخرى. تتطلب جميع العناصر موافقة جديدة قبل التجهيز والإرسال.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mixed_send",
+      "translated_text": "إرسال المواعيد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mixed_sent",
+      "translated_text": "أُرسلت المواعيد إلى مقدّم الطلب والمراجعين، كلٌّ حسب العناصر المعنيّ بها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
       }
     },
     {
@@ -42039,6 +42234,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_send_suggestion",
+      "translated_text": "الموافقة معلّقة. اختر «اقتراح مواعيد جديدة» للتحقق من المواعيد المقترحة وإرسالها إلى مقدّم الطلب لقبولها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_show_available",
       "translated_text": "عرض العناصر المتاحة للطلب",
       "quality_flags": [],
@@ -42091,6 +42301,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_submission_window",
+      "translated_text": "اختر وقت انتهاء بعد وقت البدء. عند تقديم الطلب، يجب أن تكون فترة التسليم سارية أو أن تبدأ في المستقبل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
       }
     },
     {
@@ -42182,14 +42407,33 @@
       }
     },
     {
-      "message_key": "spaces.ui.req_verify_recipient",
-      "translated_text": "تحققت من المستلم",
+      "message_key": "spaces.ui.req_wait_requester",
+      "translated_text": "الموافقة معلّقة إلى أن يقبل مقدّم الطلب المواعيد المقترحة.",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
         "source_origin": "generated",
         "source_status": "draft",
-        "generator": "Codex"
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_wait_reviewer",
+      "translated_text": "الموافقة معلّقة. يجب أن يرسل المراجع المواعيد المقترحة إلى مقدّم الطلب لقبولها.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "date-review-v1",
+        "generated_at": "2026-12-24T05:41:46.039221+00:00",
+        "batch_id": "date-review-20261224054146"
       }
     },
     {

@@ -1478,6 +1478,16 @@ settings are required.
 
 Apply migration `118_converted_preview_renditions.sql` to existing databases before deploying the updated API, WebUI and session-cleanup worker. Restart those services after the migration. Each viewer retains one temporary PDF per visited converted component until close. While the viewer is open and connected, it renews its renditions every 2 minutes. Each successful renewal or authorized read sets the expiry to 10 minutes from that request. If the viewer is abandoned, the cleanup worker removes expired renditions on its next eligible pass (every 60 seconds by default). After a long sleep or disconnection, returning to the component may require a fresh conversion. Viewer-scoped reuse requires no migration beyond 118. The unlogged rendition tables contain temporary document bytes. For logical backups, exclude their data and retain their schema. See [converted preview cleanup and deployment](../specs/optimize-preview-rendering.md#cleanup-and-deployment) for table names, expiry and backup options.
 
+### Delivery windows and date proposals
+
+Apply [migration 165](../database/migrations/165_physical_request_dates_review.sql)
+after 164. Install the matching API and WebUI. Restart both services.
+Synchronize the catalogue and review the 11 Arabic drafts. Check the
+[date proposal workflow](physical-space-operations.md) with a worker who
+can review and a worker who cannot review. Earlier suggestions still
+require a reviewer to send the dates. Do not change old requests during
+the upgrade. A new database uses the current schema.
+
 ### Movement and physical request explanations
 
 Apply [migration 164](../database/migrations/164_physical_movement_reasons.sql)

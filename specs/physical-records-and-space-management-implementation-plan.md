@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.20, 24 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.23, 24 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,9 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.23 adds the delivery location checks to Phase 7.
+Revision 1.22 adds the delivery verification checks to Phase 7.
+Revision 1.21 applies the new date rules to Phases 6 and 7.
 Revision 1.19 applies the 28 explanation rules to Phases 6 and 7.
 Revision 1.18 separates receipt and reshelving in Phase 7.
 
@@ -124,7 +127,7 @@ SPM-03, SPM-04, SPM-11, and SPM-12.
    details.
 6. Map movement fields to the existing final-destruction rules
    **before Phase 3 writes movement events**. Record which facts, times, identifiers, address
-   details, and custody fields the system can keep. Specify the treatment of reasons, Taken to,
+   details, and custody fields the system can keep. Specify the treatment of reasons, outside locations,
    and personal delivery notes. Cover all linked copies, including box, request, scan, and
    global history. Identify how the finalizer protects other items in a shared event. Reuse
    `disposition_private.minimize_unit_history` and the existing event visibility checks.
@@ -402,6 +405,27 @@ new decision replaces the previous terms.
 **Depends on Phases 3 to 6.** Primary requirements are SPM-09 and SPM-10. This phase completes
 custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
 
+For revision 1.40, check [Delivery location](physical-records-and-space-management.md#confirm-delivery)
+in English and Arabic. Dispatch with and without a location. Check the
+summary and pencil control on wide and narrow screens. Test an empty
+edit, a cancelled edit and a correction. Verify the location in each
+custody record after manual and scanned deliveries. Check that the
+recipient and instructions stay the same. Keep the return controls.
+
+For revision 1.39, check [Confirm delivery](physical-records-and-space-management.md#confirm-delivery)
+in English and Arabic. Test one manual check, one recipient badge,
+a wrong badge and missing item scans. Check that the worker badge is
+still necessary after the item scans. Test separate dispatches, a
+change of access and an old version. Verify all 20 pages of 100 items.
+Check the selection after a search and custody after a retry.
+
+For revision 1.38, check the [delivery window and proposal rules](physical-records-and-space-management.md#delivery-window-and-date-proposals)
+in Phases 6 and 7. Test equal limits, an expired window and an open window.
+Check a worker with and without review access. Verify each route, requester
+acceptance, fresh approval, the two events and the single proposal notice.
+Check the instructions in both languages. Verify that migration 165
+keeps earlier request lines and custody records.
+
 For revision 1.37, check [movement reasons](physical-records-and-space-management.md#movement-reasons)
 in Phases 3 to 5. Test ordinary placement without a reason, conditional
 notes, required exceptions and inherited events. In Phases 6 and 7, test
@@ -459,7 +483,7 @@ and history on each item through return. Verify the upgrade through migration 15
    shared commands and scanner workbench. Recheck authority, recipient access, approvals, and
    surviving physical holdings before dispatch. Prevent dispatch of an item destroyed after
    approval. Store `-3` in `current_space_id` during outside custody. Record the custodian
-   and Taken to. Preserve the assigned home.
+   and the delivery or return location. Preserve the assigned home.
 2. Support explicit item subsets, failed delivery, extensions, recall, and partial return.
    From dispatch until confirmed reshelving, block a change to Digital for the requested
    aggregation and the dispatched unit. Check concurrent dispatch and medium changes.

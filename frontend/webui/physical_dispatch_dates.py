@@ -44,6 +44,15 @@ def terms(page, row):
 def change_dates(page, rows, parent, previous=None):
     line = rows[0]
     key = line["request_id"]
+    direct = sum(bool(row.get("manage")) for row in rows)
+    if direct == len(rows):
+        hint, send, sent = tr("direct_dates"), "direct_send", "direct_sent"
+    elif direct:
+        hint = tr("mixed_dates", count=direct, total=len(rows))
+        send, sent = "mixed_send", "mixed_sent"
+    else:
+        hint, send, sent = tr("pick_hold"), "pick_send", "pick_sent"
+    defaults = dict(line, return_at=line.get("approved_deadline") or line["return_at"])
     receipt = {}
     saving = False
 
@@ -61,7 +70,7 @@ def change_dates(page, rows, parent, previous=None):
                 action="request_dates",
                 **({"reason": reason.value.strip()} if reason is not None else {}),
                 lines=refs(rows),
-                window=read_window(dates),
+                window=read_window(dates, original=defaults),
             )
             if receipt.get("payload") != payload:
                 receipt.update(payload=payload, command_id=str(uuid4()))
@@ -84,7 +93,7 @@ def change_dates(page, rows, parent, previous=None):
         parent.close()
         if page.active():
             # A worker can lose access when the items return to review.
-            ui.notify(tr("pick_sent"), type="positive")
+            ui.notify(tr(sent), type="positive")
             await page.table.load()
 
     with (
@@ -100,7 +109,7 @@ def change_dates(page, rows, parent, previous=None):
             "w-full p-3 bg-blue-50 rounded-lg items-center gap-2 text-sky-950"
         ):
             ui.icon("event", color="primary")
-            ui.label(tr("pick_hold")).classes("flex-1 text-sm")
+            ui.label(hint).classes("flex-1 text-sm")
         ui.label(" · ".join(r["aggregation_number"] for r in rows)).props(
             "dir=ltr"
         ).classes("text-primary font-bold text-sm break-words max-h-20 overflow-auto")
@@ -116,15 +125,7 @@ def change_dates(page, rows, parent, previous=None):
         )
         with ui.element("div").classes("w-full grid grid-cols-1 sm:grid-cols-3 gap-2"):
             dates = {
-                k: page.date_input(
-                    k,
-                    (
-                        (line.get("approved_deadline") or line[k])
-                        if k == "return_at"
-                        else line[k]
-                    ),
-                    required=True,
-                )
+                k: page.date_input(k, defaults[k], required=True)
                 for k in DATE_FIELDS
             }
         # Show a cause only when it applies to the complete selection.
@@ -149,7 +150,7 @@ def change_dates(page, rows, parent, previous=None):
             back = ui.button(tr("route_back"), on_click=dialog.close).props(
                 "flat no-caps data-dates-back"
             )
-            save = ui.button(tr("pick_send"), icon="send", on_click=submit).props(
+            save = ui.button(tr(send), icon="send", on_click=submit).props(
                 "unelevated no-caps data-dates-send"
             )
             save.set_enabled(ready())

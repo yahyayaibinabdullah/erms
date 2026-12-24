@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.37, 24 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.40, 24 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,9 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.40 specifies the [delivery location at dispatch and handover](#confirm-delivery).
+Revision 1.39 specifies [recipient verification for one delivery](#confirm-delivery).
+Revision 1.38 specifies the [delivery window and date proposals](#delivery-window-and-date-proposals).
 Revision 1.37 specifies [movement reasons](#movement-reasons) and changes
 [request rules 4, 11 and 21](#explanations-for-physical-requests).
 Revision 1.36 changes [rule 7](#explanations-for-physical-requests) for approval by the requester.
@@ -1154,8 +1157,8 @@ lines can be processed in explicit subsets. Never omit a failed item from a conf
 | Inventory | Choose direct space or subtree. Scan the space, each observed item or box, then own badge. Review discrepancies. | Save the attributed observations. A box scan cannot verify unseen contents. |
 | Bulk assignment or move | Select mode. Scan destination, boxes or items, then own badge. For several destinations, verify each terminal mapping. | Commit the whole group or none. A single slot cannot take several boxes. |
 | Pick list | Open the approved request. Scan selected items and own badge. Review mismatches. | Record which items the worker picked. The return clock starts at actual dispatch. |
-| Dispatch | Open eligible lines. Scan departing items and own badge. Check custody and Taken to. | Record actual dispatch, outside location, custody, and per-line deadline. Keep each item's return claims. |
-| Delivery or handover | Scan items on dispatched lines. Verify the intended recipient, by badge if available. Scan own badge. | Record actual handover, recipient, time, and affected lines. |
+| Dispatch | Open eligible lines. Scan departing items and own badge. Check custody and the optional delivery location. | Record actual dispatch, outside location, custody, and per-line deadline. Keep each item's return claims. |
+| Delivery or handover | Scan items on dispatched lines. Verify the recipient once for the selected delivery. Use the recipient badge if available. Scan your own badge. | Record actual handover, recipient, time, and affected lines. |
 | Return receipt | Scan the returned items and your badge. Record the condition. Add discrepancies and a staging area if applicable. | Transfer custody to the worker. Stop borrower reminders for received lines. Keep reshelving open. |
 | Reshelving | Scan the assigned destination, the assigned box if applicable, and the items. Repeat for each destination. Scan your badge. | Check each home and box again. Record placement and complete only the verified lines. A different home requires a governed reassignment. |
 | Label reprint | Scan the existing entity or find it by authorized lookup. Review the identity and select reprint. | Print the same identifier. Preserve the box and its placements. |
@@ -1241,6 +1244,35 @@ Record a recall and notify participants.
 Receipt records the actual items, condition, and discrepancies. Close each line after confirmed
 reshelving to its current assigned home.
 
+#### Delivery window and date proposals
+
+For a new request, require a delivery end after the start. The end must
+not have passed at submission. A delivery window that has started is valid
+until its end. Require a return after the end. Compare instants in UTC.
+Return each delivery and proposal instant in UTC with the suffix `Z`.
+Keep the precision of a saved instant when the user leaves the value unchanged.
+Apply the check to the complete request. Reject all items if the check
+fails. Keep the result of a successful command for a retry.
+
+For each selected item, check the worker's review authority at that Site.
+Use the existing permissions and the following rules.
+
+| Worker authority | Action and result |
+| --- | --- |
+| Fulfilment and review | **Send to requester** records the suggestion and the reviewer proposal in one transaction. Send the notice for the proposal only. |
+| Fulfilment only | **Send to reviewer** records a suggestion. A reviewer must check it and send a proposal. |
+| Different authority across the selection | **Send dates** shows the number that go directly to the requester. Apply the applicable rule to each item in one transaction. |
+
+Keep both events for a combined action. Record the actor, times, versions
+and dates. Apply rule 11 to the worker action once. An approval grant alone
+does not give review authority. Keep earlier suggestions for reviewer action.
+
+In the details and review, explain why approval is unavailable. Identify
+the next action for a reviewer or requester. Show each instruction once
+for the selected items with the same condition. Keep the status of each
+item visible. Only the requester can accept a proposal. Acceptance returns
+the item to review for a new decision.
+
 #### Advance approval during an earlier loan
 
 When the requester accepts new dates, show the acceptance in **Request
@@ -1299,7 +1331,7 @@ field for submission. The request wizard keeps its steps.
 | 15 | Open or print a picklist | No | Keep custody unchanged. |
 | 16 | Confirm picked items | No | Use the checked or scanned items. |
 | 17 | Dispatch items together or separately | No | Record custody and time. Keep the partial dispatch warning. |
-| 18 | Confirm delivery | No | Verify the recipient. Record the worker and recipient. |
+| 18 | Confirm delivery | No | Verify the recipient once per delivery. Record the worker and recipient for each item. |
 | 19 | Acknowledge receipt | No | Keep the recipient's confirmation. |
 | 20 | Report failed delivery | Yes | Record the cause and the next action separately. |
 | 21 | Request an extension | Optional | Require the new deadline once. Permit a note. |
@@ -1362,6 +1394,58 @@ the other items ready to pick. Dispatch compatible items to one recipient in
 one window with the same instructions. Warn before a partial dispatch. Keep
 different dispatches separate for delivery confirmation and failed delivery.
 
+#### Confirm delivery
+
+Use one recipient check for the selected items in one request. All items
+must be **In transit** to the same recipient in the same dispatch. Compare
+recipient IDs and dispatch instants. A name or a displayed time alone
+cannot identify a delivery. Keep separate confirmations for separate
+deliveries, including two dispatches to the same person.
+
+At dispatch, put the optional **Delivery location** field beside the
+recipient. Use free text for the destination. Keep the recipient identity,
+delivery instructions and location separate. Do not copy the instructions
+or the recipient name into the field.
+
+At handover, show the recorded **Delivery location** beside the recipient.
+Show **Not recorded** for an empty location. If the locations differ,
+show **See item details**. Show the pencil control in each case.
+Open the field in place with the common value, if any. Let the worker
+cancel the edit. An empty field keeps each item's recorded location.
+Apply a correction to the selected items only when the worker confirms
+delivery. Use the same rule for manual and scanned deliveries. **Back**
+and **Close** discard the edit. Show the delivery location in the
+request details for items in transit to the recipient or on loan.
+
+Show the recipient and delivery window once. Put one clear check box
+below these details. Include the recipient name. For more than one
+item, include the full count. Keep **Confirm delivery** unavailable
+until the worker verifies the recipient. Do not require a reason.
+
+Show up to three items as compact rows. For a larger selection, show
+the count and a control to open the list. Support a search by title or
+aggregation number. Sort and select five items per page on the server.
+Check access to all selected items before each read. The visible rows
+do not change the selection. Keep the recipient check when the worker
+searches, changes the order, or changes the page. **Back** returns to
+the previous selection. Do not reuse a manual check on a new form.
+
+For a manual delivery, the worker checks the identity once. Item and
+badge scans are optional on this path. **Start or resume scanning**
+opens the worker's scan session for the selected delivery. Check each
+label against the selected physical units. Reject unexpected and
+duplicate scans. Keep custody unchanged until confirmation.
+In scan mode, one valid recipient badge can set the same check. A different
+badge cannot verify the recipient. Keep the result for the same scan
+session. Show scan progress for the full selection and the scan result
+for each visible item. Require all item scans and the final worker badge
+in scan mode. A recipient badge alone cannot complete delivery.
+
+Check the selection, versions and access again at confirmation. Reject
+a mixed delivery. If one item fails a check, do not change any item.
+Record each item, worker, recipient and handover time. Keep a separate
+custody record and history for each item. Leave unselected items unchanged.
+
 #### Printed picklist and date changes before dispatch
 
 Use the selected approved items from one request. Check the version, current
@@ -1392,7 +1476,8 @@ future start, a later end and a return after the end. Apply rule 11. Apply the
 change to the selected items in one transaction. Record the worker, reason
 and suggested dates. Return these items to review. Clear the previous
 approval and allocation. Keep the original dates until the requester accepts
-the reviewer's proposal. Prevent direct acceptance of a worker suggestion.
+the reviewer's proposal. Apply the [date proposal rules](#delivery-window-and-date-proposals).
+Prevent acceptance of a suggestion until a reviewer sends a proposal.
 Require a new approval and repeat any required referral. Check access,
 availability and conflicts again. Confirm picking again before dispatch.
 Keep the history and leave other items unchanged. After dispatch, use the
@@ -1415,9 +1500,11 @@ Store `-3` in `current_space_id` for the item in custody. Keep its `assigned_spa
 Display **Outside registered spaces** even when the parent has a physical location. Use the
 same system row for all borrowers.
 
-Provide free-text **Taken to** for the external place or organization, for example “Sharjah
-Police” or “Sessions Courts”. Show it with the custodian and outside state. Record changes in
-movement or custody history. After return, stop showing the former destination as current.
+Use **Delivery location** for the external place or organization at
+dispatch and handover, for example “Sharjah Police” or “Sessions Courts”.
+Keep **Taken to** for return transit. Show the place with the custodian
+and outside state. Record changes in movement or custody history. After
+return, stop showing the former destination as current.
 
 #### Receipt and reshelving — SPM-09, SPM-10
 
@@ -1795,7 +1882,7 @@ Physical destruction confirmation changes what is in storage (section 5.3). Fina
 separately applies Wathiq's existing rules for keeping or removing event details. In Phase 1,
 map each movement field to those rules. Specify which event facts and identifiers survive and
 which details the finalizer must remove. Cover address snapshots, custody, reasons,
-**Taken to**, and free-text delivery instructions. For example, the date of a move and a
+the delivery or return location, and free-text delivery instructions. For example, the date of a move and a
 delivery note that identifies a person need separate treatment.
 
 Apply the same rule wherever the destroyed item's details occur, including aggregation, box,
@@ -1976,8 +2063,9 @@ checks.
 Show timing warnings during picking and dispatch. Use the worker's time
 zone. Show **View dates** during picking and the dates directly at dispatch.
 Show the current time, delivery limits and return terms. Provide **Request
-new dates** before dispatch. Show the worker's suggestion to the reviewer.
-Keep the existing review, requester acceptance and approval controls.
+new dates** before dispatch. Show who will receive the dates before the worker
+sends them. For a pending suggestion, set the initial values in **Propose new
+dates** to the worker's dates. Keep requester acceptance and approval separate.
 
 Show **Request physical items** to a user with the creation privilege. If no Site is
 published, disable this button and explain why. Keep existing requests accessible.
@@ -2000,7 +2088,9 @@ Publication alone does not make an item eligible.
    receive them all. Do not identify which items that person cannot view.
    Keep selections across pages. Use the last submitted filters for paging.
 2. **Delivery**. Show the working time zone. Collect the delivery window and proposed
-   return. Require the purpose for a new request. Delivery instructions are optional.
+   return. Check the [delivery window](#delivery-window-and-date-proposals)
+   before review and again at submission. Keep the entries after an error.
+   Require the purpose for a new request. Delivery instructions are optional.
    Require an explanation only for a change after approval.
 3. **Review**. Show the selected items, recipient and delivery data. Allow edits before
    submission. Show that each item has a separate decision.
@@ -2047,7 +2137,7 @@ December compatibility review. Revision 1.2 records the approved location values
 
 | Decision | Approved rule |
 | --- | --- |
-| D1 | Track outside custody and free-text Taken to. Preserve the assigned home. |
+| D1 | Track outside custody and the free-text delivery or return location. Preserve the assigned home. |
 | D2 | A slot holds one box. Set Site box usage and limits. Reserve homes and permit configured limits without slots. |
 | D3 | Handle physical and mixed holdings. Confirm which items physically accompany a move. |
 | D4 | Staff resolve conflicts and may refer requests. Apply view access, reapproval, and the qualified governance self-approval exception. |
@@ -2089,12 +2179,12 @@ the phase that owns each requirement.
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
 | SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
-| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason rules, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
+| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, delivery and return locations, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason rules, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |
-| SPM-09 Requests | Test one, ten, 50 and 100 items. Check page selection, cancellation, atomic decisions and retry. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
+| SPM-09 Requests | Test one, two, ten, 50 and 100 items. Check one recipient per dispatch, badge and manual checks, separate dispatches and a search across all 20 pages. Check page selection, cancellation, atomic decisions and retry. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
 | SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. Check 22 inactive types on installation and 44 published templates after activation. Test rollback and repeat deployment. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |

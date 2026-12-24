@@ -7,7 +7,7 @@ from uuid import uuid4
 from nicegui import ui
 
 from .api_client import ApiError
-from .physical_extension import DIVIDER, FRAME, HEAD, MUTED, ROW, pager
+from .physical_loan_items import DIVIDER, FRAME, HEAD, MUTED, ROW, pager
 from .physical_request_group_views import (
     arrow,
     badge,
