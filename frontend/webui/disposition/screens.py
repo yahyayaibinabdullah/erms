@@ -169,7 +169,14 @@ def addition_feedback(*, container, active, result, labels, job_number):
         ui.button(text('addition_view_failures',count=len(failures)),icon='error_outline',on_click=show_failures).props('outline no-caps')
 
 
+def _creation_context_ready(context):
+    roles = context.get('roles') if isinstance(context, dict) else None
+    return isinstance(roles, list) and all(isinstance(role, dict) and 'id' in role for role in roles)
+
+
 async def create_dialog(*, api, context, bind_remote, active, on_error, after, owner_suggestion=None):
+    if not _creation_context_ready(context):
+        return
     save_state={'ready':False}
     def build(alive):
         kind=ui.select({k:text(k) for k in TYPES},value=(owner_suggestion or {}).get('job_type') or TYPES[0],label=text('job_type')).props('outlined dense').classes('w-full')
@@ -289,8 +296,7 @@ async def jobs_screen(*, api, container, active, on_error, bind_remote, open_job
     saved=saved or {}
     with container, ui.card().classes('detail-surface messaging-workspace w-full p-5 gap-4') as host:
         def alive():return active() and not host._deleted
-        context_task=asyncio.create_task(api.disposition_page('context'))
-        context={}
+        context = None
         def disclosure_changed(event):
             if alive():remember_filters(bool(event.value))
         with ui.expansion(text('filters'),icon='filter_alt',value=bool(filters_expanded),on_value_change=disclosure_changed).classes('w-full'):
@@ -305,7 +311,12 @@ async def jobs_screen(*, api, container, active, on_error, bind_remote, open_job
         with ui.row().classes('w-full justify-between gap-3'):
             ui.button(text('refresh'),icon='refresh',on_click=lambda:page.load()).tooltip(text('refresh')).props('outline no-caps')
             async def created(result):await open_job(result['id'])
-            ui.button(text('create'),icon='add',on_click=lambda:create_dialog(api=api,context=context,bind_remote=bind_remote,active=alive,on_error=on_error,after=created)).tooltip(text('create')).props('no-caps')
+            create_button = ui.button(
+                text('create'), icon='add',
+                on_click=lambda: create_dialog(api=api, context=context, bind_remote=bind_remote,
+                                               active=alive, on_error=on_error, after=created),
+            ).tooltip(text('create')).props('no-caps')
+            create_button.disable()
         def read_filters():
             return dict(query=search.value,lifecycle=lifecycle.value,job_type=kind.value,
                         owner=owner.value,assignee=assignee.value,unassigned=unassigned.value)
@@ -332,7 +343,9 @@ async def jobs_screen(*, api, container, active, on_error, bind_remote, open_job
         page.table.add_slot('body-cell-actions','''<q-td :props="props"><q-btn flat dense icon="open_in_new" aria-label="'''+escape(text('open'))+'''" @click="$parent.$emit('open-job', props.row.id)"><q-tooltip>'''+escape(text('open'))+'''</q-tooltip></q-btn></q-td>''')
         page.table.on('open-job',lambda event:open_job(event.args))
         search.on('keydown.enter',apply_filters)
-        context,_=await asyncio.gather(context_task,page.load())
+        context, _ = await asyncio.gather(api.disposition_page('context'), page.load())
+        if alive() and _creation_context_ready(context):
+            create_button.enable()
 
 
 async def eligibility_screen(*, api, container, active, on_error, bind_remote, open_job, open_resource,

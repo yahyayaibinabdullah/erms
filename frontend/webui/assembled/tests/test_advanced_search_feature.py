@@ -2,7 +2,7 @@
 import pytest
 from nicegui import ui
 from frontend.webui.api_client import ApiError
-from frontend.webui.assembled.tests.test_application import assembled,login,current_page,drawer_buttons,click_one,eventually
+from frontend.webui.assembled.tests.test_application import assembled,disposable_only,login,current_page,drawer_buttons,click_one,eventually
 from frontend.webui.assembled.tests.test_shared_entity_controls import plain
 from frontend.webui.assembled.tests.test_security_feature import opened
 from frontend.webui.i18n_catalogue import render_message_plain as t
@@ -48,3 +48,50 @@ async def test_saved_query_administration_is_hidden_and_denied_for_viewer(assemb
     assert not any(plain(b)==t('privilege.search.saved_search.administrator.name') for b in drawer_buttons(user))
     with pytest.raises(ApiError) as error:await user.api_clients[0].saved_search_administration(limit=25,offset=0)
     assert error.value.status_code==403
+
+
+async def test_date_validation_and_server_error_recovery(assembled, monkeypatch, disposable_only):
+    """Invalid local times stop submission. A date error identifies the field."""
+    from frontend.webui.locale_services import set_locale_context
+
+    user = assembled
+    await login(user)
+    await enter(user)
+    api = user.api_clients[0]
+    search = 'webui.select_advanced_search.button.search_97989f23'
+    save = 'webui.refresh_saved_actions.text.save_search_76b8ff5b'
+    actual_search = api.search_request
+    sent = []
+
+    async def reject_first(resource, payload, **options):
+        sent.append(payload['where'])
+        if len(sent) == 1:
+            raise ApiError(422, "invalid datetime value for field 'date_originated'")
+        return await actual_search(resource, payload, **options)
+
+    monkeypatch.setattr(api, 'search_request', reject_first)
+    with user:
+        set_locale_context('en', 'America/New_York')
+        field = next(e for e in user.client.elements.values() if isinstance(e, ui.select)
+                     and 'date_originated' in e.options and 'id' not in e.options)
+        field.value = 'date_originated'
+        op = next(e for e in user.client.elements.values() if isinstance(e, ui.select)
+                  and 'gt' in e.options)
+        op.value = 'gt'
+        date = input_for(user, 'webui.render_condition.input.value_8dc59edc')
+        feedback = next(e for e in date.descendants() if isinstance(e, ui.label) and e.props.get('role') == 'alert')
+        date.value = '2025-03-09T02:30'
+        assert 'does not exist' in feedback.text
+        assert not buttons(user, search)[0].enabled and not buttons(user, save)[0].enabled
+        assert not sent
+        date.value = '2025-01-01T08:25'
+        assert not feedback.text and buttons(user, search)[0].enabled
+    click_one(user, buttons(user, search))
+    await eventually(lambda: feedback.text and 'Date originated' in feedback.text)
+    assert sent == [{'and': [{'field': 'date_originated', 'operator': 'gt', 'value': '2025-01-01T13:25:00Z'}]}]
+    with user:
+        date.value = '2025-01-01T08:26'
+        assert not feedback.text
+    click_one(user, buttons(user, search))
+    await eventually(lambda: any('compact-result-item' in e.classes for e in user.client.elements.values()))
+    assert len(sent) == 2 and not user.api_failures

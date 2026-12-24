@@ -2,7 +2,7 @@
 import pytest
 from nicegui import ui
 from frontend.webui.assembled.tests.test_application import assembled,login,current_page,drawer_buttons,click_one,eventually
-from frontend.webui.assembled.tests.test_shared_entity_controls import plain
+from frontend.webui.assembled.tests.test_shared_entity_controls import plain, visible_text
 from frontend.webui.i18n_catalogue import render_message_plain as t
 
 pytest_plugins=['nicegui.testing.user_plugin']
@@ -28,6 +28,13 @@ async def choose_missing(user, form, side):
     with user:
         next(e for e in panel.descendants() if isinstance(e,ui.expansion) and plain(e)==t("spaces.ui.other_locations")).open()
     click_one(user,[b for b in panel.descendants() if isinstance(b,ui.button) and b.props.get("aria-label","").endswith(t("spaces.ui.mark_missing"))])
+    accept, = (b for b in panel.descendants() if "data-use-location" in b.props)
+    assert accept.visible and accept.enabled and plain(accept) == t("spaces.ui.loc_use")
+    click_one(user, [accept])
+    placement, = (e for e in form.descendants() if e.props.get("data-placement-side") == side)
+    label = t(f"entity_metadata.field.{side}_location")
+    space, = (e for e in placement.descendants() if isinstance(e, ui.select) and plain(e) == label)
+    assert space.value == -2 and visible_text(space.options[-2]) == t("spaces.ui.missing")
 
 
 async def test_digital_aggregation_saves_without_draft_physical_locations(assembled):

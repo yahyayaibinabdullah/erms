@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any
 from .api_client import ApiError
+from .advanced_search_date_controls import SearchDateInput
 from .i18n_catalogue import render_message
 from nicegui import ui
 
@@ -37,12 +38,12 @@ def build_saved_search_administration(
                     owner_filter = ui.input(
                         render_message("saved_search.administration.filter.owner")
                     ).props("outlined dense clearable").classes("grow min-w-56")
-                    created_from = ui.input(
+                    created_from = SearchDateInput(
                         render_message("saved_search.administration.filter.created_from")
-                    ).props("outlined dense type=datetime-local clearable").classes("w-52")
-                    created_before = ui.input(
+                    )
+                    created_before = SearchDateInput(
                         render_message("saved_search.administration.filter.created_before")
-                    ).props("outlined dense type=datetime-local clearable").classes("w-52")
+                    )
                     apply_filters = ui.button(
                         render_message("webui.open_saved_search_dialog.button.apply_filters_63a71659"),
                         icon="filter_alt",
@@ -127,6 +128,8 @@ def build_saved_search_administration(
             following.set_enabled(page["offset"] + page["limit"] < page["total"])
 
         async def apply_page_filters() -> None:
+            if created_from.error or created_before.error:
+                return
             criteria = {
                 key: value for key, value in (
                     ("q", str(name_filter.value or "").strip()),

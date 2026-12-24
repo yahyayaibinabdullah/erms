@@ -222,18 +222,17 @@ async def test_link_dialog_does_not_preload_targets_and_reuses_tree_browser(host
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('kind',['record','aggregation'])
-async def test_shared_tree_browser_drills_down_and_selects_only_requested_kind(host, monkeypatch, kind):
+async def test_shared_tree_browser_drills_down_and_selects_only_requested_kind(bilingual_client, monkeypatch, kind):
     from frontend.webui import aggregation_selector
-    import ast
-    from pathlib import Path
-    from typing import Any
+    client, language = bilingual_client
     from nicegui import core
     from nicegui.elements.button import Button
     from nicegui.elements.label import Label
     from nicegui.elements.dialog import Dialog
     monkeypatch.setattr(core,'loop',asyncio.get_running_loop())
     calls=[];chosen=[]
-    async def schemes():
+    async def schemes(query="", *, limit, offset=0):
+        assert (query, limit, offset) == ("", 25, 0)
         return [{'id':1,'code':'TEST','title':'Test Scheme'}]
     async def page(path,**params):
         calls.append((path,params))
@@ -245,33 +244,41 @@ async def test_shared_tree_browser_drills_down_and_selects_only_requested_kind(h
     async def selected(item,active):
         assert active()
         chosen.append(item['id'])
-    tree=ast.parse(Path('frontend/webui/aggregation_selector.py').read_text())
-    function=next(n for n in ast.walk(tree) if isinstance(n,ast.AsyncFunctionDef) and n.name=='browse_advanced_aggregation')
-    namespace={**vars(aggregation_selector),'Any':Any,'ui':ui,'asyncio':asyncio,'api':SimpleNamespace(browse_page=page,browse_schemes=schemes),
-               'render_message':lambda key:key,'error_message':str,'tree_expander_icon':lambda opened:'expand_more' if opened else 'chevron_right',
-               'bind_remote_scheme_select':lambda control:None}
-    exec(compile(ast.Module(body=[function],type_ignores=[]),'shared-tree-browser','exec'),namespace)
-    with host:
-        await namespace['browse_advanced_aggregation'](ui.select({}),resource_kind=kind,exclude_id=42,on_select=selected)
-        dialog=max((e for e in host.client.elements.values() if isinstance(e,Dialog) and e.value), key=lambda e:e.id)
+    browse = aggregation_selector.build_aggregation_selector(
+        api=SimpleNamespace(browse_page=page, browse_schemes=schemes),
+        error_message=str,
+        tree_expander_icon=lambda opened: "expand_more" if opened else "chevron_right",
+        bind_remote_scheme_select=lambda control: None,
+    )
+    with client:
+        await browse(ui.select({}), resource_kind=kind, exclude_id=42, on_select=selected)
+        dialog, = (e for e in client.elements.values() if isinstance(e, Dialog) and e.value)
         def row_for(title):
             return next(e for e in dialog.descendants() if 'advanced-relationship-tree-row' in e._classes
                         and any(isinstance(c,Label) and c.text==title for c in e.descendants()))
-        def click(button):
+        async def click(button, ready):
             next(iter(button._event_listeners.values())).handler(None)
-        click(next(e for e in row_for('Classification').descendants() if isinstance(e,Button)))
-        await asyncio.sleep(.01)
+            async def wait_for_update():
+                while not ready():
+                    await asyncio.sleep(0)
+            await asyncio.wait_for(wait_for_update(), timeout=2)
+
+        def shows(title):
+            return any(isinstance(e, Label) and e.text == title for e in dialog.descendants())
+
+        await click(next(e for e in row_for('Classification').descendants() if isinstance(e,Button)),
+                    lambda: shows("Case"))
         case=row_for('Case')
         if kind=='record':
             assert not any(isinstance(e,Button) and e._props.get('icon')=='check' for e in case.descendants())
-            click(next(e for e in case.descendants() if isinstance(e,Button)))
-            await asyncio.sleep(.01)
+            await click(next(e for e in case.descendants() if isinstance(e,Button)), lambda: shows("Target"))
             assert not any(isinstance(e,Button) and e._props.get('icon')=='check' for e in row_for('Source').descendants())
             target=row_for('Target')
         else:
             target=case
-        click(next(e for e in target.descendants() if isinstance(e,Button) and e._props.get('icon')=='check'))
-        await asyncio.sleep(.01)
+        button = next(e for e in target.descendants() if isinstance(e, Button) and e._props.get("icon") == "check")
+        assert button.text == ("اختيار" if language == "ar" else "Select")
+        await click(button, lambda: not dialog.value)
         assert chosen==[43 if kind=='record' else 10]
         assert all(params['limit']==50 for _,params in calls)
         assert not dialog.value

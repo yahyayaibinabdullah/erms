@@ -6,6 +6,7 @@ from .advanced_search_model import ADVANCED_SEARCH_FIELDS
 from .advanced_search_model import ADVANCED_SEARCH_RETENTION_FIELDS
 from typing import Any
 from .api_client import ApiError
+from .advanced_search_date_controls import SearchDateInput, render_search_dates
 from .type_controls import t as type_text
 from .advanced_search_model import typed_field_ids, workspace_sort
 from .type_search_controls import choose_sort, render_type_condition, sort_label
@@ -137,14 +138,14 @@ def build_advanced_search(
             workspace["limit"] = 25
 
         with table_container:
-            with ui.column().classes("advanced-search-page w-full gap-4 p-4"):
+            with ui.column().classes("advanced-search-page w-full gap-4 py-4 px-1 sm:px-4"):
                 with ui.column().classes("hidden"):
                     search_name = ui.input(value=workspace["search_name"])
                     search_category = ui.input(value=str(workspace.get("search_category") or ""))
                     search_description = ui.textarea(value=workspace["search_description"])
                 workspace_layout = ui.element("div").classes("advanced-search-workspace-layout")
                 workspace_layout.__enter__()
-                with ui.card().classes("advanced-search-criteria-panel w-full p-4 shadow-none border border-slate-200"):
+                with ui.card().classes("advanced-search-criteria-panel w-full py-4 px-1 sm:px-4 shadow-none border border-slate-200"):
                     with ui.row().classes("advanced-search-target-row w-full items-end gap-4 flex-wrap"):
                         target = ui.select(targets, value=workspace["resource"], label=render_message("webui.select_advanced_search.select.search_for_410f853e")).props(
                             'outlined dense options-dense aria-label=' + repr(render_message("webui.select_advanced_search.accessible_name.search_target_27bbcc33"))
@@ -443,7 +444,7 @@ def build_advanced_search(
                     if error.status_code == 409:
                         await show_stale_saved_search(int(saved["id"]))
                     else:
-                        ui.notify(error_message(error), color="negative", close_button=True)
+                        ui.notify(search_error(error), color="negative", close_button=True)
                 return
             can_manage_audience = creating or capabilities.get("manage_audience") is True
             selected_role_ids = [int(value) for value in ([] if save_as else workspace["role_ids"])]
@@ -536,7 +537,7 @@ def build_advanced_search(
                         if error.status_code == 409 and saved is not None:
                             dialog.close(); await show_stale_saved_search(int(saved["id"]))
                         else:
-                            error_label.text = error_message(error)
+                            error_label.text = search_error(error)
                 submit.on("click", persist_saved_search)
                 await asyncio.gather(
                     load_selected_roles(selected_role_ids),
@@ -582,8 +583,8 @@ def build_advanced_search(
                             bind_remote_saved_audience_select(unit_filter, "org-units", more_unit_filters)
                             minimum_filter = ui.number(render_message("webui.open_saved_search_dialog.number.minimum_result_cap_32191a13"), min=1, max=5000).props("outlined dense").classes("w-44")
                             maximum_filter = ui.number(render_message("webui.open_saved_search_dialog.number.maximum_result_cap_87c75dd6"), min=1, max=5000).props("outlined dense").classes("w-44")
-                            updated_from = ui.input(render_message("webui.open_saved_search_dialog.input.updated_from_6262aba2")).props("outlined dense type=datetime-local").classes("w-48")
-                            updated_before = ui.input(render_message("webui.open_saved_search_dialog.input.updated_before_77f4bd93")).props("outlined dense type=datetime-local").classes("w-48")
+                            updated_from = SearchDateInput(render_message("webui.open_saved_search_dialog.input.updated_from_6262aba2"))
+                            updated_before = SearchDateInput(render_message("webui.open_saved_search_dialog.input.updated_before_77f4bd93"))
                 list_host = ui.column().classes("w-full gap-3 overflow-y-auto")
                 with ui.row().classes("w-full items-center justify-center gap-2"):
                     previous = ui.button(render_message("webui.open_saved_search_dialog.button.previous_f6a88eee"), icon="chevron_left").props("flat no-caps")
@@ -714,6 +715,10 @@ def build_advanced_search(
                         ) if value
                     }
                     if administrator and scope_control.value == "all":
+                        if updated_from.error or updated_before.error:
+                            advanced_filters.set_visibility(True)
+                            filter_button.props("aria-expanded=true")
+                            return
                         for key, control in (("owner_user_id", owner_filter), ("role_id", role_filter), ("org_unit_id", unit_filter), ("max_results_min", minimum_filter), ("max_results_max", maximum_filter), ("updated_from", updated_from), ("updated_before", updated_before)):
                             if control.value not in (None, ""): criteria[key] = control.value
                     await load_saved_page(scope=scope_control.value, criteria=criteria)
@@ -759,6 +764,23 @@ def build_advanced_search(
                 confirm.on("click", remove)
             dialog.open()
 
+        date_fields: dict[str, list[SearchDateInput]] = {}
+
+        def search_error(error: ApiError) -> str:
+            # The API gives the field name but no path in the query.
+            if error.status_code == 422:
+                for field, inputs in date_fields.items():
+                    if error.detail == f"invalid datetime value for field '{field}'":
+                        message = render_message(
+                            "advanced_search.validation.datetime_field",
+                            field=advanced_search_field_options(workspace["resource"])[field],
+                        )
+                        for item in inputs:
+                            item.error = message
+                        show_validation(message)
+                        return message
+            return error_message(error)
+
         def validate_builder() -> tuple[dict[str, Any] | None, str | None]:
             try:
                 if advanced_search_leaf_count(workspace["root"]) > 50:
@@ -783,7 +805,9 @@ def build_advanced_search(
                 search_advanced.disable()
             else:
                 search_advanced.enable()
-            show_validation(None)
+            date_error = next((item.error for fields in date_fields.values()
+                               for item in fields if item.error), None)
+            show_validation(date_error)
             refresh_saved_actions()
             persist_workspace()
 
@@ -820,7 +844,7 @@ def build_advanced_search(
                 await browse_advanced_aggregation(target_control)
 
         def render_condition(node: dict[str, Any], parent: list[dict[str, Any]], index: int) -> None:
-            with ui.card().classes("advanced-search-condition w-full p-2 shadow-none border border-slate-200"):
+            with ui.card().classes("advanced-search-condition w-full p-2 max-sm:px-1 shadow-none border border-slate-200"):
                 with ui.row().classes("advanced-search-condition-row w-full items-end gap-2 flex-wrap"):
                     kind = ui.select({"structured": render_message("webui.render_condition.select.metadata_65eb8656"), "assigned": type_text("assigned"), "type_field": type_text("condition"), "full_text": render_message("webui.render_condition.select.full_text_3ef4f841")}, value=node.get("kind", "structured"), label=render_message("webui.render_condition.select.condition_type_5394683e")).props("outlined dense options-dense").classes("w-36")
                     if node.get("kind") == "full_text":
@@ -851,7 +875,10 @@ def build_advanced_search(
                         node["operator"] = operator_name
                         operator_control = ui.select(operators, value=operator_name, label=render_message("webui.render_condition.select.operator_e4a90ad3")).props("outlined dense options-dense").classes("min-w-44")
                         if operator_name not in {"is_null", "is_not_null"}:
-                            if field_kind == "boolean":
+                            if field_kind == "datetime":
+                                date_fields.setdefault(field_name, []).extend(render_search_dates(node, update_search_enabled))
+                                value_control = None
+                            elif field_kind == "boolean":
                                 value_control = ui.select({True: render_message("webui.render_condition.select.yes_917fd8af"), False: render_message("webui.render_condition.select.no_b3020c97")}, value=node.get("value"), label=render_message("webui.render_condition.select.value_3acb61a0")).props("outlined dense options-dense clearable").classes("w-32")
                             elif operator_name == "between":
                                 values = node.get("value") if isinstance(node.get("value"), list) else ["", ""]
@@ -861,9 +888,6 @@ def build_advanced_search(
                                 else:
                                     first = ui.input(render_message("webui.render_condition.input.from_8e3ed147"), value=values[0] if values else "").props("outlined dense clearable").classes("min-w-40")
                                     second = ui.input(render_message("webui.render_condition.input.to_5f691965"), value=values[1] if len(values) > 1 else "").props("outlined dense clearable").classes("min-w-40")
-                                if field_kind == "datetime":
-                                    first.props(add="type=datetime-local dir=ltr").classes(add="advanced-search-technical-value")
-                                    second.props(add="type=datetime-local dir=ltr").classes(add="advanced-search-technical-value")
                                 first.on_value_change(lambda event: (node.__setitem__("value", [event.value, (node.get("value") or ["", ""])[1]]), update_search_enabled()))
                                 second.on_value_change(lambda event: (node.__setitem__("value", [(node.get("value") or ["", ""])[0], event.value]), update_search_enabled()))
                                 value_control = None
@@ -944,8 +968,6 @@ def build_advanced_search(
                                 value_control = ui.number(render_message("advanced_search.field.value"), value=node.get("value"), **number_options).props("outlined dense clearable dir=ltr").classes("advanced-search-technical-value min-w-40")
                             else:
                                 value_control = ui.input(render_message("webui.render_condition.input.value_8dc59edc"), value=node.get("value", "")).props("outlined dense clearable").classes("advanced-search-auto-value grow min-w-56")
-                                if field_kind == "datetime":
-                                    value_control.props(add="type=datetime-local dir=ltr").classes(add="advanced-search-technical-value")
                             if value_control is not None and operator_name not in {"in", "not_in"}:
                                 value_control.on_value_change(lambda event: (node.__setitem__("value", event.value), update_search_enabled()))
                         field_control.on_value_change(lambda event: (
@@ -1031,6 +1053,7 @@ def build_advanced_search(
                 workspace["resource"] == "records"
                 and advanced_search_has_component_field(workspace["root"])
             )
+            date_fields.clear()
             builder_host.clear()
             with builder_host:
                 render_group(workspace["root"])
@@ -1141,7 +1164,7 @@ def build_advanced_search(
                 results_host.clear()
                 with results_host, ui.card().classes("w-full border border-red-200 bg-red-50 p-4 shadow-none"):
                     ui.label(render_message_plain("webui.execute_search.label.the_search_could_not_be_completed_f959e209")).classes("font-semibold text-red-800")
-                    ui.label(error_message(api_error)).classes("text-sm text-red-700")
+                    ui.label(search_error(api_error)).classes("text-sm text-red-700")
                 status_label.text = render_message("webui.execute_search.text.search_failed_e44b669e")
             finally:
                 if execution_is_current():

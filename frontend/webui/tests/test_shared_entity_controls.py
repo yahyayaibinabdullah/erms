@@ -3,68 +3,103 @@ import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 import pytest
+from nicegui import ui
 from frontend.webui.api_client import ApiError
 from frontend.webui.entities import ENTITIES
 from frontend.webui.tests.shared_controls_fixture import selector, personal, PersonalResourceState
 
 @pytest.fixture(autouse=True)
 def notifications(monkeypatch):
-    from nicegui import ui
     monkeypatch.setattr(ui, 'notify', Mock())
 
-class Select:
-    multiple=False
-    _deleted=False
-    def __init__(self):
-        self.value=None;self.options={};self.events={};self._props={}
-    def on(self,event,handler):self.events[event]=handler
-    def update(self):pass
+
+@pytest.fixture
+def bind_selector(bilingual_client):
+    client, language = bilingual_client
+
+    def bind(api, resource, **kwargs):
+        with client:
+            control = ui.select({})
+            load = selector(api)(control, resource, ("name",), ("name",), **kwargs)
+        status, = control.slots["no-option"].children
+        assert status.props["role"] == "status"
+        assert status.text == ("جارٍ التحميل" if language == "ar" else "Loading")
+        return control, load
+
+    return bind
+
 
 @pytest.mark.asyncio
-async def test_selector_retains_selected_values_and_rejects_stale_reads():
-    started,release=asyncio.Event(),asyncio.Event()
-    async def page(resource,fields,query,**kwargs):
-        assert kwargs['limit']==25
-        if query=='older':started.set();await release.wait()
-        return {'items':[{'id':2 if query=='older' else 3,'name':query}]}
-    api=SimpleNamespace(relationship_page=page)
-    control=Select();load=selector(api)(control,'users',('name',),('name',))
-    control.value=1;control.options={1:'Selected person'}
-    pending=asyncio.create_task(load('older'));await started.wait()
-    await load('newer');release.set();await pending
-    assert control.options=={1:'Selected person',3:'newer'}
+async def test_selector_retains_selected_values_and_rejects_stale_reads(bind_selector):
+    started, release = asyncio.Event(), asyncio.Event()
+
+    async def page(resource, fields, query, **kwargs):
+        assert kwargs["limit"] == 25
+        if query == "older":
+            started.set()
+            await release.wait()
+        return {"items": [{"id": 2 if query == "older" else 3, "name": query}]}
+
+    control, load = bind_selector(SimpleNamespace(relationship_page=page), "users")
+    control.set_options({1: "Selected person"}, value=1)
+    pending = asyncio.create_task(load("older"))
+    await started.wait()
+    await load("newer")
+    release.set()
+    await pending
+    assert control.options == {1: "Selected person", 3: "newer"}
+    assert control.value == 1
+
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('deleted',[False,True])
-async def test_selector_does_not_apply_abandoned_responses(deleted):
-    started,release=asyncio.Event(),asyncio.Event();active=[True]
-    async def page(*args,**kwargs):
-        started.set();await release.wait();return {'items':[{'id':1,'name':'Late'}]}
-    control=Select();load=selector(SimpleNamespace(relationship_page=page))(
-        control,'users',('name',),('name',),active=lambda:active[0])
-    pending=asyncio.create_task(load('late'));await started.wait()
-    if deleted:control._deleted=True
-    else:active[0]=False
-    release.set();await pending
-    assert control.options=={}
+@pytest.mark.parametrize("deleted", [False, True])
+async def test_selector_does_not_apply_abandoned_responses(bind_selector, deleted):
+    started, release = asyncio.Event(), asyncio.Event()
+    active = True
+
+    async def page(*args, **kwargs):
+        started.set()
+        await release.wait()
+        return {"items": [{"id": 1, "name": "Late"}]}
+
+    control, load = bind_selector(SimpleNamespace(relationship_page=page), "users", active=lambda: active)
+    pending = asyncio.create_task(load("late"))
+    await started.wait()
+    if deleted:
+        control.delete()
+        assert control.is_deleted
+    else:
+        active = False
+    release.set()
+    await pending
+    assert control.options == {}
+
 
 @pytest.mark.asyncio
-async def test_selector_filters_exclusions_and_tracks_disabled_option_indices():
-    api=SimpleNamespace(relationship_page=AsyncMock(return_value={'items':[
-        {'id':1,'name':'Same'}, {'id':2,'name':'Same'}, {'id':3,'name':'Hidden'}]}))
-    control=Select();load=selector(api)(control,'users',('name',),('name',),
-        exclude_id=3,option_reason=lambda row:'Unavailable' if row['id']==2 else '')
-    await load('Sa')
-    assert control.options=={1:'Same',2:'Same · Unavailable'}
-    assert control._props[':option-disable']=='opt => [1].includes(opt.value)'
+async def test_selector_filters_exclusions_and_tracks_disabled_option_indices(bind_selector):
+    api = SimpleNamespace(relationship_page=AsyncMock(return_value={"items": [
+        {"id": 1, "name": "Same"}, {"id": 2, "name": "Same"}, {"id": 3, "name": "Hidden"}]}))
+    control, load = bind_selector(api, "users", exclude_id=3,
+                                  option_reason=lambda row: "Unavailable" if row["id"] == 2 else "")
+    await load("Sa")
+    assert control.options == {1: "Same", 2: "Same · Unavailable"}
+    assert control._props[":option-disable"] == "opt => [1].includes(opt.value)"
+
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('resource',['profiles','security-levels'])
-async def test_reference_selector_preserves_bounded_reference_endpoint(resource):
-    api=SimpleNamespace(administration_reference_page=AsyncMock(return_value={'items':[]}))
-    control=Select();await selector(api)(control,resource,('name',),('name',))('query')
-    api.administration_reference_page.assert_awaited_once_with(resource,query='query',limit=25,
-        sort='level_number' if resource=='security-levels' else 'name',filters=None)
+@pytest.mark.parametrize("resource", ["profiles", "security-levels"])
+async def test_reference_selector_preserves_bounded_reference_endpoint(bind_selector, bilingual_client, resource):
+    _, language = bilingual_client
+    api = SimpleNamespace(administration_reference_page=AsyncMock(return_value={"items": []}))
+    control, load = bind_selector(api, resource)
+    await load("query")
+    api.administration_reference_page.assert_awaited_once_with(
+        resource, query="query", limit=25, sort="level_number" if resource == "security-levels" else "name",
+        filters=None,
+    )
+    status, = control.slots["no-option"].children
+    assert status.text == ("لا توجد نتائج مطابقة" if language == "ar" else "No matching results")
+
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('change',['identity','resource'])

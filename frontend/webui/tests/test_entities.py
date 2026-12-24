@@ -1,5 +1,8 @@
 from frontend.webui.classification_workspace import CLASSIFICATION_WORKSPACE_SEARCH_FIELDS
 from frontend.webui import dashboard
+from frontend.webui.aggregation_movement_dialog import open_movement_dialog
+from frontend.webui.physical_location_controls import MetadataLocations
+from nicegui import ui
 from frontend.webui.tests.search_sources import search_sources
 from frontend.webui.tests.record_sources import record_sources
 from frontend.webui import entity_editor, collection_navigation, collection_state, security_operations, governance_custody
@@ -1089,7 +1092,8 @@ def test_aggregation_detail_relationship_context_does_not_use_removed_global_cac
     source = with_english_messages(((inspect.getsource(index) + account_sources()) + (organization_sources() + aggregation_sources() + record_sources())))
     assert "aggregation_context_by_id = {" in source
     assert 'aggregation_context_by_id.get(current.get("parent_aggregation_id"))' in source
-    assert "aggregation_context_by_id.get(source_id)" in source
+    assert "locations.location(value, current, aggregation_context_by_id)" in source
+    assert "source = item if direct else sources.get(source_id)" in inspect.getsource(MetadataLocations.location)
     assert "aggregation_context_by_id.get(governing_root_id)" in source
 
 
@@ -1764,21 +1768,34 @@ def test_upload_batch_is_fully_buffered_before_api_awaits():
         (b"third", "three.txt", "application/octet-stream"),
     ]
     assert all(source.tell() > 0 for source in sources)
-def test_review_and_location_experience_has_accessible_text_labels():
+def test_review_and_location_experience_has_accessible_text_labels(bilingual_client):
     source = APP_SOURCE
     assert 'ui.label("Review reminders")' in source
     assert '"dashboard-review-columns"' in source
     assert '"dashboard-review-group"' in source
     assert '"dashboard-review-item"' in source
     assert '"dashboard.resource.identity",type=dashboard_resource_type(resource),number=number' in (((inspect.getsource(index) + inspect.getsource(dashboard)) + account_sources()) + (organization_sources() + aggregation_sources() + record_sources()))
-    assert 'ui.label("Change location")' in source
-    assert 'ui.input("Assigned location"' in source
-    assert 'ui.input("Current location"' in source
-    assert 'ui.textarea("Reason *")' in source
+    assert 'open_movement_dialog(api, current, error_message, refresh)' in source
+    assert 'metadata_locations.location(value, record, location_sources, record=True)' in source
     assert 'f\'{"Assigned location"} · {"Inherited location"}\'' in source
-    assert 'record.get("effective_assigned_location") or "Unknown"' in source
     assert 'f\'{"Current location"} · {"Inherited location"}\'' in source
-    assert 'record.get("effective_current_location") or "Unknown"' in source
+    client, language = bilingual_client
+    arabic = language == "ar"
+    with client:
+        open_movement_dialog(None, {"id": 1, "title": "Case"}, str, None)
+    dialog, = (e for e in client.elements.values() if isinstance(e, ui.dialog) and e.value)
+    heading, = (e for e in dialog.descendants() if e.props.get("role") == "heading")
+    assert heading.text == ("تغيير الموقع" if arabic else "Change location")
+    for side, label in (("assigned", "الموقع المسند" if arabic else "Assigned location"),
+                        ("current", "الموقع الحالي" if arabic else "Current location")):
+        panel, = (e for e in dialog.descendants() if e.props.get("data-placement-side") == side)
+        assert any(isinstance(e, ui.label) and e.visible and e.text == label for e in panel.descendants())
+        assert any(isinstance(e, ui.select) and e.props.get("label") == label for e in panel.descendants())
+        action, = (e for e in panel.descendants() if e.props.get("data-location-picker") == f"{side}-space")
+        assert action.visible and action.text == ("تغيير" if arabic else "Change")
+    reason, = (e for e in dialog.descendants() if isinstance(e, ui.textarea))
+    assert reason.visible and reason.props["aria-required"] == "true"
+    assert reason.props["label"] == ("سبب التغيير *" if arabic else "Reason for the change *")
     assert 'if record.get("medium") != "digital":' in source
     assert 'if current.get("medium") != "digital":' in source
     assert 'aggregation_metadata.extend([' in source
@@ -1800,6 +1817,30 @@ def test_review_and_location_experience_has_accessible_text_labels():
     assert '"Reason for change"' in source
     assert '"Reason for changing the medium"' not in source
     assert '"Reason for lowering the security level"' not in source
+
+
+@pytest.mark.parametrize("side", ["assigned", "current"])
+@pytest.mark.parametrize("record", [True, False])
+def test_location_metadata_uses_the_effective_address_and_source(bilingual_client, side, record):
+    client, language = bilingual_client
+    arabic = language == "ar"
+    locations = MetadataLocations(None, lambda: True, str, str)
+    sources = {2: {"aggregation_number": "A2", "title": "Parent"},
+               3: {"aggregation_number": "A3", "title": "Other"}}
+
+    def labels(item):
+        with client, ui.column() as panel:
+            locations.location(side, item, sources, record=record)
+        return [e.text for e in panel.descendants() if isinstance(e, ui.label) and e.visible]
+
+    item = {"id": 1, f"effective_{side}_location": "ST01/RM02",
+            f"effective_{side}_location_source_aggregation_id": 2}
+    prefix = "مستمد من" if arabic else "Inherited from"
+    assert labels(item) == ["ST01/RM02", f"{prefix} \u2068A2\u2069 — \u2068Parent\u2069"]
+    assert labels({"id": 1}) == ["الموقع غير مسجل" if arabic else "Location not recorded"]
+    if not record:
+        item[f"effective_{side}_location_source_aggregation_id"] = 1
+        assert labels(item) == ["ST01/RM02", "محدد على هذا الملف" if arabic else "Set on this aggregation"]
 
 
 def test_record_and_aggregation_searches_use_shared_compact_results():

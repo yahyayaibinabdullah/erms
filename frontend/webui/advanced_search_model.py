@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from typing import Any
 from .i18n_catalogue import render_message
+from .advanced_search_dates import search_date_value
 
 ADVANCED_SEARCH_FIELDS: dict[str, dict[str, tuple[str, str, bool]]] = {
     "records": {
@@ -202,6 +203,8 @@ def compile_advanced_search_node(node: dict[str, Any], resource: str) -> dict[st
                     raise ValueError(render_message("advanced_search.validation.value_required"))
             elif value in (None, ""):
                 raise ValueError(render_message("advanced_search.validation.value_required"))
+            if kind == "datetime":
+                value = search_date_value(operator, value)
             if field in ADVANCED_SEARCH_RETENTION_FIELDS:
                 values = value if operator in {"between", "in", "not_in"} else [value]
                 if field == "effective_retention.final_disposition":

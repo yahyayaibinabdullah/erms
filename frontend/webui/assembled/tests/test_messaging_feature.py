@@ -36,13 +36,20 @@ async def test_mailbox_compose_draft_send_retention_real_api(assembled):
         ) and user.pending_requests == 0)
         drafts=(await api.request('GET','/api/v1/messages/drafts'))['items'];draft=next(r for r in drafts if r['subject']=='Mailbox refactor acceptance')
         click_one(user,button('messaging.action.open_draft',dialog))
-        await eventually(lambda:current_page(user)=='messages-drafts' and user.pending_requests==0)
+        # The folder opens before the recipient check enables Send.
+        def draft_send_buttons():
+            return [e for e in user.client.elements.values() if isinstance(e, ui.button)
+                    and 'messaging-send' in e._markers and e.visible and e.enabled
+                    and dialog not in e.ancestors()]
+        await eventually(lambda: current_page(user) == 'messages-drafts' and user.pending_requests == 0
+                         and draft_send_buttons())
         assert any(isinstance(e,ui.input) and e.value==draft['subject'] for e in user.client.elements.values())
-        send=max((e for e in user.client.elements.values() if isinstance(e,ui.button) and 'messaging-send' in e._markers and e.enabled),key=lambda e:e.id)
+        send, = draft_send_buttons()
         click_one(user,[send]);await user.should_see(t('messaging.state.sent'), retries=100)
         sent=next(r for r in (await api.request('GET','/api/v1/messages/outbox'))['items'] if r['subject']=='Mailbox refactor acceptance')
         click_one(user,button('messaging.action.view_sent'))
-        await eventually(lambda:current_page(user)=='messages-outbox' and user.pending_requests==0)
+        await eventually(lambda: current_page(user) == 'messages-outbox' and user.pending_requests == 0
+                         and user.find(marker='mailbox-more-actions').elements)
         user.find(marker='mailbox-more-actions').click()
         await eventually(lambda:user.pending_requests==0 and bool(button('messaging.capture.save')))
         message=await api.request('GET','/api/v1/messages/outbox/'+sent['id'])

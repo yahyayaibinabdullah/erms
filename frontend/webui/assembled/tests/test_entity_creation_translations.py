@@ -50,9 +50,11 @@ async def test_seven_entity_create_forms_persist_initial_translations(assembled,
     api = user.api_clients[0]
     click_one(user, [b for b in drawer_buttons(user) if plain(b) == navigation])
     page = 'classification-workspace' if resource in {'classification-schemes', 'classifications'} else resource
-    await eventually(lambda: current_page(user) == page and user.pending_requests == 0)
+    add_label = 'Add scheme' if page == 'classification-workspace' else 'Add'
+    await eventually(lambda: current_page(user) == page and user.pending_requests == 0
+                     and any(plain(b) == add_label and b.enabled for b in user.find(ui.button).elements))
     code = 'CREATE_TRANSLATIONS_' + resource.replace('-', '_').upper()
-    click(user, 'Add scheme' if page == 'classification-workspace' else 'Add')
+    click(user, add_label)
     editor = await dialog(user)
     if resource == 'classifications':
         with user:

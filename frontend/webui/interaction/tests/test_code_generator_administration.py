@@ -413,7 +413,8 @@ async def test_history_uses_the_shared_timeline_and_styled_localized_change_tabl
     await user.open('/generator-shared-history')
     holder['form']['tabs'].value='history';await asyncio.sleep(.03)
     assert any(label.text=='Historical series' for label in user.find(ui.label).elements)
-    button=next(button for button in user.find(ui.button).elements if button.icon=='chevron_right')
+    detail_icon = 'chevron_left' if language == 'ar' else 'chevron_right'
+    button, = (button for button in user.find(ui.button).elements if button.icon == detail_icon)
     mark(user,button).click();await asyncio.sleep(.02)
     changes=next(table for table in user.find(ui.table).elements if table.rows and 'before' in table.rows[0])
     assert changes.rows==[{'field':'الاسم' if language=='ar' else 'Name',

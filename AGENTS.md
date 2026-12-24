@@ -254,6 +254,28 @@ documentation, and code comments.
 - Event-history rows created by seed scripts or seed utilities must use source
   `seeding`; source `migration` is reserved for actual database upgrades.
 
+## Dates and times in Wathiq
+
+For each new feature or change, follow the
+[date, time and timezone contract](specs/internationalization-and-user-preferences.md#10-date-time-and-timezone-contract)
+from the WebUI through the API to PostgreSQL and back.
+
+- Identify each value as a calendar date, local date and time, instant, or
+  duration. Keep calendar dates as `YYYY-MM-DD` and PostgreSQL `date`.
+  Do not apply a timezone to a calendar date.
+- Use the shared WebUI locale services and the user's effective IANA working
+  timezone for local input and display. Do not use the device or server
+  timezone. Reject a time that does not exist. If a time occurs twice, ask
+  the user to select the earlier or later occurrence. Show localized errors.
+- Send instants to the API in RFC 3339 format with an explicit offset.
+  Reject instants without an offset. Return UTC with `Z`. Use PostgreSQL
+  `timestamptz` and UTC sessions. Preserve the instant and its precision when
+  users open, edit, save or share data.
+- Apply these rules to filters, ranges, lists, saved queries and paging.
+  Test the complete round trip in English and Arabic. Include a non-UTC
+  timezone, a date boundary, and daylight-saving gaps and overlaps where
+  applicable. Verify the stored value and the displayed value.
+
 ## WebUI layout and RTL troubleshooting
 
 - Start layout and RTL troubleshooting with standard NiceGUI components,

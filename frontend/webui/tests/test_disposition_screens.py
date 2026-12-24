@@ -2,10 +2,11 @@
 import asyncio
 from types import SimpleNamespace
 import pytest
-from nicegui import ui
+from nicegui import core, ui
+from frontend.webui.api_client import ApiError
 from frontend.webui.locale_services import set_locale_context
 from frontend.webui.disposition.messages import status_label,KEYS
-from frontend.webui.disposition.screens import jobs_screen,eligibility_screen
+from frontend.webui.disposition.screens import create_dialog, jobs_screen, eligibility_screen
 from frontend.webui.resource_relationships import PageTable
 
 
@@ -32,6 +33,131 @@ async def test_job_page_loads_context_and_one_bounded_page_concurrently(host):
     assert calls[1][1]['lifecycle']=='active'
     assert remembered[0]['page']==1
     assert remembered[0]['lifecycle']=='active'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first", ["context", "jobs"])
+async def test_job_creation_waits_for_both_reads(bilingual_client, monkeypatch, first):
+    client, language = bilingual_client
+    monkeypatch.setattr(core, "loop", asyncio.get_running_loop())
+    responses = {
+        "context": {"roles": [{"id": 9, "profile_code": "INFO_GOV_OFFICER"}],
+                    "current_user": {"id": 7, "name": "Sam"}},
+        "jobs": {"items": [], "total": 0},
+    }
+    release = {path: asyncio.Event() for path in responses}
+    returned = {path: asyncio.Event() for path in responses}
+    started = asyncio.Event()
+    calls = []
+
+    async def request(path, **params):
+        calls.append(path)
+        if len(calls) == 2:
+            started.set()
+        await release[path].wait()
+        returned[path].set()
+        return responses[path]
+
+    with client:
+        host = ui.column()
+        load = asyncio.create_task(jobs_screen(
+            api=SimpleNamespace(disposition_page=request), container=host, active=lambda: True,
+            on_error=str, bind_remote=lambda *a, **kw: None, open_job=lambda identity: None,
+        ))
+        try:
+            await asyncio.wait_for(started.wait(), 2)
+            label = "إنشاء عملية" if language == "ar" else "Create job"
+            create, = (e for e in host.descendants() if isinstance(e, ui.button) and e.text == label)
+            assert create.visible and not create.enabled
+            click = next(event.handler for event in create._event_listeners.values() if event.type == "click")
+            release[first].set()
+            await returned[first].wait()
+            assert not create.enabled
+            # Deliver an early event directly to test the dialog guard.
+            click(None)
+            await asyncio.sleep(0)
+            assert not any(isinstance(e, ui.dialog) for e in client.elements.values())
+
+            last = "jobs" if first == "context" else "context"
+            release[last].set()
+            await returned[last].wait()
+            # Both requests have returned. The screen has yet to apply their results.
+            assert not create.enabled
+            click(None)
+            await load
+            assert not any(isinstance(e, ui.dialog) for e in client.elements.values())
+            assert create.enabled
+            click(None)
+            await asyncio.sleep(0)
+            dialog, = (e for e in client.elements.values() if isinstance(e, ui.dialog) and e.value)
+            preparer = "المُعِدّ" if language == "ar" else "Preparer"
+            field, = (e for e in dialog.descendants() if isinstance(e, ui.select) and e.label == preparer)
+            assert field.value == 7 and field.options[7] == "Sam"
+            assert sorted(calls) == ["context", "jobs"]
+        finally:
+            if not load.done():
+                load.cancel()
+                await asyncio.gather(load, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("outcome", ["failed", "cancelled", "missing_roles", "left", "deleted"])
+async def test_job_creation_stays_disabled_after_incomplete_or_abandoned_load(bilingual_client, outcome):
+    client, _ = bilingual_client
+    active = True
+    with client:
+        host = ui.column()
+        page_loaded = asyncio.Event()
+
+        async def request(path, **params):
+            nonlocal active
+            if path == "jobs":
+                return {"items": [], "total": 0}
+            assert path == "context"
+            await page_loaded.wait()
+            if outcome == "failed":
+                raise ApiError(503, "Unavailable")
+            if outcome == "cancelled":
+                raise asyncio.CancelledError
+            if outcome == "missing_roles":
+                return {}
+            if outcome == "left":
+                active = False
+            else:
+                host.clear()
+            return {"roles": [{"id": 9}]}
+
+        def ready(view):
+            nonlocal create
+            create, = (e for e in host.descendants() if isinstance(e, ui.button) and e.icon == "add")
+            page_loaded.set()
+
+        create = None
+        load = jobs_screen(api=SimpleNamespace(disposition_page=request), container=host,
+                           active=lambda: active, on_error=str, bind_remote=lambda *a, **kw: None,
+                           open_job=lambda identity: None, remember=ready)
+        if outcome in ("failed", "cancelled"):
+            with pytest.raises(ApiError if outcome == "failed" else asyncio.CancelledError):
+                await asyncio.wait_for(load, 2)
+        else:
+            await asyncio.wait_for(load, 2)
+        assert create is not None and not create.enabled
+        assert not any(isinstance(e, ui.dialog) for e in client.elements.values())
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("context", [
+    pytest.param(None, id="loading"),
+    pytest.param({}, id="no-roles-key"),
+    pytest.param({"roles": None}, id="null-roles"),
+    pytest.param({"roles": [{}]}, id="missing-role-id"),
+])
+async def test_job_creation_rejects_uninitialized_context(bilingual_client, context):
+    client, _ = bilingual_client
+    with client:
+        await create_dialog(api=None, context=context, active=lambda: True, on_error=str,
+                            bind_remote=lambda *a, **kw: None, after=lambda result: None)
+    assert not any(isinstance(e, ui.dialog) for e in client.elements.values())
 
 
 @pytest.mark.asyncio

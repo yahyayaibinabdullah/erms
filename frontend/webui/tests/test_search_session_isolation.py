@@ -198,13 +198,16 @@ def test_draft_edits_preserve_the_displayed_page_when_persisted(change):
 
 
 def test_advanced_pagination_uses_last_execution_until_search_is_submitted():
+    from contextvars import Context
     from frontend.webui.advanced_search_model import compile_advanced_search_node
+    from frontend.webui.locale_services import set_locale_context
 
     async def scenario():
+        set_locale_context("en", "Asia/Dubai")
         condition = {'type': 'condition', 'kind': 'structured', 'field': 'title',
                      'operator': 'contains_ci', 'value': 'original'}
         dates = {'type': 'condition', 'kind': 'structured', 'field': 'date_opened',
-                 'operator': 'between', 'value': ['2026-01-01', '2026-12-31']}
+                 'operator': 'between', 'value': ['2026-01-01T00:00', '2026-12-31T23:59']}
         workspace = dict(root={'type': 'group', 'operator': 'and', 'children': [condition, dates]},
                          resource='aggregations', sort_field='id', sort_direction='asc', limit=25)
         search_request = AsyncMock(side_effect=lambda resource, payload, **kw: {'items': [], 'total': 62, 'result_cap': 62, 'offset': payload['offset'], 'search_id': 'saved-search'})
@@ -224,8 +227,9 @@ def test_advanced_pagination_uses_last_execution_until_search_is_submitted():
         await execute()
         original = copy.deepcopy(search_request.await_args.args[1])
         assert original['where']['and'][0]['value'] == 'original'
+        assert original['where']['and'][1]['value'] == ['2025-12-31T20:00:00Z', '2026-12-31T19:59:00Z']
         condition['value'] = 'draft'
-        dates['value'][0] = '2026-06-01'
+        dates['value'][0] = '2026-06-01T00:00'
         workspace.update(sort_field='title', sort_direction='desc', limit=100)
         for direction, offset, limit in (
             ('next', 25, 25), ('last', 50, 25), ('previous', 25, 25), ('first', 0, 25),
@@ -239,12 +243,12 @@ def test_advanced_pagination_uses_last_execution_until_search_is_submitted():
         submitted = search_request.await_args.args[1]
         assert workspace['offset'] == submitted['offset'] == 0
         assert submitted['where']['and'][0]['value'] == 'draft'
-        assert submitted['where']['and'][1]['value'][0] == '2026-06-01'
+        assert submitted['where']['and'][1]['value'][0] == '2026-05-31T20:00:00Z'
         assert submitted['sort'] == [{'field': 'title', 'direction': 'desc'}]
         assert submitted['limit'] == 100
         assert 'max_results' not in submitted
         assert search_request.await_args.kwargs == {'advanced': True}
-    asyncio.run(scenario())
+    Context().run(asyncio.run, scenario())
 
 
 def test_global_search_state_factory_keeps_clients_independent():

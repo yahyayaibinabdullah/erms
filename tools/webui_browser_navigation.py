@@ -1,4 +1,7 @@
 """Existing navigation journeys shared by the disposable browser acceptance run."""
+from tools.check_webui_browser import plain
+
+
 def assert_page_title_icon(page, expected):
     icon = page.one('.erms-page-title-icon', expected)
     assert icon.get_attribute('aria-hidden') == 'true'
@@ -136,4 +139,11 @@ def check_navigation(page):
     page.settings()
     page.tab('general')
     page.driver.get(page.args.url + '/')
-    page.wait.until(lambda _:len(page.driver.find_elements('css selector','[role=tab]'))==7)
+    expected = [page.t(key) for key in (
+        'settings.category.general', 'settings.category.content', 'settings.category.authentication',
+        'settings.category.interface_limits', 'settings.category.search', 'code_generation.ui.page',
+        'settings.category.disposition', 'settings.category.email',
+    )]
+    page.wait.until(lambda _: len(page.driver.find_elements('css selector', '[role=tab]')) == len(expected))
+    tabs = page.driver.find_elements('css selector', '.application-settings-page [role=tab]')
+    assert [plain(tab.get_attribute('textContent')) for tab in tabs] == expected

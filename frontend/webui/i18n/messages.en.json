@@ -1,5 +1,33 @@
 [
   {
+    "message_key": "advanced_search.datetime.earlier",
+    "context_group": "advanced_search.datetime",
+    "default_text": "Earlier occurrence",
+    "semantic_meaning": "Select the first of two instants for the same local time.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "option label",
+    "parameter_schema": {},
+    "rendered_example": "Earlier occurrence",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.datetime.later",
+    "context_group": "advanced_search.datetime",
+    "default_text": "Later occurrence",
+    "semantic_meaning": "Select the second of two instants for the same local time.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "option label",
+    "parameter_schema": {},
+    "rendered_example": "Later occurrence",
+    "is_html": false
+  },
+  {
     "message_key": "advanced_search.field.aggregation",
     "context_group": "advanced_search.field",
     "default_text": "Aggregation",
@@ -764,6 +792,66 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Identifier",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.validation.datetime",
+    "context_group": "advanced_search.validation",
+    "default_text": "Enter a valid date and time. Use the format {example}.",
+    "semantic_meaning": "Give an example of a local date and time for a search condition.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "validation message",
+    "parameter_schema": {
+      "example": "datetime"
+    },
+    "rendered_example": "Enter a valid date and time. Use the format 2025-01-31 14:30.",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.validation.datetime_field",
+    "context_group": "advanced_search.validation",
+    "default_text": "Check the date and time for {field}.",
+    "semantic_meaning": "Identify the field that failed date and time validation in the API.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "validation message",
+    "parameter_schema": {
+      "field": "text"
+    },
+    "rendered_example": "Check the date and time for Aggregation — Date opened.",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.validation.datetime_list",
+    "context_group": "advanced_search.validation",
+    "default_text": "Enter 1 to 100 dates and times. Separate the values with commas.",
+    "semantic_meaning": "Give the limits for a list of search dates and times.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "validation message",
+    "parameter_schema": {},
+    "rendered_example": "Enter 1 to 100 dates and times. Separate the values with commas.",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.validation.datetime_range",
+    "context_group": "advanced_search.validation",
+    "default_text": "The end time cannot be before the start time.",
+    "semantic_meaning": "The first instant in a date and time range must precede or equal the second.",
+    "common_locations": [
+      "Advanced Search and saved search filters"
+    ],
+    "translator_guidance": "Keep the local time distinct from the UTC instant. Preserve field names, examples and placeholders.",
+    "grammatical_role": "validation message",
+    "parameter_schema": {},
+    "rendered_example": "The end time cannot be before the start time.",
     "is_html": false
   },
   {

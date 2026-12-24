@@ -18,7 +18,9 @@ async def test_disposition_create_job_task_and_return_use_real_api(assembled):
         user=assembled;await login(user);api=user.api_clients[0]
         def label(key):return strip_diagnostic_metadata(dt(key))
         def buttons(key):return [e for e in user.client.elements.values() if isinstance(e,ui.button) and e.visible and plain(e)==label(key)]
-        click_one(user,[b for b in drawer_buttons(user) if plain(b)==label('jobs')]);await eventually(lambda:current_page(user)=='disposition-jobs' and user.pending_requests==0 and bool(buttons('create')))
+        click_one(user,[b for b in drawer_buttons(user) if plain(b)==label('jobs')])
+        await eventually(lambda: current_page(user) == 'disposition-jobs' and user.pending_requests == 0
+                         and any(button.enabled for button in buttons('create')))
         click_one(user,buttons('create'));await eventually(lambda:any(isinstance(e,ui.dialog) and e.value for e in user.client.elements.values()))
         dialog=next(e for e in user.client.elements.values() if isinstance(e,ui.dialog) and e.value)
         owner=next(e for e in dialog.descendants() if isinstance(e,ui.select) and plain(e)==label('owner'))
