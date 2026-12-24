@@ -1,0 +1,1216 @@
+WATHIQ   /   RHEL 9 COMMAND COMPANION
+Read the matching PDF page before each step. This file is not a script.
+Do not run the whole file. Replace example values and keep secrets private.
+
+========================================================================
+13   Command guide
+========================================================================
+Pages 1 to 12 explain the plan. Use the following pages to do the work. Start with page 14. Read the account label above each command.
+14  First login and sudo
+15  Named Linux users
+16  SSH keys and policy
+17  Wathiq service accounts
+18  RHEL software and updates
+19  Firewall access
+20  Release transfer
+21  Python and document tools
+22  PostgreSQL 18
+23  Database roles
+24  Local authentication
+25  Schema and permissions
+26  Service settings
+27  First Wathiq administrator
+28  API and WebUI units
+29  Background worker units
+30  HTTPS and NGINX
+31  Start Wathiq
+32  Full-text indexing
+33  Workflow services
+34  Database backup
+35  Restore rehearsal
+36  Operation and upgrades
+37  Security checks
+38  Troubleshooting
+
+How to read a command
+MAC means Terminal on your Mac. RHEL means the terminal after SSH login. Use your named account. When you see sudo, enter your own Linux password if prompted.
+PSQL means the database prompt. Paste SQL there. FILE means text for an editor. Never paste a file block at the shell prompt. The light background identifies file contents.
+Run one step at a time. Copy all lines of a command that ends in a backslash. Copy each loop or function as one block. Keep the same Bash session for related steps.
+Run each procedure once. The first 12 pages give the plan. Use pages 14 to 38 for the commands. A database administrator (DBA) must supply the grant file on page 27.
+
+BEFORE YOU CHANGE THE SERVER
+These examples assume a new, dedicated RHEL 9.4 or later 9.x host and PostgreSQL 18 packages from PGDG. Replace example names and IP ranges. Stop at the first unexpected result. Ask IT to review any existing installation.
+
+========================================================================
+14   First login and sudo
+========================================================================
+Use the account IT gave you. In this guide, yahya is the example login. Replace it and wathiq-test.example.internal with the values from IT.
+
+1   Connect from your Mac
+
+[ MAC   /   your personal account ]
+ssh yahya@wathiq-test.example.internal
+
+Compare the host key fingerprint with the value from IT. If the values differ, stop. At the password prompt, type the password and press Return. The screen stays blank as you type.
+
+2   Check who you are and what you can do
+
+[ RHEL   /   your existing login ]
+whoami
+hostname -f
+id
+sudo -l
+cat /etc/redhat-release
+uname -m
+fips-mode-setup --check
+getenforce
+echo "$SHELL"
+
+Expect your login, the correct host and RHEL 9. Check for Bash. The sudo list shows which commands IT permits. An SSH password alone gives no administrator rights.
+
+3   Check the resources before you install software
+
+[ RHEL   /   named administrator ]
+lscpu | grep -E 'CPU\(s\)|Core|Socket'
+free -h
+lsblk -f
+df -hT / /opt /var /tmp
+sudo pvs
+sudo vgs
+sudo lvs
+sudo ss -lntup
+sudo dnf repolist
+
+Confirm 8 cores, 32 GB RAM and the disk layout with IT. The LVM commands require lvm2. Ask IT to allocate storage before installation. Do not format a disk that contains data.
+
+IF SUDO IS RESTRICTED
+Use your existing account for the permitted checks. Give the remaining administrator steps to IT. Do not share the password or attempt to change your own privileges.
+
+========================================================================
+15   Named Linux users
+========================================================================
+Skip account creation if IT already gave you an individual login. Ask IT to manage directory accounts in the corporate identity system.
+
+1   Check the proposed login
+
+[ RHEL   /   IT administrator ]
+getent passwd yahya
+id yahya
+
+An existing entry identifies a local or directory account. Use it only if IT confirms it belongs to you. If the name is absent, IT must confirm that the directory service is available.
+
+2   Create a local human account only if IT approves
+
+[ RHEL   /   IT administrator ]
+sudo useradd --create-home --user-group --shell /bin/bash yahya
+sudo passwd yahya
+sudo chage --lastday 0 yahya
+getent passwd yahya
+sudo passwd --status yahya
+
+IT sets a temporary password at the prompt and gives it to the user through a secure channel. If SSH passwords are disabled, use the console for the first password change.
+
+3   Give a support operator limited access if necessary
+This optional example lets the operator check service state. It does not authorize installation. IT can run the installation steps.
+
+[ RHEL   /   IT administrator ]
+sudo visudo -f /etc/sudoers.d/wathiq-status
+
+
+[ FILE   /   IT administrator   /   sudoers entry ]
+yahya ALL=(root) /usr/bin/systemctl is-active erms-api.service
+yahya ALL=(root) /usr/bin/systemctl is-active erms-webui.service
+
+In vi, press i, paste the text, press Escape, type :wq and press Return. To exit without saving, press Escape and type :q! followed by Return.
+
+[ RHEL   /   IT administrator ]
+sudo visudo -c
+sudo -l -U yahya
+
+
+CHECK
+Review the complete sudo list. Other rules can give more access. Do not grant a service account membership in wheel or permission to use sudo.
+Red Hat  /  Manage users and groups   https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_basic_system_settings/managing-users-and-groups_configuring-basic-system-settings
+
+========================================================================
+16   SSH keys and policy
+========================================================================
+Use the key type IT approves. Page 3 gives both key types and the Mac connection settings. Complete this test before changing the SSH policy.
+
+1   Enroll the key from your Mac
+Outside FIPS mode, use this example. Skip key creation if you already have a key.
+
+[ MAC   /   your personal account ]
+ssh-keygen -t ed25519 -a 100 -f ~/.ssh/wathiq_test_ed25519
+ssh-copy-id -i ~/.ssh/wathiq_test_ed25519.pub yahya@wathiq-test.example.internal
+ssh -o IdentitiesOnly=yes -o PasswordAuthentication=no \
+  -i ~/.ssh/wathiq_test_ed25519 yahya@wathiq-test.example.internal
+
+
+2   Have IT review the SSH settings
+Keep the first connection open. Test a second login, sudo and console recovery. Get IT approval for this change. Preserve the existing MFA rules.
+
+[ RHEL   /   IT administrator ]
+sudo sshd -T | grep -E 'authentication|permitroot|forwarding'
+sudo ls -l /etc/ssh/sshd_config.d/
+sudoedit /etc/ssh/sshd_config.d/30-wathiq.conf
+
+
+[ FILE   /   IT administrator   /   new 30-wathiq.conf ]
+PermitRootLogin no
+PubkeyAuthentication yes
+PasswordAuthentication no
+AllowAgentForwarding no
+AllowTcpForwarding no
+X11Forwarding no
+MaxAuthTries 3
+
+
+3   Check the result before reloading SSH
+
+[ RHEL   /   IT administrator ]
+sudo sshd -t && sudo sshd -T | grep -E 'authentication|permitroot|forwarding'
+
+Stop on errors. Check Match rules and keyboard-interactive authentication with IT. Verify that password-only login is blocked and MFA works. Then reload and test a new session.
+
+[ RHEL   /   IT administrator ]
+sudo systemctl reload sshd
+
+
+IF THE NEW LOGIN FAILS
+Keep the first session open. Ask IT to move the new file out of sshd_config.d. Run sudo sshd -t before a reload.
+Red Hat  /  Secure SSH   https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html-single/securing_networks/index
+
+========================================================================
+17   Wathiq service accounts
+========================================================================
+Use your named administrator account to create the four Linux system users. Never sign in as one of these users.
+
+1   Check that the names and directories are free
+
+[ RHEL   /   named administrator ]
+for u in wathiq-api wathiq-web wathiq-worker wathiq-indexer
+do
+  getent passwd "$u"
+  getent group "$u"
+  if test -e "/var/lib/wathiq/$u"; then echo "Exists: $u"; fi
+done
+
+No output is expected on a new host. If a name or directory exists, stop and check ownership with IT. Do not change an existing account automatically.
+
+2   Create the users, private groups and work directories
+
+[ RHEL   /   named administrator ]
+sudo install -d -o root -g root -m 0755 /var/lib/wathiq
+for u in wathiq-api wathiq-web wathiq-worker wathiq-indexer
+do
+  home="/var/lib/wathiq/$u"
+  sudo useradd --system --user-group --no-create-home \
+    --home-dir "$home" --shell /sbin/nologin "$u" || break
+  sudo passwd --lock "$u" || break
+  sudo install -d -o "$u" -g "$u" -m 0700 "$home" || break
+done
+sudo restorecon -RF /var/lib/wathiq
+
+
+3   Verify the accounts
+
+[ RHEL   /   named administrator ]
+for u in wathiq-api wathiq-web wathiq-worker wathiq-indexer
+do
+  id "$u"
+  getent passwd "$u"
+  sudo passwd --status "$u"
+  sudo -u "$u" test -w "/var/lib/wathiq/$u" && echo "$u OK"
+done
+sudo ls -ld /var/lib/wathiq/*
+
+Check for four OK lines, locked passwords, private groups and /sbin/nologin. Each directory must show drwx------ and the correct owner. No account needs an SSH key.
+
+OTHER ACCOUNTS
+The packages create nginx and postgres. The backup example uses postgres. Create wathiq-backup only if a separate backup agent requires it. Use the same system account options and the paths specified by IT.
+
+========================================================================
+18   RHEL software and updates
+========================================================================
+Use approved RHEL repositories. Ask IT to enable missing sources or supply signed packages. Review each transaction before you accept it.
+
+1   Check the host and install approved updates
+
+[ RHEL   /   IT administrator ]
+sudo subscription-manager identity
+sudo dnf repolist --enabled
+sudo dnf updateinfo list --security
+sudo dnf upgrade --security
+
+A central software service can manage registration. Ask IT to schedule a reboot if necessary. Check SSH, SELinux and time synchronization after the reboot.
+
+2   Install the core packages
+
+[ RHEL   /   IT administrator ]
+sudo dnf install python3.12 python3.12-pip nginx openssl \
+  tar gzip unzip curl ca-certificates chrony firewalld \
+  policycoreutils-python-utils pango fontconfig poppler-utils
+sudo systemctl enable --now chronyd
+chronyc tracking
+python3.12 --version
+getent passwd nginx
+sudo systemctl is-active firewalld
+
+Expect Python 3.12, a synchronized clock and an active firewall. If the firewall is inactive, have IT prepare SSH access at the console before enabling it. Leave NGINX stopped.
+
+3   Check the document tools
+
+[ RHEL   /   IT administrator ]
+sudo dnf info java-17-openjdk-headless libreoffice-headless
+sudo dnf search tesseract
+sudo dnf install java-17-openjdk-headless libreoffice-headless \
+  libreoffice-writer libreoffice-calc libreoffice-impress
+sudo dnf install tesseract tesseract-langpack-ara tesseract-langpack-eng
+java -version
+command -v soffice pdfinfo pdftoppm
+tesseract --list-langs
+fc-list :lang=ar | head
+
+Use the package names that IT confirms. RHEL releases and mirrors differ. Check for ara, eng and an approved Arabic font. Ask IT to supply the approved veraPDF CLI and Tika archive.
+
+IF DNF CANNOT FIND A PACKAGE
+Stop that installation. Give IT the RHEL version, architecture and missing package name. Keep repository signature checks and TLS verification enabled.
+Red Hat  /  Python packages   https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/installing_and_using_dynamic_programming_languages/assembly_installing-and-using-python_installing-and-using-dynamic-programming-languages
+
+========================================================================
+19   Firewall access
+========================================================================
+Have IT check the management path from a recovery console. Keep the original SSH connection open. The examples below use IPv4 documentation addresses.
+
+1   Identify the correct zone and source networks
+
+[ RHEL   /   IT administrator ]
+sudo firewall-cmd --get-active-zones
+sudo firewall-cmd --list-all-zones
+sudo firewall-cmd --permanent --list-all-zones
+echo "$SSH_CONNECTION"
+
+The first address in SSH_CONNECTION is the source the host sees. A VPN or bastion can change it. IT must confirm the zone and ranges. Replace all three example values.
+
+[ RHEL   /   IT administrator ]
+zone=public
+mgmt=192.0.2.0/28
+users=198.51.100.0/24
+ssh_rule="rule family=ipv4 source address=$mgmt service name=ssh accept"
+web_rule="rule family=ipv4 source address=$users service name=https accept"
+
+
+2   Try temporary rules for ten minutes
+
+[ RHEL   /   IT administrator ]
+sudo firewall-cmd --zone="$zone" --add-rich-rule="$ssh_rule" --timeout=600
+sudo firewall-cmd --zone="$zone" --add-rich-rule="$web_rule" --timeout=600
+sudo firewall-cmd --zone="$zone" --list-all
+
+Open another SSH session. Review existing broad rules. A broad rule can still permit login. Confirm both the source and the intended rule with IT.
+
+3   Save only the approved rules
+
+[ RHEL   /   IT administrator ]
+sudo firewall-cmd --permanent --zone="$zone" --add-rich-rule="$ssh_rule"
+sudo firewall-cmd --permanent --zone="$zone" --add-rich-rule="$web_rule"
+sudo firewall-cmd --check-config
+sudo firewall-cmd --permanent --zone="$zone" --list-all
+
+From the console, review all other zones, direct ports, IPv6 rules and unsaved changes. Remove broader access only when the specific management path is ready. See page 37.
+
+KEEP A RECOVERY PATH
+Adding a restricted rule leaves broad rules active. Before you start NGINX, complete the firewall review on page 37. Do not reload until IT checks the permanent rules.
+Red Hat  /  Firewall zones and rules   https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/configuring_firewalls_and_packet_filters/using-and-configuring-firewalld_firewall-packet-filters
+
+========================================================================
+20   Release transfer
+========================================================================
+This example sends tracked files from HEAD. Use an approved Git revision. Verify the destination and make sure the archive name is unused on the server.
+
+1   Prepare the archive on your Mac
+Open the repository in Terminal. Stop if the release needs files outside HEAD.
+
+[ MAC   /   your personal account ]
+git status --short
+git rev-parse HEAD
+git ls-tree -r --name-only HEAD | less
+
+Press q to close the list. Confirm the files contain no credentials, private fixtures or restricted data. Record the full revision. Use a new, private directory.
+
+[ MAC   /   your personal account ]
+bundle=$(mktemp -d)
+git archive --format=tar.gz -o "$bundle/wathiq.tar.gz" HEAD
+shasum -a 256 "$bundle/wathiq.tar.gz"
+scp "$bundle/wathiq.tar.gz" yahya@wathiq-test.example.internal:~/wathiq.tar.gz
+
+
+2   Check the package on RHEL
+
+[ RHEL   /   named administrator ]
+sha256sum ~/wathiq.tar.gz
+tar -tzf ~/wathiq.tar.gz | less
+rev=REPLACE_WITH_APPROVED_GIT_HASH
+release="/opt/wathiq/releases/$rev"
+printf '%s\n' "$release"
+
+Compare the hash with the original Mac result. Replace the revision above with the Git hash, not the archive checksum. Stop if the directory or current link already exists.
+
+3   Install the first release
+
+[ RHEL   /   named administrator ]
+sudo install -d -m 0755 /opt/wathiq/releases /opt/wathiq/tools
+sudo mkdir -m 0755 "$release"
+sudo tar --no-same-owner --no-same-permissions \
+  -xzf ~/wathiq.tar.gz -C "$release"
+sudo chown -R root:root "$release"
+sudo chmod -R u=rwX,go=rX "$release"
+sudo ln -sT "$release" /opt/wathiq/current
+cd /opt/wathiq/current
+ls backend/services/api/deploy frontend/webui/deploy
+
+
+CHECK
+After a new login, use cd /opt/wathiq/current and then release=$(pwd -P).
+
+========================================================================
+21   Python and document tools
+========================================================================
+Build each Python environment in its final directory. Use a trusted package mirror and the approved versions. This procedure uses the administrator as the temporary builder.
+
+1   Create the environments
+Run the block from a normal account with sudo. The function creates new directories. It stops if one already exists. The service accounts cannot update these packages.
+
+[ RHEL   /   named administrator ]
+cd /opt/wathiq/current
+release=$(pwd -P)
+build_env() {
+  envdir="$release/$1"
+  sudo mkdir -m 0755 "$envdir" || return 1
+  sudo chown "$(id -u):$(id -g)" "$envdir" || return 1
+  python3.12 -m venv "$envdir" || return 1
+  "$envdir/bin/python" -m pip install -r "$2/requirements.txt" || return 1
+  "$envdir/bin/python" -m pip check || return 1
+  "$envdir/bin/python" -m pip freeze > "$envdir/installed.txt" || return 1
+  sudo chown -R root:root "$envdir" || return 1
+  sudo chmod -R u=rwX,go=rX "$envdir"
+}
+build_env backend/services/api/.venv backend/services/api
+build_env frontend/webui/.venv frontend/webui
+build_env .venv-text-indexer backend/services/text_indexer
+
+Compare installed.txt with the approved dependency list. For an offline build, set PIP_NO_INDEX=1 and PIP_FIND_LINKS to the approved local wheel directory. Export both values before the build.
+
+2   Verify and install Tika for indexing
+Place the approved tika-app-4.0.0.zip in your home directory. Check for OK before extraction. Use a new destination directory. Check the JAR after extraction.
+
+[ RHEL   /   named administrator ]
+cd ~
+s=/opt/wathiq/current/backend/services/text_indexer/TIKA-DISTRIBUTION.sha512
+head -n 1 "$s" | sha512sum -c -
+sudo mkdir /opt/wathiq/tools/tika
+sudo unzip -q tika-app-4.0.0.zip -d /opt/wathiq/tools/tika
+cd /opt/wathiq/tools/tika
+tail -n 1 "$s" | sha512sum -c -
+ls lib/tika-pipes-fork-parser-4.0.0.jar
+sudo -u wathiq-indexer test -r tika-app-4.0.0.jar && echo OK
+sudo -u wathiq-api /opt/wathiq/tools/verapdf/verapdf --version
+
+The last command assumes IT installed veraPDF in the example location. If the executable is elsewhere, change the path here and on page 26.
+
+========================================================================
+22   PostgreSQL 18
+========================================================================
+This procedure assumes an approved PostgreSQL Global Development Group (PGDG) repository. Use a new server. Leave any existing cluster under DBA control.
+
+1   Check the packages, services and data directory
+
+[ RHEL   /   IT administrator ]
+rpm -qa | grep -i postgres
+sudo systemctl list-unit-files "postgresql*"
+sudo ls -la /var/lib/pgsql
+sudo ss -lntp | grep 5432
+sudo dnf module list postgresql
+sudo dnf info postgresql18-server postgresql18-contrib
+
+An absent directory is normal before a first installation. Stop if you find an existing cluster. Ask IT to select the approved PGDG source and resolve module conflicts. Never initialize an existing data directory.
+
+2   Install version 18
+
+[ RHEL   /   IT administrator ]
+sudo dnf install postgresql18 postgresql18-server postgresql18-contrib
+getent passwd postgres
+/usr/pgsql-18/bin/psql --version
+sudo systemctl cat postgresql-18
+sudo ls -la /var/lib/pgsql/18/data
+
+Check the data path. Run this once on an empty cluster only. Keep port 5432 closed.
+
+[ RHEL   /   IT administrator ]
+sudo /usr/pgsql-18/bin/postgresql-18-setup initdb
+sudo systemctl enable --now postgresql-18
+sudo systemctl is-active postgresql-18
+
+
+3   Inspect the active instance
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres /usr/pgsql-18/bin/psql -X -d postgres \
+  -c "SHOW server_version" -c "SHOW data_directory" \
+  -c "SHOW unix_socket_directories" -c "SHOW data_checksums" \
+  -c "SHOW hba_file" -c "SHOW ident_file" -c "SHOW config_file"
+
+
+RECORD THESE PATHS
+The examples use /var/lib/pgsql/18/data and /var/run/postgresql. Substitute the paths from SHOW. If checksums are off, have the DBA plan their activation before you load data.
+PostgreSQL  /  Select RHEL packages and architecture   https://www.postgresql.org/download/linux/redhat/
+
+========================================================================
+23   Database roles
+========================================================================
+The Linux account postgres runs the database server. PostgreSQL roles control access inside the database. Use these names only on the new cluster.
+
+1   Open the database prompt
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres /usr/pgsql-18/bin/psql -X -v ON_ERROR_STOP=1 -d postgres
+
+
+[ PSQL   /   postgres database administrator ]
+\du
+\l
+
+The prompt usually shows postgres=#. Check that the names below are free. Run each SQL statement once. Include the final semicolon. If an error occurs, stop.
+
+2   Separate ownership, migrations and normal work
+
+[ PSQL   /   postgres database administrator ]
+CREATE ROLE wathiq_owner NOLOGIN;
+CREATE ROLE wathiq_migrator LOGIN NOINHERIT;
+CREATE ROLE wathiq_api LOGIN;
+CREATE ROLE wathiq_worker LOGIN;
+GRANT wathiq_owner TO wathiq_migrator WITH INHERIT FALSE, SET TRUE;
+
+The migrator must explicitly select the owner role. Keep it under DBA control. Local peer authentication on page 24 uses no database password. The WebUI and indexer need no database roles.
+
+3   Create the Arabic-first database
+
+[ PSQL   /   postgres database administrator ]
+CREATE DATABASE wathiq_test OWNER wathiq_owner TEMPLATE template0
+  ENCODING 'UTF8' LOCALE_PROVIDER icu ICU_LOCALE 'ar';
+REVOKE ALL ON DATABASE wathiq_test FROM PUBLIC;
+GRANT CONNECT ON DATABASE wathiq_test
+  TO wathiq_migrator, wathiq_api, wathiq_worker;
+GRANT TEMP ON DATABASE wathiq_test TO wathiq_api, wathiq_worker;
+SELECT datname, datlocprovider, datlocale FROM pg_database
+  WHERE datname = 'wathiq_test';
+\du
+\q
+
+Expect wathiq_test, i and ar. The last command returns to Bash. No runtime role should be a superuser or a member of wathiq_owner.
+
+OPTIONAL ROLES
+The DBA can create optional group roles with CREATE ROLE wathiq_backup NOLOGIN and CREATE ROLE wathiq_monitor NOLOGIN. Review grants before assigning members.
+PostgreSQL 18  /  Role membership   https://www.postgresql.org/docs/18/role-membership.html
+
+========================================================================
+24   Local authentication
+========================================================================
+Map each Linux service account to its own PostgreSQL role. Keep a second local DBA session open. Confirm the file paths from page 22.
+
+1   Back up the existing rules
+
+[ RHEL   /   IT administrator ]
+p=/var/lib/pgsql/18/data
+sudo cp -an "$p/pg_ident.conf" "$p/pg_ident.conf.before-wathiq"
+sudo cp -an "$p/pg_hba.conf" "$p/pg_hba.conf.before-wathiq"
+sudoedit "$p/pg_ident.conf"
+
+Add the following rows. The middle column is a Linux account. The last column is a PostgreSQL role. Only the DBA can assume the migration role in this example.
+
+[ FILE   /   DBA   /   pg_ident.conf ]
+wathiq  wathiq-api      wathiq_api
+wathiq  wathiq-worker   wathiq_worker
+wathiq  postgres        wathiq_migrator
+
+
+2   Add specific rules before broader local rules
+
+[ RHEL   /   IT administrator ]
+sudoedit "$p/pg_hba.conf"
+
+
+[ FILE   /   DBA   /   pg_hba.conf ]
+local  wathiq_test  postgres          peer
+local  wathiq_test  wathiq_api        peer map=wathiq
+local  wathiq_test  wathiq_worker     peer map=wathiq
+local  wathiq_test  wathiq_migrator   peer map=wathiq
+local  wathiq_test  all               reject
+host   wathiq_test  all  0.0.0.0/0    reject
+host   wathiq_test  all  ::/0         reject
+
+Preserve postgres access to the maintenance database. Ask the DBA to review other databases and any earlier rules. The first matching rule applies.
+
+3   Check for errors before reload
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres /usr/pgsql-18/bin/psql -X -d postgres \
+  -c "SELECT * FROM pg_hba_file_rules WHERE error IS NOT NULL" \
+  -c "SELECT * FROM pg_ident_file_mappings WHERE error IS NOT NULL"
+
+Expect zero rows from both queries. Only then reload. Test the mappings on page 25.
+
+[ RHEL   /   IT administrator ]
+sudo systemctl reload postgresql-18
+
+PostgreSQL 18  /  User name maps   https://www.postgresql.org/docs/18/auth-username-maps.html
+
+========================================================================
+25   Schema and permissions
+========================================================================
+Confirm the operating system identity and database identity before you install the schema. The initializer refuses a database that already has a schema.
+
+1   Verify both runtime logins
+
+[ RHEL   /   named administrator ]
+psql=/usr/pgsql-18/bin/psql
+sock=/var/run/postgresql
+sudo -u wathiq-api "$psql" -X -h "$sock" -U wathiq_api \
+  -d wathiq_test -c "SELECT current_user, current_database()"
+sudo -u wathiq-worker "$psql" -X -h "$sock" -U wathiq_worker \
+  -d wathiq_test -c "SELECT current_user, current_database()"
+
+Expect wathiq_api and wathiq_worker, both in wathiq_test. If a command asks for a password, stop. Check the socket, peer rules and user map.
+
+2   Install as the owner through the migration role
+
+[ RHEL   /   named administrator ]
+cd /opt/wathiq/current
+py=backend/services/api/.venv/bin/python
+umask 077
+sql=$(mktemp)
+"$py" tools/initialize_database.py --print-sql > "$sql"
+wc -c "$sql"
+less "$sql"
+
+Verify a successful export from this release. Press q to leave less. Use the reviewed SQL file only. The administrator reads it. The postgres account opens the database connection.
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres env PGOPTIONS='-c role=wathiq_owner' \
+  "$psql" -X -v ON_ERROR_STOP=1 -h "$sock" -U wathiq_migrator \
+  -d wathiq_test < "$sql"
+sudo -u postgres "$psql" -X -d wathiq_test -c \
+  "SELECT tableowner, count(*) FROM pg_tables
+   WHERE schemaname='public' GROUP BY tableowner"
+
+Expect the owner wathiq_owner. The installer also loads required data. Do not run the historical migrations.
+
+STOP BEFORE APPLICATION STARTUP
+The repository has no complete grant script for these separate roles. Ask the DBA and application team for a reviewed permission file for this release. Include schemas, tables, sequences and protected functions. Verify allowed and denied operations in an isolated database. Never give the API or workers the owner role.
+
+========================================================================
+26   Service settings
+========================================================================
+If /etc/wathiq exists, stop before you copy files.
+
+1   Copy the templates
+
+[ RHEL   /   IT administrator ]
+cd /opt/wathiq/current
+sudo mkdir -m 0700 /etc/wathiq
+e=/etc/wathiq
+sudo install -m 0600 backend/services/api/deploy/api.env.example "$e/api.env"
+sudo install -m 0600 frontend/webui/deploy/webui.env.example "$e/webui.env"
+sudo install -m 0600 backend/services/text_indexer/deploy/text-indexer.env.example \
+  "$e/text-indexer.env"
+sudoedit "$e/api.env"
+
+Use the full Git hash and correct socket path. Replace matching lines only.
+
+[ FILE   /   IT administrator   /   api.env ]
+DATABASE_URL=postgresql:///wathiq_test?host=/var/run/postgresql&user=wathiq_api
+API_WORKERS=2
+API_HOST=127.0.0.1
+WATHIQ_APPLICATION_REVISION=REPLACE_WITH_APPROVED_GIT_HASH
+MESSAGING_PDF_VALIDATOR=/opt/wathiq/tools/verapdf/verapdf
+
+
+2   Set worker and WebUI values
+
+[ RHEL   /   IT administrator ]
+sudoedit /etc/wathiq/worker.env
+sudoedit /etc/wathiq/webui.env
+
+
+[ FILE   /   IT administrator   /   worker.env ]
+DATABASE_URL=postgresql:///wathiq_test?host=/var/run/postgresql&user=wathiq_worker
+
+
+[ FILE   /   IT administrator   /   webui.env ]
+DATABASE_DISPLAY_NAME="Wathiq Test"
+WEBUI_HOST=127.0.0.1
+WEBUI_API_URL=http://127.0.0.1:8000
+NICEGUI_STORAGE_PATH=/var/lib/wathiq/wathiq-web
+WEBUI_STORAGE_SECRET=REPLACE_WITH_NEW_SECRET
+
+Set the Arabic test label. Configure the indexer on page 32.
+
+[ RHEL   /   IT administrator ]
+sudo chmod 0600 /etc/wathiq/worker.env
+sudo ls -l /etc/wathiq
+
+
+BEFORE STARTUP
+Replace the secrets on page 27. Adapt the service units on pages 28 and 29.
+
+========================================================================
+27   First Wathiq administrator
+========================================================================
+Complete the permissions review on page 25. Use a private terminal. Keep temporary credentials out of recordings and logs.
+
+1   Apply the reviewed permissions
+This file is a placeholder for a DBA-supplied transactional grant script. It is not in the repository. The DBA must check the file, owner and target before this step.
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres env PGOPTIONS='-c role=wathiq_owner' \
+  /usr/pgsql-18/bin/psql -X -1 -v ON_ERROR_STOP=1 -U wathiq_migrator \
+  -d wathiq_test -f /var/lib/pgsql/approved-wathiq-grants.sql
+
+
+2   Prepare two different secrets
+Prefer the IT vault. For a new installation, these commands generate two random values. The first is for the WebUI. The second is a Fernet key for SMTP settings.
+
+[ RHEL   /   IT administrator ]
+openssl rand -hex 32
+openssl rand -base64 32 | tr '+/' '-_'
+sudoedit /etc/wathiq/webui.env
+sudoedit /etc/wathiq/smtp.env
+sudo chmod 0600 /etc/wathiq/smtp.env
+
+Set WEBUI_STORAGE_SECRET to the first value. Put the second value in smtp.env. Keep the final equals sign in that generated value. Save both secrets in the vault.
+
+[ FILE   /   IT administrator   /   smtp.env ]
+APPLICATION_SETTINGS_ENCRYPTION_KEY=REPLACE_WITH_FERNET_KEY
+
+
+3   Create the first Wathiq user and load Arabic drafts
+Replace the name and email. Run bootstrap once while the users table is empty. Save the temporary password securely. Finish the first login within 24 hours.
+
+[ RHEL   /   administrator running the tool as wathiq-api ]
+cd /opt/wathiq/current
+py=backend/services/api/.venv/bin/python
+db='postgresql:///wathiq_test?host=/var/run/postgresql&user=wathiq_api'
+sudo -u wathiq-api env DATABASE_URL="$db" "$py" \
+  -m backend.services.api.manage_auth bootstrap \
+  --name "Test Administrator" --email admin@example.internal
+sudo -u wathiq-api env PYTHONPATH=. DATABASE_URL="$db" "$py" \
+  database/seeds/004_seed_generated_arabic_ui_translations.py --missing-only
+
+Expect one new user. Review draft counts and errors. Publish translations only after review.
+
+========================================================================
+28   API and WebUI units
+========================================================================
+Prepare copies of the supplied units. Start the Python modules directly so that service restarts need no package downloads.
+
+1   Prepare a function for the unit files
+If you see existing erms services, stop and compare them before installation. Keep this Bash session open through page 29.
+
+[ RHEL   /   named administrator ]
+systemctl list-unit-files 'erms-*'
+cd /opt/wathiq/current
+stage=$(mktemp -d)
+root=/opt/wathiq/current
+api="$root/backend/services/api/.venv/bin/python"
+web="$root/frontend/webui/.venv/bin/python"
+idx="$root/.venv-text-indexer/bin/python"
+
+Copy this complete function into Bash. It edits copies only. It sets a private writable directory for each account and preserves worker arguments.
+
+[ RHEL   /   named administrator ]
+make_unit() {
+  local file="$1" user="$2" config="$3" command="$4"
+  local dest="$stage/$(basename "$file")"
+  sed -e "s|^User=.*|User=$user|" \
+      -e "s|^Group=.*|Group=$user|" \
+      -e "s|^EnvironmentFile=.*|EnvironmentFile=/etc/wathiq/$config.env|" \
+      -e "s|/opt/erms|$root|g" \
+      -e "s|/var/lib/erms/text-indexer|/var/lib/wathiq/wathiq-indexer|g" \
+      "$file" > "$dest" || return 1
+  if test -n "$command"; then
+    sed -i "s|^ExecStart=.*|ExecStart=$command|" "$dest" || return 1
+  fi
+  printf '\n[Service]\nNoNewPrivileges=true\nPrivateTmp=true\n' >> "$dest"
+  printf 'ProtectSystem=strict\nProtectHome=true\n' >> "$dest"
+  printf 'ReadWritePaths=/var/lib/wathiq/%s\n' "$user" >> "$dest"
+}
+
+
+2   Prepare the API and WebUI
+
+[ RHEL   /   named administrator ]
+make_unit backend/services/api/deploy/erms-api.service \
+  wathiq-api api "$api -m backend.services.api.launcher"
+make_unit frontend/webui/deploy/erms-webui.service \
+  wathiq-web webui "$web -m frontend.webui.app"
+echo 'EnvironmentFile=/etc/wathiq/smtp.env' >> "$stage/erms-api.service"
+
+The API launcher manages LibreOffice. The WebUI receives no database configuration. Verify these proposed changes on the target RHEL release.
+systemd  /  Service execution settings   https://www.freedesktop.org/software/systemd/man/252/systemd.exec.html
+
+========================================================================
+29   Background worker units
+========================================================================
+Use the session and function from page 28. Prepare six database workers and one text indexer.
+
+1   Prepare the workers and indexer
+
+[ RHEL   /   named administrator ]
+cd /opt/wathiq/current
+for name in session-cleanup content-cleanup text-indexing-maintenance \
+  disposition-eligibility disposition-communications disposition-destruction
+do
+  file="backend/services/api/deploy/erms-$name.service"
+  make_unit "$file" wathiq-worker worker "" || break
+done
+echo 'EnvironmentFile=/etc/wathiq/smtp.env' \
+  >> "$stage/erms-disposition-communications.service"
+make_unit backend/services/text_indexer/deploy/erms-text-indexer.service \
+  wathiq-indexer text-indexer "$idx -m backend.services.text_indexer"
+
+
+2   Review the nine files before installation
+
+[ RHEL   /   named administrator ]
+ls -l "$stage"
+grep -hE '^(User|Group|ExecStart|EnvironmentFile)=' "$stage"/*.service
+systemd-analyze verify "$stage"/*.service
+sudo -u wathiq-api test -x "$api" && echo "API OK"
+sudo -u wathiq-web test -x "$web" && echo "WebUI OK"
+sudo -u wathiq-indexer test -x "$idx" && echo "Indexer OK"
+
+Check paths and executable names. Expect nine files, three OK messages and no verification errors. Review the unit contents with IT. Do not install incomplete files.
+
+3   Install the reviewed units
+
+[ RHEL   /   named administrator ]
+sudo install -o root -g root -m 0644 "$stage"/*.service /etc/systemd/system/
+sudo restorecon -RF /etc/systemd/system /etc/wathiq /opt/wathiq
+sudo systemctl daemon-reload
+systemctl cat erms-api.service
+systemctl list-unit-files 'erms-*' 
+
+
+SERVICE BOUNDARIES
+Only the API and communications worker load smtp.env. All six database workers share a Linux identity. For stronger separation, IT must give communications its own account, database mapping and work directory.
+Keep the indexer and disposition services stopped until you complete the next steps.
+
+========================================================================
+30   HTTPS and NGINX
+========================================================================
+Ask IT to install the certificate chain and private key at the example paths. Keep the key in the approved location on the server.
+
+1   Check the certificate and NGINX configuration
+
+[ RHEL   /   IT administrator ]
+sudo chmod 0600 /etc/pki/tls/private/wathiq.key
+sudo openssl x509 -in /etc/pki/tls/certs/wathiq-chain.pem \
+  -noout -subject -dates -ext subjectAltName
+sudo nginx -T 2>&1 | grep -E 'listen|server_name|conf.d'
+sudoedit /etc/nginx/conf.d/wathiq.conf
+
+Replace the DNS name. Check that NGINX includes conf.d in its http context. Review unused listeners with IT. Finish page 37 before you start NGINX.
+
+[ FILE   /   IT administrator   /   /etc/nginx/conf.d/wathiq.conf ]
+server {
+    listen 443 ssl;
+    server_name wathiq-test.example.internal;
+    ssl_certificate /etc/pki/tls/certs/wathiq-chain.pem;
+    ssl_certificate_key /etc/pki/tls/private/wathiq.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    client_max_body_size 60m;
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+}
+
+
+2   Verify the proxy
+
+[ RHEL   /   IT administrator ]
+sudo nginx -t
+getsebool httpd_can_network_connect
+
+Match the 60 MB example to the upload policy. If SELinux blocks the proxy, have IT approve the following system-wide web server permission before use.
+
+[ RHEL   /   IT administrator ]
+sudo setsebool -P httpd_can_network_connect on
+
+NGINX  /  WebSocket proxying   https://nginx.org/en/docs/http/websocket.html
+
+========================================================================
+31   Start Wathiq
+========================================================================
+Start the core services in order. Check each result before you start the next service. Use page 38 if a check fails.
+
+1   Start the API
+
+[ RHEL   /   named administrator ]
+sudo systemctl enable --now erms-api.service
+systemctl is-active erms-api.service
+curl --fail --silent --show-error http://127.0.0.1:8000/health
+sudo journalctl -u erms-api.service -n 40 --no-pager
+
+Wait for an active service and an HTTP success response. Check that search and indexing are initially off. Check the converter log separately.
+
+2   Start the WebUI and proxy
+
+[ RHEL   /   named administrator ]
+sudo systemctl enable --now erms-webui.service
+curl --fail --silent --show-error -o /dev/null \
+  -w '%{http_code}\n' http://127.0.0.1:8080/
+sudo nginx -t && sudo systemctl enable --now nginx
+sudo ss -lntp | grep -E ':(22|443|5432|8000|8080)\b' 
+
+Check that ports 8000 and 8080 listen on loopback only. Confirm the firewall review on page 37 before opening HTTPS to testers.
+
+[ MAC   /   your personal account ]
+curl --fail -o /dev/null https://wathiq-test.example.internal/
+
+Resolve certificate errors with IT. Do not bypass TLS verification.
+
+3   Sign in and create accounts in the browser
+Wathiq administrator  /  Use the email and temporary password from page 27. Change the password at once. Check that the database label identifies the test environment.
+In Administration, configure the organization and units. Check the available profiles. Create the required roles with explicit profiles. In Users, create one person per tester. Assign the approved role and unit. Give each user their temporary password securely.
+Configure the classification schemes, aggregation types and record types. Use separate accounts to check that permitted actions work and restricted records remain inaccessible.
+
+KEEP THE IDENTITIES SEPARATE
+Testers need Wathiq accounts only. Do not create Linux logins or PostgreSQL roles for ordinary Wathiq users.
+
+========================================================================
+32   Full-text indexing
+========================================================================
+Verify the document tools and extraction limits. The indexer authenticates to the API with its own service key.
+
+1   Create the service identity in Wathiq
+Wathiq administrator  /  Open Administration > Text Indexers. Create a service account for this server. Save the key when Wathiq displays it. Do not put the key in a shell command.
+
+[ RHEL   /   IT administrator ]
+sudoedit /etc/wathiq/text-indexer.env
+
+
+[ FILE   /   IT administrator   /   replace matching lines in text-indexer.env ]
+TEXT_INDEXER_API_URL=http://127.0.0.1:8000
+TEXT_INDEXER_API_KEY=REPLACE_WITH_ISSUED_KEY
+TEXT_INDEXER_WORKER_ID=wathiq-test-01
+TEXT_INDEXER_TIKA_HOME=/opt/wathiq/tools/tika
+TEXT_INDEXER_TEMP_DIR=/var/lib/wathiq/wathiq-indexer
+TEXT_INDEXER_PROCESS_COUNT=2
+TEXT_INDEXER_CLAIM_BATCH_SIZE=1
+
+The API permits HTTP on loopback. Use verified HTTPS for a remote API. Have IT restrict outbound connections to the API and local Tika traffic.
+
+2   Test with the indexer identity and settings
+
+[ RHEL   /   administrator starting a test as wathiq-indexer ]
+sudo systemd-run --wait --pipe --collect --uid=wathiq-indexer \
+  -p WorkingDirectory=/opt/wathiq/current \
+  -p EnvironmentFile=/etc/wathiq/text-indexer.env \
+  /opt/wathiq/current/.venv-text-indexer/bin/python \
+  -m backend.services.text_indexer --self-test
+
+A successful self-test verifies the tools. Run a real extraction under the installed unit to check the service restrictions. Check the logs if the Java process fails.
+
+[ RHEL   /   named administrator ]
+sudo systemctl enable --now erms-text-indexer.service
+sudo journalctl -u erms-text-indexer.service -n 40 --no-pager
+
+
+3   Schedule a sample document
+Wathiq administrator  /  Check worker registration in Text Indexers > Health. Enable CONTENT_INDEXING_SCHEDULING_ENABLED in Settings. Upload a bilingual sample. Check the queue and extraction result. Use Queue backfill batch for older files.
+
+CHECK BEFORE SEARCH
+Keep FULL_TEXT_SEARCH_ENABLED off until both checks on page 33 pass. A service can be active while extraction fails.
+
+========================================================================
+33   Workflow services
+========================================================================
+Start one copy of each maintenance worker per database. Enable business workflows separately. Keep the destruction service off until you have approval.
+
+1   Start routine maintenance
+
+[ RHEL   /   named administrator ]
+sudo systemctl enable --now erms-session-cleanup.service \
+  erms-content-cleanup.service erms-text-indexing-maintenance.service
+systemctl list-units --all 'erms-*' 
+
+Check each worker. Do not add a second schedule for the same job.
+
+2   Verify index quality and readiness
+
+[ RHEL   /   administrator starting checks as wathiq-worker ]
+cd /opt/wathiq/current
+maintenance() {
+  sudo systemd-run --wait --pipe --collect --uid=wathiq-worker \
+    -p WorkingDirectory=/opt/wathiq/current \
+    -p EnvironmentFile=/etc/wathiq/worker.env \
+    /opt/wathiq/current/backend/services/api/.venv/bin/python \
+    -m backend.services.api.text_indexing_maintenance "$@"
+}
+maintenance metrics
+maintenance quality-gate examples/samples/docs/phase2-worker-benchmark-results.json
+maintenance readiness
+
+Check both exit results and the queue trend. The quality report is a reference sample. Verify extraction on the target server too. If both checks pass and the queue is stable, the Wathiq administrator can enable FULL_TEXT_SEARCH_ENABLED.
+
+3   Activate approved disposition workflows
+Wathiq administrator  /  Configure roles, classifications, destinations, templates and notification categories. In Settings, configure the TLS test relay. Test one approved mailbox.
+
+[ RHEL   /   named administrator ]
+sudo systemctl enable --now erms-disposition-eligibility.service
+sudo systemctl enable --now erms-disposition-communications.service
+
+
+SEPARATE AUTHORIZATION FOR DESTRUCTION
+Inspect the queue and confirm that all affected records are disposable test data. Confirm a recoverable backup and written authorization. Skip the next command if any check fails.
+
+[ RHEL   /   authorized administrator only ]
+sudo systemctl enable --now erms-disposition-destruction.service
+
+
+========================================================================
+34   Database backup
+========================================================================
+Use a separate encrypted backup destination. Ask IT to mount it at /mnt/wathiq-backup. Verify the actual mount before you write a backup.
+
+1   Verify the destination
+
+[ RHEL   /   IT administrator ]
+findmnt --mountpoint /mnt/wathiq-backup
+df -hT /mnt/wathiq-backup
+sudo -u postgres test -w /mnt/wathiq-backup && echo "Writable"
+
+Check the storage source, available space and access controls. Stop if the mount is absent. IT must restrict the destination to the backup operator and authorized recovery staff.
+
+2   Make and inspect a manual backup
+
+[ RHEL   /   administrator using sudo as postgres ]
+bin=/usr/pgsql-18/bin
+dest=/mnt/wathiq-backup
+dump="$dest/wathiq_test-$(date -u +%Y%m%dT%H%M%SZ).dump"
+sudo -u postgres sh -c 'umask 077
+  mountpoint -q "$1" && test ! -e "$2" &&
+  /usr/pgsql-18/bin/pg_dump -Fc -d wathiq_test \
+    --exclude-table-data=public.preview_renditions \
+    --exclude-table-data=public.preview_rendition_chunks \
+    -f "$2"' sh "$dest" "$dump"
+sudo -u postgres "$bin/pg_restore" --list "$dump" | head -20
+sudo -u postgres sha256sum "$dump"
+printf '%s\n' "$dump"
+
+Check the dump exit status before listing it. Record the path and checksum in a separate trusted log. Uploaded files are in the database. The two exclusions omit temporary preview bytes.
+
+3   Schedule and monitor recovery copies
+Have the backup administrator schedule the verified command each day with a unique name. Start with 14 days of retention. Use the corporate backup system for encryption, retention, failure alerts and separate copies. A manual dump sets no schedule.
+
+[ RHEL   /   IT administrator ]
+systemctl list-timers --all
+sudo journalctl -u postgresql-18 -n 25 --no-pager
+
+
+ALSO PROTECT THE CONFIGURATION
+Save the release ID, role definitions, grants, PostgreSQL settings, units, service files and NGINX configuration. Keep the encryption keys in the recovery vault. A database dump cannot restore these items.
+PostgreSQL 18  /  pg_dump   https://www.postgresql.org/docs/18/app-pgdump.html
+
+========================================================================
+35   Restore rehearsal
+========================================================================
+Run this rehearsal on a separate PostgreSQL 18 recovery host. Isolate it from outbound mail and live jobs. Restore only an authenticated, trusted backup.
+
+1   Check the recovery target
+Use a recovery cluster with the required roles and extensions available. Replace the dump name below. Compare its checksum with the trusted record. Stop if you are on the live server.
+
+[ RECOVERY SERVER   /   DBA using sudo as postgres ]
+hostname -f
+bin=/usr/pgsql-18/bin
+dump=/mnt/wathiq-backup/REPLACE_WITH_BACKUP_NAME.dump
+sudo -u postgres sha256sum "$dump"
+checkdb="wathiq_restore_$(date -u +%Y%m%d%H%M%S)_$$"
+echo "$checkdb"
+sudo -u postgres "$bin/psql" -X -d postgres -c "SHOW data_directory"
+
+
+2   Create a new database and restore once
+
+[ RECOVERY SERVER   /   DBA using sudo as postgres ]
+sudo -u postgres "$bin/createdb" -T template0 -E UTF8 \
+  --locale-provider=icu --icu-locale=ar -O wathiq_owner "$checkdb"
+sudo -u postgres "$bin/pg_restore" --exit-on-error \
+  --dbname="$checkdb" "$dump"
+sudo -u postgres "$bin/psql" -X -d "$checkdb" \
+  -c "SELECT current_database(), count(*) FROM public.users" \
+  -c "SELECT count(*) FROM public.schema_migrations"
+
+Do not run the fresh installer. Verify restored permissions and counts. Use an isolated application instance to check sign-in, permitted records, file contents and search. Record recovery time and failures.
+
+3   Remove only the disposable database
+After success or failure, disconnect the recovery application. Verify the printed name against the name created above. Use the original session. Never substitute a persistent database.
+
+[ RECOVERY SERVER   /   DBA using sudo as postgres ]
+printf '%s\n' "$checkdb"
+case "$checkdb" in
+  wathiq_restore_[0-9]*_*) sudo -u postgres "$bin/dropdb" -i "$checkdb" ;;
+  *) echo "Stop. Unexpected database name." ;;
+esac
+
+Confirm the prompt only for this rehearsal. Report a cleanup failure immediately to the DBA.
+PostgreSQL 18  /  pg_restore   https://www.postgresql.org/docs/18/app-pgrestore.html
+
+========================================================================
+36   Operation and upgrades
+========================================================================
+Use a maintenance window for service changes. Tell users before you restart the WebUI. A restart closes active pages.
+
+1   Check service status and resource use
+
+[ RHEL   /   named administrator ]
+systemctl list-units --all 'erms-*'
+systemctl --failed
+free -h
+df -hT /var/lib/pgsql /opt /tmp
+sudo journalctl -u erms-api -u erms-webui --since "30 min ago" --no-pager
+
+
+[ RHEL   /   administrator using sudo as postgres ]
+sudo -u postgres /usr/pgsql-18/bin/psql -X -d wathiq_test \
+  -c "SELECT pg_size_pretty(pg_database_size(current_database()))" \
+  -c "SELECT state, count(*) FROM pg_stat_activity GROUP BY state" \
+  -c "SHOW max_connections" -c "SHOW shared_buffers"
+
+
+2   Change only the settings you have approved
+The DBA can compare page 11 with the active values. Edit postgresql.conf only after a workload review. Check configuration errors. Schedule a restart for startup-only changes.
+
+[ RHEL   /   IT administrator ]
+sudoedit /var/lib/pgsql/18/data/postgresql.conf
+sudo -u postgres /usr/pgsql-18/bin/psql -X -d postgres \
+  -c "SELECT name,error FROM pg_file_settings WHERE error IS NOT NULL"
+
+For a service file change, verify the unit and reload systemd. For an environment change, restart only the affected services. This example updates the WebUI.
+
+[ RHEL   /   named administrator ]
+sudo systemd-analyze verify /etc/systemd/system/erms-webui.service
+sudo systemctl daemon-reload
+sudo systemctl restart erms-webui.service
+systemctl is-active erms-webui.service
+
+
+3   Change the application release
+Record the current link. Prepare the next release in its own directory. Follow the approved upgrade instructions for backups, stopping writers, database migrations and compatibility. Never repeat the first installation on an existing database.
+
+[ RHEL   /   named administrator ]
+readlink -f /opt/wathiq/current
+systemctl list-units --state=running "erms-*"
+
+Activate only a verified release. Restart the approved services and repeat page 12. Use the recovery plan on page 10 if the checks fail.
+
+========================================================================
+37   Security checks
+========================================================================
+IT must approve the access rules. Use the recovery console for firewall changes. Keep a working SSH session open until another administrator confirms access.
+
+1   Finish the firewall review from page 19
+Check the permanent source rules. Set zone again if necessary. Remove a broad service only if it is present and the approved source rules cover every required connection.
+
+[ RHEL   /   IT administrator ]
+zone=public
+sudo firewall-cmd --permanent --zone="$zone" --list-all
+sudo firewall-cmd --permanent --zone="$zone" --query-service=ssh
+sudo firewall-cmd --permanent --zone="$zone" --query-service=https
+
+
+[ CONSOLE   /   IT only, for confirmed broad rules ]
+sudo firewall-cmd --permanent --zone="$zone" --remove-service=ssh
+sudo firewall-cmd --permanent --zone="$zone" --remove-service=https
+sudo firewall-cmd --check-config
+sudo firewall-cmd --permanent --zone="$zone" --list-all
+
+Check the allowed sources again. If the firewall is already active, reload it below. If inactive, IT must check the permanent zone and use sudo systemctl enable --now firewalld at the console.
+
+[ CONSOLE   /   IT administrator with verified recovery access ]
+sudo firewall-cmd --reload
+sudo firewall-cmd --get-active-zones
+
+Test SSH and HTTPS from approved networks. Confirm that access from outside those networks fails. Check that new sessions still work after an approved reboot.
+
+2   Check security controls
+
+[ RHEL   /   IT administrator ]
+getenforce
+sudo systemctl is-active auditd
+sudo ausearch -m AVC -ts recent
+sudo dnf install openscap-scanner scap-security-guide
+ds=/usr/share/xml/scap/ssg/content/ssg-rhel9-ds.xml
+oscap info "$ds"
+
+Use the profile ID that IT selects from the output. Save the report in a protected location. Review failures before any configuration change.
+
+[ RHEL   /   IT administrator ]
+sudo oscap xccdf eval --profile APPROVED_PROFILE_ID \
+  --report /root/wathiq-security-report.html "$ds"
+
+Red Hat  /  Security compliance assessment   https://docs.redhat.com/en/documentation/red_hat_enterprise_linux/9/html/security_hardening/scanning-the-system-for-configuration-compliance-and-vulnerabilities_security-hardening
+
+========================================================================
+38   Troubleshooting
+========================================================================
+Start with the first failed check. Keep the error and the time. Remove private data before you give diagnostic information to IT.
+
+SSH fails after a change
+Use the original session or the IT console. If you created the new file on page 16 and it caused the failure, move only that file. Verify that the backup name is unused first.
+
+[ CONSOLE   /   IT administrator ]
+sudo mv -n /etc/ssh/sshd_config.d/30-wathiq.conf /root/30-wathiq.conf.saved
+sudo sshd -t && sudo systemctl reload sshd
+sudo journalctl -u sshd -n 30 --no-pager
+
+
+The application cannot connect to PostgreSQL
+
+[ RHEL   /   named administrator ]
+sudo systemctl status postgresql-18 --no-pager
+sudo -u wathiq-api /usr/pgsql-18/bin/psql -X -U wathiq_api \
+  -d wathiq_test -c "SELECT current_user, current_database()"
+sudo journalctl -u erms-api -n 40 --no-pager
+
+For a peer error, check page 24. For a permission error, give the DBA the object name, requested operation and role. Do not change authentication to trust.
+
+The browser reports an error
+
+[ RHEL   /   named administrator ]
+sudo nginx -t
+curl --fail http://127.0.0.1:8000/health
+curl --fail -o /dev/null http://127.0.0.1:8080/
+sudo journalctl -u nginx -u erms-webui -n 30 --no-pager
+sudo ausearch -m AVC -ts recent
+
+If local checks pass, verify the proxy, certificate, WebSocket headers and firewall. Check the approved upload limit for HTTP 413. Keep SELinux enforcing.
+
+A document fails to convert or index
+
+[ RHEL   /   named administrator ]
+sudo journalctl -u erms-text-indexer -u erms-api -n 50 --no-pager
+sudo -u wathiq-indexer tesseract --list-langs
+sudo -u wathiq-api soffice --version
+df -h /tmp /var/lib/wathiq
+
+Check Java and Tika, extraction limits, worker registration and the LibreOffice startup probe. Do not send document contents or API keys with a support request.
