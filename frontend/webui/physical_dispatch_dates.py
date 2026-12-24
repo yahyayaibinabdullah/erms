@@ -47,16 +47,19 @@ def change_dates(page, rows, parent, previous=None):
     receipt = {}
     saving = False
 
+    def ready():
+        return not saving and (reason is None or bool((reason.value or "").strip()))
+
     async def submit():
         nonlocal saving
-        if saving or not reason.value.strip():
+        if not ready():
             return
         saving = True
         save.disable()
         try:
             payload = dict(
                 action="request_dates",
-                reason=reason.value.strip(),
+                **({"reason": reason.value.strip()} if reason is not None else {}),
                 lines=refs(rows),
                 window=read_window(dates),
             )
@@ -74,7 +77,7 @@ def change_dates(page, rows, parent, previous=None):
         finally:
             saving = False
             if not save._deleted:
-                save.set_enabled(bool(reason.value.strip()))
+                save.set_enabled(ready())
         dialog.close()
         if previous:
             previous.close()
@@ -124,7 +127,7 @@ def change_dates(page, rows, parent, previous=None):
                 )
                 for k in DATE_FIELDS
             }
-        # Suggest a cause only when it applies to the complete selection.
+        # Show a cause only when it applies to the complete selection.
         now = datetime.now(timezone.utc)
         issues = {
             issue[0] if (issue := dispatch_issue(row, now)) else None for row in rows
@@ -134,13 +137,13 @@ def change_dates(page, rows, parent, previous=None):
             cause = tr("dates_missed")
         elif issues == {"pick_return_passed"}:
             cause = tr("dates_passed")
-        reason = (
-            ui.textarea(tr("why_dates") + " *", value=cause)
-            .classes("w-full")
-            .props(
+        reason = None
+        if cause:
+            ui.label(cause).props("data-date-cause")
+        else:
+            reason = ui.textarea(tr("why_dates") + " *").classes("w-full").props(
                 "outlined dense rows=2 maxlength=480 aria-required=true data-date-reason"
             )
-        )
         error = ui.label().props("role=alert").classes("text-negative empty:hidden")
         with ui.row().classes(FOOT):
             back = ui.button(tr("route_back"), on_click=dialog.close).props(
@@ -149,10 +152,9 @@ def change_dates(page, rows, parent, previous=None):
             save = ui.button(tr("pick_send"), icon="send", on_click=submit).props(
                 "unelevated no-caps data-dates-send"
             )
-            save.set_enabled(bool(cause))
-        reason.on_value_change(
-            lambda: save.set_enabled(not saving and bool(reason.value.strip()))
-        )
+            save.set_enabled(ready())
+        if reason is not None:
+            reason.on_value_change(lambda: save.set_enabled(ready()))
     dialog.open()
 
 

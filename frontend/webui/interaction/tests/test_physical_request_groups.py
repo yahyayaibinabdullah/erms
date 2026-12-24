@@ -1,6 +1,8 @@
 """Check the action counts and the picklist before a worker confirms a change."""
 
 from asyncio import Event, wait_for
+import json
+from pathlib import Path
 from unittest.mock import Mock, AsyncMock
 
 import pytest
@@ -15,6 +17,15 @@ from frontend.webui.physical_request_screen import actions
 from frontend.webui.physical_request_views import tr
 
 pytest_plugins = ["nicegui.testing.user_plugin"]
+
+
+def request_language(language):
+    from frontend.webui.i18n_catalogue import set_active_messages
+
+    set_locale_context(language, "Asia/Dubai")
+    if language == "ar":
+        path = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+        set_active_messages({r["message_key"]: r["translated_text"] for r in json.loads(path.read_text())["items"]})
 
 
 def unit(n, state):
@@ -389,33 +400,43 @@ async def test_worker_sends_one_reason_and_local_dates(user, language, cause):
     page.date_input = date_input
     parent = Mock()
 
+    request_language(language)
+
     @ui.page("/worker-dates")
     def show():
-        set_locale_context(language, "Asia/Dubai")
+        request_language(language)
         page.container = ui.column()
         change_dates(page, rows, parent)
 
     await user.open("/worker-dates")
     await user.should_see(tr("pick_send"))
     submit = user.find(kind=ui.button, content=tr("pick_send"))
-    field = next(iter(user.find(kind=ui.textarea).elements))
-    suggestion = tr(cause) if cause in ("dates_passed", "dates_missed") else ""
-    assert field.value == suggestion
-    assert next(iter(submit.elements)).enabled == bool(suggestion)
-    field.set_value(" ")
-    assert not next(iter(submit.elements)).enabled
-    field.set_value("")
+    automatic = cause in ("dates_passed", "dates_missed")
+    assert next(iter(submit.elements)).enabled == automatic
+    if automatic:
+        await user.should_see(tr(cause))
+        await user.should_not_see(kind=ui.textarea)
+    else:
+        field = next(iter(user.find(kind=ui.textarea).elements))
+        assert not field.value
+        field.set_value(" ")
+        assert not next(iter(submit.elements)).enabled
+        field.set_value("")
     controls["starts_at"].value = "2030-04-02T13:00"
     controls["ends_at"].value = "2030-04-02T17:00"
     controls["return_at"].value = "2030-04-08T09:30"
-    user.find(kind=ui.textarea).type("Delivery office closed")
+    if not automatic:
+        user.find(kind=ui.textarea).type("Delivery office closed")
     submit.click()
     await wait_for(done.wait(), timeout=3)
     parent.close.assert_called_once()
     request.assert_awaited_once()
     sent = request.await_args.kwargs["json"]
     assert sent["action"] == "request_dates"
-    assert sent["reason"] == "Delivery office closed"
+    if automatic:
+        assert "reason" not in sent
+    else:
+        assert sent["reason"] == "Delivery office closed"
     assert sent["lines"] == [{"id": 1, "version": 2}, {"id": 2, "version": 2}]
     start = datetime.fromisoformat(sent["window"]["starts_at"])
     assert start == datetime(2030, 4, 2, 9, tzinfo=timezone.utc)
@@ -613,3 +634,59 @@ async def test_advance_booking_and_restricted_link(user, language):
     user.find(kind=ui.button, content=tr("review_continue") + " (2)").click()
     await user.should_see(tr("approve") + " (1)")
     await user.should_not_see(tr("approve") + " (2)")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("action", ["extend", "refer"])
+async def test_optional_request_notes(user, language, action):
+    from frontend.webui.physical_loan_dialogs import form
+    from frontend.webui.physical_request_screen import Requests
+
+    finished = Event()
+    rows = [dict(unit(i, "submitted" if action == "refer" else "on_loan"),
+                 is_recipient=True, due_at="2030-04-06T09:00Z") for i in (1, 2)]
+    commands = []
+
+    async def send(method, path, json, params=None):
+        if path.endswith("/approvers"):
+            return dict(items=[dict(id=1, name="Approver", role="Manager")], total=1, site_id=2)
+        commands.append(json)
+        return {"line_ids": [1, 2]}
+
+    page = Mock(api=Mock(request=send), format_time=str, active=lambda: True,
+                show_group=AsyncMock(side_effect=lambda *args, **kw: finished.set()))
+    page.table.load = AsyncMock()
+    page.date_input = lambda *args, **kw: Requests.date_input(page, *args, **kw)
+    request_language(language)
+
+    @ui.page("/notes")
+    def show():
+        request_language(language)
+        page.container = ui.column()
+        if action == "refer":
+            group_dialog(page, dict(items=rows, total=2), actions, 0, None, "staff")
+        else:
+            form(page, rows, action, recipient=True)
+
+    await user.open("/notes")
+    if action == "refer":
+        user.find(kind=ui.button, content=tr("review") + " (2)").click()
+        user.find(kind=ui.button, content=tr("refer") + " (2)").click()
+        await user.should_see("Approver · Manager")
+        marker = "data-save-decision"
+    else:
+        next(e for e in user.find(kind=ui.input).elements if e.props.get("type") == "datetime-local").value = "2030-04-10T13:00"
+        marker = "data-confirm-handling"
+    note, = user.find(kind=ui.textarea).elements
+    assert not note.props.get("aria-required")
+    button = next(e for e in user.find(kind=ui.button).elements if marker in e.props)
+    assert button.enabled
+    button.mark("submit")
+    user.find(marker="submit").click()
+    await wait_for(finished.wait(), timeout=3)
+    command, = commands
+    assert command["action"] == action and "reason" not in command
+    assert len(command["lines"]) == 2
+    if action == "extend":
+        assert command["deadline"] == "2030-04-10T09:00:00Z"

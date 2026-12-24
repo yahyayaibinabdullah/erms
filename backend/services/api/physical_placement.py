@@ -226,6 +226,19 @@ def accompanying_moves(c,identity,items,old,destination,box,*,lock):
     return [(r["id"],{"current_space_id":destination,"current_box_id":box},choices[r["id"]]) for r in rows]
 
 
+def movement_reason_policy(original, values, old, effective):
+    """Check explicit Missing declarations and the effective home after inheritance."""
+    if any(values[key] == -2 and original[key] != -2 for key in ("current_space_id", "assigned_space_id")):
+        return "required"
+    if (original["assigned_space_id"] or 0) > 0 and values["assigned_space_id"] is None:
+        return "required" if effective["assigned"] is None else "omit"
+    if (old["assigned_id"] or 0) > 0 and (
+        effective["assigned"] != old["assigned_id"] or values["assigned_box_id"] != original["assigned_box_id"]
+    ):
+        return "optional"
+    return "omit"
+
+
 def unit_preview(c,identity,proposed):
     proposed=dict(proposed)
     accompanying=proposed.pop("accompanying",[])
@@ -255,7 +268,8 @@ def unit_preview(c,identity,proposed):
     codes = c.execute("""SELECT (SELECT code FROM physical_boxes WHERE id=%s) AS current_box_code,
                           (SELECT code FROM physical_boxes WHERE id=%s) AS assigned_box_code""",
                       (values["current_box_id"],values["assigned_box_id"])).fetchone()
-    return dict(**addresses,**codes,affected_descendant_count=count,affected_descendants=summary[:50],preview_truncated=count>50,
+    return dict(**addresses,**codes,reason_policy=movement_reason_policy(original,values,old,effective),
+                affected_descendant_count=count,affected_descendants=summary[:50],preview_truncated=count>50,
                 review_token=hashlib.sha256(json.dumps(hashes,sort_keys=True,default=str).encode()).hexdigest())
 
 
@@ -271,10 +285,12 @@ def unit_change(c,identity,proposed,version,reason,command_id=None):
         raise HTTPException(412,detail="The aggregation has changed")
     if review_token and unit_preview(c,identity,{**proposed,"accompanying":accompanying})["review_token"]!=review_token:
         raise HTTPException(409,detail="The affected contents have changed. Review the movement again.")
+    if not reason and movement_reason_policy(original,values,old,effective) == "required":
+        raise HTTPException(422, detail="Give a reason for this location change")
     selected=accompanying_moves(c,identity,accompanying,old,effective["current"],values["current_box_id"],lock=True)
     args = impact_args(identity,old,effective)
     before = location_snapshot(c,original,dict(current=old["current_id"],assigned=old["assigned_id"],pending_box=old["pending_box"]))
-    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason,))
+    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason or "",))
     if c.execute(_IMPACT+"SELECT 1 FROM impact WHERE NOT visible LIMIT 1",args).fetchone():
         raise HTTPException(403,detail="The movement affects protected contents")
     c.execute(_IMPACT+"""SELECT append_domain_event('aggregation',entity_id,'RESOURCE_LOCATION_CHANGED',
@@ -300,7 +316,7 @@ class BoxPlacement(ApiModel):
     review_token: str | None = None
     current_space_id: int | None = Field(None,gt=0)
     assigned_space_id: int | None = Field(None,gt=0)
-    reason: NonBlankString
+    reason: NonBlankString | None = None
 
     @model_validator(mode="after")
     def has_location(self):
@@ -409,6 +425,8 @@ def place_box(box_id:int,payload:BoxPlacement,connection:Database,
         return command.previous
     if box["version"]!=version:
         raise HTTPException(412,detail="The box has changed")
+    if box["assigned_space_id"] and new["assigned_space_id"] is None and not payload.reason:
+        raise HTTPException(422, detail="Give a reason for removing the assigned location")
     if payload.placement_mode and not payload.physical_confirmed:
         raise HTTPException(422,detail="Confirm the physical placement of the box")
     members=box_members(connection,box,new,payload.placement_mode)
@@ -416,7 +434,7 @@ def place_box(box_id:int,payload:BoxPlacement,connection:Database,
         raise HTTPException(409,detail="Review the current placement and contents")
     for member in members:
         authorize_unit(connection,member["id"],lock=True)
-    connection.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(payload.reason,))
+    connection.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(payload.reason or "",))
     result=write_box_locations(connection,box,new)
     for member in members:
         changes={}

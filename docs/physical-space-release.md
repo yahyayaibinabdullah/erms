@@ -421,7 +421,10 @@ The [self-approval checks](verification/physical-self-approval-2026-12-23.md)
 cover request and loan extension approval. Apply migration 163 after 162.
 Install the matching API and WebUI. Synchronize the catalogue and review
 the two new Arabic drafts. Check the notice, the role restriction and the
-history for each item. Check that an extension request still needs a reason.
+history for each item. After migration 164, verify that a new deadline is
+required for an extension request and a note is optional. Test the
+[movement reasons](../specs/physical-records-and-space-management.md#movement-reasons)
+with the same API and WebUI release.
 
 The [advance approval checks](verification/physical-advance-booking-2026-12-23.md)
 cover accepted dates, conflicting bookings, earlier request access and

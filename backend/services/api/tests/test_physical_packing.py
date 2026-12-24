@@ -3,6 +3,7 @@
 import os
 
 import psycopg
+import pytest
 
 from .test_physical_placement import BASE, _set_aggregation_acl, move_box, register, request_id, setup_storage
 from .test_physical_space_foundation import manager
@@ -36,7 +37,8 @@ def selection(client, path, items):
     )
 
 
-def test_pack_one_reason_and_retry(client, aggregation):
+@pytest.mark.parametrize("note", [None, "Prepare for transport", "تجهيز للنقل"])
+def test_pack_optional_reason_and_retry(client, aggregation, note):
     child = create_child(client, aggregation)
     role = manager(client)
     assert role in {r["id"] for r in ok(client.get(BASE + "/setup-options/packing-roles"))["items"]}
@@ -65,7 +67,8 @@ def test_pack_one_reason_and_retry(client, aggregation):
     assert (
         client.post(path + "/pack", json={**payload, "reason": "  "}, headers=request_id()).status_code == 422
     )
-    payload["reason"] = "Prepare for transport"
+    if note:
+        payload["reason"] = note
     headers = request_id()
     receipt = ok(client.post(path + "/pack", json=payload, headers=headers))
     assert receipt["count"] == 2
@@ -96,7 +99,7 @@ def test_pack_one_reason_and_retry(client, aggregation):
             ORDER BY entity_id""",
                 (ids,),
             ).fetchall()
-            == [(k, payload["reason"]) for k in ids]
+            == [(k, note) for k in ids]
         )
     _set_aggregation_acl(child["id"], role, set())
     visible = ok(client.get(path + "/members", params={"first": [child["id"]]}))

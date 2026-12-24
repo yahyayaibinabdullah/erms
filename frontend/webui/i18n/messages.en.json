@@ -42299,15 +42299,15 @@
   {
     "message_key": "spaces.ui.pack_hint",
     "context_group": "spaces.ui",
-    "default_text": "Enter one reason for the entire batch at review.",
-    "semantic_meaning": "Pack physical aggregations in one box. Enter one reason for the entire batch at review.",
+    "default_text": "Review the selected aggregations before you save the batch.",
+    "semantic_meaning": "Pack physical aggregations in one box. Review the selected aggregations before you save the batch.",
     "common_locations": [
       "Physical spaces, Boxes, Pack aggregations"
     ],
     "translator_guidance": "Use the physical storage terms for box and aggregation. Keep all parameters.",
     "grammatical_role": "label",
     "parameter_schema": {},
-    "rendered_example": "Enter one reason for the entire batch at review.",
+    "rendered_example": "Review the selected aggregations before you save the batch.",
     "is_html": false
   },
   {

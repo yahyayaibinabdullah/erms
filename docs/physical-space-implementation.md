@@ -1,5 +1,21 @@
 # Physical space implementation record
 
+## Revision 1.37
+
+[Migration 164](../database/migrations/164_physical_movement_reasons.sql)
+updates the two placement checks and the request explanation check.
+The [placement service](../backend/services/api/physical_placement.py)
+classifies a change as required, optional or routine for the review.
+Use the [movement rules](../specs/physical-records-and-space-management.md#movement-reasons)
+for SPM-04, SPM-05, SPM-07, SPM-08 and SPM-12. The
+[placement tests](../backend/services/api/tests/test_physical_placement.py)
+check direct and inherited events, exceptions and retries. The
+[request tests](../backend/services/api/tests/test_physical_request_groups.py)
+check SPM-09 and SPM-10, including mixed date causes and existing explanations.
+The only changed message is `spaces.ui.pack_hint`. Review the Arabic draft.
+See the [verification record](verification/physical-movement-reasons-2026-12-24.md)
+for the upgrade, browser and performance checks.
+
 Use the [approved specification](../specs/physical-records-and-space-management.md) and
 [implementation plan](../specs/physical-records-and-space-management-implementation-plan.md)
 for the acceptance conditions for each phase.
@@ -334,7 +350,7 @@ Under `/api/v1/physical-spaces/boxes/{box_id}`, use `GET /packing-options`
 for a page and `GET /packing-item` for one label or number. Both check
 movement access. `POST /packing-preview` uses the selected IDs and versions,
 box version and mode. It rolls back the trial changes. `POST /pack` also
-requires the review token, one reason and an `Idempotency-Key`. The group
+requires the review token and an `Idempotency-Key`. The group
 transaction changes explicit children first. A failed check rolls back the
 whole batch. The existing receipts and history need no schema change.
 After a save, `GET /members` takes the list of selected IDs in `first`.
@@ -343,7 +359,7 @@ checks access before it selects the page.
 See the [API checks](../backend/services/api/tests/test_physical_packing.py),
 [interaction checks](../frontend/webui/interaction/tests/test_physical_space_editors.py),
 [browser checks](../tools/webui_browser_spaces.py),
-[packing procedure](physical-space-operations.md#pack-several-aggregations-with-one-reason)
+[packing procedure](physical-space-operations.md#pack-several-aggregations)
 and [verification record](verification/batch-packing-2026-12-20.md).
 
 Open the placed box and choose **Pack aggregations**. Select the aggregations and choose
@@ -408,9 +424,9 @@ The [box illustrations](../frontend/webui/physical_box_directory.py) show
 the known state. The closed box protects a restricted count.
 
 The [movement dialog](../frontend/webui/aggregation_movement_dialog.py)
-uses one reason field for the life of the dialog. It gives the field focus
-after the packing preview. Input changes only the state of **Save**.
-**Back** keeps the reason and discards the review token. The next review
+uses the reason policy from the preview. Routine packing goes directly
+from review to **Save**. The server checks the effective home again at save.
+**Back** keeps any note and discards the review token. The next review
 includes the latest [child selection](../frontend/webui/aggregation_child_selector.py).
 The existing API checks the token, versions, access and capacity on save.
 The change requires a WebUI restart for a running server without automatic
@@ -425,10 +441,10 @@ publication. Use the normal catalogue synchronization to keep translation
 history for retired keys.
 
 The [interaction checks](../frontend/webui/interaction/tests/test_physical_space_editors.py)
-cover the proposed values, unchanged home, child selection, blank reason,
-second review and single write. The [browser check](../tools/webui_browser_spaces.py)
-enters the reason one character at a time in English and Arabic and checks
-focus, the retained value and the saved metadata. See the
+cover the proposed values, unchanged home, child selection, second review
+and single write. The [browser check](../tools/webui_browser_spaces.py)
+checks the absence of the reason field and the saved metadata in English
+and Arabic. For the earlier behavior, see the
 [verification report](verification/packing-review-2026-12-19.md).
 
 ### Move children between unplaced boxes on 19 December 2026
@@ -572,8 +588,7 @@ individual boxes and aggregations. **Both locations** selects items whose curren
 
 Select a destination for each item or map the source branch to a destination branch.
 For **Recommend contiguous spaces**, select a Site or a branch in that Site. Select one
-of the suggested runs to see the exact addresses, box assignments, and capacity. Give a
-reason and review the changes. The preview shows current and assigned locations, affected
+of the suggested runs to see the exact addresses, box assignments, and capacity. Review the changes. The preview shows current and assigned locations, affected
 children, box memberships, and the change in occupancy and reservations. Confirmation
 checks the same destinations again. A conflict cancels all changes.
 
@@ -837,8 +852,9 @@ Revision 1.34 applies to Phases 6 and 7. Use the
 for SPM-09 to SPM-13. The [WebUI](../frontend/webui/physical_request_views.py)
 uses the action, requester, state and deadlines to select a question.
 The form omits the field for routine work. A reviewer can add a note to
-a date proposal. A worker who requests new dates after approval must
-give a cause. Check a suggested cause before submission.
+a date proposal or referral. An extension request can include a note.
+For a request to change approved dates, the server uses one known cause
+for the selection or requires the worker to give one.
 
 The [decision service](../backend/services/api/physical_requests.py),
 [recipient service](../backend/services/api/physical_request_groups.py)

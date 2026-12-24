@@ -362,6 +362,8 @@ def decide(key: int, p: GroupDecision, connection: req.Transaction):
                 )
         rows = req.detail_rows(c, ids)
     fields = p.model_dump(exclude={"lines", "begin_review"})
+    if p.action == "request_dates" and not p.reason:
+        fields["reason"] = req.schedule_reason(c, rows)
     for row in rows:
         req.apply_decision(c, row, req.Decision(version=row["version"], **fields), me)
     result = {"line_ids": ids}
@@ -474,8 +476,6 @@ def recipient(key: int, p: Recipient, connection: req.Transaction):
             req.unavailable()
         fields = {}
         if action == "extend":
-            if not p.reason:
-                req.fail(422, "value_required")
             if row["requested_extension"] or row["recalled_at"]:
                 req.fail(409, "request_step")
             if not p.deadline or p.deadline <= max(now, row["due_at"]):

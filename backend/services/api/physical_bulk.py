@@ -62,7 +62,7 @@ class Assignment(Group):
     mappings: list[Mapping] = Field(default_factory=list, max_length=LIMIT)
     branches: list[Branch] = Field(default_factory=list, max_length=LIMIT)
     recommendation_scope: Positive | None = None
-    reason: NonBlankString
+    reason: NonBlankString | None = None
     physical_confirmed: bool = False
     review_token: str | None = None
 
@@ -262,7 +262,7 @@ def lock_group(c, locations, boxes, units):
 
 
 def set_reason(c,reason):
-    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason,))
+    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason or "",))
 
 
 def protected_custody(c,k):

@@ -369,14 +369,20 @@ async def workbench(browser, node):
         async with lock:
             await get_review()
 
+    def movement_note():
+        return (reason.value or "").strip() if reason.visible else ""
+
     async def get_review():
-        submitted = dict(version=state["version"], reason=reason.value or "")
-        if state["action"] in ("move", "replace") and not submitted["reason"].strip():
+        submitted = dict(version=state["version"])
+        if note := movement_note():
+            submitted["reason"] = note
+        elif state["action"] == "replace":
             feedback(t("scan_reason"), True)
             return
         result = await request("POST", path() + "/review", json=submitted)
         if not result or not dialog.value:
             return
+        reviewed.clear()
         reviewed.update(submitted, token=result["token"], command_id=str(uuid4()))
         feedback()
         reason.props("readonly")
@@ -399,7 +405,7 @@ async def workbench(browser, node):
 
     async def save():
         async with lock:
-            if not reviewed or reviewed["reason"] != (reason.value or "") or reviewed["version"] != state["version"]:
+            if not reviewed or reviewed.get("reason", "") != movement_note() or reviewed["version"] != state["version"]:
                 feedback(t("scan_changed"), True)
                 return
             if requires_check() and not check.value:
@@ -509,7 +515,10 @@ async def workbench(browser, node):
         with flags:
             view.flags(state)
         incomplete.set_visibility(inventory and step == "items")
-        reason.set_visibility(step == "review" and action in ("move", "replace"))
+        required = action == "replace"
+        reason.set_visibility(step == "review" and (required or (action == "move" and mode() != "move")))
+        reason.set_label(t("move_reason") + (" *" if required else ""))
+        reason.props["aria-required"] = required
         reason.props(remove="readonly")
         check.set_visibility(False)
         flags.set_visibility(bool(list(flags)))
@@ -597,7 +606,7 @@ async def workbench(browser, node):
             flags = ui.column().classes("w-full gap-1")
             detail = ui.column().classes("w-full gap-2")
             incomplete = ui.checkbox(t("scan_partial"))
-            reason = ui.textarea(t("move_reason") + " *").props("outlined rows=2 maxlength=2000 required data-scan-reason").classes("w-full")
+            reason = ui.textarea(t("move_reason")).props("outlined rows=2 maxlength=2000 data-scan-reason").classes("w-full")
             check = ui.checkbox(t("scanner_check")).props("data-scan-physical")
         status = ui.label().props("role=status aria-live=polite").classes("px-6 pb-2 shrink-0")
         footer = action_row().classes(FOOT)
@@ -619,7 +628,7 @@ async def correct_location(browser,session_id,unit):
     with ui.dialog() as dialog,ui.card().classes("w-[580px] max-w-full"):
         ui.label(t("scan_correct")+" · "+row["aggregation_number"]).classes("font-semibold")
         fields=movement_fields(api,row,unit=True,error_text=browser.error_text)
-        reason=ui.textarea(t("move_reason")).props("outlined").classes("w-full")
+        reason=ui.textarea(t("move_reason")+" *").props("outlined aria-required=true").classes("w-full")
         feedback=ui.label().props("role=status")
         async def preview():
             changes=changed_locations(fields,row)

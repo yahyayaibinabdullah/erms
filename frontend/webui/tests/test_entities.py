@@ -1794,8 +1794,8 @@ def test_review_and_location_experience_has_accessible_text_labels(bilingual_cli
         action, = (e for e in panel.descendants() if e.props.get("data-location-picker") == f"{side}-space")
         assert action.visible and action.text == ("تغيير" if arabic else "Change")
     reason, = (e for e in dialog.descendants() if isinstance(e, ui.textarea))
-    assert reason.visible and reason.props["aria-required"] == "true"
-    assert reason.props["label"] == ("سبب التغيير *" if arabic else "Reason for the change *")
+    assert not reason.visible and not reason.props["aria-required"]
+    assert reason.props["label"] == ("سبب التغيير" if arabic else "Reason for the change")
     assert 'if record.get("medium") != "digital":' in source
     assert 'if current.get("medium") != "digital":' in source
     assert 'aggregation_metadata.extend([' in source

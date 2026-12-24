@@ -88,14 +88,24 @@ def show_review(result):
                         ui.label(f"{before} → {after}").props("dir=ltr")
 
 
-def confirmation(browser, dialog, base, review_path, confirm_path, body, revision, on_done=None):
-    reason = ui.textarea(t("move_reason")).props("outlined").classes("w-full")
+def confirmation(browser, dialog, base, review_path, confirm_path, body, revision, on_done=None, *, mode=None, replacement=False):
+    reason = ui.textarea(t("move_reason") + (" *" if replacement else "")).props("outlined").classes("w-full")
+    if replacement:
+        reason.props("aria-required=true")
+    elif mode is not None:
+        reason.bind_visibility_from(mode, "value", backward=lambda value: value in ("home", "relocate"))
+        mode.on_value_change(lambda: reason.set_value(""))
+    else:
+        reason.set_visibility(False)
     feedback = ui.label().classes("text-negative")
     result_area = ui.column().classes("w-full")
     approved = {}
 
     def proposal():
-        return {**body(),"reason":(reason.value or "").strip()}
+        data = body()
+        if reason.visible and (note := (reason.value or "").strip()):
+            data["reason"] = note
+        return data
 
     async def review():
         approved.clear()
@@ -103,6 +113,9 @@ def confirmation(browser, dialog, base, review_path, confirm_path, body, revisio
         result_area.clear()
         feedback.set_text("")
         submitted=proposal()
+        if replacement and not submitted.get("reason"):
+            feedback.set_text(t("scan_reason"))
+            return
         try:
             result=await browser.api.request("POST",base+review_path,json=submitted)
         except ApiError as error:
@@ -147,7 +160,7 @@ def replacement(browser,box,detail,revision):
         ui.label(t("replace_box")+" · "+box["code"]).classes("text-lg font-semibold")
         selected=box_picker(browser,t("replacement_box"),unplaced=True)
         confirmation(browser,dialog,f"{BASE}/boxes/{box['id']}","/replacement-preview","/replace",
-                     lambda:{"replacement_id":selected.value},revision,detail.close)
+                     lambda:{"replacement_id":selected.value},revision,detail.close,replacement=True)
     dialog.open()
 
 
@@ -292,7 +305,7 @@ def bulk_dialog(browser,node,revision):
                     maps=[dict(kind=kind,id=k,destination_id=dest.value) for kind,k in selected]
             return {**group_body(),"mappings":maps,"branches":rules,"recommendation_scope":review_state["recommendation"],
                     "physical_confirmed":physical.value}
-        confirmation(browser,dialog,BASE+"/bulk","/preview","/confirm",body,revision)
+        confirmation(browser,dialog,BASE+"/bulk","/preview","/confirm",body,revision,mode=mode)
     dialog.open()
 
 

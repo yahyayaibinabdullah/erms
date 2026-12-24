@@ -99,7 +99,7 @@ def test_multiple_destinations_and_atomic_failure(client):
     for bx in boxes[:2]:
         assert ok(client.get(f"{BASE}/boxes/{bx['id']}"))["current_space_id"] is None
     ok(move_box(client,occupied,current_space_id=None))
-    w.save(w.review()["token"])
+    w.save(w.review(reason="")["token"], reason="")
     assert [ok(client.get(f"{BASE}/boxes/{bx['id']}"))["current_space_id"] for bx in boxes[:2]]==[a,b]
 
 
@@ -165,6 +165,7 @@ def test_scanned_replacement_and_mixed_selection(client,aggregation):
     w.take(container)
     w.take(label(client,"box",new["id"])["payload"])
     w.take(badge)
+    assert w.post("review", reason="  ").status_code in (409, 422)
     w.save(w.review()["token"])
     row=ok(client.get(item))
     assert (row["current_box_id"],row["assigned_box_id"])==(new["id"],new["id"])
@@ -195,6 +196,10 @@ def test_scoped_session_discrepancies_and_governed_correction(client,aggregation
     preview=ok(client.post(item+"/location-preview",json=patch))
     hdr={"If-Match":str(ok(client.get(item))["version"]),"Idempotency-Key":str(uuid4())}
     route=w.path+f"/corrections/{unit}"
+    ordinary = dict(current_space_id=a)
+    review = ok(client.post(item+"/location-preview", json=ordinary))
+    assert review["reason_policy"] == "omit"
+    assert client.post(route,headers=hdr,json={**ordinary,"review_token":review["review_token"]}).status_code==422
     assert client.post(route,headers=hdr,json={**patch,"review_token":preview["review_token"]}).status_code==422
     assert ok(client.post(route,headers=hdr,json={**patch,"review_token":preview["review_token"],"reason":"Shelf checked"}))["current_space_id"]==-2
     with psycopg.connect(os.environ["DATABASE_URL"]) as db:

@@ -4,7 +4,7 @@
 **Applies to:** `frontend/webui` only  
 **Audience:** Wathiq developers, reviewers, and agentic implementation tools  
 **Prepared:** 26 September 2026  
-**Revision:** 1.5 — Bilingual field placement (1 December 2026)
+**Revision:** 1.6 — When to require a reason (24 December 2026)
 
 ## 1. Purpose and authority
 
@@ -582,6 +582,32 @@ details, and other advanced inputs behind a clearly named disclosure or
 secondary dialog when the approved workflow allows it. Do not conceal a field
 required to complete the ordinary task.
 
+### 8.5 When to require a reason
+
+**Keep mandatory reasons for exceptions, discrepancies, adverse decisions and
+unusual interventions.** Apply this principle to forms, dialogs, wizards,
+scanned actions and batch operations throughout Wathiq.
+
+Before you add a reason field, identify the fact that a reviewer or an
+affected person needs. Check whether the system already records that fact.
+
+| Situation | What the interface must do |
+| --- | --- |
+| The action and its details explain the change, such as packing a file into a box. | Omit the field. Record the action and its details automatically. |
+| The system can verify the cause, such as an expired delivery window. | Show and record the cause. Do not ask the user to type it again. |
+| More context can help, such as a note to an approver. | Permit a note. Let the user continue without one. |
+| Only the user can explain an exception, such as a missing item, an inventory correction, a rejection or an early recall. | Ask a specific question. Mark the answer as required and reject a blank answer. |
+
+For a selection, use one answer only when it applies to all selected items.
+Keep any required purpose, condition, evidence and confirmation separate.
+Check the applicable rule on the server. Preserve the actor, time, action,
+affected items, previous and new values, and any explanation in the audit
+history. Never invent a reason to complete an audit entry.
+
+Check both languages. Verify that routine work can proceed without a reason
+and that a required explanation cannot be bypassed. Follow the approved
+feature specification for each action.
+
 ## 9. Actions and interaction
 
 ### 9.1 Action hierarchy
@@ -649,8 +675,8 @@ detailed evidence that should not replace the current page.
 - Actions align to the end edge, with Cancel before the primary action in LTR
   logical order.
 - A destructive confirmation names the entity and consequence.
-- A mandatory reason is an explicit labelled field, not inferred from the
-  confirmation button.
+- Apply [section 8.5](#85-when-to-require-a-reason) before adding a reason
+  field. Give each required explanation a visible label.
 - Use a persistent dialog when accidental outside-click dismissal would lose
   sensitive data, a one-time credential, or a consequential decision.
 

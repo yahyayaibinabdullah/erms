@@ -133,7 +133,7 @@ async def refer(page, line, rows=None):
                     else "border-slate-200"
                 ),
             )
-        save.set_enabled(bool(count and not busy and (reason.value or "").strip()))
+        save.set_enabled(bool(count and not busy))
 
     def choose(key):
         nonlocal choice
@@ -192,14 +192,14 @@ async def refer(page, line, rows=None):
 
     async def send():
         nonlocal busy
-        if busy or not count or not (reason.value or "").strip():
+        if busy or not count:
             return
         busy = True
         update()
         body = dict(
             action="refer",
             version=line["version"],
-            reason=reason.value.strip(),
+            reason=(reason.value or "").strip() or None,
             referred_to_id=choice or None,
             referral_site_id=data["site_id"],
         )
@@ -265,14 +265,9 @@ async def refer(page, line, rows=None):
             choices.props["aria-label"] = tr("route_title")
             draw(data["items"], 0)
             reason = (
-                ui.textarea(tr("why_refer") + " *", placeholder=tr("route_placeholder"))
-                .props("outlined rows=2 aria-required=true data-referral-reason")
+                ui.textarea(tr("why_refer"), placeholder=tr("route_placeholder"))
+                .props("outlined rows=2 data-referral-reason")
                 .classes("w-full")
-            )
-            reason.on_value_change(
-                lambda: save.set_enabled(
-                    not busy and bool((reason.value or "").strip())
-                )
             )
         else:
             summary("lock", "route_none", "route_none_hint")
@@ -352,7 +347,8 @@ def referral_panel(page, line, dialog):
                     pager(total, offset, show)
 
             draw(info["people"], 0)
-        field(tr("route_reason"), info["reason"])
+        if info.get("reason"):
+            field(tr("route_reason"), info["reason"])
 
 
 def mail_heading(message):

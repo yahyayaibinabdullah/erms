@@ -12,7 +12,7 @@ from .physical_placement import authorize_unit, box_scope, unit_change
 from .concurrency import expected_version
 from .physical_scan_labels import actor, identity, printable, resolve, unavailable
 from .physical_spaces import Database, _require_admin
-from .schemas import ApiModel, AggregationLocationChange, AggregationRead
+from .schemas import ApiModel, AggregationLocationChange, AggregationRead, NonBlankString
 from .space_commands import SpaceCommand
 
 router=APIRouter(prefix="/api/v1/physical-spaces",tags=["physical spaces"])
@@ -279,7 +279,7 @@ def reviewed(c,s,p,*,commit=False):
         if commit and token!=p.token:
             conflict("scan_changed")
         return dict(token=token,label=printable(c,r["kind"],r["id"]) if commit else None)
-    if not p.reason.strip():
+    if s["action"]=="replace" and not p.reason.strip():
         conflict("scan_reason")
     if s["action"]=="move":
         if commit and s["mode"]=="relocate" and not p.physical_confirmed:
@@ -287,7 +287,7 @@ def reviewed(c,s,p,*,commit=False):
         group=bulk.Assignment(mode=s["mode"],items=[dict(kind=r["kind"],id=r["id"]) for r in stages],
             grouping={r["id"]:r["group_box_id"] for r in stages if r["kind"]=="aggregation" and r["group_box_id"]},
             mappings=[dict(kind=r["kind"],id=r["id"],destination_id=r["destination_id"]) for r in stages],
-            reason=p.reason,physical_confirmed=commit and p.physical_confirmed)
+            reason=p.reason.strip() or None,physical_confirmed=commit and p.physical_confirmed)
         operation,args=bulk.run_assignment,(group,)
     else:
         group=bulk.Replacement(replacement_id=s["new_box_id"],reason=p.reason)
@@ -353,9 +353,13 @@ def evidence(space_id:int,key:UUID,connection:Database,offset:int=Query(0,ge=0),
 
 
 
+class InventoryCorrection(AggregationLocationChange):
+    reason: NonBlankString
+
+
 @router.post("/scan-sessions/{key}/corrections/{unit}",response_model=AggregationRead)
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
-def correction(key:UUID,unit:int,p:AggregationLocationChange,connection:Database,command_id:bulk.CommandKey,
+def correction(key:UUID,unit:int,p:InventoryCorrection,connection:Database,command_id:bulk.CommandKey,
                version:int=Depends(expected_version)):
     s=session(connection,key)
     if (s["action"]!="inventory" or s["step"]!="done" or not p.review_token or not connection.execute(

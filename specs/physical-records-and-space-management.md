@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.36, 23 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.37, 24 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,8 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.37 specifies [movement reasons](#movement-reasons) and changes
+[request rules 4, 11 and 21](#explanations-for-physical-requests).
 Revision 1.36 changes [rule 7](#explanations-for-physical-requests) for approval by the requester.
 Revision 1.35 specifies [advance approval during an earlier loan](#advance-approval-during-an-earlier-loan).
 Revision 1.34 specifies [when an explanation is necessary](#explanations-for-physical-requests).
@@ -500,15 +502,15 @@ selected aggregation can supply its position in a full box.
 2. **Review.** Show the packing list with folder or box illustrations.
    Show the effect on assigned homes and the permitted inherited effects.
    Allow removal before saving. Repeat the review after a removal. Return to
-   selection if the list becomes empty. **Back** retains the list and reason.
+   selection if the list becomes empty. **Back** retains the list and any note.
    **Cancel** discards unsaved changes.
-3. **Save batch.** Require one nonblank reason after a successful review.
+3. **Save batch.** Enable Save after a successful review.
    Check versions, permissions, membership, custody, security, capacity and
    inherited effects again. Commit all changes and events in one transaction.
-   Reject a stale review. Record the same reason for each changed aggregation.
+   Reject a stale review. Apply the movement reason rules to the batch.
    A retry of the same confirmation returns its receipt without a second move.
    Show success and refresh the holdings only after confirmation. Show the
-   permitted members of this batch first. Highlight them and show the reason.
+   permitted members of this batch first. Highlight them and show any note.
    Start the next batch with no selections and a blank reason.
 
 Keep the existing current and assigned membership choices where applicable.
@@ -538,7 +540,7 @@ that member's home. Never record the member as present because of a home change.
 Apply the existing custody restrictions. Permit permanent placement at the current
 address after temporary placement. Do not require staff to unpack and repack.
 
-Require a reason. In the review for temporary or permanent placement, use the
+Apply the movement reason rules. In the review for temporary or permanent placement, use the
 heading **Proposed placement**. Show the selected operation and the proposed
 box locations. Keep the review separate from the write.
 
@@ -681,7 +683,7 @@ when the user opens the link. Apply the existing access checks to each member.
 Keep the metadata dialog open when the user closes the box details.
 
 After creation, use the governed location command to change either field or both together.
-Require a nonblank reason. Choosing to clear or inherit writes `NULL` to that side’s space and box fields.
+Apply the movement reason rules. Choosing to clear or inherit writes `NULL` to that side’s space and box fields.
 An omitted field keeps its stored value. For example, clearing a child's current
 location of Missing restores its inherited current location and records the change in history.
 Its assigned location stays as it was. Keep ordinary metadata edits from changing these fields.
@@ -799,10 +801,10 @@ is unchecked, identify the box where it stays. Keep other affected items in
 a section that the worker can expand. Use **Affected records** only when
 the complete set of other affected items consists of records.
 
-Put the cursor in **Reason for the change**. Keep the field and the cursor
-position when the worker enters or edits text. **Back** retains the reason
-and the selection. A new review must use the latest choices. Enable **Save**
-only after a successful review and a nonblank reason. Use the token from that
+For routine packing, omit **Reason for the change**. Put the focus on the
+review heading. **Back** retains the selection. A new review must use
+the latest choices. Enable **Save** after a successful review if all
+required fields are complete. Use the token from that
 review. Confirm success with the destination code only after the save.
 Closing the form without a save must not move an aggregation.
 
@@ -820,8 +822,30 @@ Separate **Other location choices** from the search results. Give each choice an
 and a short explanation. For inheritance, show the containing aggregation's address
 when the worker can read it. For **Mark as missing**, tell the worker to enter a reason.
 
-Ask for one reason per Save. Use it for all related changes in that operation.
-Keep movement reasons subject to the existing history access rules.
+#### Movement reasons
+
+Apply these rules to individual, batch and scanned operations. Use one
+explanation for all related changes in one confirmation.
+
+| Operation | Reason |
+| --- | --- |
+| Pack, unpack or change a box. Set, move or clear the current location. Place a waiting box. Make a temporary move. | Omit |
+| Assign a first home or restore an inherited location. | Omit |
+| Change an established home to another home. | Optional |
+| Remove an established home without a replacement or an inherited home. | Required |
+| Declare Missing, correct an inventory discrepancy or replace a physical box. | Required |
+
+For a combined operation, a required reason takes priority. Offer one
+optional note for a batch that can change existing homes. Mark required
+fields with an asterisk. Reject a blank required reason. Check the effective
+home again at confirmation. Keep review, physical confirmation, access,
+capacity, version and custody checks. Keep any note when the worker goes
+back to the same selection. Never apply a hidden note to another operation.
+
+Write each movement and its history in the same transaction. Keep the
+evidence in section 10, including each inherited change and its source.
+Keep previous explanations and their access rules. If the worker gives
+no explanation, leave it null. Do not insert substitute text.
 
 In **By box**, offer registration under a role when the destination is unknown.
 When registering at a known Site, offer a published, active
@@ -924,7 +948,7 @@ Support explicit source-to-destination branch mappings. Do not infer a match fro
 codes.
 
 Preview the mode, items, counts, source and destination addresses, inherited effects,
-membership, reservations, and conflicts. Require a reason. Check each affected unit, source and
+membership, reservations, and conflicts. Apply the movement reason rules. Check each affected unit, source and
 destination permissions, security, capacity, versions, and custody. A new destination must be
 Published with active ancestry. Verify the retained-home exception for a return to a
 deactivated space.
@@ -1043,7 +1067,7 @@ confirmation. A storage scan cannot check out an item or receive a loan return.
 Use **Scan another destination** to start the next group. Until the worker scans a new
 destination, permit a return to the previous group. Preserve the earlier mappings.
 Show each current and assigned location before and after the change. Mark a retained
-location as unchanged. Require a reason for the reviewed change. For permanent relocation,
+location as unchanged. Apply the movement reason rules. For permanent relocation,
 require the worker to confirm physical placement in addition to the badge check.
 
 ### 7.3 Additional scan actions
@@ -1188,8 +1212,8 @@ Select the only person or all eligible approvers by default. Allow a manager
 to select one person instead. Show the number of approvers. If no other person
 qualifies, explain the required access and keep the item under review.
 
-Require a referral reason. Check the item version, Site and recipients when
-the manager sends the referral. Record the sender, time, reason and recipient
+Permit an optional referral note. Check the item version, Site and recipients when
+the manager sends the referral. Record the sender, time, any note and recipient
 list. Show these details in **Request details**. Only one decision is necessary.
 Require a listed approver with current access for approval or rejection.
 Prevent a second decision on the same version. A referral from before the
@@ -1211,8 +1235,8 @@ recipient, or an approved loan period require fresh checks and renewed approval.
 
 Recheck requester and recipient access at approval and before dispatch. Record the actual
 sender, worker, recipient, times, due timestamp, and item line. A failed delivery leaves actual
-custody in place and requires a recorded next action. Record the reason when the borrower
-requests an extension. Check for conflicts and obtain the required approval.
+custody in place and requires a recorded next action. Record any note that the borrower gives
+with an extension request. Check for conflicts and obtain the required approval.
 Record a recall and notify participants.
 Receipt records the actual items, condition, and discrepancies. Close each line after confirmed
 reshelving to its current assigned home.
@@ -1261,14 +1285,14 @@ field for submission. The request wizard keeps its steps.
 | 1 | Submit a request | Yes | Enter the purpose once for the request. |
 | 2 | Change an unapproved request | No | Keep the previous and new items, recipient and dates. |
 | 3 | Start review | No | Opening the review makes no change. |
-| 4 | Refer for approval | Yes | State what the approver must decide. |
+| 4 | Refer for approval | Optional | Permit a note for the approver. |
 | 5 | Approve a request, including a referral | No | Record the approver and terms. Apply rule 7 first. |
 | 6 | Reject a request | Yes | Explain the rejection to the requester. |
 | 7 | Approve your own request or extension | No | Check authority. Show one notice. Record self-approval for each item. |
 | 8 | Set initial delivery or return dates | No | Keep the dates with the request or approval. |
 | 9 | Propose new dates during review | Optional | Show the proposed dates and permit a short note. |
 | 10 | Accept proposed dates | No | Record the dates and who accepted them. |
-| 11 | Request new dates after approval | Yes | Explain why the items must go back to review. |
+| 11 | Request new dates after approval | Conditional | Apply rule 11 below. |
 | 12 | Change an approved item or recipient | Yes | Explain the change before renewed approval. |
 | 13 | Cancel your own request before dispatch | No | Record the withdrawal for each selected item. |
 | 14 | Cancel for another requester | Yes | Tell the requester why staff cancelled the items. |
@@ -1278,7 +1302,7 @@ field for submission. The request wizard keeps its steps.
 | 18 | Confirm delivery | No | Verify the recipient. Record the worker and recipient. |
 | 19 | Acknowledge receipt | No | Keep the recipient's confirmation. |
 | 20 | Report failed delivery | Yes | Record the cause and the next action separately. |
-| 21 | Request an extension | Yes | Explain the need for more time. Enter the new deadline once. |
+| 21 | Request an extension | Optional | Require the new deadline once. Permit a note. |
 | 22 | Approve an extension | No | Record the agreed deadline. Apply rule 7 first. |
 | 23 | Reject an extension | Yes | Explain why the deadline must stay the same. |
 | 24 | Request return before the deadline | Yes | Tell the borrower why the items are needed early. |
@@ -1293,11 +1317,13 @@ the request or loan extension as applicable. Tell the user that the
 decision will appear in the request history. Do not ask for a reason or
 add a confirmation box. Omit the notice for other approvers.
 Record the actor, time and self-approval flag with each decision.
-Keep the original purpose and the reason for the extension request.
+Keep the original purpose and any extension note.
 
-For rule 11, suggest the cause only if the same known condition applies
-to all items. Use an expired delivery window or a return deadline that
-has passed. Let the worker edit the text. Keep the date checks and the
+For rule 11, show and record the common cause automatically. Check the
+approved return deadline first. If it has passed or is due, use that cause.
+Otherwise, use the delivery window if it has ended. The server checks all
+selected lines against one instant. If the cause is unknown or differs
+between items, require one explanation. Keep the date checks and the
 new review. For rules 24 and 25, compare each deadline with the time
 of the command. If any item is early, require one answer for the batch.
 A borrower who starts a return uses rule 26.
@@ -1362,7 +1388,7 @@ approved duration starts at actual dispatch.
 
 A worker with fulfilment access to the requested item and its physical unit
 can request new dates for approved items or items in preparation. Require a
-future start, a later end, a return after the end and one reason. Apply the
+future start, a later end and a return after the end. Apply rule 11. Apply the
 change to the selected items in one transaction. Record the worker, reason
 and suggested dates. Return these items to review. Clear the previous
 approval and allocation. Keep the original dates until the requester accepts
@@ -2063,7 +2089,7 @@ the phase that owns each requirement.
 | SPM-01 Scope | Exercise physical, mixed, and digital-only units. Exclude independent record loans. Move a parent or box with a separately stored or absent member. Confirm destruction of just one physical unit. |
 | SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
-| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason focus, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
+| SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, Taken to, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason rules, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
 | SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |

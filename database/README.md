@@ -154,6 +154,9 @@ checks. It keeps the exclusion constraint, request history and custody data.
 Apply [163](migrations/163_physical_self_approval.sql) after 162. It removes
 the explanation requirement for approval of a request or loan extension
 by the requester. It keeps the authority checks and the existing history.
+Apply [164](migrations/164_physical_movement_reasons.sql) after 163 and before
+the matching API and WebUI. It replaces three trigger functions. It keeps
+existing movement and request history. No data conversion is necessary.
 Deploy the matching API and WebUI. Synchronize the catalogue.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.

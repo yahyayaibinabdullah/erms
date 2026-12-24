@@ -48,7 +48,7 @@ def decision_panel(
     saving = False
     commit = tr("route_send" if action == "refer" else "review_confirm_" + action)
     prompt = explanation_key(action, members)
-    required = bool(prompt and action != "propose")
+    required = bool(prompt and action not in ("propose", "refer"))
 
     def entered():
         return (reason.value or "").strip() if reason is not None else ""

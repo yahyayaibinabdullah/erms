@@ -127,12 +127,16 @@ def test_group_referral(client, aggregation, specific):
         referred_to_id=other if specific else None,
         referral_site_id=site,
     )
+    if not specific:
+        data.pop("reason", None)
     route = dict(lines=data["lines"])
     people = ok(c.post(path + "/approvers", json=route))
     assert other in [r["id"] for r in people["items"]]
     ok(c.post(path + "/decisions", json=data))
     for i in ids:
-        assert [p["id"] for p in detail(c, i)["referral"]["people"]] == [other]
+        referral = detail(c, i)["referral"]
+        assert [p["id"] for p in referral["people"]] == [other]
+        assert referral["reason"] == data.get("reason")
     assert c.post(path + "/approvers", json=route).status_code == 412
     assert c.post(path + "/decisions", json=body(c, ids, "approve")).status_code == 403
     login(c, "second@test.invalid")
@@ -571,6 +575,42 @@ def test_start_and_decide_only_the_selected_items(client, aggregation, action):
     assert ok(c.get(path + "/history", params={"scope": "staff"}))["total"] == 7
 
 
+def test_known_schedule_causes_and_mixed_selection(client, aggregation, monkeypatch):
+    from .. import physical_loans
+
+    deadline = datetime.now(timezone.utc) + timedelta(days=2)
+    ids, *_ = ready(client, items(client, aggregation), deadline=deadline)
+    request_id = detail(client, ids[0])["request_id"]
+    url = f"{GROUP}/{request_id}/decisions"
+    monkeypatch.setattr(physical_loans, "handling_time", lambda _: deadline)
+    proposal = dict(starts_at=(deadline + timedelta(days=1)).isoformat(),
+                    ends_at=(deadline + timedelta(days=2)).isoformat(),
+                    return_at=(deadline + timedelta(days=4)).isoformat())
+
+    def command(selection):
+        data = body(client, selection, "request_dates", window=proposal)
+        data.pop("reason")
+        return data
+
+    assert client.post(url, json=command(ids)).status_code == 422
+    assert all(detail(client, i)["state"] == "approved" for i in ids)
+    for selection, cause in (
+        (ids[:2], "The delivery window ended before dispatch."),
+        (ids[2:], "The return deadline passed before dispatch."),
+    ):
+        payload = command(selection)
+        assert ok(client.post(url, json=payload)) == ok(client.post(url, json=payload))
+        for i in selection:
+            row = detail(client, i)
+            assert row["state"] == "under_review" and row["reason"] == cause
+            with db() as conn:
+                history = conn.execute("""
+                    SELECT after_state->>'request_reason' AS reason FROM event_history
+                    WHERE after_state->>'physical_request_line_id'=%s AND operation='PHYSICAL_REQUEST_REQUEST_DATES'
+                """, (str(i),)).fetchall()
+                assert history == [{"reason": cause}]
+
+
 def test_worker_dates_require_review_agreement_and_reapproval(client, aggregation):
     from .test_physical_requests import act, db
 
@@ -775,12 +815,9 @@ def test_explanations_follow_the_actor_and_the_approval(client, aggregation):
     assert act(c, a, "amend", aggregation_id=units[2], reason=None).status_code == 422
     ok(act(c, b, "cancel", reason=None))
     login(c, "second@test.invalid")
-    for action in ("reject", "refer"):
-        p = dict(body(c, [d], action, begin_review=True), reason=None)
-        if action == "refer":
-            p.update(referral_site_id=detail(c, d)["site_id"])
-        assert c.post(url, json=p).status_code == 422
-        assert detail(c, d)["state"] == "submitted"
+    p = dict(body(c, [d], "reject", begin_review=True), reason=None)
+    assert c.post(url, json=p).status_code == 422
+    assert detail(c, d)["state"] == "submitted"
     assert act(c, d, "cancel", reason=None).status_code == 422
     with (
         pytest.raises(CheckViolation, match="An explanation is required"),
@@ -824,11 +861,9 @@ def test_extension_and_return_explanations(client, aggregation, monkeypatch):
     extension = body(
         c, [b, d], "extend", deadline=(now + timedelta(days=9)).isoformat()
     )
-    assert (
-        c.post(path + "/recipient", json=dict(extension, reason=None)).status_code
-        == 422
-    )
+    extension.pop("reason", None)
     ok(c.post(path + "/recipient", json=extension))
+    assert all(detail(c, i)["reason"] is None for i in (b, d))
     approval = body(c, [b, d], "approve_extension")
     assert c.post(path + "/handling", json=approval).status_code == 403
     assert detail(c, b)["requested_extension"]
@@ -898,6 +933,10 @@ def test_upgrade_keeps_explanations_and_installs_action_check(client, aggregatio
         ).fetchone()
         assert explanation_check() != canonical
         upgrade = migration.with_name("163_physical_self_approval.sql")
+        conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
+        conn.execute(transaction_body(upgrade), prepare=False)
+        assert snapshot() == before and explanation_check() != canonical
+        upgrade = migration.with_name("164_physical_movement_reasons.sql")
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute(transaction_body(upgrade), prepare=False)
         assert snapshot() == before and explanation_check() == canonical

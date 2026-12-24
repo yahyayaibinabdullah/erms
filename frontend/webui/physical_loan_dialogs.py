@@ -100,7 +100,7 @@ def form(
     delivery = action in ("dispatch", "handover", "failed_delivery", "acknowledge")
     pick = action == "pick"
     prompt = explanation_key(action, rows)
-    mandatory = {"reason", "next_action"}
+    mandatory = {"next_action"} if action == "extend" else {"reason", "next_action"}
     decision = action in DEADLINE_ACTIONS
     preview_panel = None
     if decision:
@@ -435,6 +435,8 @@ def form(
                 error.text = t("value_required")
                 return
             payload = {k: v.value for k, v in inputs.items() if v.value}
+            if not (payload.get("reason") or "").strip():
+                payload.pop("reason", None)
             lines = [dict(s) for s in selected]
             if scan:
                 if scan["step"] != "review":

@@ -1,4 +1,4 @@
-"""Pack a selection into one box with one review and one reason."""
+"""Pack a selection into one box with one review."""
 
 import asyncio
 from functools import partial
@@ -89,12 +89,12 @@ class PackingDialog:
                 with ui.column().classes("w-full gap-1 shrink-0") as self.editor:
                     with action_row().classes("gap-1 font-medium items-center"):
                         ui.label(t("pack_reason"))
-                        ui.label("*").classes("text-negative")
                     self.reason = (
-                        ui.textarea(placeholder=t("pack_placeholder"), on_change=self.enable_save)
+                        ui.textarea(placeholder=t("pack_placeholder"))
                         .props("outlined dense rows=2 data-pack-reason")
                         .classes("w-full")
                     )
+                    self.reason.bind_visibility_from(self.editor, "visible")
                     self.reason.props["aria-label"] = t("pack_reason")
                     ui.label(t("pack_history")).classes(view.SMALL)
                 self.notice = ui.label().props("role=alert").classes("text-negative text-sm empty:hidden")
@@ -116,7 +116,7 @@ class PackingDialog:
     def enable_save(self):
         if self.mode == "review":
             self.primary.set_enabled(
-                bool(self.ready() and self.approved and (self.reason.value or "").strip())
+                bool(self.ready() and self.approved)
             )
 
     def update(self):
@@ -194,12 +194,11 @@ class PackingDialog:
             host.clear()
         with self.header:
             view.heading(mode == "review", mode == "done", self.close)
-        self.editor.set_visibility(mode == "review")
+        self.editor.set_visibility(mode == "review" and bool(self.approved.get("offer_reason")))
         self.update()
         if mode == "review":
             self.draw_list(0)
             self.impact()
-            self.reason.run_method("focus")
             return
         self.guidance()
         if mode == "list":
@@ -605,9 +604,7 @@ class PackingDialog:
     async def save(self):
         if not self.current() or not self.ready() or not self.approved:
             return
-        reason = (self.reason.value or "").strip()
-        if not reason:
-            return
+        reason = (self.reason.value or "").strip() if self.editor.visible else ""
         self.pending = True
         self.update()
         self.dialog.props("persistent")
@@ -619,7 +616,8 @@ class PackingDialog:
                 "POST",
                 self.path + "/pack",
                 headers={"Idempotency-Key": self.approved["key"]},
-                json=dict(**self.approved["body"], review_token=self.approved["review_token"], reason=reason),
+                json=dict(**self.approved["body"], review_token=self.approved["review_token"],
+                          **({"reason": reason} if reason else {})),
             )
         except ApiError as error:
             if self.current():
@@ -636,7 +634,7 @@ class PackingDialog:
                 self.update()
         if not self.current():
             return
-        self.saved = reason
+        self.saved = True
         self.recent = list(self.chosen)
         self.chosen.clear()
         self.approved = None
@@ -647,9 +645,10 @@ class PackingDialog:
             view.heading(False, True, self.close)
         self.results.clear()
         self.info.clear()
-        with self.info, ui.column().classes("w-full gap-1 bg-slate-50 rounded-lg p-3"):
-            ui.label(t("pack_last_reason")).classes(view.SMALL)
-            ui.label(reason).props("dir=auto").classes("max-w-full break-words whitespace-pre-wrap")
+        if reason:
+            with self.info, ui.column().classes("w-full gap-1 bg-slate-50 rounded-lg p-3"):
+                ui.label(t("pack_last_reason")).classes(view.SMALL)
+                ui.label(reason).props("dir=auto").classes("max-w-full break-words whitespace-pre-wrap")
         self.result = None
         self.update()
         await self.receipt(0)

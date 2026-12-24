@@ -83,7 +83,9 @@ For an upgrade, use the following procedure.
 17. Apply [migration 163](../database/migrations/163_physical_self_approval.sql)
     after migration 162. Synchronize the catalogue. Add the two missing
     Arabic drafts and review them before publication.
-18. Use the matching API and WebUI. On an upgrade, use the
+18. Apply [migration 164](../database/migrations/164_physical_movement_reasons.sql)
+    after migration 163. Synchronize the catalogue and review the Arabic batch hint.
+19. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -268,9 +270,9 @@ space or that are packed separately in boxes that await placement.
 6. Select **Review movement**. Check the selected children and the other
    affected items. The system shows up to 50 items from the impact review
    and the count of other affected items that you can view.
-7. Select **Back** to edit the movement. Wathiq keeps your reason and your
-   child selections. To apply the movement, enter one reason for all
-   changes and select **Save**. The selected children keep their assigned homes.
+7. Select **Back** to edit the movement. Wathiq keeps your child
+   selections. Select **Save**. Give a reason only when the field has
+   an asterisk. The selected children keep their assigned homes.
 
 For example, the parent is in `BX000002` and a child is in `BX000003`.
 All three boxes await placement. Select `BX000004` for the parent. Select the
@@ -342,8 +344,7 @@ if you can view only one aggregation. A box without a Site has no limit yet.
 
 For a Site, select **Awaiting placement** to see boxes with no location.
 To place several boxes, select **Bulk assignment**. Select the boxes and
-then **Review assignment**. Check the proposed locations. Enter a reason,
-review the movement and confirm it. Use **More assignment options** for
+then **Review assignment**. Check the proposed locations. Review the movement and confirm it. Use **More assignment options** for
 other moves.
 
 ### Register and pack a box
@@ -398,7 +399,7 @@ If the Site is known, open its **Holdings** tab and select **Register box**.
 Enter the external reference if you have one. Select **Register box** to get
 the new code. The list opens at the new box under **Awaiting placement**.
 
-### Pack several aggregations with one reason
+### Pack several aggregations
 
 1. Open **Physical spaces → Boxes**. Open the destination box and select
    **Pack aggregations**. Check the box code and location.
@@ -410,14 +411,13 @@ the new code. The list opens at the new box under **Awaiting placement**.
    or remove an item. Check the count under **After packing**. A position
    that the box already reserves for an item counts only once.
 4. Select **Review batch**. Check the selected items and any affected
-   records. Enter one **Reason for the entire batch**. For example, enter
-   “Prepare the December files for delivery to Amana Wathaiq.”
+   records. If the batch changes an established home, you can add a note.
 5. Select **Save batch** once. Wait for **Packing complete**. Wathiq
-   saves the reason in each selected aggregation’s history. The list shows
+   records each movement and any note in the history. The list shows
    the items that you just packed first. If a check fails, the batch stays
    unsaved. Check the list and review it again.
 
-Use **Back** to change the list without losing the reason. **Cancel** closes
+Use **Back** to change the list without losing your selection. **Cancel** closes
 the dialog without packing the selection. **Pack more** starts a new batch.
 If the box has no assigned home, packing keeps the existing assigned
 locations. If both membership choices appear, check which locations will
@@ -440,7 +440,7 @@ change before you save.
 5. If applicable, select the child aggregations to move. Select **Review movement**.
    Check the destination, the assigned home and the selected children. Expand
    **Affected records** to see the records that will follow the move.
-6. Enter the **Reason for the change**. Select **Back** to correct the movement
+6. Select **Back** to correct the movement
    or **Save** to apply it. After the save, check the box code in the confirmation.
    **Current location** shows the box code and **Awaiting box placement**.
    The assigned home keeps its reservation.
@@ -448,7 +448,7 @@ change before you save.
 You can also start from **Assigned location**. Search there for the assigned address.
 A box without a home appears even when you enter only part of the code.
 **Select this box** changes the current location only. **Assign home** reserves
-a location for the box. Choose a location, enter a reason, and select **Review home**.
+a location for the box. Choose a location and select **Review home**.
 Check the address and select **Save box home**. Use the selected location and save
 the aggregation to assign it to this box. If you cancel the aggregation change,
 the registered box and any saved box reservation remain.
@@ -464,7 +464,7 @@ Use **View contents** to check the aggregations and their existing homes.
   and assigned address. This replaces their previous homes. You can use the same
   space where you put the box temporarily.
 
-1. Enter a reason. Select **Review placement**.
+1. Select **Review placement**.
 2. Check the operation and destination under **Proposed placement**. The
    changes are still pending.
 3. Compare **Existing assigned home** and **New assigned home** for each
@@ -556,8 +556,10 @@ must publish a Site before you can make a new request.
 
 Enter **Purpose** once when you make a request. For a group, give one answer
 to the question on the form. You can omit the note when you propose dates
-during review. After approval, explain a change to the dates, items or
-recipient. If the system suggests a cause, check it and correct it as necessary.
+during review or refer a request. After approval, explain an item or recipient
+change. When you request new dates, Wathiq records a common expired delivery
+window or return deadline. Give a reason if the system cannot identify one
+cause for all selected items.
 
 You can withdraw your own items before dispatch without an explanation.
 If you cancel for another person, explain why.
@@ -566,7 +568,7 @@ If you have authority to approve your own request or a loan extension
 for that request, the form shows one notice. Check the terms and select
 **Approve** or **Approve extension**. You do not need to give a reason.
 Wathiq records your decision in the history of each selected item.
-When you request an extension, you must still explain why you need more time.
+An extension request requires a new deadline. A note is optional.
 See the [complete list of actions](../specs/physical-records-and-space-management.md#explanations-for-physical-requests).
 
 ### Approve a later booking
@@ -631,7 +633,7 @@ visible items. **Mixed status** shows how many items are at each stage.
    select **Acknowledge receipt** in **My requests**. Confirm only the items
    that arrived. If delivery fails, staff must record the cause and the next action.
 6. On loan, the recipient can select **Request extension** or **Start return**.
-   For an extension, enter the new deadline and explain why you need more time.
+   For an extension, enter the new deadline. You can add a note.
    Staff select **Receive return** and record
    the condition and discrepancies. Check the assigned home and box for
    each item before you confirm reshelving.
@@ -764,8 +766,8 @@ For print layout changes, see the
    referral. If the list is empty, check
    the role profile, the Site approval permission,
    the active user assignment and access to the aggregation.
-3. State what the approver must decide and select **Send referral**. **Request details**
-   shows who sent it, when, why and who can decide. Dispatch must wait for
+3. Add a note if necessary. Select **Send referral**. **Request details**
+   shows the sender, time, any note and the approvers. Dispatch must wait for
    approval. An older referral can have no named recipients. In that case,
    a qualified Site approver can decide.
 4. Open the notification in **Inbox**. Use the item link to open **Request
@@ -869,8 +871,8 @@ and custody. Only its reservation changes.
    select **Scan another destination**. Use **Continue scanning items** to return to the
    previous group before you scan a new destination.
 3. Select **Finish scanning items**. Scan your own badge.
-4. Enter the reason and select **Review**. Check the addresses, box memberships, and reservations.
-   Use **Edit** to correct the reason. Review the change again.
+4. Select **Review**. Check the addresses, box memberships, and reservations.
+   If you change the selection, review it again.
 5. For permanent relocation, confirm that the items are at their new locations.
    Select **Confirm move** or **Confirm reassignment**. Check the receipt.
 
@@ -908,7 +910,7 @@ or retry the same confirmation. For an interrupted transfer, check the operation
 the new Draft Site before starting another import. A stale preview requires a fresh review.
 
 If the application recorded the wrong physical move, first verify the actual holding and
-custody. Use an authorized movement or correction with a reason. Preserve both the original
+custody. Use an authorized movement or correction. Give a reason for a correction. Preserve both the original
 event and the correction. An inventory discrepancy records an observation. Confirm any
 change to Missing separately and give the reason. For a failed deployment after staff
 resumed work, restrict new writes, preserve the database and its transaction logs, and

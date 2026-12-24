@@ -656,6 +656,11 @@ class Requests:
                             )
                             else str(row[key])
                         )
+                        if key == "reason" and row["action"] == "request_dates":
+                            value = {
+                                "The return deadline passed before dispatch.": tr("dates_passed"),
+                                "The delivery window ended before dispatch.": tr("dates_missed"),
+                            }.get(value, value)
                         label = (
                             "receipt_area"
                             if key == "taken_to" and row["state"] == "received"
@@ -760,7 +765,7 @@ class Requests:
             final = action in ("approve", "reject", "cancel")
             self_approval_notice(action, rows)
             prompt = explanation_key(action, rows)
-            required = bool(prompt and action != "propose")
+            required = bool(prompt and action not in ("propose", "refer"))
             reason = reason_input(prompt, required) if prompt else None
             if reason is not None and final:
                 reason.props(remove="autogrow", add="rows=2")

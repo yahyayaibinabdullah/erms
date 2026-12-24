@@ -74,7 +74,7 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
 
     def proposal():
         row = choices.get("home" if mode == "home" else "current")
-        payload = {"reason": (reason.value or "").strip()}
+        payload = {}
         if mode.startswith("clear_"):
             payload[mode[6:] + "_space_id"] = None
         elif row:
@@ -86,8 +86,12 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
         return payload
 
     def inputs_changed():
-        data = proposal()
-        review.set_enabled(bool(data["reason"]) and len(data) > 1 and not busy)
+        review.set_enabled(bool(proposal()) and not busy)
+
+    def update_save():
+        confirmed = mode not in ("temporary", "permanent") or confirm.value
+        explained = mode != "clear_assigned" or bool((reason.value or "").strip())
+        save.set_enabled(bool(reviewed) and confirmed and explained)
 
     def set_busy(value):
         nonlocal busy
@@ -102,6 +106,7 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
         inputs_changed()
 
     def set_destination(row):
+        reason.set_value("")
         choices["home" if mode == "home" else "current"] = row
         show_target()
 
@@ -155,6 +160,8 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
     def change_mode(key, *, initial=False):
         nonlocal mode
         keep_destination = not initial and mode in modes and key in modes
+        if key != mode:
+            reason.set_value("")
         mode = key
         feedback.set_text("")
         for name, button in modes.items():
@@ -204,6 +211,8 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
 
     def edit():
         reviewed.clear()
+        summary.clear()
+        reason.set_visibility(False)
         confirm.set_value(False)
         save.disable()
         form.set_visibility(True)
@@ -216,7 +225,7 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
         if busy:
             return
         data = proposal()
-        if not data["reason"] or len(data) == 1:
+        if not data:
             return
         set_busy(True)
         try:
@@ -249,7 +258,12 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
             if moving
             else t("loc_save_home") if mode == "home" else render_message("common.action.save")
         )
-        save.set_enabled(not moving or confirm.value)
+        required = mode == "clear_assigned"
+        changed_home = box.get("assigned_space_id") and data.get("assigned_space_id") != box["assigned_space_id"]
+        reason.set_visibility(required or ("assigned_space_id" in data and bool(changed_home or result["replaced_homes"])))
+        reason.set_label(t("move_reason") + (" *" if required else ""))
+        reason.props["aria-required"] = required
+        update_save()
         summary.clear()
         with summary:
             with view.action_row().classes(view.LINE):
@@ -289,12 +303,13 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
                 view.pager(page, (page + 1) * 10 < result["affected_members"], preview)
             if result["members"]:
                 member_list(result["members"], mode=mode, assigned_address=result.get("assigned_address"))
-            view.fact(t("move_reason"), data["reason"])
 
     async def submit():
         if busy or not reviewed or not save.enabled or proposal() != reviewed["body"]:
             return
         data = {**reviewed["body"], "review_token": reviewed["token"]}
+        if reason.visible and (note := (reason.value or "").strip()):
+            data["reason"] = note
         if "placement_mode" in data:
             if not confirm.value:
                 return
@@ -382,13 +397,9 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
                                     on_click=partial(change_mode, "clear_" + key),
                                 ).props(view.FLAT)
             impact = ui.column().classes("w-full gap-2")
-            reason = (
-                ui.textarea(t("move_reason") + " *", on_change=inputs_changed)
-                .props("outlined rows=2 aria-required=true")
-                .classes("w-full")
-            )
         with ui.column().classes(view.BODY).props("data-placement-details") as details:
             summary = ui.column().classes("w-full gap-3")
+            reason = ui.textarea(t("move_reason"), on_change=update_save).props("outlined rows=2").classes("w-full")
         feedback = ui.label().props("role=alert").classes("text-negative px-5 text-sm")
         feedback.bind_visibility_from(feedback, "text", backward=bool)
         progress = ui.linear_progress().props("indeterminate")
@@ -401,7 +412,7 @@ def open_placement(api, box, error_text, on_saved, *, assigned_only, destination
         with ui.column().classes("w-full shrink-0 gap-2 border-t border-slate-200 px-4 sm:px-6 py-3").props(
             "data-placement-footer"
         ) as final:
-            confirm = ui.checkbox(t("loc_confirm"), on_change=lambda e: save.set_enabled(e.value)).props(
+            confirm = ui.checkbox(t("loc_confirm"), on_change=update_save).props(
                 "dense data-placement-confirm"
             ).classes("text-sm font-medium")
             with view.action_row().classes(view.LINE + " justify-between", remove="row"):

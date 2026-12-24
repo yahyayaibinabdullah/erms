@@ -422,19 +422,15 @@ def check_spaces(page):
                 page.wait.until(lambda _:len(page.visible('[data-pack-item] [aria-checked=true]',packing))==2)
                 page.capture("batch-select-"+language,target=packing)
                 button("pack_review",packing)
-                reason = page.one("textarea",scope=packing)
-                assert not page.one("[data-pack-save]",scope=packing).is_enabled()
-                note = "نقل الملفات" if language=="ar" else "Pack for shipment"
-                page.wait.until(lambda _:page.driver.switch_to.active_element==reason)
-                for letter in note:
-                    reason.send_keys(letter)
-                    assert page.driver.switch_to.active_element==reason
+                page.one("[data-pack-save]",scope=packing)
+                assert not page.visible("textarea",scope=packing)
                 page.wait.until(lambda _:page.one("[data-pack-save]",scope=packing).is_enabled())
                 assert len(page.visible("[data-pack-selected]",packing))==2
                 page.capture("batch-review-"+language,target=packing)
                 page.activate(page.one("[data-pack-back]",scope=packing))
                 page.activate(page.one("[data-pack-review]",scope=packing))
-                assert page.one("textarea",scope=packing).get_attribute("value")==note
+                page.wait.until(lambda _:page.one("[data-pack-save]",scope=packing).is_enabled())
+                assert not page.visible("textarea",scope=packing)
                 page.click(page.t("common.action.cancel"),packing)
                 page.wait.until(lambda _:not page.visible("[data-box-pack]"))
                 button("close",opened)
@@ -873,7 +869,7 @@ def check_spaces(page):
                         page.wait.until(lambda _:page.one("[data-use-location]",scope=locations).is_enabled())
                         button("loc_use",locations)
                         page.wait.until(lambda _:address in home.text)
-                        home.find_element(By.CSS_SELECTOR,"textarea").send_keys("Set the new box home")
+                        assert not page.visible("textarea",scope=home)
                         button("loc_review_home",home)
                         save_home = page.one("[data-placement-save]",scope=home)
                         page.wait.until(lambda _:save_home.is_enabled())
@@ -892,21 +888,15 @@ def check_spaces(page):
                 assert not page.visible("[data-packing-review]")
                 button("review_move",movement)
                 page.one("[data-movement-comparison]", scope=movement)
-                reason = page.one("textarea", scope=movement)
+                assert not page.visible("textarea", scope=movement)
                 save = page.button(page.t("common.action.save"), movement)
-                assert not save.is_enabled()
-                note = "التعبئة قبل الاستلام" if language == "ar" else "Packed before receipt"
-                page.wait.until(lambda _: page.driver.switch_to.active_element == reason)
-                for char in note:
-                    page.driver.switch_to.active_element.send_keys(char)
-                    assert page.driver.switch_to.active_element == reason
-                assert reason.get_attribute("value") == note
                 page.wait.until(lambda _: save.is_enabled())
                 page.capture("location-pack-review-"+language, target=movement)
                 button("loc_back", movement)
                 page.one("[data-packing-route]", scope=movement)
                 button("review_move", movement)
-                page.wait.until(lambda _: reason.is_displayed() and reason.get_attribute("value") == note)
+                page.one("[data-movement-comparison]", scope=movement)
+                assert not page.visible("textarea", scope=movement)
                 page.wait.until(lambda _: save.is_enabled())
                 page.click(page.t("common.action.save"),movement)
                 page.wait.until(lambda _:staleness_of(movement)(page.driver) or not movement.is_displayed())
@@ -988,7 +978,7 @@ def check_spaces(page):
             page.wait.until(lambda _:page.one("[data-use-location]",scope=selector).is_enabled())
             button("loc_use",selector)
             page.wait.until(lambda _:not page.visible("[data-location-search]"))
-            editor.find_element(By.CSS_SELECTOR,"textarea").send_keys("Place the box at the receiving store")
+            assert page.one("[data-placement-review]",scope=editor).is_enabled()
             page.capture("place-box-"+language,target=editor)
             editor.screenshot(str(page.args.output/("place-box-"+language+".png")))
             page.wait.until(lambda _:page.one("[data-placement-review]",scope=editor).is_enabled())
@@ -1013,7 +1003,8 @@ def check_spaces(page):
                 page.wait.until(lambda _:len(page.visible("[data-pack-item]", packing))==1)
                 page.activate(page.one("[data-pack-item] [dir=ltr]", "PACK-"+language, packing))
                 page.activate(page.one("[data-pack-review]",scope=packing))
-                page.one("textarea",scope=packing).send_keys("Pack for return")
+                page.one("[data-pack-save]",scope=packing)
+                assert not page.visible("textarea",scope=packing)
                 page.activate(page.one("[data-pack-save]",scope=packing))
                 page.see(wording("pack_done"))
                 page.one("[data-pack-summary]",scope=packing)
@@ -1095,7 +1086,7 @@ def check_spaces(page):
             next_address=site["full_address"]+"/RM01/SH02"
             page.button(next_address,work).send_keys(Keys.ENTER)
             page.wait.until(lambda _:wording("capacity_needed") in work.text)
-            work.find_element(By.CSS_SELECTOR,"textarea").send_keys("Move this box and its present contents")
+            assert not page.visible("textarea",scope=work)
             button("review_move",work)
             page.wait.until(lambda _:page.button(wording("confirm_assignment"),work).is_enabled())
             page.capture("bulk-review-"+language)
@@ -1446,8 +1437,7 @@ def check_scan_workbench(page,site,level,wording,button,language):
     button("scan_finish",dialog())
     page.see(wording("scanner_badge_title"))
     frame().send_keys(badge,Keys.ENTER)
-    reason=page.one("textarea",scope=dialog())
-    reason.send_keys("Arrived")
+    assert page.one("textarea",scope=dialog()).get_attribute("aria-required") != "true"
     assert not page.visible("[data-scan-confirm]")
     button("scanner_review",dialog())
     physical=page.one("[data-scan-physical]")
@@ -1488,6 +1478,34 @@ def check_scan_workbench(page,site,level,wording,button,language):
     assert replacement != place
     page.see(replacement)
     button("close", page.one("[data-scan-label]"))
+
+
+def dialog_ready(driver, control):
+    return driver.execute_script("""
+        const dialog = arguments[0].closest('.q-dialog');
+        return !dialog || !dialog.getAnimations({subtree:true})
+            .some(a=>a.playState==="running" && a.effect.getTiming().iterations!==Infinity)
+    """, control)
+
+
+def request_click(page, find_control):
+    from selenium.webdriver.common.by import By
+    from selenium.common.exceptions import ElementClickInterceptedException
+
+    def click_when_ready(driver):
+        if driver.find_elements(By.CSS_SELECTOR, ".q-notification"):
+            return False
+        # The queue can replace the row while a notice is visible.
+        try:
+            control = find_control()
+            if not dialog_ready(driver, control):
+                return False
+            page.activate(control)
+        except ElementClickInterceptedException:
+            return False
+        return True
+
+    page.wait.until(click_when_ready)
 
 
 def check_request_queue(page,site,level,contact,language,wording,button):
@@ -1918,17 +1936,17 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     detail=page.one(f'[data-request-group="{group}"]')
     assert len(page.visible("[data-group-line]",detail))==3
     page.capture("physical-groups-detail-"+language,target=detail)
-    page.activate(action("review",3))
+    request_click(page, lambda: action("review",3))
     action("approve",3)
     page.activate(page.visible("[data-group-line] .q-checkbox")[-1])
     action("approve",2)
     page.activate(page.one("[data-cancel-review]"))
-    page.activate(action("review",3))
+    request_click(page, lambda: action("review",3))
     action("approve",3)
     page.capture("physical-groups-review-"+language)
     page.activate(page.visible("[data-group-line] .q-checkbox")[-1])
     page.wait.until(lambda _:any("2" in b.text for b in page.visible("[data-group-action=approve]")))
-    page.activate(action("approve",2))
+    request_click(page, lambda: action("approve",2))
     form=page.one('[data-request-form="approve"]')
     page.one("[data-self-approval]",wording("req_self_request"),scope=form)
     assert not page.visible("textarea",form)
@@ -1937,7 +1955,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     action("pick",2)
     action("review",1)
     page.capture("physical-groups-mixed-"+language)
-    page.activate(action("pick",2))
+    request_click(page, lambda: action("pick",2))
     form=page.one('[data-loan-form="pick"]')
     page.activate(page.one("[data-mark-all]"))
     page.wait.until(lambda _:"2 / 2" in page.one("[data-picked-count]").text)
@@ -1950,13 +1968,13 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.activate(page.one("[data-preview-back]",scope=preview))
     page.wait.until(lambda _:not page.visible("[data-pick-preview]"))
     assert "2 / 2" in page.one("[data-picked-count]").text
-    page.activate(page.one("[data-view-dates]",scope=form))
+    request_click(page, lambda: page.one("[data-view-dates]",scope=form))
     dates=page.one("[data-delivery-summary]")
-    page.activate(page.one("[data-change-dates]",scope=dates))
+    request_click(page, lambda: page.one("[data-change-dates]",scope=dates))
     change=page.one("[data-request-dates]")
     page.check_dialog_field_layout(change)
     page.capture("physical-dates-"+language,target=change)
-    page.activate(page.one("[data-dates-back]",scope=change))
+    request_click(page, lambda: page.one("[data-dates-back]",scope=change))
     page.wait.until(lambda _:not page.visible("[data-request-dates]"))
     button("req_route_back",dates)
     page.wait.until(lambda _:not page.visible("[data-delivery-summary]"))
@@ -1964,20 +1982,17 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.activate(page.one("[data-confirm-handling]",scope=form))
     assert action("dispatch",2).is_enabled()
     page.one("[data-window-status]",wording("req_window_open"))
-    page.activate(action("request_dates",2))
+    request_click(page, lambda: action("request_dates",2))
     change=page.one("[data-request-dates]")
     # Check both eligible items after the dialog opens. The third item still needs review.
-    page.wait.until(lambda _:page.driver.execute_script("""
-        return !arguments[0].closest('.q-dialog').getAnimations({subtree:true})
-            .some(a=>a.playState==="running" && a.effect.getTiming().iterations!==Infinity)
-    """,change))
+    page.wait.until(lambda driver: dialog_ready(driver, change))
     assert all(f"GROUP-{language}-{i}" in change.text for i in (1,2))
     assert f"GROUP-{language}-3" not in change.text
     page.check_dialog_field_layout(change)
     page.capture("physical-window-change-"+language,target=change)
     page.one("[data-dates-back]",scope=change).send_keys(Keys.ENTER)
     page.wait.until(lambda _:not page.visible("[data-request-dates]"))
-    page.activate(action("dispatch",2))
+    request_click(page, lambda: action("dispatch",2))
     form=page.one('[data-loan-form="dispatch"]')
     assert wording("req_group_partial") in plain(form.text)
     assert len(page.visible("textarea",form))==1
@@ -1992,7 +2007,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     button("req_staff",page.one("[data-request-group]"))
     page.activate(page.one('.q-tab[name=mine], [data-mine]'))
     page.activate(page.one(target.format("mine"),"Procurement audit "+language))
-    page.activate(action("acknowledge",2))
+    request_click(page, lambda: action("acknowledge",2))
     form=page.one('[data-loan-form="acknowledge"]')
     page.activate(page.one(".q-checkbox",scope=form))
     assert not page.visible("textarea",form)
@@ -2011,13 +2026,13 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.activate(page.one(target.format("staff"),"Financial audit "+language))
     view=page.one(f'[data-request-group="{large.json()["id"]}"]')
     assert len(page.visible("[data-group-line]",view))==5
-    page.activate(action("review",10))
+    request_click(page, lambda: action("review",10))
     # Both views have a page check box. Wait for the review controls first.
     action("refer",10)
     page.activate(page.one("[data-mark-page]"))
     action("approve",5)
     page.activate(page.one("[data-mark-page]"))
-    page.activate(action("refer",10))
+    request_click(page, lambda: action("refer",10))
     form=page.one('[data-request-form="refer"]')
     page.wait.until(lambda _:wording("req_route_all") in plain(form.text))
     reason=page.one("textarea",scope=form)
@@ -2034,7 +2049,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.wait.until(lambda _:not page.driver.find_elements(By.CSS_SELECTOR,".q-notification"))
     page.capture("physical-review-paged-"+language,target=view)
     page.activate(page.one("[data-review-back]",scope=form))
-    page.activate(action("propose",10))
+    request_click(page, lambda: action("propose",10))
     form=page.one('[data-request-form="propose"]')
     page.check_dialog_field_layout(form)
     page.capture("physical-review-dates-"+language,target=view)
@@ -2117,7 +2132,7 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
         """,save))
         page.activate(save)
 
-    page.activate(action("approve_extension",2))
+    request_click(page, lambda: action("approve_extension",2))
     approval='[data-loan-form="approve_extension"]'
     form=page.one(approval)
     check_deadline_labels(form,True)
@@ -2131,7 +2146,7 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     page.capture("physical-extension-"+language,target=form)
     button("req_route_back",form)
     page.wait.until(lambda _:not page.visible(approval))
-    page.activate(action("approve_extension",2))
+    request_click(page, lambda: action("approve_extension",2))
     form=page.one(approval)
     page.one("[data-self-approval]",wording("req_self_extension"),scope=form)
     assert not page.visible("textarea",form)
@@ -2154,26 +2169,11 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
         # The test user receives notices for each item in each role.
         page.wait.until(lambda _:not page.driver.find_elements(By.CSS_SELECTOR,".q-notification"))
 
-    def loan_click(find_control):
-        from selenium.common.exceptions import ElementClickInterceptedException
-
-        def click_when_ready(driver):
-            if driver.find_elements(By.CSS_SELECTOR, ".q-notification"):
-                return False
-            # The queue can replace the row while a notice is visible.
-            try:
-                page.activate(find_control())
-            except ElementClickInterceptedException:
-                return False
-            return True
-
-        page.wait.until(click_when_ready)
-
     def reopen():
         wait_for_notices()
         button("req_staff",page.one("[data-request-group]"))
         page.wait.until(lambda _:not page.visible("[data-request-group]"))
-        loan_click(lambda:page.one(target.format("staff"),title))
+        request_click(page, lambda:page.one(target.format("staff"),title))
         return page.one(f'[data-request-group="{delivery.json()["id"]}"]')
 
     loan_command("handover",recipient_id=contact)
@@ -2182,7 +2182,7 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     assert not page.visible("[data-group-action=recall]",view)
     text="Audit in progress" if language=="en" else "التدقيق جارٍ"
     for op,notice in (("reject_extension","req_loan_rejected"),("recall","req_loan_recalled")):
-        loan_click(lambda:action(op,2))
+        request_click(page, lambda:action(op,2))
         selector=f'[data-loan-form="{op}"]'
         form=page.one(selector)
         check_deadline_labels(form,op=="reject_extension")
@@ -2197,7 +2197,7 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
         page.capture("physical-"+op+"-"+language,target=form)
         button("req_route_back",form)
         page.wait.until(lambda _:not page.visible(selector))
-        loan_click(lambda:action(op,2))
+        request_click(page, lambda:action(op,2))
         form=page.one(selector)
         assert page.one("textarea",scope=form).get_attribute("value")==text
         confirm_reopened(form)
@@ -2231,19 +2231,19 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
             body.update(reason="Allow time for the return",window=dict(starts_at="2030-02-07T09:00Z",
                         ends_at="2030-02-08T09:00Z",return_at="2030-02-12T09:00Z"))
         page.api.post(f"{requests}/lines/{key}/decisions",json=body).raise_for_status()
-    loan_click(lambda:page.one("[data-mine]"))
-    loan_click(lambda:page.one(target.format("mine"),title))
+    request_click(page, lambda:page.one("[data-mine]"))
+    request_click(page, lambda:page.one(target.format("mine"),title))
     detail=page.one('[data-request-detail="under_review"]')
     page.one("[data-item-action=approve]",scope=detail)
     assert wording("req_dates_accepted") in plain(detail.text)
     assert wording("req_booking_ahead") in plain(detail.text)
     wait_for_notices()
     page.capture("physical-advance-"+language,target=detail)
-    loan_click(lambda:page.one("[data-booking-link]",scope=detail))
+    request_click(page, lambda:page.one("[data-booking-link]",scope=detail))
     old=page.one('[data-request-detail="return_in_transit"]')
     page.one("[data-item-action=receive]",scope=old)
     button("close",old)
-    loan_click(lambda:page.one("[data-item-action=approve]",scope=detail))
+    request_click(page, lambda:page.one("[data-item-action=approve]",scope=detail))
     form=page.one('[data-request-form="approve"]')
     page.one("[data-self-approval]",wording("req_self_request"),scope=form)
     assert not page.visible("textarea",form)
@@ -2252,12 +2252,12 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     page.capture("physical-self-request-"+language,target=form)
     button("req_route_back",form)
     button("close",page.one('[data-request-detail="under_review"]'))
-    loan_click(lambda:page.one("[data-staff]"))
-    loan_click(lambda:page.one(target.format("staff"),title))
+    request_click(page, lambda:page.one("[data-staff]"))
+    request_click(page, lambda:page.one(target.format("staff"),title))
     view=page.one('[data-request-group]')
     page.one("[data-dates-accepted]",scope=view)
     page.one("[data-booking-link]",scope=view)
-    loan_click(lambda:page.one("[data-group-action=review]",scope=view))
+    request_click(page, lambda:page.one("[data-group-action=review]",scope=view))
     page.one("[data-group-action=approve]",scope=view)
     page.capture("physical-advance-staff-"+language,target=view)
     page.activate(page.one("[data-cancel-review]",scope=view))

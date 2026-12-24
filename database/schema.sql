@@ -15206,8 +15206,10 @@ BEGIN
         IF (NOT moved AND NEW.replaced_by_id IS NULL AND NOT (
              coalesce(current_setting('app.replacement_box',true),'')=NEW.id::text AND
              EXISTS (SELECT FROM public.physical_boxes WHERE replaced_by_id=NEW.id))) OR current_setting('app.location_change_authorized',true) IS DISTINCT FROM 'authorized'
-           OR nullif(btrim(current_setting('app.change_reason',true)),'') IS NULL THEN
-            RAISE EXCEPTION 'Use the box placement command and give a reason' USING ERRCODE='23514';
+           OR ((NEW.replaced_by_id IS NOT NULL OR current_setting('app.replacement_box',true)=NEW.id::text
+                OR (OLD.assigned_space_id IS NOT NULL AND NEW.assigned_space_id IS NULL))
+               AND NOT coalesce(current_setting('app.change_reason',true) ~ '[^[:space:]]',false)) THEN
+            RAISE EXCEPTION 'Use the box placement command and supply any required reason' USING ERRCODE='23514';
         END IF;
         IF OLD.site_id IS NULL THEN
             IF NOT public.physical_box_role_access(OLD.registering_role_id,'aggregation.location.change') THEN
@@ -15389,9 +15391,8 @@ BEGIN
         IF (disposition_private.destruction_active('finalize',disposition_private.root_id(NEW.id)) OR NOT disposition_private.physical_item_remaining('aggregations',NEW.id))
             AND NEW.current_space_id IS NULL AND NEW.assigned_space_id IS NULL
             AND NEW.current_box_id IS NULL AND NEW.assigned_box_id IS NULL THEN RETURN NEW; END IF;
-        IF current_setting('app.location_change_authorized',true) IS DISTINCT FROM 'authorized' OR
-           nullif(btrim(current_setting('app.change_reason',true)),'') IS NULL THEN
-            RAISE EXCEPTION 'Use the location command and give a reason' USING ERRCODE='23514';
+        IF current_setting('app.location_change_authorized',true) IS DISTINCT FROM 'authorized' THEN
+            RAISE EXCEPTION 'Use the location command' USING ERRCODE='23514';
         END IF;
         IF NOT public.current_user_can_aggregation_operation(OLD.id,'aggregation.location.change','aggregation.location.change')
            OR NOT public.user_passes_type_gate(public.current_user_id(),'aggregation',OLD.type_id,OLD.security_level_id,true) THEN
@@ -15410,6 +15411,11 @@ BEGIN
         RAISE EXCEPTION 'The aggregation has no physical unit' USING ERRCODE='23514';
     END IF;
     SELECT * INTO parent_values FROM public.physical_location_ids(NEW.parent_aggregation_id);
+    IF TG_OP='UPDATE' AND (current_setting('app.scan_action',true)='correction'
+        OR (OLD.assigned_space_id>0 AND NEW.assigned_space_id IS NULL AND parent_values.assigned_id IS NULL))
+        AND NOT coalesce(current_setting('app.change_reason',true) ~ '[^[:space:]]',false) THEN
+        RAISE EXCEPTION 'Give a reason for the correction or removal of the assigned location' USING ERRCODE='23514';
+    END IF;
     PERFORM public.check_placement_sites(ARRAY[old_current,home,CASE WHEN NEW.current_box_id IS NOT NULL THEN NEW.current_space_id ELSE coalesce(NEW.current_space_id,parent_values.current_id) END,
        coalesce(NEW.assigned_space_id,parent_values.assigned_id)]);
     IF TG_OP='UPDATE' AND OLD.current_box_id IS NOT NULL AND OLD.current_space_id IS NULL THEN
@@ -15455,8 +15461,8 @@ BEGIN
             CONTINUE;
         END IF;
         IF dest=-2 THEN
-            IF nullif(btrim(CASE WHEN TG_OP='INSERT' THEN current_setting('app.placement_reason',true)
-                ELSE current_setting('app.change_reason',true) END),'') IS NULL THEN
+            IF NOT coalesce((CASE WHEN TG_OP='INSERT' THEN current_setting('app.placement_reason',true)
+                ELSE current_setting('app.change_reason',true) END) ~ '[^[:space:]]',false) THEN
                 RAISE EXCEPTION 'Give a reason for Missing' USING ERRCODE='23514';
             END IF;
         ELSIF dest=-3 AND side=1 AND current_setting('app.physical_custody_change',true)='authorized'
@@ -16245,7 +16251,7 @@ CREATE FUNCTION public.require_physical_request_explanation() RETURNS trigger LA
 DECLARE required boolean;
 BEGIN
     IF NEW.reason IS NOT NULL AND NEW.reason ~ '[^[:space:]]' THEN RETURN NEW; END IF;
-    required := NEW.action IN ('submit','refer','reject','request_dates','failed_delivery','extend','reject_extension');
+    required := NEW.action IN ('submit','reject','request_dates','failed_delivery','reject_extension');
     IF NEW.action='cancel' THEN
         SELECT requester_id <> public.current_user_id()
         INTO STRICT required FROM public.physical_requests WHERE id=NEW.request_id;

@@ -154,7 +154,8 @@ def open_movement_dialog(api, item, error_message, on_saved):
         return changes
 
     def update_save():
-        save.set_enabled(bool(reviewed and (reason.value or "").strip()))
+        required = reviewed.get("reason_policy") == "required"
+        save.set_enabled(bool(reviewed and (not required or (reason.value or "").strip())))
 
     def show_actions(active):
         packing = bool(packing_target() or (
@@ -162,7 +163,11 @@ def open_movement_dialog(api, item, error_message, on_saved):
             and not changed_locations(controls, item)))
         unsaved.set_visibility(packing and not active)
         cancel.set_visibility(not active and not packing)
-        reason.set_visibility(active or not packing)
+        policy = reviewed.get("reason_policy", "omit")
+        reason.set_visibility(active and policy != "omit")
+        reason.set_label(t("move_reason") + (" *" if policy == "required" else ""))
+        reason.props["aria-required"] = policy == "required"
+        reason.props["hint"] = t("missing_reason_hint") if policy == "required" else ""
 
     def show_review(active):
         heading.set_text(review_title if active else edit_title)
@@ -197,9 +202,10 @@ def open_movement_dialog(api, item, error_message, on_saved):
             affected.clear()
             with affected:
                 affected_items(impact, children.confirmed, packing=bool(packing_target()))
-            reviewed.update(changes=changes, key=str(uuid4()), token=impact["review_token"])
+            reviewed.update(changes=changes, key=str(uuid4()), token=impact["review_token"],
+                            reason_policy=impact.get("reason_policy", "omit"))
             show_review(True)
-            if packing_target():
+            if reviewed["reason_policy"] == "required":
                 reason.run_method("focus")
             else:
                 heading.run_method("focus")
@@ -215,15 +221,15 @@ def open_movement_dialog(api, item, error_message, on_saved):
         if changes != reviewed.get("changes"):
             await preview()
             return
-        note = (reason.value or "").strip()
-        if not note or not save.enabled:
+        note = (reason.value or "").strip() if reason.visible else ""
+        if not save.enabled or (reviewed["reason_policy"] == "required" and not note):
             return
         save.disable()
         back.disable()
         reason.disable()
         try:
             saved = await api.change_aggregation_location(item["id"], item["version"],
-                {**changes, "reason": note, "review_token": reviewed["token"]}, command_id=reviewed["key"])
+                {**changes, **({"reason": note} if note else {}), "review_token": reviewed["token"]}, command_id=reviewed["key"])
         except ApiError as err:
             show_review(False)
             feedback.set_text(error_message(err))
@@ -238,6 +244,7 @@ def open_movement_dialog(api, item, error_message, on_saved):
         await on_saved(saved)
 
     def changed():
+        reason.set_value("")
         changes = changed_locations(controls, item)
         review.set_enabled(bool(changes))
         children.update(controls, destinations.get("current"))
@@ -271,9 +278,8 @@ def open_movement_dialog(api, item, error_message, on_saved):
                         source = ui.column().classes("w-full gap-0")
                         show_source(None)
             comparison = ui.column().props("data-movement-comparison").classes("w-full gap-3")
-            reason = ui.textarea(t("move_reason")+" *", on_change=update_save).props(
-                "outlined rows=2 aria-required=true data-movement-reason").classes("w-full")
-            reason.props["hint"] = t("missing_reason_hint")
+            reason = ui.textarea(t("move_reason"), on_change=update_save).props(
+                "outlined rows=2 data-movement-reason").classes("w-full")
             affected = ui.column().props("data-movement-impact").classes("w-full gap-2 border-t border-slate-200 pt-3")
             feedback = ui.label().props("role=alert").classes("text-negative text-sm")
             feedback.bind_visibility_from(feedback, "text", backward=bool)

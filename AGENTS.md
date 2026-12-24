@@ -276,6 +276,22 @@ from the WebUI through the API to PostgreSQL and back.
   timezone, a date boundary, and daylight-saving gaps and overlaps where
   applicable. Verify the stored value and the displayed value.
 
+## When to require a reason in Wathiq
+
+Keep mandatory reasons for exceptions, discrepancies, adverse decisions and
+unusual interventions. Apply this principle to all new and changed Wathiq
+interfaces. Follow the [WebUI guidance on reasons](docs/webui-design-language.md#85-when-to-require-a-reason).
+
+- For a routine action, omit the reason field when the action and its recorded
+  details explain the change. Do not ask users to repeat a known cause.
+- Require an explanation when the decision or exception needs information
+  that the system cannot supply. Ask a specific question. Make useful extra
+  context optional.
+- Preserve the full audit trail even when there is no explanation. Never
+  insert filler text. Test routine actions and exceptions in English and Arabic.
+- Follow the approved feature specification. If it conflicts with this
+  principle, identify the conflict and obtain approval before changing it.
+
 ## WebUI layout and RTL troubleshooting
 
 - Start layout and RTL troubleshooting with standard NiceGUI components,

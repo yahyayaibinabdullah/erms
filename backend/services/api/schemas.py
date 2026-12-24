@@ -963,7 +963,7 @@ class AggregationLocationChange(ApiModel):
     assigned_space_id: int | None = None
     current_box_id: int | None = None
     assigned_box_id: int | None = None
-    reason: NonBlankString
+    reason: NonBlankString | None = None
 
     @model_validator(mode="after")
     def require_location_change(self):
@@ -994,6 +994,7 @@ class AggregationLocationImpactItem(ApiModel):
 
 
 class AggregationLocationPreviewRead(ApiModel):
+    reason_policy: Literal["required", "optional", "omit"]
     current_box_code: str | None = None
     assigned_box_code: str | None = None
     current_address: str | None

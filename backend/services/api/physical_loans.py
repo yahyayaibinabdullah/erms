@@ -188,7 +188,7 @@ def handle(c, line, selection, p, worker, now, observed):
     ):
         fail(409, "request_step")
     if not p.reason and (
-        action in ("failed_delivery", "extend", "reject_extension")
+        action in ("failed_delivery", "reject_extension")
         or (action == "recall" and now < line["due_at"])
     ):
         fail(422, "value_required")

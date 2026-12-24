@@ -94,6 +94,131 @@ def check_capacity(client, *ids):
             assert capacity == {k: actual[k] for k in (*expected, "slot_count", "terminal_count")}
 
 
+def test_movement_exceptions_and_immutable_history(client, aggregation):
+    from .test_physical_requests import ok
+
+    root = aggregation["id"]
+    child = ok(client.post("/api/v1/aggregations", json={
+        "parent_aggregation_id": root, "aggregation_number": "CH", "title": "Child",
+    }))["id"]
+    site, role, (a, b) = setup_storage(client, slots=False)
+    for key in (root, child):
+        _set_aggregation_acl(key, role, {"aggregation.view", "aggregation.location.change"})
+
+    def move(key, policy, status=200, reason=None, **fields):
+        path = f"/api/v1/aggregations/{key}"
+        row = ok(client.get(path))
+        review = ok(client.post(path + "/location-preview", json=fields))
+        assert review["reason_policy"] == policy
+        fields["review_token"] = review["review_token"]
+        if reason:
+            fields["reason"] = reason
+        headers = {"If-Match": str(row["version"]), **request_id()}
+        result = client.post(path + "/location", json=fields, headers=headers)
+        assert result.status_code == status, result.text
+        if status == 200:
+            assert ok(client.post(path + "/location", json=fields, headers=headers)) == result.json()
+        else:
+            assert ok(client.get(path))["version"] == row["version"]
+
+    box = register(client, site)
+    move(root, "omit", current_box_id=box["id"])
+    move(root, "omit", current_box_id=None, current_space_id=a, assigned_space_id=a)
+    move(child, "optional", assigned_space_id=b)
+    move(child, "omit", assigned_space_id=None)
+    move(root, "optional", assigned_space_id=b)
+    move(root, "required", 422, assigned_space_id=None)
+    move(root, "required", 422, current_space_id=-2)
+    move(root, "required", 422, assigned_space_id=-2)
+    move(root, "required", reason="إلغاء الموقع", assigned_space_id=None)
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        events = db.execute("""
+            SELECT entity_id,actor_user_id,metadata FROM event_history
+            WHERE operation='RESOURCE_LOCATION_CHANGED' AND entity_id IN (%s,%s)
+            AND entity_type='aggregation' ORDER BY id""", (root, child)).fetchall()
+        direct = [m for k, _, m in events if k == root]
+        assert len(direct) == 4 and all(actor for _, actor, _ in events)
+        assert direct[0]["new"]["current_box_code"] == box["code"]
+        assert direct[1]["old"]["current_box_id"] == box["id"]
+        assert direct[1]["new"]["current_space_id"] == a
+        assert direct[2]["old"]["assigned_space_id"] == a
+        assert direct[2]["new"]["assigned_space_id"] == b
+        assert [m.get("movement_reason") for m in direct] == [None, None, None, "إلغاء الموقع"]
+        inherited = [m for k, _, m in events if k == child and m.get("source_aggregation_id") == root]
+        assert len(inherited) == 4
+        assert inherited[-1]["movement_reason"] == "إلغاء الموقع"
+
+
+def test_box_home_removal_requires_reason(client):
+    from .test_physical_requests import ok
+
+    site, _, (a, b) = setup_storage(client)
+    box = register(client, site)
+    path = f"{BASE}/boxes/{box['id']}/placement"
+
+    def place(expected=200, **data):
+        token = ok(client.post(path + "-preview", json=data))["review_token"]
+        response = client.post(path, json=dict(data, review_token=token),
+                               headers={"If-Match": str(box["version"]), **request_id()})
+        assert response.status_code == expected, response.text
+        if expected == 200:
+            box.update(response.json())
+
+    place(current_space_id=a, assigned_space_id=a)
+    place(current_space_id=b)
+    place(assigned_space_id=b)
+    place(422, assigned_space_id=None)
+    place(assigned_space_id=None, reason="Release reservation")
+
+
+def test_movement_upgrade_preserves_events_and_guards(client, aggregation):
+    """Run on the canonical schema or on a populated database at migration 163."""
+    from pathlib import Path
+    import pytest
+    from tools.initialize_database import transaction_body
+    from .test_physical_requests import ok
+
+    site, role, (a, b) = setup_storage(client, slots=False)
+    key = aggregation["id"]
+    _set_aggregation_acl(key, role, {"aggregation.view", "aggregation.location.change"})
+    item = f"/api/v1/aggregations/{key}"
+    box = ok(move_box(client, register(client, site), current_space_id=a, assigned_space_id=a))
+    row = ok(client.post(item + "/location", headers={"If-Match": str(ok(client.get(item))["version"])},
+                         json=dict(current_space_id=a, assigned_space_id=a, reason="Original placement")))
+    migration = Path(__file__).resolve().parents[4] / "database/migrations/164_physical_movement_reasons.sql"
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        def events():
+            return db.execute("""SELECT * FROM event_history WHERE
+                (entity_type='aggregation' AND entity_id=%s) OR
+                (entity_type='physical_box' AND entity_id=%s) ORDER BY id""", (key, box["id"])).fetchall()
+
+        before = events()
+        assert before
+        db.execute("DELETE FROM schema_migrations WHERE version=%s", (migration.stem,))
+        db.execute(transaction_body(migration), prepare=False)
+        assert events() == before
+        worker = db.execute("SELECT user_id FROM user_role_assignments WHERE role_id=%s LIMIT 1", (role,)).fetchone()[0]
+        db.execute("SELECT set_config('app.user_id',%s,true),set_config('app.change_reason',%s,true)",
+                   (str(worker), " \t "))
+        with pytest.raises(psycopg.errors.CheckViolation, match="location command"), db.transaction():
+            db.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s", (b, key))
+        db.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
+        with pytest.raises(psycopg.errors.CheckViolation, match="assigned location"), db.transaction():
+            db.execute("UPDATE aggregations SET assigned_space_id=NULL WHERE id=%s", (key,))
+        with pytest.raises(psycopg.errors.CheckViolation, match="Missing"), db.transaction():
+            db.execute("UPDATE aggregations SET current_space_id=-2 WHERE id=%s", (key,))
+        with pytest.raises(psycopg.errors.CheckViolation, match="box placement"), db.transaction():
+            db.execute("UPDATE physical_boxes SET assigned_space_id=NULL WHERE id=%s", (box["id"],))
+        with pytest.raises(psycopg.errors.CheckViolation, match="correction"), db.transaction():
+            db.execute("SELECT set_config('app.scan_action','correction',true)")
+            db.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s", (b, key))
+        assert events() == before
+    assert ok(client.post(item + "/location", headers={"If-Match": str(row["version"])},
+                          json=dict(current_space_id=b)))["assigned_space_id"] == a
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        assert events()[:-1] == before
+
+
 def test_slot_counts_distinguish_overlapping_current_and_home_locations(client):
     site, _, (a, b, c, d) = setup_storage(client, count=4)
     path = f"{BASE}/nodes/{site['id']}"

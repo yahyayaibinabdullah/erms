@@ -57,7 +57,7 @@ ICONS = {
 
 
 def explanation_key(action, rows, now=None):
-    """Select one question for the whole operation. Only a date offer has an optional note."""
+    """Select one question for the whole operation. Check the action before making the answer mandatory."""
     if action == "cancel":
         return "why_cancel" if any(not row["own"] for row in rows) else None
     if action == "amend":

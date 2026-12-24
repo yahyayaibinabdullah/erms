@@ -658,6 +658,28 @@ def decide(key: int, p: Decision, connection: Transaction):
     return result
 
 
+def schedule_reason(c, rows):
+    """Use a single cause only when it applies to every selected line."""
+    from .physical_loans import handling_time
+
+    if any(not row["can_fulfil"] for row in rows):
+        fail(403, "request_access")
+    if any(row["site_changed"] for row in rows):
+        fail(409, "request_item_unavailable")
+    now = handling_time(c)
+    causes = set()
+    for row in rows:
+        if row["approved_deadline"] and row["approved_deadline"] <= now:
+            causes.add("The return deadline passed before dispatch.")
+        elif row["ends_at"] < now:
+            causes.add("The delivery window ended before dispatch.")
+        else:
+            fail(422, "value_required")
+    if len(causes) != 1:
+        fail(422, "value_required")
+    return causes.pop()
+
+
 def apply_decision(c, line, p, me):
     key = line["id"]
     action, state = p.action, line["state"]
@@ -725,7 +747,7 @@ def apply_decision(c, line, p, me):
     ):
         fail(422, "request_step")
     if not p.reason and (
-        action in ("request_dates", "reject", "refer")
+        action == "reject"
         or (action == "cancel" and not line["own"])
         or (action == "amend" and state in ("approved", "preparing"))
     ):
@@ -754,6 +776,8 @@ def apply_decision(c, line, p, me):
     if action == "review":
         fields.update(state="under_review", manager_id=me)
     elif action == "request_dates":
+        if not p.reason:
+            p = p.model_copy(update={"reason": schedule_reason(c, [line])})
         now = c.execute("SELECT clock_timestamp() AS moment").fetchone()["moment"]
         if not p.window or not now < p.window.starts_at < p.window.ends_at:
             fail(422, "req_pick_future")

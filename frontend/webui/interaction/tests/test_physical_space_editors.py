@@ -157,7 +157,17 @@ async def test_child_selector_paging_cancel_confirm_review_and_change_destinatio
     api.change_aggregation_location.assert_not_awaited()
 
 
-async def test_pack_list_across_pages_saves_one_reason_and_starts_fresh(user):
+def movement_language(language):
+    from frontend.webui.locale_services import set_locale_context
+
+    set_locale_context(language, "Asia/Dubai")
+    if language == "ar":
+        catalogue = Path(__file__).parents[2] / "i18n/messages.ar.generated.json"
+        set_active_messages({r["message_key"]: r["translated_text"] for r in json.loads(catalogue.read_text())["items"]})
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_pack_list_across_pages_without_a_reason_and_start_fresh(user, language):
     from frontend.webui.physical_packing import PackingDialog
 
     box = dict(id=4, version=3, code="BX000004", box_limit=2, assigned_space_id=None,
@@ -194,8 +204,10 @@ async def test_pack_list_across_pages_saves_one_reason_and_starts_fresh(user):
 
     @ui.page("/batch")
     def page():
+        movement_language(language)
         ui.button("Open", on_click=dialog.open)
 
+    movement_language(language)
     await user.open("/batch")
     user.find(kind=ui.button, content="Open").click()
     await user.should_see("Report 1")
@@ -209,19 +221,19 @@ async def test_pack_list_across_pages_saves_one_reason_and_starts_fresh(user):
     assert pages == [0, 4]
     user.find(kind=ui.button, content=space_text("pack_review")).click()
     await user.should_see(kind=ui.button, content=space_text("pack_save"))
-    await user.should_see(space_text("pack_reason"))
-    assert not dialog.primary.enabled and not saves
-    user.find(kind=ui.textarea).type("Prepare shipment")
+    await user.should_not_see(kind=ui.textarea)
+    assert dialog.primary.enabled and not saves
     user.find(kind=ui.button, content=space_text("pack_save")).click()
     await user.should_see(space_text("pack_done"))
     await user.should_see(space_text("pack_just"))
-    assert saves == [dict(pair, reason="Prepare shipment", review_token="reviewed")]
+    assert saves == [dict(pair, review_token="reviewed")]
     user.find(kind=ui.button, content=space_text("pack_more")).click()
     await user.should_see(space_text("pack_select"))
     assert not dialog.chosen and not dialog.reason.value and not dialog.approved
 
 
-async def test_one_packing_review_keeps_reason_until_save(user):
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_one_packing_review_needs_no_reason(user, language):
     from frontend.webui.aggregation_movement_dialog import open_movement_dialog
 
     api, finished = AsyncMock(), asyncio.Event()
@@ -255,9 +267,11 @@ async def test_one_packing_review_keeps_reason_until_save(user):
 
     @ui.page("/one-review")
     def page():
+        movement_language(language)
         ui.button("Start", on_click=lambda: open_movement_dialog(
             api, item, str, AsyncMock(side_effect=lambda _: finished.set())))
 
+    movement_language(language)
     await user.open("/one-review")
     user.find(kind=ui.button, content="Start").click()
     await user.should_see(space_text("review_move"))
@@ -280,22 +294,20 @@ async def test_one_packing_review_keeps_reason_until_save(user):
     await user.should_see(space_text("move_records") + " (1)")
     save = render_message("common.action.save")
     button, = user.find(kind=ui.button, content=save).elements
-    field, = user.find(kind=ui.textarea).elements
-    user.find(kind=ui.textarea).type("  ")
-    assert not button.enabled
-    user.find(kind=ui.textarea).type("Pack for delivery")
+    await user.should_not_see(kind=ui.textarea)
     assert button.enabled
     user.find(kind=ui.button, content=space_text("loc_back")).click()
     await user.should_see(space_text("move_unsaved"))
     user.find(kind=ui.button, content=space_text("review_move")).click()
-    await user.should_see(kind=ui.textarea)
-    assert field in user.find(kind=ui.textarea).elements and field.value.strip() == "Pack for delivery"
+    await user.should_see(space_text("move_records") + " (1)")
+    await user.should_not_see(kind=ui.textarea)
+    assert button.enabled
     api.change_aggregation_location.assert_not_awaited()
     user.find(kind=ui.button, content=save).click()
     await asyncio.wait_for(finished.wait(), timeout=2)
     api.change_aggregation_location.assert_awaited_once()
     assert api.change_aggregation_location.await_args.args == (
-        41, 2, dict(current_box_id=4, reason="Pack for delivery", review_token="2"))
+        41, 2, dict(current_box_id=4, review_token="2"))
 
 
 async def test_child_selection_between_unplaced_boxes(user, monkeypatch):
@@ -396,6 +408,60 @@ async def test_movable_box_label_omits_locations_in_preview_and_on_paper(user, m
     assert sheet.count('src="qr.svg"') == sheet.count('src="bars.svg"') == 4
 
 
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("policy", ["required", "optional"])
+async def test_home_note_rules_and_back(user, language, policy):
+    from frontend.webui.aggregation_movement_dialog import open_movement_dialog
+
+    movement_language(language)
+    api = AsyncMock()
+    item = dict(id=12, version=3, assigned_space_id=9, assigned_location="ST/SH01",
+                effective_assigned_location="ST/SH01")
+    finished = asyncio.Event()
+    api.request.return_value = dict(current_address=None, assigned_address=None if policy == "required" else "ST/SH02",
+                                    affected_descendant_count=0, affected_descendants=[], review_token="checked",
+                                    reason_policy=policy)
+
+    @ui.page("/home-notes")
+    def page():
+        movement_language(language)
+        ui.button("Open", on_click=lambda: open_movement_dialog(
+            api, item, str, AsyncMock(side_effect=lambda _: finished.set())))
+
+    await user.open("/home-notes")
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see(space_text("review_move"))
+    target = None if policy == "required" else 10
+    with user:
+        side = next(e for e in user.client.elements.values() if e.props.get("data-placement-side") == "assigned")
+        control = next(e for e in side.descendants() if isinstance(e, ui.select))
+        if target:
+            control.set_options({9: "ST/SH01", target: "ST/SH02"})
+        control.set_value(target)
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see(kind=ui.textarea)
+    field, = user.find(kind=ui.textarea).elements
+    save, = user.find(kind=ui.button, content=render_message("common.action.save")).elements
+    assert field.props.get("aria-required") == (policy == "required")
+    label = "سبب التغيير" if language == "ar" else "Reason for the change"
+    assert field.props["label"] == label + (" *" if policy == "required" else "")
+    assert save.enabled == (policy == "optional")
+    field.value = "  "
+    assert save.enabled == (policy == "optional")
+    note = "تحرير الحجز" if language == "ar" else "Release the reservation"
+    field.value = note
+    assert save.enabled
+    user.find(kind=ui.button, content=space_text("loc_back")).click()
+    await user.should_not_see(kind=ui.textarea)
+    user.find(kind=ui.button, content=space_text("review_move")).click()
+    await user.should_see(kind=ui.textarea)
+    assert field.value == note and save.enabled
+    user.find(kind=ui.button, content=render_message("common.action.save")).click()
+    await asyncio.wait_for(finished.wait(), timeout=2)
+    assert api.change_aggregation_location.await_args.args == (
+        12, 3, dict(assigned_space_id=target, reason=note, review_token="checked"))
+
+
 async def test_movement_review_shows_inheritance_and_limits_the_item_list(user):
     from frontend.webui.aggregation_movement_dialog import open_movement_dialog
 
@@ -426,8 +492,8 @@ async def test_movement_review_shows_inheritance_and_limits_the_item_list(user):
     assert len([row for row in user.find(kind=ui.row).elements if row.props.get("role") == "listitem"]) == 50
     save = render_message("common.action.save")
     save_button, = user.find(kind=ui.button, content=save).elements
-    assert not save_button.enabled
-    user.find(kind=ui.textarea).type("Restore the parent's shelf")
+    assert save_button.enabled
+    await user.should_not_see(kind=ui.textarea)
     user.find(kind=ui.button, content=space_text("loc_back")).click()
     await user.should_not_see("Receipt 49")
     user.find(kind=ui.button, content=space_text("review_move")).click()
@@ -437,7 +503,7 @@ async def test_movement_review_shows_inheritance_and_limits_the_item_list(user):
     await asyncio.wait_for(finished.wait(), timeout=2)
     assert not any(dialog.value for dialog in user.find(ui.dialog).elements)
     args, kwargs = api.change_aggregation_location.await_args
-    assert args == (12, 3, {"current_space_id":None, "reason":"Restore the parent's shelf", "review_token":"reviewed"})
+    assert args == (12, 3, {"current_space_id":None, "review_token":"reviewed"})
     assert kwargs["command_id"]
     on_saved.assert_awaited_once()
 
@@ -1626,6 +1692,47 @@ async def test_capacity_illustrates_the_selected_level_and_only_visible_occupanc
         assert picture.name == unoccupied + "|0 0 116 94"
 
 
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_box_home_removal_requires_an_explanation(user, language):
+    from frontend.webui import physical_location_views as view
+    from frontend.webui.physical_location_controls import box_placement_dialog
+
+    movement_language(language)
+    api = AsyncMock()
+    finished = asyncio.Event()
+    api.request.side_effect = [
+        dict(version=1, review_token="token", affected_members=0, members=[],
+             packed=0, prior_homes=0, replaced_homes=0, assigned_address=None, current_address=None),
+        {},
+    ]
+
+    @ui.page("/clear-home")
+    def page():
+        movement_language(language)
+        ui.button("Open", on_click=lambda: box_placement_dialog(
+            api, dict(id=2, code="BX000002", assigned_space_id=9, assigned_address="AW/SH"),
+            str, AsyncMock(side_effect=finished.set)))
+
+    await user.open("/clear-home")
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see(space_text("loc_how"))
+    user.find(kind=ui.button, content=space_text("clear_location") + " · " + view.caption("assigned")).click()
+    user.find(kind=ui.button, content=space_text("loc_review")).click()
+    await user.should_see(kind=ui.textarea)
+    note, = user.find(kind=ui.textarea).elements
+    save = next(e for e in user.find(ui.button).elements if "data-placement-save" in e.props)
+    assert note.props["aria-required"] and not save.enabled
+    note.value = "  "
+    assert not save.enabled
+    note.value = "تحرير الحجز" if language == "ar" else "Release reservation"
+    assert save.enabled
+    save.mark("save")
+    user.find(marker="save").click()
+    await asyncio.wait_for(finished.wait(), timeout=2)
+    assert api.request.await_args.kwargs["json"] == dict(
+        assigned_space_id=None, reason=note.value, review_token="token")
+
+
 @pytest.mark.parametrize("mode,old_home", [
     ("temporary", "OLD/SH01"),
     ("permanent", "OLD/SH01"),
@@ -1689,14 +1796,16 @@ async def test_box_placement_requires_review_and_physical_confirmation(user, mod
     user.find(marker="mode").click()
     await user.should_not_see(space_text("loc_replace"))
     assert buttons[mode].props["aria-checked"] == "true"
-    user.find(kind=ui.textarea).type("Received")
+    await user.should_not_see(kind=ui.textarea)
     user.find(kind=ui.button, content=space_text("loc_review")).click()
     await user.should_see(space_text("loc_proposed"))
     await user.should_see(space_text("loc_new_home"))
     if replaced:
         await user.should_see(space_text("loc_replace"))
+        assert not user.find(kind=ui.textarea).elements.pop().props.get("aria-required")
     else:
         await user.should_not_see(space_text("loc_replace"))
+        await user.should_not_see(kind=ui.textarea)
     rows = [e for e in user.client.elements.values() if "data-placement-member" in e.props]
     assert len(rows) == count
     for row in rows:
@@ -1723,6 +1832,7 @@ async def test_box_placement_requires_review_and_physical_confirmation(user, mod
     review, repeat, commit = api.request.await_args_list
     assert review == repeat
     payload = review.kwargs["json"]
+    assert "reason" not in payload
     assert payload["placement_mode"] == mode
     assert (payload.get("assigned_space_id") == 42) == (mode == "permanent")
     assert commit.kwargs["json"] == dict(payload, physical_confirmed=True, review_token="approval")

@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "3a17753e99677784e3f18cc5871c00122a13046a77790a97a4773dd6a9d12d0b",
+  "catalogue_sha256": "589f64671f7992fa4419ac683b261c1321f2bff1e906fbd720126f78d8f975ae",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -21,6 +21,9 @@
   "catalogue_revision": 384,
   "includes_reviewed_drafts": false,
   "superseded_translations": {
+    "spaces.ui.pack_hint": [
+      "أدخل سببًا واحدًا للدفعة بأكملها عند المراجعة."
+    ],
     "localization.bulk.action.review_publish_all": [
       "مراجعة جميع المسودات المُنشأة أو المستوردة ونشرها",
       "مراجعة جميع المسودات المُنشأة ونشرها"
@@ -35730,8 +35733,10 @@
     },
     {
       "message_key": "spaces.ui.pack_hint",
-      "translated_text": "أدخل سببًا واحدًا للدفعة بأكملها عند المراجعة.",
-      "quality_flags": [],
+      "translated_text": "راجع الملفات المحددة قبل حفظ الدفعة.",
+      "quality_flags": [
+        "needs_human_review"
+      ],
       "provenance": {
         "kind": "generated_draft",
         "source_origin": "generated",

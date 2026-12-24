@@ -37,7 +37,9 @@ def test_modes_cross_site_and_retry(client):
     other,_,(d,)=setup_storage(client,count=1,role=role)
     box=ok(move_box(client,register(client,site),current_space_id=a,assigned_space_id=a))
     for mode,dest,expected in [("move",b,(b,a)),("home",d,(b,d)),("relocate",d,(d,d))]:
-        p=reviewed(client,payload([box],[dest],mode))
+        assignment = payload([box], [dest], mode)
+        assignment.pop("reason")
+        p = reviewed(client, assignment)
         if mode=="relocate":
             assert commit(client,{**p,"physical_confirmed":False}).status_code==409
         headers=key()
@@ -129,6 +131,7 @@ def test_same_slot_replacement_and_absent_membership(client,aggregation):
         ok(client.post(item+"/location",json={**fields,"reason":"Confirm physical state"},headers={"If-Match":str(ok(client.get(item))["version"])}))
     new=register(client,site)
     base=f"{BASE}/boxes/{old['id']}"
+    assert client.post(base+"/replacement-preview", json={"replacement_id":new["id"]}).status_code == 422
     p={"replacement_id":new["id"],"reason":"Torn container"}
     review=ok(client.post(base+"/replacement-preview",json=p))
     assert ok(client.get(base))["replaced_by_id"] is None

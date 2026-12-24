@@ -1,7 +1,7 @@
 # Pack aggregations with one reason
 
 This record covers [revision 1.22](../../specs/physical-records-and-space-management.md#pack-aggregations-from-box-details).
-See the [procedure](../physical-space-operations.md#pack-several-aggregations-with-one-reason)
+See the [procedure](../physical-space-operations.md#pack-several-aggregations)
 and the [implementation record](../physical-space-implementation.md).
 
 ## Functional checks

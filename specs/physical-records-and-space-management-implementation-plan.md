@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.19, 23 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.20, 24 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -200,7 +200,7 @@ SPM-11 to SPM-13.
    For a box registered before a Site is known, use the registering role to control
    access. Support registration, lookup, label printing, and packing with zero Sites.
    For SPM-03, SPM-04, SPM-06 and SPM-12, test one packing list per box.
-   Check paged selection, scans, review, and one reason for all changes.
+   Check paged selection, scans, review and the movement reason rules.
    Verify access loss, capacity conflicts, complete rollback and safe retries.
    At the first placement, verify the receiving Site and all contents before transferring
    control. Test a denied role, a failed placement, and a successful handover.
@@ -401,6 +401,12 @@ new decision replaces the previous terms.
 
 **Depends on Phases 3 to 6.** Primary requirements are SPM-09 and SPM-10. This phase completes
 custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
+
+For revision 1.37, check [movement reasons](physical-records-and-space-management.md#movement-reasons)
+in Phases 3 to 5. Test ordinary placement without a reason, conditional
+notes, required exceptions and inherited events. In Phases 6 and 7, test
+optional referrals and extension notes. Check known and mixed date causes.
+Test both languages. Verify that migration 164 keeps all earlier events.
 
 For revision 1.36, check [rule 7](physical-records-and-space-management.md#explanations-for-physical-requests)
 in Phases 6 and 7. Test single and group approval of requests and loan

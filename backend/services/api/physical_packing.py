@@ -58,7 +58,7 @@ class Packing(ApiModel):
 
 class SavePacking(Packing):
     review_token: NonBlankString
-    reason: NonBlankString
+    reason: NonBlankString | None = None
 
 
 def destination(c, box_id, mode):
@@ -203,12 +203,16 @@ def pack(c, box_id, p):
         members = box_contents(box_id, c, None, offset=0, limit=1)
         used = None if members["restricted"] else members["total"]
     # The review runs inside a savepoint that always rolls back.
-    reason = p.reason if isinstance(p, SavePacking) else "Review packing"
+    reason = p.reason if isinstance(p, SavePacking) else None
     rows = change_units(c, units, {k: fields for k in units}, reason, evidence)
     c.execute("SET CONSTRAINTS ALL IMMEDIATE")
     affected = [entry for row in rows for entry in row["inherited"]]
     return dict(
         count=len(rows),
+        offer_reason="assigned_box_id" in fields and any(
+            (u["effective"]["assigned_id"] or 0) > 0 and u["assigned_box_id"] != box_id
+            for u in units.values()
+        ),
         used=used,
         box_limit=state["box_limit"],
         review_token=digest(evidence),
