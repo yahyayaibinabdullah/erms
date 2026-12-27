@@ -670,15 +670,21 @@ def group_dialog(
         if not busy:
             dialog.close()
 
+    async def back_to_inbox():
+        if not busy:
+            dialog.close()
+            await page.inbox_link[1]()
+
     def draw_header(active, timing):
         nonlocal line
         line = rows[0]
         stage = min(STAGE.get(s, 6) for s in states)
         with ui.row().classes("w-full items-center gap-2 sm:flex-nowrap"):
+            inbox = page.inbox_link and page.inbox_link[0] == (key, scope)
             ui.button(
-                tr("review_cancel" if reviewing else scope),
+                tr("review_cancel" if reviewing else "mail_back" if inbox else scope),
                 icon="arrow_back" if arrow() == "chevron_right" else "arrow_forward",
-                on_click=leave if reviewing else dialog.close,
+                on_click=leave if reviewing else back_to_inbox if inbox else dialog.close,
             ).props("flat dense no-caps" + (" data-cancel-review" if reviewing else ""))
             ui.label(tr("review_request" if reviewing else "details")).classes(
                 "font-bold flex-1 min-w-fit"

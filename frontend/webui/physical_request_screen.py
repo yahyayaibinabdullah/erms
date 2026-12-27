@@ -230,7 +230,7 @@ class Requests:
                     new.disable()
             with ui.row().classes("w-full items-center border-b border-slate-200"):
                 with (
-                    ui.tabs(value="mine", on_change=self.switch)
+                    ui.tabs(value=self.scope, on_change=self.switch)
                     .props(
                         "dense no-caps inline-label narrow-indicator active-color=primary indicator-color=primary"
                     )
@@ -407,6 +407,9 @@ class Requests:
                 ui.notify(error_text(error, self.on_error), type="negative")
             return
         if not self.active():
+            return
+        if not data["items"] and not offset:
+            ui.notify(tr("mail_removed"), type="warning")
             return
         if not data["items"]:
             return await self.show_group(key, scope=scope, size=size, feedback=feedback)
@@ -691,7 +694,9 @@ class Requests:
             if timing.updates:
                 ui.timer(2, timing.tick)
             with ui.row().classes(FOOT):
-                if self.inbox_link and self.inbox_link[0] == row["id"]:
+                if self.inbox_link and self.inbox_link[0] in (
+                    row["id"], (row["request_id"], self.scope)
+                ):
 
                     async def inbox():
                         dialog.close()

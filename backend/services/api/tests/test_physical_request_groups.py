@@ -601,6 +601,11 @@ def test_start_and_decide_only_the_selected_items(client, aggregation, action):
         )
         assert row["reason"] == payload.get("reason")
     assert ok(c.get(path + "/history", params={"scope": "staff"}))["total"] == 7
+    with db() as conn:
+        assert conn.execute(
+            """SELECT count(*) AS n FROM physical_request_notices
+               WHERE line_id=ANY(%s) AND version=2 AND kind='changed'""", (ids[1:],)
+        ).fetchone()["n"] == 0
 
 
 def test_known_schedule_causes_and_mixed_selection(client, aggregation, monkeypatch):

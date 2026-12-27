@@ -46622,6 +46622,23 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_mail_dates",
+    "context_group": "spaces.ui",
+    "default_text": "Return dates ({count})",
+    "semantic_meaning": "Physical request Inbox summary. Return dates ({count})",
+    "common_locations": [
+      "Physical requests",
+      "Inbox"
+    ],
+    "translator_guidance": "Use the approval and delivery terms for a physical request item. Keep named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "integer"
+    },
+    "rendered_example": "Return dates (2)",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_mail_decide",
     "context_group": "spaces.ui",
     "default_text": "Review the requested delivery window and make a decision.",
@@ -46634,6 +46651,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Review the requested delivery window and make a decision.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mail_group",
+    "context_group": "spaces.ui",
+    "default_text": "Open request",
+    "semantic_meaning": "Physical request Inbox summary. Open request",
+    "common_locations": [
+      "Physical requests",
+      "Inbox"
+    ],
+    "translator_guidance": "Use the approval and delivery terms for a physical request item. Keep named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Open request",
     "is_html": false
   },
   {
@@ -46712,6 +46744,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_mail_reshelved",
+    "context_group": "spaces.ui",
+    "default_text": "Staff have reshelved all items you can view in this request.",
+    "semantic_meaning": "Physical request Inbox summary. Staff have reshelved all items you can view in this request.",
+    "common_locations": [
+      "Physical requests",
+      "Inbox"
+    ],
+    "translator_guidance": "Use the approval and delivery terms for a physical request item. Keep named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Staff have reshelved all items you can view in this request.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_mail_review",
     "context_group": "spaces.ui",
     "default_text": "Your physical request is under review",
@@ -46769,6 +46816,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Physical request update",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_mail_varies",
+    "context_group": "spaces.ui",
+    "default_text": "Varies by item",
+    "semantic_meaning": "Physical request Inbox summary. Varies by item",
+    "common_locations": [
+      "Physical requests",
+      "Inbox"
+    ],
+    "translator_guidance": "Use the approval and delivery terms for a physical request item. Keep named placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Varies by item",
     "is_html": false
   },
   {

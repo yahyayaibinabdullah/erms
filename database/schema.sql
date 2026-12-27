@@ -16109,9 +16109,40 @@ CREATE TABLE public.physical_request_notices (
     actor_id bigint REFERENCES public.users(id),
     next_attempt timestamptz NOT NULL DEFAULT now(),
     sent_at timestamptz,
-    occurrence timestamptz
+    occurrence timestamptz,
+    batch_key text NOT NULL,
+    delivery_notice_id bigint
 );
 CREATE INDEX physical_request_notice_pending ON public.physical_request_notices(next_attempt,id) WHERE sent_at IS NULL;
+
+-- Use the same key for all items in one action for one person.
+CREATE FUNCTION public.set_physical_notice_batch() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE parent bigint; operation text; batch text;
+BEGIN
+    SELECT request_id,action INTO STRICT parent,operation
+    FROM public.physical_request_lines WHERE id=NEW.line_id;
+    -- Keep the review event. Only the final decision needs a message.
+    IF NEW.kind='changed' AND operation='review'
+       AND current_setting('app.combined_request_review',true)='on' THEN
+        RETURN NULL;
+    END IF;
+    IF NEW.kind IN ('advance','due','overdue','escalation','ack_reminder','ack_admin','ack_escalation') THEN
+        batch:='alarm/'||extract(epoch FROM NEW.occurrence)::text;
+    ELSIF NEW.kind='review_required' THEN
+        batch:='review';
+    ELSE
+        batch:=concat_ws('/',pg_current_xact_id(),nullif(current_setting('app.correlation_id',true),''),
+            NEW.actor_id,CASE WHEN NEW.kind IN ('changed','decision') THEN operation END);
+    END IF;
+    NEW.batch_key:=concat_ws('/',parent,NEW.user_id,NEW.kind,batch);
+    RETURN NEW;
+END $$;
+CREATE TRIGGER set_physical_notice_batch BEFORE INSERT ON public.physical_request_notices
+FOR EACH ROW EXECUTE FUNCTION public.set_physical_notice_batch();
+
+CREATE INDEX physical_notice_batch_pending ON public.physical_request_notices(batch_key,id) WHERE sent_at IS NULL;
+CREATE INDEX physical_notice_delivery ON public.physical_request_notices(delivery_notice_id,user_id,kind);
+
 
 -- Only a loan with active custody can permit approval before reshelving.
 CREATE FUNCTION public.physical_request_outstanding(p_unit bigint,p_current bigint,p_start timestamptz)

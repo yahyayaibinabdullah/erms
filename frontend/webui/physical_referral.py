@@ -380,39 +380,70 @@ def mail_panel(message, format_time, open_item, active):
             ui.label(tr("mail_removed"))
         return
 
+    grouped = card["affected_count"] > 1
+
     async def follow():
         if active():
-            await open_item(card["id"], message["id"])
+            target = card["id"]
+            if grouped:
+                scope = "staff" if card["review"] or not card["own"] else "mine"
+                target = (card["request_id"], scope)
+            await open_item(target, message["id"])
 
     if card["review"]:
         ui.label(tr("mail_decide"))
     elif card["event_action"] == "refer" and card["own"]:
         ui.label(tr("mail_wait"))
-    elif card["event_action"] in ("approve", "reject", "cancel"):
+    elif not grouped and card["event_action"] in ("approve", "reject", "cancel"):
         ui.label(tr("mail_outcome"))
     elif card["event_action"] == "review":
         ui.label(tr("mail_started"))
     with ui.column().classes(BOX + " gap-3 p-3").props("data-request-card"):
-        item_card(card)
+        if grouped:
+            with ui.row().classes(LINE + " bg-sky-50 rounded-lg p-3"):
+                ui.icon("folder_copy", color="primary")
+                ui.label(tr("ext_affected", count=card["affected_count"])).classes("font-bold")
+                ui.space()
+                ui.label(tr("group_mixed" if card["mixed_state"] else card["state"]))
+        else:
+            item_card(card)
+        if card["complete"]:
+            with ui.row().classes(LINE + " text-teal-800"):
+                ui.icon("done_all")
+                ui.label(tr("mail_reshelved"))
         with ui.grid().classes(GRID):
+            field(tr("purpose"), card["purpose"] or tr("mail_varies"))
             field(tr("requester"), card["requester"])
-            field(t("site"), card["site_name"])
-            field(
-                tr("window"),
-                format_time(card["starts_at"]) + " – " + format_time(card["ends_at"]),
-                True,
-            )
+            field(t("site"), card["site_name"] or tr("mail_varies"))
+            if card["mixed_window"]:
+                field(tr("window"), tr("mail_varies"))
+            else:
+                field(
+                    tr("window"),
+                    format_time(card["starts_at"]) + " – " + format_time(card["ends_at"]),
+                    True,
+                )
             if card["referral_count"]:
                 names = " · ".join(v for v in (card["first"], card["second"]) if v)
                 field(
                     tr("route_to"),
                     names or tr("route_all") + f" ({card['referral_count']})",
                 )
-            field(tr("return_at"), format_time(card["return_at"]))
+            deadline = format_time(card["earliest_return"])
+            if card["fixed_deadline"]:
+                label = tr("due_at")
+            elif card["approved_deadline"]:
+                label = tr("approved_deadline")
+            else:
+                label = tr("return_at")
+            if card["deadline_count"] > 1:
+                label = tr("mail_dates", count=card["deadline_count"])
+                deadline += " – " + format_time(card["latest_return"])
+            field(label, deadline, True)
         with ui.row().classes(FOOT):
             ui.label(tr("heading") + " · #" + str(card["request_id"])).classes(MUTED)
             ui.button(
-                tr("mail_review_item" if card["review"] else "mail_open"),
+                tr("mail_group" if grouped else "mail_review_item" if card["review"] else "mail_open"),
                 icon="open_in_new",
                 on_click=follow,
             ).props("unelevated no-caps data-request-link")

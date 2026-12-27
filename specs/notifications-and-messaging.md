@@ -4,7 +4,7 @@
 **Approved:** 2 October 2026
 **Project:** ERMS / Wathiq  
 **Prepared:** 30 September 2026  
-**Revision:** 1.22 — Registration and activation by category, 21 December 2026
+**Revision:** 1.23 — Grouped physical request deliveries, 27 December 2026
 
 ## 1. Purpose
 
@@ -494,13 +494,16 @@ to the sender through the messaging interface.
 
 ### MSG-011 — Resource links
 
-For physical request notifications, use the original delivery's notice ID
-to find the specific request item. Only the original recipient can use this
-reference. Check item access on each read and when the user opens the item.
-Show current details and the action in the reading pane. If access ends,
-hide the details and the action. Do not store the live summary or the action
-in rich text. Do not copy either into a reply or forward. See
-[physical requests, section 8](physical-records-and-space-management.md).
+For all 28 physical request types, send one delivery per request, action or
+scheduled occurrence, type and eligible recipient. Keep a single integer
+notice ID for the delivery and its retry. Associate each permitted item
+with this ID. Preserve the ID for an earlier single-item message.
+Only the original recipient can use the reference. Check current access
+to each item before delivery, on each read and on opening the request.
+Compute counts and dates only for items the reader can see. Hide the
+summary and link when access ends. Do not copy live details or the link
+to stored rich text, replies or forwards. See the
+[grouping rules](physical-records-and-space-management.md#grouped-physical-request-notifications).
 
 A body may contain structured links to Wathiq records and aggregations. These
 links reference existing resources; they do not copy files into the message or

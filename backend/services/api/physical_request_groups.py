@@ -384,7 +384,8 @@ def decide_in_transaction(key: int, p: GroupDecision, connection: Connection):
             row["state"] not in ("submitted", "under_review") for row in rows
         ):
             req.fail(409, "request_step")
-        # Use the same transaction for both transitions. Never save a draft review.
+        # Keep both events. Send only the result of this confirmation.
+        c.execute("SELECT set_config('app.combined_request_review','on',true)")
         for row in rows:
             if row["state"] == "submitted":
                 req.apply_decision(
@@ -397,6 +398,7 @@ def decide_in_transaction(key: int, p: GroupDecision, connection: Connection):
                     ),
                     me,
                 )
+        c.execute("SELECT set_config('app.combined_request_review','off',true)")
         rows = req.detail_rows(c, ids)
     fields = p.model_dump(exclude={"lines", "begin_review"})
     if p.action == "request_dates" and not p.reason:

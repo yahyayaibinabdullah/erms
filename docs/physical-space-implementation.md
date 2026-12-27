@@ -1,5 +1,16 @@
 # Physical space implementation record
 
+## Revision 1.51
+
+For SPM-09 and SPM-10, [migration 167](../database/migrations/167_physical_notification_batches.sql)
+identifies the items in each notification group. The
+[worker](../backend/services/api/physical_request_notifications.py)
+checks delivery obligations and current access. The
+[Inbox](../frontend/webui/physical_referral.py) opens the request or item.
+The [tests](../backend/services/api/tests/test_physical_notice_batches.py)
+check the 28 producers, upgrades, retries, access changes and 100 items.
+See the [verification record](verification/physical-notice-groups-2026-12-27.md).
+
 ## Revision 1.50
 
 For SPM-09 and SPM-13, [request details](../backend/services/api/physical_request_groups.py)

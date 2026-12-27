@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "c5958b6d40c8cf06359c6af3d3ab77f9f2e54b7372207665b1be26c77aa8cac5",
+  "catalogue_sha256": "205d6b7fc27fdee3a513b5cda94bec8e50e2fbc737070747e54496d4718c97e3",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -39609,6 +39609,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_mail_dates",
+      "translated_text": "مواعيد الإرجاع ({count})",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-notifications-v1",
+        "generated_at": "2026-12-27T07:14:53.409327+00:00",
+        "batch_id": "physical-notifications-20261227071453"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_mail_decide",
       "translated_text": "راجع فترة التسليم المطلوبة واتخذ قراراً.",
       "quality_flags": [],
@@ -39621,6 +39636,21 @@
         "prompt_version": "physical-referral-v1",
         "generated_at": "2026-12-21T04:08:48.438738+00:00",
         "batch_id": "physical-referral-20261221040848"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mail_group",
+      "translated_text": "فتح الطلب",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-notifications-v1",
+        "generated_at": "2026-12-27T07:14:53.409327+00:00",
+        "batch_id": "physical-notifications-20261227071453"
       }
     },
     {
@@ -39699,6 +39729,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_mail_reshelved",
+      "translated_text": "أعاد الموظفون جميع البنود التي يمكنك الاطلاع عليها في هذا الطلب إلى الرفوف.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-notifications-v1",
+        "generated_at": "2026-12-27T07:14:53.409327+00:00",
+        "batch_id": "physical-notifications-20261227071453"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_mail_review",
       "translated_text": "طلبك المادي قيد المراجعة",
       "quality_flags": [],
@@ -39756,6 +39801,21 @@
         "prompt_version": "physical-referral-v1",
         "generated_at": "2026-12-21T04:08:48.438738+00:00",
         "batch_id": "physical-referral-20261221040848"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_mail_varies",
+      "translated_text": "يختلف حسب البند",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-notifications-v1",
+        "generated_at": "2026-12-27T07:27:59.912502+00:00",
+        "batch_id": "physical-notifications-20261227072759"
       }
     },
     {

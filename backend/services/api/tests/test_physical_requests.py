@@ -372,7 +372,7 @@ def test_durable_notices_and_retry(client, aggregation):
         notices = conn.execute(
             "SELECT * FROM physical_request_notices WHERE line_id=%s", (key,)
         ).fetchall()
-        assert {n["user_id"] for n in notices} == {me, other}
+        assert {n["user_id"] for n in notices} == {other}
         assert all(n["sent_at"] for n in notices)
         receipts = conn.execute(
             """SELECT result_envelope_id FROM message_request_receipts
@@ -390,7 +390,7 @@ def test_durable_notices_and_retry(client, aggregation):
             producer_code='physical_requests.submitted' AND source_event_id=ANY(%s)""",
                 ([str(n["id"]) for n in notices],),
             ).fetchone()["n"]
-            == 2
+            == 1
         )
 
 
@@ -724,6 +724,7 @@ def test_referral_choice_and_live_message(client, aggregation):
         == third
     )
     assert act(client, line, "refer", referral_site_id=site + 1).status_code == 412
+    login(client, "second@test.invalid")
     ok(
         act(
             client,
@@ -733,6 +734,7 @@ def test_referral_choice_and_live_message(client, aggregation):
             reason="Restricted referral text",
         )
     )
+    login(client, "phase7@test.invalid")
     data = detail(client, line)
     assert data["referral_count"] == 1 and data["referral"]["people"][0]["id"] == third
     assert data["referred_by"] and data["referral"]["at"]

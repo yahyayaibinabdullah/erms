@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.50, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.51, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,8 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.51 specifies [grouped notifications](#grouped-physical-request-notifications) for all 28 types.
 
 Revision 1.50 specifies [access checks and performance for request pages](#access-checks-for-request-pages).
 Revision 1.49 specifies [shared Office preview filters](optimize-preview-rendering.md#deployment-amendment--warm-libreoffice-workers).
@@ -1833,32 +1835,53 @@ can configure the schedule and escalation interval. An approved extension replac
 schedule. Actual receipt stops borrower reminders for the received items. Staff still have to
 reshelve them.
 
-Notify the relevant requester or borrower, Site administrators, assigned workers, and involved
-approver. Cover submission, conflict, referral, decision, dispatch, delivery, deadline changes,
-reminders, overdue, receipt, and completion. Send once to each responsible person even if they
-hold several roles. Apply current access before disclosing item data.
+#### Grouped physical request notifications
 
-Include the selected approvers in referral and decision notifications.
-On opening an original Inbox delivery, check the recipient and current access
-to the item. Show the request number, aggregation number and title, current
-status, requester, Site, delivery window, proposed return and referral summary
-when applicable. Link to the exact item in **Physical requests**. Check access
-again on opening the item. Provide a return to the Inbox. Hide the summary
-and link when the user loses access. Keep protected details and reasons out
-of stored message templates and forwarded messages.
+Apply these rules to all 28 types in SPM-09 and SPM-10.
 
-Use the existing durable in-app notifications and transactional scheduling. Keep the obligation
-if delivery fails. A retry cannot repeat a move. Reading a message does not change workflow
-state. Email requires the separately approved external-channel integration. Keep completed
-requests and return evidence under the existing history rules.
+1. Send one Inbox message per request, confirmed action, type and eligible person.
+   Combine all permitted items in that action, including items on other pages.
+   A person who holds several roles gets one copy. If staff reshelve 100 items
+   together, send one message. If staff reshelve 60 and then 40, send two.
+   Keep receipt and reshelving separate. For a combined review and decision,
+   keep both events and send the decision. Do not merge independent actions.
+2. Keep the existing recipients for each item. Include the selected approvers
+   in referral and decision notices. Check account status, access, role,
+   referral and current obligations before delivery. Omit a routine copy to
+   the person who performed the action. Keep alerts for conflicts, a required
+   acknowledgement, a dispute, a selected approver, a borrower who must
+   return items, or a participant who must answer a date proposal.
+   Keep independent reminders, escalations and access reviews.
+3. For each scheduled type, group by request, recipient and scheduled instant.
+   Use the same instant for a batch confirmation of delivery. Keep each
+   separate reminder and recurrence. Preserve the Site schedule and the
+   deadline of each item. Cancel obsolete obligations as before.
+4. In the original Inbox delivery, show the request number, purpose, requester,
+   Site, current status, delivery window and return dates. Show a common date
+   once. For different dates, show the number of dates and the earliest and
+   latest dates. Show a common referral when applicable. Show the aggregation
+   number and title for one item. For a group, show the affected count.
+   Identify different values. Confirm reshelving when all visible items in
+   the request are back on the shelves.
+5. Recalculate the summary with current access each time the user reads it.
+   Exclude inaccessible items from all counts, dates, names and status.
+   Open the item or grouped request in **Physical requests**. Check access
+   again and provide **Back to Inbox**. Hide the summary and link if access
+   ends. Keep protected details, explanations and links out of stored
+   message text, replies and forwards. Keep older Inbox links operational.
+
+Keep all decisions, movements, custody changes, scans and history for each
+item. Reading a message does not change the workflow. Use the existing
+transactional queue. Keep pending work after a delivery failure. A retry
+must not repeat a message or a move. Email requires separate approval.
 
 Process due alarms, reviews and notice deliveries in separate transactions.
-Process up to five entries per transaction and 50 per operation per worker
-cycle. Before delivery, skip a notice if another transaction has locked
-the item or the notice. Give an active recipient action priority. Check
-the current audience and item state again on the next cycle.
-Apply the same retry limits to each failed batch.
-Do not repeat a committed batch. Keep pending work for the next cycle.
+Process up to five alarm or review entries or five delivery groups per
+transaction. Process up to 50 units of each operation per worker cycle.
+Wait for all members of the same scheduled occurrence or review.
+If a user or another worker has locked an item or its notice, defer the
+whole delivery group. Check the audience and state again on the next cycle.
+Do not split a message at a worker limit. Keep the same retry limits.
 
 #### Installation of physical request notifications
 

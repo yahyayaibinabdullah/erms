@@ -643,13 +643,13 @@ def staff(c, site, priv):
         fail(403, "request_access")
 
 
-def update_line(c, line, action, reason, **fields):
+def update_line(c, line, action, reason, *, confirmed_at=None, **fields):
     set_action(c, action)
     fields.update(action=action, reason=reason)
     setters = ",".join(f"{name}=%({name})s" for name in fields)
     c.execute(
-        f"UPDATE physical_request_lines SET {setters},version=version+1,updated_at=clock_timestamp() WHERE id=%(id)s",
-        {**fields, "id": line["id"]},
+        f"UPDATE physical_request_lines SET {setters},version=version+1,updated_at=coalesce(%(confirmed_at)s,clock_timestamp()) WHERE id=%(id)s",
+        {**fields, "id": line["id"], "confirmed_at": confirmed_at},
     )
 
 

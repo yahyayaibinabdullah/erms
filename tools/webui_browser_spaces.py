@@ -18,6 +18,10 @@ def seed_spaces(*, request_browser=False):
         if request_browser:
             connection.execute("""INSERT INTO user_role_assignments(role_id,user_id)
                 SELECT %s,id FROM users WHERE email IN ('zed1@test.invalid','zed2@test.invalid')""",(role,))
+            connection.execute("""INSERT INTO user_credentials(user_id,password_hash,must_change_password)
+                SELECT reviewer.id,c.password_hash,false FROM users reviewer CROSS JOIN users admin
+                JOIN user_credentials c ON c.user_id=admin.id
+                WHERE reviewer.email='zed1@test.invalid' AND admin.email='admin@test.invalid'""")
         for language in ("en","ar"):
             item=connection.execute("""INSERT INTO aggregations(aggregation_number,title,classification_id,owning_org_unit_id,medium)
                    SELECT %s,%s,c.id,r.org_unit_id,'physical' FROM classifications c CROSS JOIN roles r
@@ -1818,7 +1822,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
         # The queue can replace the row while the details dialog opens.
         cell=".erms-page-table tbody tr:first-child [data-return-cell] "
         page.one(cell+"[data-return-label]",wording("req_return_"+label))
-        assert page.one(cell+"[data-return-value]").text==value
+        page.wait.until(lambda _: page.one(cell+"[data-return-value]").text == value)
         # Wait for the dialog to finish opening before measuring the calendar.
         page.wait.until(lambda _:page.driver.execute_script("""
             const panel = arguments[0], icon = panel.querySelector('svg').getBoundingClientRect(),
@@ -2014,23 +2018,44 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     page.capture("physical-request-referred-"+language)
     button("close",detail)
 
-    def delivered(_):
-        inbox="/api/v1/messages/inbox"
-        rows=page.api.get(inbox).json()["items"]
-        if not rows:
-            return False
-        # Several deliveries can have the same creation time. Use the mailbox sequence.
-        latest=max(rows,key=lambda row:row["mailbox_sequence"])
-        card=page.api.get(inbox+"/"+latest["id"]).json().get("physical_request") or {}
-        if card.get("id")==line and card.get("event_action")=="refer":
-            return rows.index(latest)+1
-        return False
+    # Use a second person. The sender does not get a copy of a routine referral.
+    import httpx
+    from tools.check_webui_browser import PASSWORD
 
-    position=page.wait.until(delivered)
-    page.activate(page.one("button.erms-nav-link",page.t("messaging.navigation.inbox")))
-    page.wait.until(lambda _:len(page.visible(".mailbox-message-row"))>=position)
-    page.activate(page.visible(".mailbox-message-row")[position-1])
-    card=page.one("[data-request-card]")
+    def incoming(ids, refer=False):
+        with httpx.Client(base_url=page.args.api, trust_env=False, timeout=30) as other:
+            other.post("/api/v1/auth/login", json=dict(email="zed1@test.invalid", password=PASSWORD)).raise_for_status()
+            other.headers["X-CSRF-Token"] = other.cookies["erms_csrf"]
+            owner = other.get("/api/v1/auth/me").json()["user"]["id"]
+            response = other.post(requests, json=dict(command_id=str(uuid4()), aggregation_ids=ids,
+                recipient_id=owner, purpose="Inbox "+language, starts_at="2033-01-01T09:00Z",
+                ends_at="2033-01-02T12:00Z", return_at="2033-01-04T09:00Z"))
+            response.raise_for_status()
+            result = response.json()
+            if refer:
+                for version, action in enumerate(("review", "refer"), 1):
+                    other.post(f"{requests}/lines/{result['line_ids'][0]}/decisions", json=dict(
+                        command_id=str(uuid4()), action=action, reason="Please review", version=version,
+                        **({"referred_to_id":contact} if action=="refer" else {}))).raise_for_status()
+            return result["id"]
+
+    def open_notice(key, kind):
+        def delivered(_):
+            inbox="/api/v1/messages/inbox"
+            rows=page.api.get(inbox).json()["items"]
+            for n, row in enumerate(rows):
+                card=page.api.get(inbox+"/"+row["id"]).json().get("physical_request") or {}
+                if card.get("request_id")==key and card.get("kind")==kind:
+                    return n+1
+            return False
+
+        position=page.wait.until(delivered)
+        page.activate(page.one("button.erms-nav-link",page.t("messaging.navigation.inbox")))
+        page.wait.until(lambda _:len(page.visible(".mailbox-message-row"))>=position)
+        page.activate(page.visible(".mailbox-message-row")[position-1])
+        return page.one("[data-request-card]")
+
+    card=open_notice(incoming([item], refer=True), "referred")
     assert "PACK-"+language in card.text and "Please review" not in card.text
     page.capture("physical-request-inbox-"+language)
     page.activate(page.one("[data-request-link]",scope=card))
@@ -2046,6 +2071,14 @@ def check_request_queue(page,site,level,contact,language,wording,button):
         path=f"/api/v1/aggregations/{unit}"
         page.api.post(path+"/location",headers={"If-Match":str(page.api.get(path).json()["version"])},
                   json=dict(current_space_id=shelf,assigned_space_id=shelf,reason="Grouped handling")).raise_for_status()
+    key=incoming(units[:3])
+    card=open_notice(key,"submitted")
+    assert "Inbox "+language in card.text and "GROUP-"+language not in card.text
+    page.capture("physical-request-group-inbox-"+language)
+    page.activate(page.one("[data-request-link]",scope=card))
+    detail=page.one(f"[data-request-group='{key}']")
+    button("req_mail_back",detail)
+    page.one("[data-request-card]")
     result=page.api.post(requests,json=dict(command_id=str(uuid4()),aggregation_ids=units[:3],recipient_id=contact,
         purpose="Procurement audit "+language,starts_at="2020-01-01T09:00Z",ends_at="2030-01-01T12:00Z",
         return_at="2030-01-04T09:00Z",instructions="Desk 14"))

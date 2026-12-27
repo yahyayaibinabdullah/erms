@@ -192,6 +192,8 @@ existing templates. API startup checks registrations and makes no changes.
 Use the [category option](#notification-installation) for the 28 types.
 Activation gives no approval authority. Each message explains the event and
 the next action. The request card shows only details the reader can access.
+[Grouped delivery](../../specs/physical-records-and-space-management.md#grouped-physical-request-notifications)
+keeps the existing placeholders and template versions. No new activation is necessary.
 
 ### Legal-hold notification producers
 

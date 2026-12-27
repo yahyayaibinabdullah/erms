@@ -163,6 +163,9 @@ a combined date proposal. It keeps existing requests and custody records.
 Apply [166](migrations/166_physical_delivery_acknowledgement.sql) after 165.
 It separates delivery and receipt. It adds six calendar and reminder settings.
 Keep existing loans. Register the six additional notification types.
+Apply [167](migrations/167_physical_notification_batches.sql) after 166.
+Stop the API and workers first. Allow time and space to update the notice
+queue and build its indexes. Keep old delivery IDs and all 28 configurations.
 Deploy the matching API and WebUI. Synchronize the catalogue.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.

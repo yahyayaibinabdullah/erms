@@ -591,6 +591,12 @@ time above three seconds as a failure. See the
 
 ## Space performance check after each change
 
+For revision 1.51, follow the [upgrade steps](deployment.md#physical-request-notification-groups).
+Check the 28 types, a partial return, a locked item and a repeated alarm.
+Run the [request tests](../backend/services/api/tests/test_physical_notice_batches.py)
+and the English and Arabic Inbox journey. See the
+[verification record](verification/physical-notice-groups-2026-12-27.md).
+
 For revision 1.50, deploy the API. No database migration or catalogue
 update is necessary. Run the usual comparison and the separate
 [advance booking check](#advance-booking-performance). See the

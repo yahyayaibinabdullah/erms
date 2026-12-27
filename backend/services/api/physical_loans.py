@@ -210,7 +210,7 @@ def handle(c, line, selection, p, worker, now, observed):
         if action == "redeliver" and not p.next_action:
             fail(422, "loan_next_action")
         update_line(
-            c, line, action, p.reason,
+            c, line, action, p.reason, confirmed_at=now,
             state="in_transit" if action == "redeliver" else "awaiting_acknowledgement",
             next_action=p.next_action if action == "redeliver" else None,
         )
@@ -370,7 +370,8 @@ def handle(c, line, selection, p, worker, now, observed):
                 self_approval=worker == line["requester_id"],
             )
         fields["requested_extension"] = None
-    update_line(c, line, action, p.reason, **fields)
+    # Use one confirmation instant for the acknowledgement schedule of all items.
+    update_line(c, line, action, p.reason, confirmed_at=now if action == "handover" else None, **fields)
 
 
 def delivery_key(line):

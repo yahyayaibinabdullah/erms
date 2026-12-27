@@ -93,7 +93,10 @@ For an upgrade, use the following procedure.
     the catalogue and review the 11 Arabic drafts.
 20. Apply [migration 166](../database/migrations/166_physical_delivery_acknowledgement.sql)
     after 165. Review the working calendar in Settings. Keep existing loans.
-21. Use the matching API and WebUI. On an upgrade, use the
+21. Apply [migration 167](../database/migrations/167_physical_notification_batches.sql)
+    after 166. Stop the API and workers before the upgrade. Synchronize
+    the catalogue and review the four Arabic drafts.
+22. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -731,6 +734,24 @@ Only the recipient can accept custody.
 Changes apply when staff next confirm delivery or ask for acknowledgement
 again. Pending notices keep their times. Other Records Manager alerts and
 loan deadlines do not change. Silence never starts a loan.
+
+### Read a physical request notification
+
+Open the message in **Inbox**. The summary shows the items you can still
+view. Use **Open request** to see the grouped request and its item pages.
+For one item, use the item link. Use **Back to Inbox** to return.
+If you lose access to all affected items, the link disappears.
+
+Each action sends one message to each eligible person. A receipt tells
+you the Site has the items. A reshelving notice tells you which batch
+staff put away. If all visible items are on the shelves, the message
+confirms this. A later batch has a separate message. The same rule
+applies to reminders at different times. Check the date range when
+items have different deadlines.
+
+You do not receive a routine copy of your own action. You can still
+receive a message when you must act in another role. For example,
+confirm receipt if you are also the recipient.
 
 ### If a physical request cannot be saved
 

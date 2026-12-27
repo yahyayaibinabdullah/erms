@@ -1478,6 +1478,21 @@ settings are required.
 
 Apply migration `118_converted_preview_renditions.sql` to existing databases before deploying the updated API, WebUI and session-cleanup worker. Restart those services after the migration. Each viewer retains one temporary PDF per visited converted component until close. While the viewer is open and connected, it renews its renditions every 2 minutes. Each successful renewal or authorized read sets the expiry to 10 minutes from that request. If the viewer is abandoned, the cleanup worker removes expired renditions on its next eligible pass (every 60 seconds by default). After a long sleep or disconnection, returning to the component may require a fresh conversion. Viewer-scoped reuse requires no migration beyond 118. The unlogged rendition tables contain temporary document bytes. For logical backups, exclude their data and retain their schema. See [converted preview cleanup and deployment](../specs/optimize-preview-rendering.md#cleanup-and-deployment) for table names, expiry and backup options.
 
+### Physical request notification groups
+
+Stop the API and notification workers. Apply
+[migration 167](../database/migrations/167_physical_notification_batches.sql)
+after 166. The migration locks the notice table, updates existing rows
+and builds two indexes. Allow space for the updated rows and indexes.
+Old messages retain their source IDs. The upgrade does not send messages.
+Keep the 28 existing configurations, active versions and drafts.
+For a new installation, use the current schema and baseline.
+
+Deploy the matching API, worker and WebUI together. Synchronize message
+definitions and run the Arabic seed with `--missing-only`. Review the four
+new drafts before publication. Check one old link and a new grouped
+delivery. See the [operating instructions](physical-space-operations.md#read-a-physical-request-notification).
+
 ### Delivery acknowledgement
 
 Stop the API and workers. Apply [migration 166](../database/migrations/166_physical_delivery_acknowledgement.sql)

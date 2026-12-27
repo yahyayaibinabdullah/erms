@@ -104,6 +104,7 @@ async def test_group_selection_and_pick(user, monkeypatch):
     rows = [unit(1, "approved"), unit(2, "approved"), unit(3, "under_review")]
     request = AsyncMock(return_value={"items": rows[:2]})
     page = Mock(
+        inbox_link=None,
         api=Mock(request=request),
         format_time=str,
         active=lambda: True,
@@ -174,7 +175,7 @@ async def test_picklist_loading_back_and_error(user, language, monkeypatch):
         finally:
             stopped.set()
 
-    page = Mock(api=Mock(request=AsyncMock(side_effect=request)), active=lambda: True)
+    page = Mock(inbox_link=None, api=Mock(request=AsyncMock(side_effect=request)), active=lambda: True)
     rows = [unit(1, "approved"), unit(2, "approved")]
     render = AsyncMock()
     monkeypatch.setattr(ui, "run_javascript", render)
@@ -221,7 +222,7 @@ async def test_cancel_review_restores_selection_and_page(user, language):
         )
 
     req = AsyncMock(side_effect=load)
-    page = Mock(api=Mock(request=req), format_time=str, active=lambda: True)
+    page = Mock(inbox_link=None, api=Mock(request=req), format_time=str, active=lambda: True)
 
     @ui.page("/review")
     def show():
@@ -289,6 +290,7 @@ async def test_confirm_selection_once(user):
     request = AsyncMock(return_value=dict(line_ids=[1, 2]))
     done = Event()
     page = Mock(
+        inbox_link=None,
         api=Mock(request=request),
         format_time=str,
         active=lambda: True,
@@ -333,7 +335,7 @@ async def test_referral_rechecks_the_selected_people(user):
         return dict(items=people, total=len(people), site_id=2)
 
     request = AsyncMock(side_effect=route)
-    page = Mock(api=Mock(request=request), format_time=str, active=lambda: True)
+    page = Mock(inbox_link=None, api=Mock(request=request), format_time=str, active=lambda: True)
 
     @ui.page("/route")
     def show():
@@ -374,6 +376,7 @@ async def test_review_retry_retains_approval_terms_without_explanation(user, own
         side_effect=[ApiError(409, {"code": "request_overlap"}), dict(line_ids=[1])]
     )
     page = Mock(
+        inbox_link=None,
         api=Mock(request=request),
         format_time=str,
         active=lambda: True,
@@ -462,7 +465,7 @@ async def test_worker_sends_one_reason_and_local_dates(user, language, cause, re
     done = Event()
     controls = {}
     request = AsyncMock(return_value={"line_ids": [1, 2]})
-    page = Mock(api=Mock(request=request), format_time=str, active=lambda: True)
+    page = Mock(inbox_link=None, api=Mock(request=request), format_time=str, active=lambda: True)
     page.table.load = AsyncMock(side_effect=lambda: done.set())
 
     def date_input(key, value, required):
@@ -547,7 +550,7 @@ async def test_inline_dispatch_clock_and_selection(user, monkeypatch, language):
 
     rows = [unit(1, "preparing"), unit(2, "preparing")]
     request = AsyncMock()
-    page = Mock(api=Mock(request=request), active=lambda: True)
+    page = Mock(inbox_link=None, api=Mock(request=request), active=lambda: True)
     page.format_time = lambda value: format_instant(value, "Asia/Dubai", language)
     page.date_input = lambda *a, **kw: Requests.date_input(page, *a, **kw)
     clock = Mock(wraps=datetime)
@@ -622,7 +625,7 @@ async def test_dispatch_time_is_recorded_and_scoped(user, split):
             ends_at="2020-04-01T10:00Z",
             dispatched_at="2020-04-01T09:41Z",
         )
-    page = Mock(format_time=str, active=lambda: True)
+    page = Mock(inbox_link=None, format_time=str, active=lambda: True)
 
     @ui.page("/dispatched")
     def show():
@@ -687,6 +690,7 @@ async def test_advance_booking_and_restricted_link(user, language):
     rows[0]["outstanding"] = dict(id=23, request_id=19, state="return_in_transit")
     opened = Event()
     page = Mock(
+        inbox_link=None,
         active=lambda: True,
         format_time=str,
         show=AsyncMock(side_effect=lambda *a, **k: opened.set()),
@@ -730,7 +734,7 @@ async def test_optional_request_notes(user, language, action):
         commands.append(json)
         return {"line_ids": [1, 2]}
 
-    page = Mock(api=Mock(request=send), format_time=str, active=lambda: True,
+    page = Mock(inbox_link=None, api=Mock(request=send), format_time=str, active=lambda: True,
                 show_group=AsyncMock(side_effect=lambda *args, **kw: finished.set()))
     page.table.load = AsyncMock()
     page.date_input = lambda *args, **kw: Requests.date_input(page, *args, **kw)
@@ -779,7 +783,7 @@ async def test_pending_dates_explain_the_next_step_once(user, language, action):
              proposed_end="2030-05-02T08:00Z", proposed_return="2030-05-06T08:00Z")
         for n in (1, 2)
     ]
-    page = Mock(active=lambda: True, format_time=str)
+    page = Mock(inbox_link=None, active=lambda: True, format_time=str)
     request_language(language)
 
     @ui.page("/pending-dates")
@@ -839,3 +843,43 @@ def test_submit_window_in_working_timezone(language):
     values = read(repeated, repeated, "earlier", "later")
     assert values["starts_at"] == "2030-11-03T05:30:00Z"
     assert values["ends_at"] == "2030-11-03T06:30:00Z"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("review,scope", [(True, "staff"), (False, "mine")])
+async def test_grouped_inbox_card(user, language, review, scope):
+    from frontend.webui.physical_referral import mail_panel
+
+    opened = Event()
+    open_request = AsyncMock(side_effect=lambda *args: opened.set())
+    expected = {}
+    card = dict(
+        available=True, affected_count=100, review=review, own=True, event_action=None,
+        purpose="Annual review", id=17, request_id=44, kind="reshelve",
+        state="reshelved", mixed_state=False, complete=not review,
+        requester="Amani", site_name="Archive", mixed_window=True,
+        referral_count=None, fixed_deadline=True, deadline_count=2,
+        earliest_return="2027-01-02", latest_return="2027-01-08",
+    )
+
+    @ui.page("/notice")
+    def show():
+        request_language(language)
+        expected.update(
+            count=tr("ext_affected", count=100),
+            dates=tr("mail_dates", count=2),
+            action=tr("mail_decide" if review else "mail_reshelved"),
+            link=tr("mail_group"),
+        )
+        mail_panel(dict(physical_request=card, id=9), str, open_request, lambda: True)
+
+    await user.open("/notice")
+    await user.should_see(expected["count"])
+    await user.should_see("Annual review")
+    await user.should_see(expected["dates"])
+    await user.should_see("2027-01-02 – 2027-01-08")
+    await user.should_see(expected["action"])
+    user.find(kind=ui.button, content=expected["link"]).click()
+    await wait_for(opened.wait(), timeout=3)
+    open_request.assert_awaited_once_with((44, scope), 9)

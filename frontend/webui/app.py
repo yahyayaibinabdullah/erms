@@ -3495,7 +3495,11 @@ def index(q: str = "") -> None:
             import asyncio
             screen.inbox_link = (line_id, lambda: guarded_page_navigation(
                 lambda: select_messages("inbox", initial_item=delivery_id)))
-            await asyncio.gather(screen.open(), screen.show(line_id))
+            if isinstance(line_id, tuple):
+                request_id, screen.scope = line_id
+                await asyncio.gather(screen.open(), screen.show_group(request_id))
+            else:
+                await asyncio.gather(screen.open(), screen.show(line_id))
 
     async def select_physical_spaces(saved=None) -> None:
         from .physical_space_browser import SpaceBrowser
