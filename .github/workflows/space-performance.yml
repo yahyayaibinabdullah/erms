@@ -7,6 +7,7 @@ on:
       - 'database/**'
       - 'tools/*space*.py'
       - 'tools/*physical*.py'
+      - 'tools/advance_booking_performance.py'
       - 'tools/site_transfer_performance.py'
       - 'tools/tests/test_check_space_performance.py'
       - 'docs/verification/space-compact-grid-2026-12-16.json'
@@ -69,7 +70,7 @@ jobs:
           # The earlier driver had a fixed macOS path. Use the same Chrome launcher for both runs.
           cp candidate/tools/check_webui_browser.py reference/tools/check_webui_browser.py
           # Use the same data preparation, request counts and timing probes for both APIs.
-          cp candidate/tools/{check_search_performance,physical_space_performance,physical_movement_performance,physical_space_measurements}.py reference/tools/
+          cp candidate/tools/{check_search_performance,physical_space_performance,physical_movement_performance,physical_space_measurements,physical_extension_performance,advance_booking_performance}.py reference/tools/
       - name: Test the comparison rules
         working-directory: candidate
         run: python -m pytest -q tools/tests/test_check_space_performance.py

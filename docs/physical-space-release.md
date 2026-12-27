@@ -591,6 +591,11 @@ time above three seconds as a failure. See the
 
 ## Space performance check after each change
 
+For revision 1.50, deploy the API. No database migration or catalogue
+update is necessary. Run the usual comparison and the separate
+[advance booking check](#advance-booking-performance). See the
+[verification record](verification/physical-request-pages-2026-12-27.md).
+
 The [delivery location checks](verification/physical-delivery-location-2026-12-24.md)
 cover the optional destination at dispatch and the correction at handover.
 Deploy the WebUI and synchronize the catalogue. Review the four new Arabic
@@ -834,6 +839,49 @@ with one box. Verify that each level from Site to Slot has its own
 illustration in English and Arabic. Check the campus in the preview and on
 **Properties**. Check the Site and the slot on a narrow screen.
 Run `physical-spaces` for the complete administration and placement workflow.
+
+### Advance booking performance
+
+Use the ordinary space comparison above for the release decision.
+Keep the reference, the new results and each timing failure. Check the
+advance booking pages and the other nine groups in the
+[original report](verification/office-preview-deployment-2026-12-27.md#physical-space-performance).
+The ordinary run leaves statistics maintenance to PostgreSQL.
+
+For a change to request access or paging, also run the following diagnostic
+on a local test host. Use a new output directory for each run.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_search_performance.py \
+  --space-tree-only --advance-booking-workers 8 --repeats 3 \
+  --output .runtime/space-performance/advance-check
+```
+
+The [diagnostic](../tools/advance_booking_performance.py) uses a separate
+disposable database. It measures a new request for 100 items in return
+transit on an earlier loan. It updates the table statistics before insertion.
+A test connection then prevents automatic analysis of that table until
+the first two measurements finish. This lock permits reads and inserts.
+The application does not take this lock.
+
+1. Read the request with the old statistics. Read all 20 pages three times.
+   Request the full review selection only on the first page.
+2. Repeat with concurrent database work. The option accepts one to eight
+   readers. Each reader uses a separate read-only connection and the same
+   staff identity. Each repeats the second page access query and checks
+   the total and IDs. This measures database contention with one API client.
+3. Update the statistics for `physical_request_lines`. Repeat both checks.
+   Keep all four sets of measurements separate from the ordinary comparison.
+4. Inspect `advance-booking.json` for first and later page times, access
+   query times, estimates, background reads and grant scans. Inspect the
+   full samples and plans in `space-tree.json`. Plan collection follows
+   the timed calls. Check pages 1, 2 and 20 for repeated full grant scans.
+   Check the CPU times where available, host load, database waits and JIT
+   availability. Verify removal in `cleanup.json`.
+
+Keep the three-second limit for each page in all four checks. Verify
+all item IDs, earlier loan links, order, counts, availability and denied
+access. Do not use the diagnostic as a reference for the browser test.
 
 ### Compact grid measurements on 16 December 2026
 

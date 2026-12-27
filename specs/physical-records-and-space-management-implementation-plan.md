@@ -369,6 +369,12 @@ optional.
 **Depends on Phases 1 to 4.** Phase 5 provides scanner input for later fulfilment. Primary
 requirements are SPM-09 to SPM-12.
 
+For revision 1.50, limit grant lookups on each request page to its
+resolved access sources. Check the first selection and subsequent pages
+after an access change. Follow the [advance booking procedure](../docs/physical-space-release.md#advance-booking-performance)
+before and after a statistics update. Keep the normal comparison separate
+from the test with concurrent readers.
+
 For specification revision 1.27, keep the creation wizard. Count visible
 requests in both queues. Check mixed states and actions for selected items.
 Check the list of common approvers. Remove access to one item before

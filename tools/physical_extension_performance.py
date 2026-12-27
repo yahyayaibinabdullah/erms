@@ -8,6 +8,8 @@ from uuid import uuid4
 
 import psycopg
 
+from tools.advance_booking_performance import measure_pages, statistics_control
+
 
 def prepare(db, login, reader, requester, shelves):
     from backend.services.api import physical_loans as loans
@@ -90,7 +92,8 @@ def prepare(db, login, reader, requester, shelves):
 
 
 def exercise(
-    client, db, login, reader, requester, shelves, repeats, samples, plans, expectations
+    client, db, login, reader, requester, shelves, repeats, samples, plans, expectations,
+    *, advance_workers=None,
 ):
     from backend.services.api import physical_loans as loans
     from backend.services.api import physical_request_groups as groups
@@ -218,9 +221,11 @@ def exercise(
     assert result["line_ids"] == ids
     db.commit()
 
-    advance_pages(
-        client, db, login, requester, key, ids, repeats, samples, plans, expectations
-    )
+    with statistics_control(db, advance_workers) as guard:
+        advance_pages(
+            client, db, login, requester, key, ids, repeats, samples, plans, expectations,
+            guard, advance_workers,
+        )
 
     for action, version in (("receive", 11), ("reshelve", 12)):
         login("reader")
@@ -282,7 +287,8 @@ def exercise(
 
 
 def advance_pages(
-    client, db, login, requester, prior, previous, repeats, samples, plans, expectations
+    client, db, login, requester, prior, previous, repeats, samples, plans, expectations,
+    guard, workers,
 ):
     """Check the initial staff selection and each subsequent page during return transit."""
     from backend.services.api import physical_requests as requests
@@ -345,72 +351,10 @@ def advance_pages(
                             and row["state"] == "return_in_transit"
                         )
                         assert row["outstanding"] is None
-        query = "physical requests advance pages"
-        key = f"{who}/{query}"
-        first = dict(scope="staff", limit=5, review_offset=0)
-        expectations[key] = dict(
-            filter=first,
-            ids=ids if status == 200 else [],
-            status=status,
-            earlier=previous if status == 200 else [],
+        measure_pages(
+            client, db, path, who, status, prior, ids, previous, repeats,
+            samples, plans, expectations, guard, workers,
         )
-        for offset in range(0, len(ids) if status == 200 else 1, 5):
-            params = dict(scope="staff", limit=5, offset=offset) if offset else first
-            for rep in range(repeats):
-                then = perf_counter()
-                response = client.get(path, params=params)
-                samples.append(
-                    dict(
-                        identity=who,
-                        query=query,
-                        page=offset // 5,
-                        repeat=rep,
-                        seconds=perf_counter() - then,
-                    )
-                )
-                assert response.status_code == status, response.text
-                if status != 200:
-                    continue
-                data = response.json()
-                assert data["review_count"] == data["total"] == 100
-                assert [r["id"] for r in data["review_selection"]] == (
-                    [] if offset else ids
-                )
-                assert [r["id"] for r in data["items"]] == ids[offset : offset + 5]
-                assert all(
-                    r["can_book_ahead"] and not r["in_storage"]
-                    for r in data["items"] + data["review_selection"]
-                )
-                assert [r["outstanding"] for r in data["items"]] == [
-                    dict(id=i, request_id=prior, state="return_in_transit")
-                    for i in previous[offset : offset + 5]
-                ]
-        if status != 200:
-            continue
-        statements = []
-        execute = psycopg.Connection.execute
-
-        def capture(conn, sql, params=None, **kwargs):
-            if isinstance(sql, str) and any(
-                token in sql
-                for token in (
-                    "visible_lines AS MATERIALIZED",
-                    "physical_request_outstanding(",
-                    "SELECT s.id,s.request_id,l.state",
-                )
-            ):
-                statements.append((sql, params))
-            return execute(conn, sql, params, **kwargs)
-
-        with patch.object(psycopg.Connection, "execute", capture):
-            assert client.get(path, params=first).status_code == 200
-        assert len(statements) == 3
-        plans[key] = [
-            db.execute(
-                "EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql, args
-            ).fetchone()["QUERY PLAN"]
-            for sql, args in statements
-        ]
 
 
 def inspect_pages(

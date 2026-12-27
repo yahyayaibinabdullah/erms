@@ -42,6 +42,21 @@ def assert_equivalent(connection, identity):
             visible = connection.execute(f"""SELECT id FROM aggregations
                 WHERE {candidate_filter} AND current_user_can_view_aggregation(id) ORDER BY id""").fetchall()
             assert inventory == visible, (identity, inventory, visible)
+            # Split the candidates to check sources outside each set.
+            booking = visibility_ctes(
+                candidate_resource="aggregations", ordinary_access=True,
+                fulfil_items=True, restrict_grant_sources=True,
+            )
+            for parity in (0, 1):
+                actual = connection.execute(f"""WITH RECURSIVE
+                    candidate_ids AS (SELECT id FROM aggregations WHERE id % 2 = {parity}), {booking}
+                    SELECT id,can_fulfil IS TRUE AS can_fulfil
+                    FROM authorized_aggregations ORDER BY id""").fetchall()
+                expected = connection.execute(f"""SELECT id,current_user_can_aggregation_operation(
+                    id,'physical_requests.fulfil','aggregation.physical_request.fulfil') IS TRUE AS can_fulfil
+                    FROM aggregations WHERE id % 2 = {parity} AND current_user_can_view_aggregation(id)
+                    ORDER BY id""").fetchall()
+                assert actual == expected, (identity, parity, actual, expected)
     page_ctes = visibility_ctes(component_access=True, page_access=True)
     expected_page = connection.execute("""SELECT id,
         current_user_can_record_component_operation(id,'record.component.view','record.component.view') AS can_view_component,
@@ -97,7 +112,8 @@ def test_set_visibility_matches_acl_sources_contextual_roles_clearance_and_ident
         c.execute('INSERT INTO user_role_assignments(user_id,role_id) VALUES(%s,%s)',(user,local_role))
         c.execute('UPDATE org_units SET managing_role_id=%s,file_administrator_role_id=%s WHERE id=%s',(role,role,owner))
         permission=c.execute("""SELECT id,code FROM permissions WHERE code IN
-            ('record.view','aggregation.view','record.component.list','record.component.view')""").fetchall()
+            ('record.view','aggregation.view','aggregation.physical_request.fulfil',
+             'record.component.list','record.component.view')""").fetchall()
         permissions={row['code']:row['id'] for row in permission}
         # Exercise inherited resource ACLs, custom child defaults, inheritance
         # breaks and a child with a different owner from its ACL source.
@@ -109,8 +125,10 @@ def test_set_visibility_matches_acl_sources_contextual_roles_clearance_and_ident
         extra=c.execute("INSERT INTO records(aggregation_id,record_number,title,owning_org_unit_id) VALUES(%s,'BATCH-RECORD','Inherited record',%s) RETURNING id",(children[1],child_unit)).fetchone()['id']
         c.execute('UPDATE records SET inherit_acl_from_parent=false WHERE id=%s',(record['id'],))
         matrices=[('aggregation_acl_grants','aggregation_id',aggregation['id'],'aggregation.view'),
+                  ('aggregation_acl_grants','aggregation_id',aggregation['id'],'aggregation.physical_request.fulfil'),
                   ('aggregation_acl_grants','aggregation_id',children[2],'aggregation.view'),
                   ('aggregation_child_aggregation_acl_defaults','aggregation_id',children[0],'aggregation.view'),
+                  ('aggregation_child_aggregation_acl_defaults','aggregation_id',children[0],'aggregation.physical_request.fulfil'),
                   ('record_acl_grants','record_id',record['id'],'record.view'),
                   ('aggregation_child_record_acl_defaults','aggregation_id',children[1],'record.view'),
                   ('record_acl_grants','record_id',record['id'],'record.component.list'),

@@ -95,7 +95,7 @@ def seed(connection):
     connection.commit()
 
 
-def exercise(url, output, repeats):
+def exercise(url, output, repeats, *, advance_workers=None):
     from backend.services.api.main import app
     from tools.check_search_performance import PASSWORD
     base="/api/v1/physical-spaces"
@@ -487,16 +487,28 @@ def exercise(url, output, repeats):
         observations["after_preview"]=maintenance(db)
         badge_pages(client, db, PASSWORD, repeats, samples, plans, expectations)
         repacking_pages(client, db, PASSWORD, staged, box_ids, repeats, samples, plans, expectations)
-        check_referrals()
+        check_referrals(advance_workers)
+    from tools.advance_booking_performance import report as booking_report
+    booking = booking_report(samples, plans, expectations)
+    (output/"advance-booking.json").write_text(json.dumps(booking, indent=2))
     values=sorted(s["seconds"] for s in samples)
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
-        profile="Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per legacy selector",
+        profile=("Advance booking diagnostic with separate load samples" if advance_workers else
+                 "Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per legacy selector"),
         sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
         maintenance=observations,plans=plans),indent=2))
     assert not failures,"Space requests exceeded three seconds. See space-tree.json."
+    if advance_workers:
+        assert len(booking) == 4
+        for group in booking.values():
+            assert len(group["plans"]) == 3
+            for plan in group["plans"].values():
+                assert plan["actual"] == 100
+                assert not any(s["method"] == "Seq Scan" and s["loops"] > 1
+                               for s in plan["scans"]), "Repeated grant scan. See advance-booking.json."
 
 
 def repacking_pages(client, db, password, staged, waiting, repeats, samples, plans, expectations):
@@ -847,7 +859,7 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                 client.get(path+endpoint,params=dict(**criteria,limit=size))
             plans[key]=[db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in queries]
 
-    def check_referrals():
+    def check_referrals(advance_workers):
         # Keep the standard queues and contacts unchanged until their last measurement.
         login("reader")
         line=lines[0]
@@ -954,6 +966,7 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                             for q,args in queries]
 
         from tools.physical_extension_performance import exercise as extension_pages
-        extension_pages(client, db, login, reader, reviewer, shelves, repeats, samples, plans, expectations)
+        extension_pages(client, db, login, reader, reviewer, shelves, repeats, samples, plans, expectations,
+                        advance_workers=advance_workers)
 
     return check_referrals

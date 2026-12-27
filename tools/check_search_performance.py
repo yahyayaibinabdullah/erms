@@ -391,9 +391,13 @@ def main():
                         help='Measure Audit Trail paging and redaction on the large document fixture')
     parser.add_argument('--space-tree-only', action='store_true',
                         help='Measure Site, space, and Site grant pages on the large document fixture')
+    parser.add_argument('--advance-booking-workers', type=int, choices=range(1, 9),
+                        help='Run the separate statistics and load checks with this many background readers')
     parser.add_argument('--role-profiles-only', action='store_true',
                         help='Measure the Profile selector on the large document fixture')
     args=parser.parse_args()
+    if args.advance_booking_workers and not args.space_tree_only:
+        parser.error('--advance-booking-workers requires --space-tree-only')
     if args.role_profiles_only and any(value for key, value in vars(args).items()
                                        if key.endswith('_only') and key != 'role_profiles_only'):
         parser.error('--role-profiles-only is a separate workload')
@@ -454,7 +458,8 @@ def main():
             'backend/services/api/physical_packing.py', 'backend/services/api/physical_bulk.py',
             'backend/services/api/physical_holdings.py', 'backend/services/api/physical_request_groups.py',
             'backend/services/api/physical_requests.py', 'backend/services/api/physical_loan_scans.py',
-            'backend/services/api/physical_loans.py', 'tools/physical_extension_performance.py']
+            'backend/services/api/physical_loans.py', 'tools/physical_extension_performance.py',
+            'tools/advance_booking_performance.py']
           if args.space_tree_only else []),
         *(['tools/code_generation_ordering_performance.py'] if args.code_generators else []),
         *(['tools/code_generator_counter_performance.py', 'backend/services/api/code_generator_routes.py']
@@ -524,7 +529,9 @@ def main():
                 'chunks':RECORDS*2 if include_chunks else 0,'repeats':args.repeats,
                 'counter_pages':args.counter_pages_only,
                 'classification_tree':args.classification_tree_only,
-                'test_profile':('role_profile_selector' if args.role_profiles_only else
+                'advance_booking_workers':args.advance_booking_workers,
+                'test_profile':('advance_booking_diagnostic' if args.advance_booking_workers else
+                                'role_profile_selector' if args.role_profiles_only else
                                 'representative_space_tree' if args.space_tree_only else
                                 'representative_classification_tree' if args.classification_tree_only else 'existing_workload'),
                 'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else [4,5,6,24,25,50] if args.space_tree_only else 50 if args.classification_tree_only else args.mailbox_page_size if args.mailbox_only else
@@ -561,7 +568,7 @@ def main():
                 from tools.physical_space_performance import exercise as exercise_spaces
                 from tools.search_benchmark_support import sample_waits_and_io
                 with sample_waits_and_io(buffered, url):
-                    exercise_spaces(url, buffered, args.repeats)
+                    exercise_spaces(url, buffered, args.repeats, advance_workers=args.advance_booking_workers)
             elif args.counter_pages_only:
                 from tools.code_generator_counter_performance import exercise as exercise_counter_pages
                 exercise_counter_pages(url, buffered, args.repeats)

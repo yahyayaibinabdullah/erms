@@ -59,6 +59,31 @@ def body(c, ids, action, **fields):
     )
 
 
+def test_members_recheck_access_before_paging_and_review_selection(client, aggregation):
+    units = items(client, aggregation)
+    me, _, role, _ = prepare(client, units)
+    request = ok(submit(client, units, me))
+    path = f"{GROUP}/{request['id']}"
+    ids = request["line_ids"]
+    login(client, "second@test.invalid")
+    assert client.get(path, params=dict(scope="mine", limit=1, offset=1)).status_code == 404
+    params = dict(scope="staff", limit=1)
+    initial = ok(client.get(path, params=dict(params, review_offset=0)))
+    assert [row["id"] for row in initial["review_selection"]] == ids
+    _set_aggregation_acl(units[1], role, set())
+    later = ok(client.get(path, params=dict(params, offset=1)))
+    assert later["total"] == later["review_count"] == 2
+    assert [row["id"] for row in later["items"]] == ids[2:]
+    assert later["review_selection"] == []
+    assert ok(client.get(path, params=dict(params, offset=2)))["items"] == []
+    fresh = ok(client.get(path, params=dict(params, review_offset=0)))
+    assert [row["id"] for row in fresh["review_selection"]] == [ids[0], ids[2]]
+    assert fresh["revision"] != initial["revision"]
+    for unit in (units[0], units[2]):
+        _set_aggregation_acl(unit, role, set())
+    assert client.get(path, params=params).status_code == 404
+
+
 def test_group_decisions(client, aggregation):
     c = client
     units = items(c, aggregation)

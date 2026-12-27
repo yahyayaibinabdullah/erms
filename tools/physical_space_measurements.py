@@ -35,7 +35,7 @@ def timed_request(call, query, repeat, samples, statements, *, page=0, identity=
         if isinstance(statement, str) and "FROM pg_stat_activity" in statement:
             return execute(connection, statement, params, **options)
         name = next((v for k, v in markers.items() if isinstance(statement, str) and k in statement), None)
-        if name in ("manifest", "inventory page"):
+        if name in ("manifest", "inventory page", "membership"):
             before = local_db_cpu(connection)
             sample.setdefault("statement_start", {})[name] = time()
             sample["backend_pid"] = connection.info.backend_pid
@@ -43,7 +43,7 @@ def timed_request(call, query, repeat, samples, statements, *, page=0, identity=
         result = execute(connection, statement, params, **options)
         elapsed = (perf_counter() - start) * 1000
         sample["sql_ms"] += elapsed
-        if name in ("manifest", "inventory page"):
+        if name in ("manifest", "inventory page", "membership"):
             after = local_db_cpu(connection)
             if before is not None and after is not None:
                 sample.setdefault("database_cpu_ms", {})[name] = (after - before) * 1000
@@ -55,6 +55,12 @@ def timed_request(call, query, repeat, samples, statements, *, page=0, identity=
             statements[identity, query, phase, page, name] = statement, params
         return result
 
+    if query.startswith("physical requests advance "):
+        markers = {
+            "visible_lines AS MATERIALIZED": "membership",
+            "physical_request_outstanding(": "details",
+            "SELECT s.id,s.request_id,l.state": "prior",
+        }
     with ExitStack() as stack:
         stack.enter_context(patch.object(psycopg.Connection, "execute", capture))
         stack.enter_context(route_setup_time(sample))

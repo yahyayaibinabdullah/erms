@@ -1,5 +1,17 @@
 # Physical space implementation record
 
+## Revision 1.50
+
+For SPM-09 and SPM-13, [request details](../backend/services/api/physical_request_groups.py)
+use the [shared access query](../backend/services/api/dashboard_visibility.py).
+The query limits grant lookups to the resolved sources for one request.
+The [access checks](../backend/services/api/tests/test_dashboard_set_visibility.py)
+compare view and fulfilment decisions with the database functions.
+The [request tests](../backend/services/api/tests/test_physical_request_groups.py)
+check the selection and later pages after access changes.
+See the [benchmark procedure](physical-space-release.md#advance-booking-performance)
+and [verification record](verification/physical-request-pages-2026-12-27.md).
+
 ## Revision 1.49
 
 For SPM-09 and SPM-13, the [shared worker](../backend/services/api/office_pool.py)

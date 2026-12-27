@@ -11,6 +11,46 @@ def clicks():
     return gate.read(gate.DEFAULT_BASELINE)["clicks"]
 
 
+def test_advance_booking_keeps_first_later_and_load_samples_separate():
+    from tools.advance_booking_performance import report
+
+    rows, plans, expected = [], {}, {}
+    for count in (0, 4):
+        query = "physical requests advance new" + (" loaded" if count else "")
+        key = "reader/" + query
+        expected[key] = dict(estimated_lines=156, background_readers=count,
+                             background_reads=[10] * count)
+        for page, seconds in enumerate((0.1, 3.1 if count else 0.02)):
+            rows.append(dict(identity="reader", query=query, page=page, seconds=seconds,
+                             components_ms={"membership": 12 + page}))
+        plans[key + "/repeat/1/membership"] = [{"Plan": {"Plans": [
+            {"Subplan Name": "CTE candidates", "Plan Rows": 1, "Actual Rows": 100},
+            {"Relation Name": "aggregation_acl_grants", "Node Type": "Seq Scan",
+             "Actual Rows": 54000, "Actual Loops": 100},
+            {"Relation Name": "aggregation_acl_grants", "Actual Loops": 0},
+        ]}}]
+    groups = report(rows, plans, expected)
+    assert len(groups) == 2
+    assert groups["physical requests advance new"]["later"]["above_limit"] == []
+    loaded = groups["physical requests advance new loaded"]
+    assert loaded["first"]["api_ms"]["median"] == 100
+    assert loaded["later"]["membership_ms"]["median"] == 13
+    assert loaded["later"]["above_limit"] == rows[-1:]
+    plan, = loaded["plans"].values()
+    assert (plan["estimated"], plan["actual"]) == (1, 100)
+    scan, = plan["scans"]
+    assert scan["loops"] == 100
+
+
+def test_advance_booking_probe_rejects_a_persistent_database():
+    from types import SimpleNamespace
+    from tools.advance_booking_performance import statistics_control
+
+    db = SimpleNamespace(info=SimpleNamespace(dbname="persistent"))
+    with pytest.raises(ValueError, match="disposable"), statistics_control(db, 1):
+        pytest.fail("The check must stop before it changes table statistics.")
+
+
 def test_compare_each_tab_and_each_stage():
     previous, _ = gate.measure(clicks(), [])
     slower = clicks()

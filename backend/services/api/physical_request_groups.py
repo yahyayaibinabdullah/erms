@@ -21,7 +21,7 @@ router = APIRouter(
 Scope = Literal["mine", "staff"]
 
 
-def visible(c, scope, candidates, match=None, *, include_units=False):
+def visible(c, scope, candidates, match=None, *, include_units=False, restrict_grant_sources=False):
     req.actor(c)
     if (
         scope == "staff"
@@ -31,7 +31,8 @@ def visible(c, scope, candidates, match=None, *, include_units=False):
     ):
         req.fail(403, "request_access")
     acl = req.visibility_ctes(
-        candidate_resource="aggregations", ordinary_access=True, fulfil_items=True
+        candidate_resource="aggregations", ordinary_access=True, fulfil_items=True,
+        restrict_grant_sources=restrict_grant_sources,
     )
     hits = f"hits AS MATERIALIZED ({match})," if match else ""
     units = " UNION SELECT unit_id FROM candidates" if include_units else ""
@@ -154,6 +155,9 @@ def members(
         scope,
         "SELECT id,aggregation_id,unit_id FROM physical_request_lines WHERE request_id=%(key)s",
         include_units=review_offset is not None,
+        # A new request can have many more items than the statistics show.
+        # Limit grant lookups to the resolved sources for this request.
+        restrict_grant_sources=True,
     )
     # A return selection needs identity and version only. Read custody on inspection.
     returns = (

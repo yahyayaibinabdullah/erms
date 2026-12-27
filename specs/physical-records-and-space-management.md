@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.49, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.50, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,7 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.50 specifies [access checks and performance for request pages](#access-checks-for-request-pages).
 Revision 1.49 specifies [shared Office preview filters](optimize-preview-rendering.md#deployment-amendment--warm-libreoffice-workers).
 Revision 1.48 specifies [embedded PyUNO for picklists](#printed-picklist-and-date-changes-before-dispatch).
 Revision 1.47 specifies [picklist transfers and failure reports](#printed-picklist-and-date-changes-before-dispatch).
@@ -1314,6 +1315,27 @@ for an approved item that still needs reshelving. Show the earlier state and
 request link only if the user can read the earlier item. Check access again
 when the user opens the link. Otherwise, omit the earlier identifiers and
 state. Apply the same rules on each page of a group.
+
+#### Access checks for request pages
+
+For SPM-09 and SPM-13, apply these rules when a user opens a request
+or changes the page in **Request details**.
+
+1. Check the current user's access to all items in the request as a set.
+   Include the physical units when the selection needs them. Resolve the
+   direct and inherited sources of access before reading the grants.
+   Limit the grant lookup to those sources. Keep the existing rules for
+   roles, organizational units, clearance, Site access and fulfilment.
+2. Apply access checks before totals, summaries, selections and paging.
+   Keep the same item order and revision rules. If access changes, use the
+   new permissions on the next page. Protect links to earlier loans.
+3. Each bounded page must finish within three seconds. This limit applies
+   as soon as staff can open the request. Do not require a refresh of the
+   database statistics before staff can use the request.
+4. Test all 20 five-item pages of a new 100-item booking. Repeat after a
+   statistics update. Measure the first page and later pages separately,
+   with and without concurrent database work. Keep the
+   [performance evidence](../docs/physical-space-release.md#advance-booking-performance).
 
 #### Concurrent physical request changes
 
