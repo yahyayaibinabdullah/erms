@@ -17,8 +17,8 @@ ADVANCED_SEARCH_FIELDS: dict[str, dict[str, tuple[str, str, bool]]] = {
         "medium": ("advanced_search.field.medium", "text", False),
         "is_vital": ("advanced_search.field.vital_record", "boolean", False),
         "date_of_next_review": ("advanced_search.field.next_review", "datetime", True),
-        "effective_assigned_location": ("advanced_search.field.assigned_location", "text", True),
-        "effective_current_location": ("advanced_search.field.current_location", "text", True),
+        "effective_assigned_location": ("advanced_search.field.assigned_location", "space", True),
+        "effective_current_location": ("advanced_search.field.current_location", "space", True),
         "security_level_id": ("advanced_search.field.security_level", "integer", False),
         "owning_org_unit_id": ("advanced_search.field.owning_org_unit", "integer", False),
         "on_effective_hold": ("advanced_search.field.on_hold", "boolean", False),
@@ -47,8 +47,8 @@ ADVANCED_SEARCH_FIELDS: dict[str, dict[str, tuple[str, str, bool]]] = {
         "medium": ("advanced_search.field.medium", "text", False),
         "is_vital": ("advanced_search.field.vital_aggregation", "boolean", False),
         "date_of_next_review": ("advanced_search.field.next_review", "datetime", True),
-        "effective_assigned_location": ("advanced_search.field.assigned_location", "text", True),
-        "effective_current_location": ("advanced_search.field.current_location", "text", True),
+        "effective_assigned_location": ("advanced_search.field.assigned_location", "space", True),
+        "effective_current_location": ("advanced_search.field.current_location", "space", True),
         "security_level_id": ("advanced_search.field.security_level", "integer", False),
         "owning_org_unit_id": ("advanced_search.field.owning_org_unit", "integer", False),
         "on_effective_hold": ("advanced_search.field.on_hold", "boolean", False),
@@ -111,14 +111,17 @@ def advanced_search_field_options(resource: str, *, can_manage_disposition: bool
 def advanced_search_empty_value(field: str, operator: str, kind: str) -> Any:
     if operator in {"between", "in", "not_in"}:
         return []
-    if field in ADVANCED_SEARCH_RELATIONSHIP_FIELDS or kind in {"integer", "boolean", "choice"}:
+    if field in ADVANCED_SEARCH_RELATIONSHIP_FIELDS or kind in {"integer", "boolean", "choice", "space"}:
         return None
     return ""
 
 
 def advanced_search_operators(kind: str, nullable: bool) -> dict[str, str]:
     common = {"eq": render_message("advanced_search.operator.is"), "ne": render_message("advanced_search.operator.is_not")}
-    if kind == "choice":
+    if kind == "space":
+        common |= {"within": render_message("advanced_search.operator.is_within"),
+                   "not_within": render_message("advanced_search.operator.is_not_within")}
+    if kind in {"choice", "space"}:
         common |= {"in": render_message("advanced_search.operator.is_one_of"), "not_in": render_message("advanced_search.operator.is_not_one_of")}
     if kind == "text":
         common |= {"contains_ci": render_message("advanced_search.operator.contains"), "starts_with_ci": render_message("advanced_search.operator.starts_with"), "ends_with_ci": render_message("advanced_search.operator.ends_with"), "in": render_message("advanced_search.operator.is_one_of"), "not_in": render_message("advanced_search.operator.is_not_one_of")}
@@ -203,6 +206,15 @@ def compile_advanced_search_node(node: dict[str, Any], resource: str) -> dict[st
                     raise ValueError(render_message("advanced_search.validation.value_required"))
             elif value in (None, ""):
                 raise ValueError(render_message("advanced_search.validation.value_required"))
+            if kind == "space":
+                values = value if operator in {"in", "not_in"} else [value]
+                states = [] if operator in {"within", "not_within"} else (
+                    [-2, -3, "Awaiting box placement"] if field == "effective_current_location" else [-2])
+                if len(values) > 100 or any(
+                    not (type(item) is int and (0 < item <= 2**63 - 1 or item in states))
+                    and not (isinstance(item, str) and item in states) for item in values
+                ):
+                    raise ValueError(render_message("advanced_search.validation.value_required"))
             if kind == "datetime":
                 value = search_date_value(operator, value)
             if field in ADVANCED_SEARCH_RETENTION_FIELDS:

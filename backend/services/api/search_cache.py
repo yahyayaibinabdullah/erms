@@ -19,7 +19,7 @@ from .crud import redact_hidden_relationships
 from .search_page import add_record_page_capabilities, page_details
 from .search_execution import interactive_search
 from .dashboard_visibility import visibility_ctes
-from .search_projections import HOLD_FIELDS, LOCATION_FIELDS, requested_fields, projection_ctes
+from .search_projections import HOLD_FIELDS, LOCATION_FIELDS, requested_fields, projection_ctes, space_match_join
 
 
 def _indexed_ids(table, id_column, phrase, configurations):
@@ -195,6 +195,7 @@ def _source(resource, request):
     needs_projection = bool(requested_fields(request) & (HOLD_FIELDS | LOCATION_FIELDS))
     table = 'search_resources' if needs_projection else resource
     source = sql.SQL('{} resource').format(sql.Identifier(table))
+    source += space_match_join(resource, request.where, projected=True)
     if resource == 'aggregations' and any(field.startswith('effective_retention.') for field in requested_fields(request)):
         source += sql.SQL(' LEFT JOIN search_retention_values search_retention ON search_retention.id=resource.id')
     return source

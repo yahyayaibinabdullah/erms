@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "205d6b7fc27fdee3a513b5cda94bec8e50e2fbc737070747e54496d4718c97e3",
+  "catalogue_sha256": "96aaf5151500f79828ce5c176374b6d40d34b3f05648e9e66d7944f1462c9a8c",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -1234,6 +1234,17 @@
       }
     },
     {
+      "message_key": "advanced_search.operator.is_not_within",
+      "translated_text": "لا يقع ضمن",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
+      }
+    },
+    {
       "message_key": "advanced_search.operator.is_one_of",
       "translated_text": "إحدى القيم",
       "quality_flags": [],
@@ -1243,6 +1254,17 @@
         "source_status": "published",
         "date_reviewed": "2026-09-26T16:20:14.562571+00:00",
         "date_published": "2026-09-26T16:20:14.562571+00:00"
+      }
+    },
+    {
+      "message_key": "advanced_search.operator.is_within",
+      "translated_text": "يقع ضمن",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {
@@ -1339,6 +1361,17 @@
         "source_status": "published",
         "date_reviewed": "2026-09-26T16:20:14.562571+00:00",
         "date_published": "2026-09-26T16:20:14.562571+00:00"
+      }
+    },
+    {
+      "message_key": "advanced_search.space.selection",
+      "translated_text": "المواقع المحددة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex"
       }
     },
     {

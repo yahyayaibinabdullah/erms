@@ -21,7 +21,9 @@ from .crud import redact_hidden_relationships
 from .creator_attribution import add_creator_names, add_resource_page_creators
 from .application_settings import cache as settings_cache
 from .application_settings_registry import SEARCH_RESULT_LIMIT_MAXIMUM
-from .search_projections import HOLD_FIELDS, LOCATION_FIELDS, requested_fields
+from .search_projections import (
+    HOLD_FIELDS, LOCATION_FIELDS, SPACE_FIELDS, SPACE_OPERATORS, requested_fields, space_match_join,
+)
 from .dashboard_visibility import AUTHORITY_CTES, listable_component_parents, visibility_ctes, visible_resource_ids
 from .search_page import add_record_page_capabilities, browse_contained_records, page_details, page_permission_ctes
 from .search_execution import global_ranking_io, interactive_search
@@ -299,6 +301,41 @@ def _wildcard_like(value: str) -> str:
     return escaped.replace("*", "%").replace("?", "_")
 
 
+def _space_comparison(expression):
+    """Match visible space IDs. An unplaced box has a state but no space ID."""
+    current = expression.field == "effective_current_location"
+    if expression.operator in {"within", "not_within"}:
+        value = expression.value
+        if type(value) is not int or not 0 < value <= 2**63 - 1:
+            raise _invalid("a hierarchy search requires one positive space ID")
+        path = sql.SQL("space_match.current") if current else sql.SQL("space_match.assigned")
+        clause = sql.SQL("%s = ANY({})").format(path)
+        if expression.operator == "not_within":
+            clause = sql.SQL("NOT ({})").format(clause)
+        return clause, [value]
+    values = expression.value if expression.operator in SET_OPERATORS else [expression.value]
+    if not isinstance(values, list) or not 1 <= len(values) <= MAX_IN_VALUES:
+        raise _invalid(f"operator '{expression.operator}' requires 1 to {MAX_IN_VALUES} values")
+    ids = []
+    awaiting = False
+    for value in values:
+        if current and value == "Awaiting box placement":
+            awaiting = True
+        elif type(value) is int and (0 < value <= 2**63 - 1 or value == -2 or (current and value == -3)):
+            ids.append(value)
+        else:
+            raise _invalid(f"invalid space ID for field '{expression.field}'")
+    if current:
+        clause = sql.SQL("CASE WHEN space_match.awaiting THEN %s ELSE space_match.current[1] = ANY(%s::bigint[]) END")
+        parameters = [awaiting, ids]
+    else:
+        clause = sql.SQL("space_match.assigned[1] = ANY(%s::bigint[])")
+        parameters = [ids]
+    if expression.operator in {"ne", "not_in"}:
+        clause = sql.SQL("NOT ({})").format(clause)
+    return clause, parameters
+
+
 def _compile_comparison(
     expression: SearchExpression,
     fields: dict[str, SearchField],
@@ -313,6 +350,10 @@ def _compile_comparison(
         raise _invalid(f"field '{field_name}' is not searchable")
 
     field = fields[field_name]
+    if field_name in SPACE_FIELDS and operator not in {"is_null", "is_not_null"}:
+        if operator not in SPACE_OPERATORS:
+            raise _invalid(f"operator '{operator}' is not supported for '{field_name}'")
+        return _space_comparison(expression)
     if field_name == "effective_hold_id":
         if operator in {"eq", "ne"}:
             value = _coerce_value(field_name, field, expression.value)
@@ -662,7 +703,7 @@ def _search_from(
             has_retention(child) for child in (node.and_ or node.or_ or [])
         )
 
-    source = sql.SQL("{} resource").format(table)
+    source = sql.SQL("{} resource").format(table) + space_match_join(resource, expression)
     if resource == "aggregations" and has_retention(expression):
         # LEFT JOIN preserves other OR alternatives if resolution
         # returns no rule. No synthetic zero or action is introduced.

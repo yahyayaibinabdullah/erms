@@ -2,7 +2,69 @@
 from psycopg import sql
 
 HOLD_FIELDS = {'on_effective_hold', 'resource_state_changes_blocked', 'effective_hold_id'}
-LOCATION_FIELDS = {'effective_assigned_location', 'effective_current_location','assigned_location','current_location'}
+SPACE_FIELDS = {"effective_current_location", "effective_assigned_location"}
+SPACE_OPERATORS = {"eq", "ne", "in", "not_in", "within", "not_within"}
+LOCATION_FIELDS = SPACE_FIELDS | {"assigned_location", "current_location"}
+
+_LOCATION_TREE = sql.SQL("""
+    search_locations(id,assigned,current,box) AS (
+        SELECT id,assigned_space_id,current_space_id,current_box_id
+        FROM aggregations WHERE parent_aggregation_id IS NULL
+        UNION ALL
+        SELECT child.id,coalesce(child.assigned_space_id,parent.assigned),
+               CASE WHEN child.current_box_id IS NULL THEN coalesce(child.current_space_id,parent.current)
+                    ELSE child.current_space_id END,
+               CASE WHEN child.current_space_id IS NULL THEN coalesce(child.current_box_id,parent.box) END
+        FROM aggregations child JOIN search_locations parent ON child.parent_aggregation_id=parent.id
+    ), unique_search_locations AS MATERIALIZED (SELECT DISTINCT ON(id) * FROM search_locations)""")
+
+# Build one path per distinct location. The first ID is the exact space.
+# A Site check applies to the complete path. Do not expose paths in results.
+_VISIBLE_LOCATIONS = sql.SQL("""
+    location_sites AS MATERIALIZED (
+        SELECT id FROM space_sites WHERE physical_site_readable(id)
+    ), used_spaces AS (
+        SELECT assigned AS id FROM unique_search_locations WHERE assigned IS NOT NULL
+        UNION SELECT current FROM unique_search_locations WHERE current IS NOT NULL
+    ), space_paths(id,parent_id,path) AS (
+        SELECT s.id,s.parent_id,ARRAY[s.id] FROM used_spaces u JOIN spaces s USING(id)
+        WHERE s.id IN (-2,-3) OR s.site_id IN (SELECT id FROM location_sites)
+        UNION ALL
+        SELECT p.id,s.parent_id,p.path||s.id FROM space_paths p JOIN spaces s ON s.id=p.parent_id
+    ), readable_places AS MATERIALIZED (
+        SELECT id,path FROM space_paths WHERE parent_id IS NULL
+    ), unplaced AS MATERIALIZED (
+        SELECT box FROM (SELECT DISTINCT box FROM unique_search_locations
+                         WHERE current IS NULL AND box IS NOT NULL) boxes
+        WHERE physical_current_address(NULL, box) IS NOT NULL
+    ), visible_locations AS MATERIALIZED (
+        SELECT l.id, home.path AS assigned, actual.path AS current, u.box IS NOT NULL AS awaiting
+        FROM unique_search_locations l
+        LEFT JOIN readable_places home ON home.id=l.assigned
+        LEFT JOIN readable_places actual ON actual.id=l.current
+        LEFT JOIN unplaced u ON u.box=l.box AND l.current IS NULL
+    )""")
+
+
+def uses_space_ids(node):
+    if node is None:
+        return False
+    if node.field in SPACE_FIELDS and node.operator in SPACE_OPERATORS:
+        return True
+    return uses_space_ids(node.not_) or any(uses_space_ids(child) for child in (node.and_ or node.or_ or []))
+
+
+def space_match_join(resource, expression, *, projected=False):
+    """Use the same visible IDs for direct searches and tab results."""
+    if resource not in {"records", "aggregations"} or not uses_space_ids(expression):
+        return sql.SQL("")
+    source = sql.SQL("visible_locations") if projected else sql.SQL(
+        "(WITH RECURSIVE {}, {} SELECT * FROM visible_locations)"
+    ).format(_LOCATION_TREE, _VISIBLE_LOCATIONS)
+    join = sql.SQL(" LEFT JOIN {} space_match ON ").format(source)
+    if resource == "records":
+        return join + sql.SQL("space_match.id=resource.aggregation_id")
+    return join + sql.SQL("space_match.id=resource.id AND resource.disposition_status<>10")
 
 
 def requested_fields(request):
@@ -76,13 +138,9 @@ def projection_ctes(resource, request):
                         sql.SQL("coalesce(hold.hold_ids,'{}'::bigint[]) AS effective_hold_ids")])
         joins.append(sql.SQL('LEFT JOIN search_hold_values hold ON hold.id=base.id'))
     if fields & LOCATION_FIELDS:
-        ctes.append(sql.SQL('''search_locations(id,assigned,current,box) AS (
-            SELECT id,assigned_space_id,current_space_id,current_box_id FROM aggregations WHERE parent_aggregation_id IS NULL
-            UNION ALL
-            SELECT child.id,coalesce(child.assigned_space_id,parent.assigned),CASE WHEN child.current_box_id IS NULL THEN coalesce(child.current_space_id,parent.current) ELSE child.current_space_id END,
-                   CASE WHEN child.current_space_id IS NULL THEN coalesce(child.current_box_id,parent.box) END
-            FROM aggregations child JOIN search_locations parent ON child.parent_aggregation_id=parent.id
-        ), unique_search_locations AS MATERIALIZED (SELECT DISTINCT ON(id) * FROM search_locations)'''))
+        ctes.append(_LOCATION_TREE)
+        if uses_space_ids(request.where):
+            ctes.append(_VISIBLE_LOCATIONS)
         for name, column in [('assigned', 'assigned'), ('current', 'current')]:
             value = sql.SQL('physical_visible_address(location.{})').format(sql.Identifier(column))
             if name == 'current':

@@ -3049,3 +3049,36 @@ def check_space_grid(page, role, level, contact, wording):
             check_picture("slot")
             page.click(wording("back_tree"))
             page.one("[data-space-tree]")
+
+
+def seed_search_locations():
+    """Create two rooms with similar codes and enough shelves for a second page."""
+    import psycopg
+    from tools.seed_webui_regression import disposable_url
+
+    seed_spaces()
+    with psycopg.connect(disposable_url()) as db:
+        db.execute("SELECT set_config('app.event_source','seeding',true)")
+        user = db.execute("SELECT id FROM users WHERE email='admin@test.invalid'").fetchone()[0]
+        db.execute("SELECT set_config('app.user_id',%s,true)", (str(user),))
+        hierarchy = db.execute("""INSERT INTO space_hierarchies(levels)
+            VALUES(ARRAY['site','room','shelf']) RETURNING id""").fetchone()[0]
+        site = db.execute("""INSERT INTO spaces(hierarchy_id,space_type,code,name,storage_order,security_level_id)
+            VALUES(%s,'site','LOOKUP','Search archive',1,1) RETURNING id""", (hierarchy,)).fetchone()[0]
+        db.execute("""INSERT INTO space_sites(id,address,telephone,contact_user_id,box_usage)
+            VALUES(%s,'Main street','1234',%s,'optional')""", (site, user))
+        db.execute("""INSERT INTO space_site_grants(site_id,role_id,permission_code)
+            SELECT %s,r.id,p.code FROM roles r CROSS JOIN space_site_permissions p WHERE r.code='ARCHIVE'""", (site,))
+        for index in (1,10):
+            room = db.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+                VALUES(%s,%s,'room',%s,%s,%s,1) RETURNING id""",
+                (hierarchy,site,f"RM{index}",f"Room {index}",index)).fetchone()[0]
+            db.execute("""INSERT INTO spaces(hierarchy_id,parent_id,space_type,code,name,storage_order,security_level_id)
+                SELECT %s,%s,'shelf','SH'||n,'Shelf '||n,n,1 FROM generate_series(1,7) n""", (hierarchy,room))
+        db.execute("""UPDATE space_sites SET publication='published',published_at=now(),published_by=%s
+            WHERE id=%s""", (user,site))
+        db.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Search fixture',true)")
+        db.execute("""UPDATE aggregations a SET current_space_id=s.id, assigned_space_id=s.id
+            FROM spaces s WHERE s.site_id=%s AND space_full_address(s.id)=
+            CASE a.aggregation_number WHEN 'PACK-en' THEN 'LOOKUP/RM1/SH1'
+                                      WHEN 'PACK-ar' THEN 'LOOKUP/RM10/SH7' END""", (site,))

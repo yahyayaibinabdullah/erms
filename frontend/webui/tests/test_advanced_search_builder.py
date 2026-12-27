@@ -408,3 +408,35 @@ def test_effective_retention_builder_rejects_invalid_values_and_operators(field,
         compile_advanced_search_node(node,'aggregations')
     with pytest.raises(ValueError):
         compile_advanced_search_node(node,'records')
+
+
+@pytest.mark.parametrize("resource", ["records", "aggregations"])
+def test_space_operators_are_limited_to_effective_locations(resource):
+    from frontend.webui.advanced_search_model import ADVANCED_SEARCH_FIELDS
+
+    for field, (_, kind, nullable) in ADVANCED_SEARCH_FIELDS[resource].items():
+        operators = set(advanced_search_operators(kind, nullable))
+        if field in {"effective_current_location", "effective_assigned_location"}:
+            assert kind == "space"
+            assert operators == {"eq", "ne", "within", "not_within", "in", "not_in", "is_null", "is_not_null"}
+            for operator in operators:
+                leaf = {"field": field, "operator": operator}
+                if operator not in {"is_null", "is_not_null"}:
+                    leaf["value"] = [7, 11] if operator in {"in", "not_in"} else 7
+                node = advanced_search_node_from_expression(leaf)
+                assert compile_advanced_search_node(node, resource) == leaf
+        else:
+            assert operators.isdisjoint({"within", "not_within"})
+            if kind == "text":
+                assert {"contains_ci", "starts_with_ci", "ends_with_ci"} <= operators
+
+
+@pytest.mark.parametrize("operator,value", [
+    ("eq", "A/RM1"), ("within", -2), ("not_within", False), ("in", [1, "RM10"]),
+    ("not_in", list(range(1, 102))), ("contains_ci", "RM1"), ("eq", -2.0), ("eq", -3), ("eq", "Awaiting box placement"),
+])
+def test_assigned_space_condition_rejects_invalid_values(operator, value):
+    node = advanced_search_node_from_expression({"field": "effective_assigned_location",
+                                                  "operator": operator, "value": value})
+    with pytest.raises(ValueError):
+        compile_advanced_search_node(node, "aggregations")

@@ -3,7 +3,7 @@
 **Status:** Approved  
 **Project:** ERMS / Wathiq  
 **Prepared:** 25 September 2026  
-**Revision:** 1.2 — administrator-controlled Advanced Search result limit
+**Revision:** 1.3 — physical space selection for location conditions
 
 **Approved extension:** [Effective retention filters](advanced-search-effective-retention-extension.md)
 — 28 October 2026; one implementation phase, including Arabic translations.
@@ -317,6 +317,37 @@ cannot execute an older definition shall return a stable
 `saved_search_definition_unsupported` error rather than silently rewriting its
 meaning.
 
+### 4.5 Physical space conditions
+
+Apply these rules only to **Current location** (`effective_current_location`)
+and **Assigned location** (`effective_assigned_location`) for Records and
+Aggregations. Resolve each field independently. Use the effective location
+of the containing aggregation for a record. Apply the inheritance and
+access rules in [Physical records and space management](physical-records-and-space-management.md).
+
+| Operator | Value | Match |
+| --- | --- | --- |
+| is / is not (`eq`, `ne`) | One space ID | Compare the exact location. |
+| is one of / is not one of (`in`, `not_in`) | 1 to 100 space IDs | Compare the exact location with the selected list. |
+| is within / is not within (`within`, `not_within`) | One positive space ID | Test membership in the selected space and its descendants. |
+| is empty / is not empty (`is_null`, `is_not_null`) | No value | Use the existing test for a visible location or state. |
+
+Use the physical parent links. For example, a search within room `RM1`
+includes its shelves and slots. It excludes the sibling room `RM10`.
+The two hierarchy operators replace the three partial text operators in
+these fields. Reject hierarchy operators for all other fields.
+
+For exact and list comparisons, also permit **Missing** (`-2`). For
+Current location only, permit **Outside registered spaces** (`-3`) and
+the existing state `Awaiting box placement`. These states cannot be
+hierarchy roots. An unplaced box stops current location inheritance.
+An inaccessible location cannot satisfy a positive or negative space comparison.
+
+Save IDs and explicit states in the query. Resolve the current display
+addresses under the viewer's permissions when the query opens. A change
+to a name or code does not change the identity of a selected space.
+Check the current hierarchy and access on execution and on each page.
+
 ### 4.1 Shared tab result cache
 
 Advanced Search, saved-search execution, Global Search, and aggregation/record
@@ -448,6 +479,15 @@ Relationship fields use governed, searchable pickers and submit only the
 selected ID. Picker dropdown entries use Wathiq card rows with an entity icon,
 human-readable name or title, and a separate code, number, or email identity.
 The selected condition value may use a compact code/name presentation.
+
+For a location value, **Browse spaces** opens a read-only selector.
+Show six entries per page. Start at the visible Sites. Let users open
+each level, go back, or search by code, original or translated name,
+or address. Show the level icon, localized name, and full address.
+Exclude boxes before counting or paging. For a hierarchy condition,
+let the user select an intermediate space or open it. For a list, keep
+the selection across pages and searches until the user confirms or cancels.
+Do not apply placement, capacity, or movement restrictions to a search.
 
 Classification, organizational-unit, and aggregation values additionally
 provide a **Browse** action. Classification browsing follows published scheme
@@ -1098,6 +1138,7 @@ data volumes.
 | AS-25 | Component metadata fields use existing typed operators, Boolean nesting and complexity limits, cannot be used as sort fields, and expose no SQL, storage internals, extracted content, or raw component rows | boundary, injection, sorting, and response-contract tests |
 | AS-26 | The Records builder groups component metadata fields separately, explains same-component behavior, and remains keyboard-operable and usable in English and Arabic/RTL layouts | UI unit tests and live-browser accessibility/visual verification |
 | AS-27 | Shared searches with forbidden type references retain summary visibility but withhold the full definition and block Open/Execute; See without Use suffices; revocation/restoration, sorting and nested references are handled consistently | list/read/restore/execute disclosure, capability, governance, and cached-page tests; ART-22 |
+| AS-28 | Current and assigned locations use stable IDs, scoped space selection and physical ancestry for both search targets. | API, saved search, access, cache, bilingual browser and large fixture tests |
 
 ## 16. Required traceability
 

@@ -186,6 +186,8 @@ def exercise(client, connection, output, repeats, identity, oracle):
         ('structured', None, None),
         ('not_held', None, None),
         ('location_null', None, None),
+        ('location_within', None, None),
+        ('location_list', None, None),
         ('inherited_retention', None, None),
         ('filtered_descending', None, None),
     ]
@@ -212,6 +214,10 @@ def exercise(client, connection, output, repeats, identity, oracle):
                 payload['where'] = {'field': 'on_effective_hold', 'operator': 'eq', 'value': False}
             elif label == 'location_null':
                 payload['where'] = {'field': 'effective_current_location', 'operator': 'is_null'}
+            elif label == 'location_within':
+                payload['where'] = {'field': 'effective_current_location', 'operator': 'within', 'value': 1}
+            elif label == 'location_list':
+                payload['where'] = {'field': 'effective_assigned_location', 'operator': 'in', 'value': list(range(1, 101))}
             elif label == 'filtered_descending':
                 payload['sort'] = [{'field': 'id', 'direction': 'desc'}]
                 params['display_filter'] = 'common'
@@ -238,7 +244,7 @@ def exercise(client, connection, output, repeats, identity, oracle):
                     if request.get('search_id'):
                         assert body['search_id'] == request['search_id'], (resource, label, 'Next unexpectedly rebuilt a valid list')
                     if expected is None:
-                        if identity == 'denied':
+                        if identity == 'denied' or label in ('location_within', 'location_list'):
                             expected = []
                         elif phrase:
                             expected = oracle(connection, phrase, sources, kind=resource[:-1],

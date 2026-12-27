@@ -1578,6 +1578,8 @@ SearchOperator = Literal[
     "starts_with_ci",
     "ends_with_ci",
     "matches_ci",
+    "within",
+    "not_within",
 ]
 
 

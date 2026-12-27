@@ -1,6 +1,50 @@
 # Advanced Search implementation traceability
 
-**Specification:** `specs/advanced-search.md`, approved revision 1.0  
+**Specification** [Advanced Search and Saved Searches](../specs/advanced-search.md), revision 1.3
+
+## Physical location selection (AS-28)
+
+In Advanced Search, select **Records** or **Aggregations**. Add a metadata
+condition for **Current location** or **Assigned location**.
+
+- To find items at one storage address, select **is**. Open **Browse spaces**
+  and select the last level of the Site.
+- To include a room and all its storage spaces, select **is within**. Open the
+  Site and click **Select** beside the room. Click the room name to see
+  its contents. Use **is not within** to exclude that branch.
+- To search several exact addresses, select **is one of**. Select up to
+  100 locations across pages. Open **Selected locations** to check or
+  remove choices. Click **Select** to apply the list.
+
+The search box in the selector accepts a name, code, or address. The query
+stores each selected ID. The selector uses the current address when you
+reopen the search. You do not need permission to move an aggregation.
+
+For example, a search for `RM1` in the selector can show both `RM1` and
+`RM10`. Select **is within** and choose `RM1` to include only that room
+and its descendants. A record uses the location of its aggregation.
+
+Run the location checks with
+`PYTHONPATH=. backend/services/api/.venv/bin/python tools/run_webui_integration.py --browser chrome --browser-scope advanced-search-locations`.
+This check uses a separate disposable database. Its test user has the
+additional role that gives access to the test Site. The other Advanced
+Search tests keep their original role assignments.
+
+The picker uses the same action rows as the physical location dialogs.
+Browser measurements showed that the standard row inherited the Arabic
+direction and reversed its contents a second time. Check the positions
+of the heading, icon, address and Select button at 1440 and 375 pixels.
+
+| Requirement | Implementation | Regression checks |
+| --- | --- | --- |
+| Select visible spaces in pages, without boxes | `physical_finder.py`, `advanced_search_spaces.py` | `test_physical_finder.py`, `test_advanced_search_spaces.py` |
+| Limit the two hierarchy operators to the two fields | `schemas.py`, `advanced_search_model.py`, `advanced_search.py` | `test_advanced_search_builder.py`, `test_tab_search_cache.py` |
+| Match inherited IDs and parent paths with current access | `search_projections.py`, `search.py`, `search_cache.py` | `test_tab_search_cache.py`, `test_physical_placement.py` |
+| Reopen and edit saved criteria in English and Arabic | `advanced_search_spaces.py`, `GET /api/v1/physical-spaces/addresses` | `tools/webui_browser_advanced_search.py`, `tools/webui_browser_spaces.py` |
+| Measure the picker and location conditions on large collections | `tools/check_search_performance.py`, `tools/check_space_performance.py` | `tools/search_cache_performance.py`, `tools/physical_space_performance.py` |
+
+## Earlier requirements
+
 **Approved extension:** `specs/advanced-search-effective-retention-extension.md`, 28 October 2026
 
 **Current delivery phase:** Effective-retention extension — one implementation phase

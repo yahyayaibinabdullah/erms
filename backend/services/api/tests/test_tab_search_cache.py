@@ -178,15 +178,23 @@ def test_inherited_hold_and_location_criteria_keep_canonical_values(client, reco
         from .physical_storage_fixture import shelves
         from psycopg.rows import dict_row
         with connection.cursor(row_factory=dict_row) as cur:
-            (first,home),(second,actual)=shelves(cur,"SH01","SH02")
+            (first,home),(second,actual)=shelves(cur,"SH1","SH10")
+            site = cur.execute('SELECT site_id FROM spaces WHERE id=%s', (first,)).fetchone()['site_id']
         connection.execute("UPDATE aggregations SET assigned_space_id=%s,current_space_id=%s WHERE id=%s",(first,second,record['aggregation_id']))
         hold = connection.execute("INSERT INTO holds(code,name,valid_from,owner_user_id,preserve_resource_state) VALUES('CACHE','Cache hold',now()-interval '1 day',1,true) RETURNING id").fetchone()[0]
         connection.execute('INSERT INTO hold_aggregation_assignments(hold_id,aggregation_id) VALUES(%s,%s)', (hold, record['aggregation_id']))
         # Same hold both directly and by inheritance must still count only once.
         connection.execute('INSERT INTO hold_record_assignments(hold_id,record_id) VALUES(%s,%s)', (hold, record['id']))
     for field, operator, value in [('on_effective_hold', 'eq', True), ('resource_state_changes_blocked', 'eq', True),
-                                    ('effective_hold_id', 'eq', hold), ('effective_assigned_location', 'eq', home),
-                                    ('effective_current_location', 'eq', actual)]:
+                                    ('effective_hold_id', 'eq', hold), ('effective_assigned_location', 'eq', first),
+                                    ('effective_assigned_location', 'within', first),
+                                    ('effective_assigned_location', 'not_within', second),
+                                    ('effective_current_location', 'eq', second),
+                                    ('effective_current_location', 'in', [first, second]),
+                                    ('effective_current_location', 'not_in', [first]),
+                                    ('effective_current_location', 'ne', first),
+                                    ('effective_current_location', 'not_within', first),
+                                    ('effective_current_location', 'within', site)]:
         payload = {'where': {'field': field, 'operator': operator, 'value': value}}
         expected = post(client, resource + '/search', payload)
         cached = post(client, resource + '/search', {**payload, 'tab_id': str(uuid4())})
@@ -194,6 +202,51 @@ def test_inherited_hold_and_location_criteria_keep_canonical_values(client, reco
             item.pop('_capabilities', None)
             assert 'effective_hold_ids' not in item
         assert cached['items'] == expected['items'] and cached['total'] == expected['total'] == 1
+    path = resource + '/advanced-search'
+    for field, operator, value in [('effective_current_location', 'within', first),
+                                   ('effective_current_location', 'eq', site),
+                                   ('effective_assigned_location', 'eq', second),
+                                   ('effective_assigned_location', 'not_within', site)]:
+        where = {'field': field, 'operator': operator, 'value': value}
+        assert post(client, path, {'where': where, 'tab_id': str(uuid4())})['total'] == 0
+
+    where = {'and': [{'field': 'effective_current_location', 'operator': 'within', 'value': site},
+                     {'field': 'effective_assigned_location', 'operator': 'in', 'value': [first, second]}]}
+    saved = client.post('/api/v1/saved-searches', json={
+        'name': 'Storage', 'definition': {'resource_type': resource[:-1], 'request': {'where': where}},
+    })
+    assert saved.status_code == 201, saved.text
+    assert saved.json()['definition']['request']['where'] == where
+    execute = f"saved-searches/{saved.json()['id']}/execute"
+    with psycopg.connect(os.environ['DATABASE_URL']) as connection:
+        connection.execute("UPDATE spaces SET code='RECODED' WHERE id=%s", (site,))
+    resolved = client.get('/api/v1/physical-spaces/addresses', params={'space_id': [first, second]}).json()
+    assert {row['address'] for row in resolved['items']} == {'RECODED/SH1', 'RECODED/SH10'}
+    assert post(client, execute, {'tab_id': str(uuid4())})['total'] == 1
+    from .test_phase7_mutation_authorization import _grant_principal
+    _, other_role = _grant_principal({"spaces.administer"})
+    with psycopg.connect(os.environ['DATABASE_URL']) as connection:
+        connection.execute("INSERT INTO space_site_grants(site_id,role_id,permission_code) VALUES(%s,%s,'spaces.administer')", (site, other_role))
+        connection.execute("DELETE FROM space_site_grants WHERE site_id=%s AND role_id=1", (site,))
+    assert post(client, execute, {'tab_id': str(uuid4())})['total'] == 0
+    assert post(client, path, {'where': where})['total'] == 0
+
+
+def test_space_operators_are_specific_to_the_two_effective_locations(client):
+    for resource in ('records','aggregations'):
+        path = f'/api/v1/{resource}/advanced-search'
+        for operator in ('within', 'not_within'):
+            for field in ('title', 'id', 'medium', 'date_created'):
+                where = {'field': field, 'operator': operator, 'value': 1}
+                assert client.post(path, json={'where': where}).status_code == 422
+        for field in ('effective_current_location', 'effective_assigned_location'):
+            for operator, value in [('contains_ci', 'RM1'), ('starts_with_ci', 'RM1'), ('ends_with_ci', 'RM1'),
+                                    ('eq', 'RM1'), ('within', -2), ('not_within', [1]), ('within', True),
+                                    ('in', [1, '2']), ('not_in', [1] * 101), ('eq', 0), ('eq', 2**63)]:
+                where = {'field': field, 'operator': operator, 'value': value}
+                response = client.post(path, json={'where': where})
+                assert response.status_code == 422, (where, response.text)
+
 
 
 def test_multiple_full_text_leaf_scores_and_same_component_scope_are_preserved(client, record):

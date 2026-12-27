@@ -666,6 +666,20 @@
     "is_html": false
   },
   {
+    "message_key": "advanced_search.operator.is_not_within",
+    "context_group": "advanced_search.operator",
+    "default_text": "is not within",
+    "semantic_meaning": "The location is outside the selected space and all its descendants.",
+    "common_locations": [
+      "Advanced Search · Current location and Assigned location"
+    ],
+    "translator_guidance": "Use physical storage terms. The location is outside the selected space and all its descendants.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "is not within",
+    "is_html": false
+  },
+  {
     "message_key": "advanced_search.operator.is_one_of",
     "context_group": "advanced_search.operator",
     "default_text": "is one of",
@@ -677,6 +691,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "is one of",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.operator.is_within",
+    "context_group": "advanced_search.operator",
+    "default_text": "is within",
+    "semantic_meaning": "The location is the selected space or a space below it in the storage hierarchy.",
+    "common_locations": [
+      "Advanced Search · Current location and Assigned location"
+    ],
+    "translator_guidance": "Use physical storage terms. The location is the selected space or a space below it in the storage hierarchy.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "is within",
     "is_html": false
   },
   {
@@ -792,6 +820,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Identifier",
+    "is_html": false
+  },
+  {
+    "message_key": "advanced_search.space.selection",
+    "context_group": "advanced_search.space",
+    "default_text": "Selected locations",
+    "semantic_meaning": "Expand the list to check or remove locations from this condition.",
+    "common_locations": [
+      "Advanced Search · Current location and Assigned location"
+    ],
+    "translator_guidance": "Use physical storage terms. Expand the list to check or remove locations from this condition.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected locations",
     "is_html": false
   },
   {

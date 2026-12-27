@@ -18,6 +18,20 @@ def saved_search_dialog(page):
     return card
 
 
+def open_named(page, name):
+    page.click(page.t('webui.select_advanced_search.button.open_saved_search_8bef667f'))
+    dialog = saved_search_dialog(page)
+    card = page.wait.until(lambda _: next((c for c in page.visible('.q-card',dialog)
+        if any(plain(label.text)==name for label in c.find_elements('css selector','.font-semibold'))), False))
+    page.click(page.t('webui.load_saved_page.button.open_2606a7e0'),card)
+    page.wait.until(lambda _:not page.visible('.q-dialog__inner > .q-card'))
+
+
+def result_ids(page, resource):
+    prefix = f'compact-result-{resource}-'
+    return [int(e.get_attribute('id').removeprefix(prefix)) for e in page.visible('.compact-result-item')]
+
+
 def check_advanced_search(page):
     roles=page.api.get('/api/v1/saved-searches/audience-options/roles',params={'q':'admin','limit':25,'offset':0});roles.raise_for_status()
     role=roles.json()['items'][0]['id']
@@ -70,19 +84,9 @@ with psycopg.connect(url) as c:
     def read_saved(identifier):
         response=page.api.get(f'/api/v1/saved-searches/{identifier}');response.raise_for_status()
         return response.json()
-    def open_named(name):
-        click('webui.select_advanced_search.button.open_saved_search_8bef667f')
-        d=saved_search_dialog(page)
-        card=page.wait.until(lambda _:next((c for c in page.visible('.q-card',d)
-            if any(plain(label.text)==name for label in c.find_elements('css selector','.font-semibold'))),False))
-        click('webui.load_saved_page.button.open_2606a7e0',card);closed()
     def expected_results(identifier):
         response=page.api.post(f'/api/v1/saved-searches/{identifier}/execute',json={'limit':25,'offset':0})
         response.raise_for_status();return response.json()
-    def result_ids(resource):
-        prefix=f'compact-result-{resource}-'
-        return [int(e.get_attribute('id').removeprefix(prefix)) for e in page.visible('.compact-result-item')]
-
     for language in ('en','ar'):
         if page.language!=language:page.settings();page.language_change(language)
         for resource in ('records','aggregations'):
@@ -96,7 +100,7 @@ with psycopg.connect(url) as c:
                 response=page.api.post('/api/v1/saved-searches',json=request);response.raise_for_status();saved=response.json()
                 identifier=saved['id'];assert saved['definition']['request']['where']==leaf
                 expected=expected_results(identifier);assert expected['items']
-                page.drawer('advanced_search');page.one('.advanced-search-page');open_named(name)
+                page.drawer('advanced_search');page.one('.advanced-search-page');open_named(page, name)
                 page.wait.until(lambda _:page.field(page.t(value)).get_attribute('value')=='Test')
                 assert read_saved(identifier)['definition']==saved['definition']
                 assert read_saved(identifier)['version']==saved['version']
@@ -107,7 +111,7 @@ with psycopg.connect(url) as c:
                 page.drawer('advanced_search');page.one('.advanced-search-page')
                 started=len(page.events())
                 click('webui.select_advanced_search.button.search_97989f23',page.one('.advanced-search-submit-row'))
-                page.wait.until(lambda _:result_ids(resource)==[item['id'] for item in expected['items']])
+                page.wait.until(lambda _:result_ids(page, resource)==[item['id'] for item in expected['items']])
                 assert any(e['path']==f'/api/v1/saved-searches/{identifier}/execute' and e['status']==200 for e in page.events()[started:])
                 edited=expected['items'][0]['title'];assert edited!='Test'
                 page.fill(page.t(value),edited)
@@ -119,11 +123,11 @@ with psycopg.connect(url) as c:
                 assert updated['definition']['resource_type']==saved['definition']['resource_type']
                 assert updated['definition'].get('max_results')==saved['definition'].get('max_results')
                 assert updated['audience_mode']==saved['audience_mode'] and updated['owner_user_id']==saved['owner_user_id']
-                open_named(name)
+                open_named(page, name)
                 page.wait.until(lambda _:page.field(page.t(value)).get_attribute('value')==edited)
                 expected=expected_results(identifier)
                 click('webui.select_advanced_search.button.search_97989f23',page.one('.advanced-search-submit-row'))
-                page.wait.until(lambda _:result_ids(resource)==[item['id'] for item in expected['items']])
+                page.wait.until(lambda _:result_ids(page, resource)==[item['id'] for item in expected['items']])
                 capture(f'bare-{resource}-saved-reopened');page.errors()
                 page.report.setdefault('bare_condition_reopening',[]).append({'resource':resource,'language':language,
                     'stored_definition_unchanged_on_open':True,'clean_navigation':True,
@@ -157,15 +161,15 @@ with psycopg.connect(url) as c:
             page.settings();page.language_change(language)
         with page.check('advanced paging keeps the submitted saved query until Search is clicked'):
             page.drawer('advanced_search');page.one('.advanced-search-page')
-            open_named('Pagination draft fixture')
+            open_named(page, 'Pagination draft fixture')
             search='webui.select_advanced_search.button.search_97989f23'
             next_page='webui.select_advanced_search.accessible_name.next_page_d75b42e2'
             click(search,page.one('.advanced-search-submit-row'))
-            page.wait.until(lambda _:result_ids('aggregations')==fixture_ids[:25])
+            page.wait.until(lambda _:result_ids(page, 'aggregations')==fixture_ids[:25])
             page.fill(page.t(value),'Pageguard fixture 26')
             started=len(page.events())
             click(next_page)
-            page.wait.until(lambda _:result_ids('aggregations')==fixture_ids[25:])
+            page.wait.until(lambda _:result_ids(page, 'aggregations')==fixture_ids[25:])
             requests=page.events()[started:]
             assert [e['path'] for e in requests if e['method']=='POST']==[
                 f'/api/v1/saved-searches/{paging_query_id}/execute',
@@ -174,7 +178,7 @@ with psycopg.connect(url) as c:
             capture('pending-criteria-page-two')
             started=len(page.events())
             click(search,page.one('.advanced-search-submit-row'))
-            page.wait.until(lambda _:result_ids('aggregations')==fixture_ids[-1:])
+            page.wait.until(lambda _:result_ids(page, 'aggregations')==fixture_ids[-1:])
             assert [e['path'] for e in page.events()[started:] if e['method']=='POST']==['/api/v1/aggregations/advanced-search']
             assert not page.button(page.t(next_page)).is_enabled()
             click('webui.select_advanced_search.button.reset_507afbb7',page.one('.advanced-search-submit-row'))
@@ -286,3 +290,136 @@ with psycopg.connect(url) as c:
             page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
             page.wait.until(lambda _:not page.visible(".q-dialog__inner > .q-card"))
             page.errors()
+
+
+def check_location_conditions(page):
+    """Check selection, paging, restoration and operator changes in both directions."""
+    def space(address):
+        response = page.api.get('/api/v1/physical-spaces/find', params={'q':address, 'spaces_only':True})
+        response.raise_for_status()
+        return response.json()['direct']['id']
+
+    first = space('LOOKUP/RM1/SH1')
+    other = space('LOOKUP/RM10/SH7')
+    expected = {}
+    for resource, field in [('records','effective_current_location'), ('aggregations','effective_assigned_location')]:
+        number = '2026/047/EN' if resource == 'records' else 'PACK-en'
+        match = page.api.post(f'/api/v1/{resource}/advanced-search', json={'where': {
+            'field': resource[:-1] + '_number', 'operator': 'eq', 'value': number}})
+        match.raise_for_status()
+        assert match.json()['total'] == 1
+        expected[resource] = [match.json()['items'][0]['id']]
+        name = 'Location ' + resource
+        saved = page.api.post('/api/v1/saved-searches', json={'name': name, 'audience_mode': 'private',
+            'definition': {'resource_type':resource[:-1], 'request': {'where': {
+                'field':field, 'operator':'in', 'value':[first,other]}}}})
+        saved.raise_for_status()
+
+    def entry(address):
+        return page.wait.until(lambda _: next((button for button in page.visible('[data-space-option]')
+            if plain(button.get_attribute("aria-label")).endswith(" · " + address)), False), address)
+
+    def pick():
+        page.activate(page.one('[data-browse-spaces]'))
+        dialog = page.one('[data-space-search-dialog]')
+        entry('LOOKUP')
+        return dialog
+
+    def option(address):
+        page.activate(entry(address))
+
+    def operator(key):
+        select = page.visible('.advanced-search-condition .q-select')[2]
+        page.activate(select)
+        # The Arabic negative labels end with the complete positive label.
+        label = page.t('advanced_search.operator.' + key)
+        choice = page.wait.until(lambda _: next((item for item in page.visible('.q-menu .q-item')
+                                                 if plain(item.text) == label), False))
+        page.activate(choice)
+        page.wait.until(lambda _:not page.visible('.q-menu'))
+
+    def closed():
+        page.wait.until(lambda _: not page.visible('[data-space-search-dialog]'))
+
+    def check_order(dialog):
+        layout = page.driver.execute_script("""
+            const card = arguments[0], option = card.querySelector('[data-space-option]');
+            const header = card.firstElementChild, icon = option.querySelector('i');
+            const before = element => element.getBoundingClientRect().left;
+            const button = card.querySelector('[data-select-branch]');
+            return {width: innerWidth, direction: getComputedStyle(card).direction,
+                    header: getComputedStyle(header).flexDirection,
+                    line: getComputedStyle(icon.parentElement).flexDirection,
+                    titleX: before(header.firstElementChild), closeX: before(header.lastElementChild),
+                    iconX: before(icon), addressX: before(option.querySelector('[dir=ltr]')),
+                    selectX: before(button)};
+        """, dialog)
+        page.report.setdefault('location_layout', []).append(layout)
+        rtl = page.language == 'ar'
+        assert layout['direction'] == ('rtl' if rtl else 'ltr'), layout
+        assert (layout['titleX'] > layout['closeX']) == rtl, layout
+        assert (layout['iconX'] > layout['addressX']) == rtl, layout
+        assert (layout['addressX'] > layout['selectX']) == rtl, layout
+
+    for language in ('en','ar'):
+        if page.language != language:
+            page.settings()
+            page.language_change(language)
+        for resource in ('records','aggregations'):
+            with page.check('Location picker and hierarchy · '+language+' · '+resource):
+                page.drawer('advanced_search')
+                page.one('.advanced-search-page')
+                open_named(page, 'Location ' + resource)
+                page.wait.until(lambda _: 'LOOKUP/RM1/SH1' in page.one('[data-browse-spaces]').text)
+                dialog = pick()
+                option('LOOKUP')
+                option('LOOKUP/RM1')
+                entry('LOOKUP/RM1/SH1')
+                page.click(page.t('spaces.ui.next'),dialog)
+                option('LOOKUP/RM1/SH7')
+                page.activate(page.one('[data-apply-spaces]'))
+                closed()
+                page.wait.until(lambda _: '+2' in page.one('[data-browse-spaces]').text)
+                operator('is_within')
+                dialog = pick()
+                query = page.field(page.t('spaces.ui.search_space_address'))
+                page.activate(query)
+                query.send_keys('RM1',Keys.ENTER)
+                entry('LOOKUP/RM1')
+                page.check_dialog_field_layout(dialog)
+                check_order(dialog)
+                page.capture('location-picker-'+resource+'-'+language,target=dialog)
+                if resource == 'records' and page.args.browser == 'chrome':
+                    from tools.webui_browser_shell import record_resize_notifications
+                    page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                        "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
+                    try:
+                        page.wait.until(lambda _:page.driver.execute_script("""
+                            const card = arguments[0];
+                            return innerWidth === 375 && card.scrollWidth <= card.clientWidth + 1 &&
+                                card.getBoundingClientRect().width <= innerWidth;
+                        """, dialog))
+                        page.check_dialog_field_layout(dialog)
+                        check_order(dialog)
+                        page.capture('location-picker-narrow-'+language,target=dialog)
+                    finally:
+                        page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                        page.driver.execute_async_script("""
+                            const done = arguments[0];
+                            requestAnimationFrame(() => requestAnimationFrame(() => done()));
+                        """)
+                        record_resize_notifications(page)
+                item = entry('LOOKUP/RM1')
+                page.activate(page.one('[data-select-branch]',scope=item.find_element('xpath','..')))
+                closed()
+                page.one('[data-browse-spaces]','LOOKUP/RM1')
+                page.click(page.t('webui.select_advanced_search.button.search_97989f23'),
+                           page.one('.advanced-search-submit-row'))
+                page.wait.until(lambda _:result_ids(page, resource) == expected[resource])
+                page.activate(page.one('[data-clear-space]'))
+                page.wait.until(lambda _:not page.visible('[data-clear-space]'))
+                operator('is_empty')
+                page.wait.until(lambda _:not page.visible('[data-browse-spaces]'))
+                page.click(page.t('webui.select_advanced_search.button.reset_507afbb7'),
+                           page.one('.advanced-search-submit-row'))
+                page.errors()

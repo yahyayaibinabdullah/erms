@@ -33,11 +33,22 @@ def test_find_spaces_and_boxes(client):
         page = find(client, "sh1", limit=1, offset=index).json()
         assert page["items"] == [match] and page["has_more"] == (index < 2) and page["total"] == 3
     assert find(client, "sh1", offset=9).json()["total"] == 3
+    # Exclude the box at the same address before the count and page limit.
+    spaces = [item for item in matches["items"] if item["kind"] == "space"]
+    for index, space in enumerate(spaces):
+        page = find(client, "sh1", spaces_only=True, limit=1, offset=index).json()
+        assert page["items"] == [{**space, "is_terminal": True}]
+        assert page["total"] == 2 and page["has_more"] == (index == 0)
+    assert find(client, "رف الرسائل", spaces_only=True).json()["items"][0]["address"] == path
+    assert not find(client, one["code"], spaces_only=True).json()["items"][0]["is_terminal"]
+    assert find(client, box["code"], spaces_only=True).json()["items"] == []
     assert find(client, "missing").json()["items"] == []
     space_label = client.post(f"{BASE}/labels/space/{a}").json()["payload"]
     box_label = client.post(f"{BASE}/labels/box/{box['id']}").json()["payload"]
     for label, kind, key in [(box_label, "box", box["id"]), (space_label, "space", a)]:
         assert find(client, label.lower()).json()["direct"] == {"kind":kind, "id":key}
+    assert find(client, space_label, spaces_only=True).json()["items"][0]["address"] == path
+    assert find(client, box_label, spaces_only=True).status_code == 404
     retire = client.post(f"{BASE}/labels/space/{a}/retire", json={"identifier":str(UUID(space_label.split("-")[2]))})
     assert retire.status_code == 200
     for label in (space_label, "W1-S-"+uuid4().hex, "W1-S-invalid",
@@ -59,7 +70,21 @@ def test_finder_checks_scope_before_paging_or_opening_details(client):
                    (site["id"],viewer))
     rows = find(client, "sh1", limit=1).json()
     assert rows["total"] == 1 and rows["items"][0]["id"] == shelf
+    visible = find(client, "sh1", spaces_only=True, limit=1).json()
+    assert visible["total"] == 1 and visible["items"][0]["id"] == shelf
+    assert not visible["has_more"]
+    assert find(client, other["code"], spaces_only=True).json()["total"] == 0
     for term in [staged["code"], other["code"]]:
         assert find(client, term).json()["items"] == []
     for label in labels:
         assert find(client, label).status_code == 404
+        assert find(client, label, spaces_only=True).status_code == 404
+
+    def addresses(ids):
+        return client.get(BASE + "/addresses", params={"space_id": ids})
+
+    assert addresses([shelf, hidden]).json()["items"] == [{"id": shelf, "address": site["code"] + "/SH1"}]
+    assert addresses([hidden]).json()["items"] == []
+    assert addresses([shelf] * 101).status_code == 422
+    for invalid in (0, -2, 2**63):
+        assert addresses([shelf, invalid]).status_code == 422

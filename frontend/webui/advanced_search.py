@@ -6,6 +6,7 @@ from .advanced_search_model import ADVANCED_SEARCH_FIELDS
 from .advanced_search_model import ADVANCED_SEARCH_RETENTION_FIELDS
 from typing import Any
 from .api_client import ApiError
+from .advanced_search_spaces import render_space_condition
 from .advanced_search_date_controls import SearchDateInput, render_search_dates
 from .type_controls import t as type_text
 from .advanced_search_model import typed_field_ids, workspace_sort
@@ -875,7 +876,10 @@ def build_advanced_search(
                         node["operator"] = operator_name
                         operator_control = ui.select(operators, value=operator_name, label=render_message("webui.render_condition.select.operator_e4a90ad3")).props("outlined dense options-dense").classes("min-w-44")
                         if operator_name not in {"is_null", "is_not_null"}:
-                            if field_kind == "datetime":
+                            if field_kind == "space":
+                                render_space_condition(api, node, update_search_enabled, error_message, search_session_is_current)
+                                value_control = None
+                            elif field_kind == "datetime":
                                 date_fields.setdefault(field_name, []).extend(render_search_dates(node, update_search_enabled))
                                 value_control = None
                             elif field_kind == "boolean":

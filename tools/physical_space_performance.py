@@ -3,6 +3,7 @@ import json
 from math import ceil
 from statistics import median
 from time import perf_counter
+from uuid import uuid4
 from unittest.mock import patch
 
 import psycopg
@@ -97,6 +98,10 @@ def seed(connection):
 
 def exercise(url, output, repeats, *, advance_workers=None):
     from backend.services.api.main import app
+    from backend.services.api.schemas import SearchRequest
+    from backend.services.api.search import canonicalize_search_request
+    from backend.services.api.search_cache import _statement
+    from backend.services.api.search_execution import search_sql_execution
     from tools.check_search_performance import PASSWORD
     base="/api/v1/physical-spaces"
     samples=[]
@@ -174,6 +179,8 @@ def exercise(url, output, repeats, *, advance_workers=None):
             ("Packing children", {"parent_id":packed[0]}, packed[1:]),
         )
         def page_limit(label, endpoint):
+            if label.startswith("Location picker"):
+                return 6
             if label.startswith(("Child selector", "Packing ")):
                 return 4
             if label.startswith("Manual "):
@@ -231,6 +238,9 @@ def exercise(url, output, repeats, *, advance_workers=None):
                 *((label,"/boxes",params,order if identity=="reader" else [],200)
                   for label,params,order in directory_cases),
                 ("box prefix","/boxes",{"q":"BX000"},directory if identity=="reader" else [],200),
+                ("Location picker Sites","/nodes",{},sites if identity=="reader" else [],200),
+                ("Location picker results","/find",{"q":"Room 99","spaces_only":True},repeated_rooms if identity=="reader" else [],200),
+                ("Location picker empty","/find",{"q":"BX000","spaces_only":True},[],200),
                 ("finder repeated room names","/find",{"q":"Room 99"},repeated_rooms if identity=="reader" else [],200),
                 ("finder boxes","/find",{"q":"BX000"},directory if identity=="reader" else [],200),
                 ("finder no match","/find",{"q":"not a storage designation"},[],200),
@@ -324,6 +334,38 @@ def exercise(url, output, repeats, *, advance_workers=None):
                                            for row in data["items"])
                             assert actual == wanted, (identity, label, page, actual, wanted)
                             assert data["has_more"]==((page+1)*page_size<len(expected)), (identity,label,page,len(expected))
+            # Restore a saved condition with the maximum number of selected spaces.
+            label = "Location addresses"
+            expected = sorted(shelves[:100]) if identity == "reader" else []
+            expectations[identity+"/"+label] = expected
+            for repeat in range(repeats):
+                started = perf_counter()
+                response = client.get(base+"/addresses", params={"space_id": shelves[:100]})
+                samples.append(dict(identity=identity,query=label,page=0,seconds=perf_counter()-started,
+                                    repeat=repeat,params={"space_id":shelves[:100]}))
+                assert response.status_code == 200, response.text
+                assert [row["id"] for row in response.json()["items"]] == expected
+            # The same 56 aggregations have a current space and an assigned home.
+            location_conditions = {}
+            for side, operator, value in (("current","within",rooms[0]), ("assigned","in",shelves[:100]),
+                                          ("current","eq",shelves[0]), ("assigned","not_within",rooms[1])):
+                label = f"Location {side} {operator}"
+                location_conditions[label] = {"field":f"effective_{side}_location","operator":operator,"value":value}
+                expected = sorted(packed) if identity == "reader" else []
+                expectations[identity+"/"+label] = expected
+                for repeat in range(repeats):
+                    payload = {"where":location_conditions[label],"tab_id":str(uuid4()),"limit":25}
+                    for page in range(max(1,ceil(len(expected)/25))):
+                        payload["offset"] = page*25
+                        started = perf_counter()
+                        response = client.post("/api/v1/aggregations/advanced-search",json=payload)
+                        samples.append(dict(identity=identity,query=label,page=page,seconds=perf_counter()-started,
+                                            repeat=repeat,params=payload["where"]))
+                        assert response.status_code == 200, response.text
+                        data = response.json()
+                        assert data["total"] == len(expected), (identity,label,data["total"])
+                        assert [r["id"] for r in data["items"]] == expected[page*25:page*25+25]
+                        payload["search_id"] = data["search_id"]
             for repeat in range(repeats):
                 started=perf_counter()
                 response=client.get(f"{base}/nodes/{sites[0]}")
@@ -392,6 +434,13 @@ def exercise(url, output, repeats, *, advance_workers=None):
             # Collect the plans outside the timed requests and use the same actor.
             actor = db.execute("SELECT id FROM users WHERE email=%s", (identity+"@performance.invalid",)).fetchone()
             db.execute("SELECT set_config('app.user_id',%s,true)", (str(actor["id"]),))
+            for label, condition in location_conditions.items():
+                request = SearchRequest(where=condition, limit=25)
+                canonical = canonicalize_search_request(db, "aggregations", request)
+                statement, values = _statement("aggregations", request, canonical, None, None, 1000)
+                with search_sql_execution(db):
+                    plan = db.execute(psycopg.sql.SQL("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ") + statement, values)
+                    plans[identity+"/"+label] = plan.fetchone()["QUERY PLAN"]
             assert statements
             explain(db,statements,plans)
             queries = []
@@ -431,6 +480,9 @@ def exercise(url, output, repeats, *, advance_workers=None):
                 ("Manual no match","/box-options",{"side":"assigned","q":"no-such-box"}),
                 ("box directory","/boxes",{}),
                 *((label,"/boxes",params) for label,params,_ in directory_cases),
+                ("Location picker results","/find",{"q":"Room 99","spaces_only":True}),
+                ("Location picker empty","/find",{"q":"BX000","spaces_only":True}),
+                ("Location addresses","/addresses",{"space_id":shelves[:100]}),
                 ("finder repeated room names","/find",{"q":"Room 99"}),
                 ("finder boxes","/find",{"q":"BX000"}),
                 ("finder box scan","/find",{"q":box_scan}),
@@ -495,7 +547,7 @@ def exercise(url, output, repeats, *, advance_workers=None):
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
         profile=("Advance booking diagnostic with separate load samples" if advance_workers else
-                 "Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 24 per grid, 50 per tree, history or member page, 25 per legacy selector"),
+                 "Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 6 per location selector, 24 per grid, 50 per tree, history or member page, 25 per legacy selector or search page"),
         sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
