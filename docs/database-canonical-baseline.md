@@ -26,7 +26,7 @@ The fresh installer reads eight SQL files in order.
 3. `database/seeds/messaging.sql` installs the standard messaging privileges.
 4. `database/seeds/hold-notification-producers.sql` registers two legal hold types.
 5. `database/seeds/disposition-notification-producers.sql` registers five disposition types.
-6. `database/seeds/physical-request-notification-producers.sql` registers 22 physical request types.
+6. `database/seeds/physical-request-notification-producers.sql` registers 28 physical request types.
 7. `database/seeds/space-wizard-notification-producers.sql` registers six Site types.
 8. `database/baseline.sql` records the upgrade versions that the schema includes.
    It runs no historical migrations.

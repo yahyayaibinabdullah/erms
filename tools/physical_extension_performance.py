@@ -42,11 +42,11 @@ def prepare(db, login, reader, requester, shelves):
         (last + 1, last + 100),
     )
     now = datetime.now(timezone.utc).replace(microsecond=0)
-    request = requests.submit(
+    request = requests.submit_in_transaction(
         requests.Submit(
             command_id=uuid4(),
             aggregation_ids=list(range(last + 1, last + 101)),
-            recipient_id=requester,
+            recipient_id=reader,
             purpose="Check the return dates",
             starts_at=now - timedelta(hours=1),
             ends_at=now + timedelta(hours=1),
@@ -79,7 +79,7 @@ def prepare(db, login, reader, requester, shelves):
         if action == "extend":
             body["reason"] = "The audit needs five more days"
             body["deadline"] = (now + timedelta(days=9)).isoformat()
-        result = groups.handle(request["id"], loans.Handling(**body), db)
+        result = groups.handle_in_transaction(request["id"], loans.Handling(**body), db)
         assert result["line_ids"] == ids
     db.commit()
     return (
@@ -120,7 +120,7 @@ def exercise(
             login("reader")
             db.execute("SELECT set_config('app.event_source','seeding',true)")
             for version, op in enumerate(("reject_extension", "handover"), 5):
-                result = groups.handle(
+                result = groups.handle_in_transaction(
                     key,
                     loans.Handling(
                         action=op,
@@ -131,12 +131,63 @@ def exercise(
                             else None
                         ),
                         lines=[dict(id=i, version=version) for i in ids],
-                        recipient_id=requester if op == "handover" else None,
+                        recipient_id=reader if op == "handover" else None,
                     ),
                     db,
                 )
                 assert result["line_ids"] == ids
             db.commit()
+            for version, scope, previews, op, explanation in (
+                (7, "mine", ("acknowledge", "non_receipt"), "non_receipt", "Delivery did not arrive"),
+                (8, "staff", ("resend_ack", "redeliver"), "resend_ack", "Located at reception"),
+                (9, "mine", (), "acknowledge", None),
+            ):
+                login("reader")
+                path = endpoint.rsplit("/", 1)[0]
+                params = dict(scope=scope, limit=5, review_offset=0)
+                query = f"physical requests {op} selection"
+                expectations[f"reader/{query}"] = dict(filter=params, ids=ids[:5], selection=ids)
+                for rep in range(repeats):
+                    start = perf_counter()
+                    response = client.get(path, params=params)
+                    samples.append(dict(identity="reader", query=query, page=0, repeat=rep,
+                                        seconds=perf_counter() - start))
+                    assert response.status_code == 200, response.text
+                    rows = response.json()
+                    assert [i["id"] for i in rows["items"]] == ids[:5]
+                    assert [i["id"] for i in rows["receipt_selection"]] == ids
+                    assert all(i["version"] == version and i["selection_total"] == len(ids)
+                               for i in rows["receipt_selection"])
+                # Get the selection plan outside the timed requests.
+                statements = []
+                execute = psycopg.Connection.execute
+
+                def capture(conn, sql, params=None, **kwargs):
+                    if isinstance(sql, str) and "visible_lines AS MATERIALIZED" in sql:
+                        statements.append((sql, params))
+                    return execute(conn, sql, params, **kwargs)
+
+                with patch.object(psycopg.Connection, "execute", capture):
+                    assert client.get(path, params=params).status_code == 200
+                assert len(statements) == 1
+                plans[f"reader/{query}"] = [
+                    db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql, args)
+                    .fetchone()["QUERY PLAN"]
+                    for sql, args in statements
+                ]
+                for preview in previews:
+                    inspect_pages(client, db, login, path + "/handover-items", preview,
+                                  preview, ids, later, repeats, samples, plans, expectations)
+                login("reader")
+                db.execute("SELECT set_config('app.event_source','seeding',true)")
+                fields = dict(command_id=uuid4(), action=op, reason=explanation,
+                              lines=[dict(id=i, version=version) for i in ids])
+                if scope == "mine":
+                    result = groups.recipient_in_transaction(key, groups.Recipient(**fields), db)
+                else:
+                    result = groups.handle_in_transaction(key, loans.Handling(**fields), db)
+                assert result["line_ids"] == ids
+                db.commit()
         inspect_pages(
             client,
             db,
@@ -154,13 +205,13 @@ def exercise(
 
     login("reader")
     db.execute("SELECT set_config('app.event_source','seeding',true)")
-    result = groups.handle(
+    result = groups.handle_in_transaction(
         key,
         loans.Handling(
             action="return_transit",
             command_id=uuid4(),
             reason="Bring the items back to the Site",
-            lines=[dict(id=i, version=7) for i in ids],
+            lines=[dict(id=i, version=10) for i in ids],
         ),
         db,
     )
@@ -171,7 +222,7 @@ def exercise(
         client, db, login, requester, key, ids, repeats, samples, plans, expectations
     )
 
-    for action, version in (("receive", 8), ("reshelve", 9)):
+    for action, version in (("receive", 11), ("reshelve", 12)):
         login("reader")
         query = f"physical requests {action} selection"
         params = dict(scope="staff", limit=5, review_offset=0)
@@ -215,7 +266,7 @@ def exercise(
         if action == "receive":
             login("reader")
             db.execute("SELECT set_config('app.event_source','seeding',true)")
-            result = groups.handle(
+            result = groups.handle_in_transaction(
                 key,
                 loans.Handling(
                     action=action,
@@ -246,7 +297,7 @@ def advance_pages(
         (prior,),
     ).fetchall()
     start = datetime.now(timezone.utc) + timedelta(days=12)
-    future = requests.submit(
+    future = requests.submit_in_transaction(
         requests.Submit(
             command_id=uuid4(),
             aggregation_ids=[u["aggregation_id"] for u in units],
@@ -377,7 +428,9 @@ def inspect_pages(
     expectations,
 ):
     returns = action in ("receive", "reshelve")
-    version = {"recall": 7, "receive": 8, "reshelve": 9}.get(action, 5)
+    delivery = endpoint.endswith("/handover-items")
+    version = {"acknowledge": 7, "non_receipt": 7, "resend_ack": 8, "redeliver": 8,
+               "recall": 10, "receive": 11, "reshelve": 12}.get(action, 5)
     lines = [dict(id=i, version=version) for i in ids]
     cases = (
         ("reader", "summary", {}, []),
@@ -393,7 +446,7 @@ def inspect_pages(
         ("reader", "absent", dict(q="no match"), []),
         ("denied", "pages", {}, []),
     )
-    if action == "handover":
+    if delivery:
         cases = [c for c in cases if c[1] != "group"]
     if action == "receive":
         cases = [c for c in cases if c[1] not in ("group", "summary")]
@@ -443,7 +496,7 @@ def inspect_pages(
                     continue
                 assert result.status_code == 200, result.text
                 data = result.json()
-                if action == "handover":
+                if delivery:
                     assert data["total"] == len(expected), data
                     assert len(data["items"]) <= 5
                 elif returns:
@@ -488,7 +541,7 @@ def inspect_pages(
                     if returns
                     else (
                         "handover_lines AS MATERIALIZED"
-                        if action == "handover"
+                        if delivery
                         else "extension_lines AS MATERIALIZED"
                     )
                 )

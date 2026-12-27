@@ -122,7 +122,7 @@ before each command.
 
 #### New database
 
-The installer registers all 35 types in **Messages → Notification Administration**.
+The installer registers all 41 types in **Messages → Notification Administration**.
 The installer sends no messages and creates no users or configuration versions.
 All types start inactive. The Python installer and its SQL output use the same files.
 
@@ -130,7 +130,7 @@ All types start inactive. The Python installer and its SQL output use the same f
 | --- | ---: | --- | --- |
 | Legal holds | 2 | `--activate-hold-notifications` | [English and Arabic](hold-notification-templates.json) |
 | Disposition | 5 | `--activate-disposition-notifications` | [English and Arabic](disposition-notification-templates.json) |
-| Physical requests | 22 | `--activate-physical-request-notifications` | [English and Arabic](physical-request-notification-templates.json) |
+| Physical requests | 28 | `--activate-physical-request-notifications` | [English and Arabic](physical-request-notification-templates.json) |
 | Site hierarchy and transfers | 6 | `--activate-space-wizard-notifications` | [English and Arabic](space-wizard-notification-templates.json) |
 
 Use any combination of these options. Give the name of the responsible team
@@ -147,7 +147,7 @@ backend/services/api/.venv/bin/python -m backend.services.api.manage_auth bootst
 
 The command checks the new administrator's notification privilege.
 It validates and publishes each template in English and Arabic.
-If you enable all categories, check for 35 active types and 70 published
+If you enable all categories, check for 41 active types and 82 published
 templates. A failure rolls back the account and all activations.
 Correct the cause and repeat administrator setup. The registered types stay
 in the database. The temporary password appears only after success. Keep it private.
@@ -189,7 +189,7 @@ existing templates. API startup checks registrations and makes no changes.
 
 ### Physical request notifications
 
-Use the [category option](#notification-installation) for the 22 types.
+Use the [category option](#notification-installation) for the 28 types.
 Activation gives no approval authority. Each message explains the event and
 the next action. The request card shows only details the reader can access.
 

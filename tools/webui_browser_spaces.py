@@ -1526,11 +1526,81 @@ def check_delivery_location_layout(page, form, language, stage):
     page.wait.until(lambda _:page.driver.execute_script("return innerWidth>390"))
 
 
+def check_physical_request_settings(page, language):
+    """Check the shared delivery calendar in the active language."""
+    from selenium.webdriver.common.keys import Keys
+    from tools.check_webui_browser import plain
+
+    page.settings()
+    page.tab("general")
+    zone = page.one('[data-setting-key="DEFAULT_WORKING_TIMEZONE"]')
+    saved_zone = page.one("input", scope=zone).get_property("value")
+    assert saved_zone
+    page.wait.until(lambda _: not page.visible('[data-setting-key="ACK_REMINDER_HOURS"]'))
+    page.one('[role="heading"]', page.t("settings.general.calendar"))
+    page.capture("general-calendar-" + language)
+    reads = len(page.settings_reads())
+    for field, value in (("WORKING_DAYS", page.t("settings.choice.monday")),
+                         ("WORKING_START_HOUR", "08:00"), ("WORKING_END_HOUR", "15:00")):
+        control = page.one(f'[data-setting-key="{field}"]')
+        assert value in plain(control.text)
+        page.check_dialog_field_layout(control)
+        select = page.one(".q-select .q-field__control", scope=control)
+        page.activate(select)
+        menu = page.one(".q-menu")
+        page.check_dialog_field_layout(control)
+        if field == "WORKING_DAYS":
+            assert len(page.visible(".q-chip", control)) == 4
+            page.wait.until(lambda _: page.t("settings.choice.sunday") in plain(menu.text))
+            page.capture("physical-working-days-" + language)
+        page.driver.switch_to.active_element.send_keys(Keys.ESCAPE)
+        page.wait.until(lambda _: not page.visible(".q-menu"))
+    page.tab("physical_requests")
+    page.one("[data-delivery-timezone]", saved_zone)
+    assert page.t("settings.choice.monday") in plain(page.one("[data-delivery-days]").text)
+    page.one("[data-delivery-hours]", "08:00 – 15:00")
+    page.wait.until(lambda _: not page.visible(
+        '[data-setting-key="DEFAULT_WORKING_TIMEZONE"], [data-setting-key="WORKING_DAYS"]'))
+    for text in ("calendar", "escalation"):
+        page.one('[role="heading"]', page.t("settings.physical_requests." + text))
+    page.capture("physical-calendar-" + language)
+    for field in ("ACK_REMINDER_HOURS", "ACK_ADMIN_DAYS", "ACK_MANAGER_DAYS"):
+        group = page.one(f'[data-setting-key="{field}"]')
+        assert page.t("settings.field." + field.lower() + ".label") in plain(group.text)
+        page.activate(page.one("input", scope=group))
+        page.check_dialog_field_layout(group)
+    page.activate(page.one("[data-edit-calendar]", page.t("settings.physical_requests.edit_calendar")))
+    page.one('[data-setting-key="WORKING_DAYS"]')
+    page.wait.until(lambda _: not page.visible('[data-setting-key="ACK_REMINDER_HOURS"]'))
+    assert plain(page.one('[role=tab][aria-selected=true]').text) == page.t('settings.category.general')
+    assert len(page.settings_reads()) == reads
+
+
 def check_request_queue(page,site,level,contact,language,wording,button):
     from selenium.webdriver.common.by import By
     from selenium.webdriver.common.keys import Keys
 
     from tools.check_webui_browser import plain
+
+    check_physical_request_settings(page, language)
+    if page.args.browser in {"chrome", "edge"}:
+        page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+            "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": False})
+        try:
+            page.wait.until(lambda _: page.driver.execute_script("return innerWidth === 390"))
+            for category in ("general", "physical_requests"):
+                if category == "physical_requests":
+                    page.tab(category)
+                    page.one("[data-delivery-hours]")
+                    page.wait.until(lambda _: not page.visible('[data-setting-key="WORKING_DAYS"]'))
+                for field in page.visible("[data-setting-key]"):
+                    page.check_dialog_field_layout(field)
+                    assert page.driver.execute_script(
+                        "return arguments[0].scrollWidth <= arguments[0].clientWidth + 1", field)
+                page.capture(category + "-calendar-narrow-" + language)
+        finally:
+            page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+        page.wait.until(lambda _: page.driver.execute_script("return innerWidth > 390"))
 
     def check_queue_spacing():
         table = page.one(".erms-page-table")
@@ -1889,6 +1959,14 @@ def check_request_queue(page,site,level,contact,language,wording,button):
         page.wait.until(lambda _:page.one("[data-confirm-handling]",scope=form).is_enabled())
         page.activate(page.one("[data-confirm-handling]",scope=form))
         if action=="handover":
+            pending=page.one('[data-request-detail="awaiting_acknowledgement"]')
+            page.capture("physical-awaiting-receipt-"+language,target=pending)
+            page.activate(page.one("[data-item-action=acknowledge]",scope=pending))
+            receipt=page.one('[data-loan-form="acknowledge"]')
+            assert not page.one("[data-confirm-handling]",scope=receipt).is_enabled()
+            page.activate(page.one("[data-confirm-receipt]",scope=receipt))
+            page.wait.until(lambda _:page.one("[data-confirm-handling]",scope=receipt).is_enabled())
+            page.activate(page.one("[data-confirm-handling]",scope=receipt))
             loan=page.one('[data-request-detail="on_loan"]')
             page.wait.until(lambda _:actual in plain(loan.text) and
                             wording("req_delivery_location").casefold() in plain(loan.text).casefold())
@@ -2056,7 +2134,7 @@ def check_request_queue(page,site,level,contact,language,wording,button):
     assert len(page.visible("[data-group-line]"))==3
     assert len(page.visible("[data-item-dispatch]"))==2
     assert not page.visible("[data-dispatch-stamp], [data-group-action=request_dates]")
-    page.activate(page.one("[data-group-history] .q-item"))
+    request_click(page, lambda: page.one("[data-group-history] .q-item"))
     page.wait.until(lambda _:"GROUP-"+language in page.one("[data-group-history]").text)
     button("req_staff",page.one("[data-request-group]"))
     page.activate(page.one('.q-tab[name=mine], [data-mine]'))
@@ -2232,15 +2310,48 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
         request_click(page, lambda:page.one(target.format("staff"),title))
         return page.one(f'[data-request-group="{delivery.json()["id"]}"]')
 
+    def recipient_delivery(count, report=False):
+        wait_for_notices()
+        button("req_staff",page.one("[data-request-group]"))
+        page.wait.until(lambda _:not page.visible("[data-request-group]"))
+        request_click(page,lambda:page.one("[data-mine]"))
+        request_click(page,lambda:page.one(target.format("mine"),title))
+        if report:
+            request_click(page,lambda:action("non_receipt",count))
+            report_form=page.one('[data-loan-form="non_receipt"]')
+            assert not page.one("[data-confirm-handling]",scope=report_form).is_enabled()
+            page.one("textarea",scope=report_form).send_keys("No delivery at reception" if language=="en" else "لم تصل الوثائق إلى الاستقبال")
+            page.check_dialog_field_layout(report_form)
+            page.capture("physical-non-receipt-"+language,target=report_form)
+            confirm_reopened(report_form)
+            page.wait.until(lambda _:wording("req_delivery_disputed") in plain(page.one("[data-request-group]").text))
+        else:
+            request_click(page,lambda:action("acknowledge",count))
+            ack=page.one('[data-loan-form="acknowledge"]')
+            assert not page.visible("textarea",ack)
+            if count>5:
+                request_click(page,lambda:page.one("[data-acknowledge-toggle]",scope=ack))
+                page.one("[data-acknowledge-table]",scope=ack)
+            page.activate(page.one("[data-confirm-receipt]",scope=ack))
+            page.capture("physical-acknowledge-"+str(count)+"-"+language,target=ack)
+            confirm_reopened(ack)
+            action("return_transit",count if count<=5 else 5)
+        wait_for_notices()
+        button("req_mine",page.one("[data-request-group]"))
+        page.wait.until(lambda _:not page.visible("[data-request-group]"))
+        request_click(page,lambda:page.one("[data-staff]"))
+        request_click(page,lambda:page.one(target.format("staff"),title))
+        page.one("[data-request-group]")
+
     request_click(page, lambda: action("handover",2))
     selector='[data-loan-form="handover"]'
     form=page.one(selector)
     assert len(page.visible(".q-checkbox",form))==1
-    page.one("[data-delivery-location]","Building 8",form)
+    assert "Building 8" in plain(page.one("[data-delivery-location]",scope=form).text)
     request_click(page,lambda:page.one("[data-edit-location]",scope=form))
     page.one("textarea",scope=form).send_keys(" change")
     request_click(page,lambda:page.one("[data-cancel-location]",wording("req_cancel_location_edit"),form))
-    page.one("[data-delivery-location]","Building 8",form)
+    assert "Building 8" in plain(page.one("[data-delivery-location]",scope=form).text)
     assert not page.visible("textarea",form)
     check=page.one("[data-verify-delivery]",scope=form)
     assert check.get_attribute("aria-checked")=="false"
@@ -2262,7 +2373,20 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     page.wait.until(lambda _:not page.visible(selector))
     page.one(f'[data-request-group="{delivery.json()["id"]}"]')
     current=page.api.get(path,params=dict(scope="staff")).json()["items"]
-    assert len(current)==2 and all(r["state"]=="on_loan" and r["taken_to"]=="Building 8" for r in current)
+    assert len(current)==2 and all(r["state"]=="awaiting_acknowledgement" and r["taken_to"]=="Building 8" for r in current)
+    recipient_delivery(2,report=True)
+    action("redeliver",2)
+    request_click(page,lambda:action("resend_ack",2))
+    resolution=page.one('[data-loan-form="resend_ack"]')
+    assert not page.one("[data-confirm-handling]",scope=resolution).is_enabled()
+    page.one("textarea",scope=resolution).send_keys("Located at reception" if language=="en" else "عُثر عليها في الاستقبال")
+    page.check_dialog_field_layout(resolution)
+    page.capture("physical-resend-ack-"+language,target=resolution)
+    confirm_reopened(resolution)
+    page.wait.until(lambda _:wording("req_awaiting_acknowledgement") in plain(page.one("[data-request-group]").text))
+    recipient_delivery(2)
+    current=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert all(r["state"]=="on_loan" and r["taken_to"]=="Building 8" for r in current)
     loan_command("extend",deadline="2030-01-15T09:00Z")
     view=reopen()
     assert not page.visible("[data-group-action=recall]",view)
@@ -2431,7 +2555,11 @@ def check_loan_decisions(page,units,contact,language,wording,button,action,targe
     confirm_reopened(form)
     page.wait.until(lambda _:not page.visible('[data-loan-form="handover"]'))
     latest=page.api.get(path,params=dict(scope="staff")).json()["items"]
-    assert len(latest)==6 and all(r["state"]=="on_loan" for r in latest)
+    assert len(latest)==6 and all(r["state"]=="awaiting_acknowledgement" for r in latest)
+    page.wait.until(lambda _:wording("req_awaiting_acknowledgement") in plain(page.one("[data-request-group]").text))
+    recipient_delivery(6)
+    latest=page.api.get(path,params=dict(scope="staff")).json()["items"]
+    assert all(r["state"]=="on_loan" for r in latest)
     # Wait for the delivery notices before the next language starts.
     page.one(f'[data-request-group="{group}"] [data-group-action=recall]')
     wait_for_notices()

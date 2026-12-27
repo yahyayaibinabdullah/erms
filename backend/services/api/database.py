@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from contextlib import contextmanager
 
 from psycopg import Connection
 from psycopg.rows import dict_row
@@ -87,6 +88,12 @@ def _get_connection(consistent=False) -> Generator[Connection, None, None]:
 
 def get_connection() -> Generator[Connection, None, None]:
     yield from _get_connection()
+
+
+@contextmanager
+def consistent_transaction():
+    """Let the caller handle serialization errors after rollback."""
+    yield from _get_connection(consistent=True)
 
 
 def get_consistent_connection() -> Generator[Connection, None, None]:

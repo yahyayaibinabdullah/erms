@@ -62,13 +62,16 @@ def main():
     parser.add_argument('--preview', action='store_true')
     parser.add_argument('--pdf-workbook', type=Path, help='200-page DOCX with a sibling PDF for the paired preview benchmark')
     parser.add_argument('--office-fixtures', type=Path, help='Directory containing benchmark.docx, .xlsx and .pptx')
+    parser.add_argument('--office-service', action='store_true', help='Test the deployed pool with PDF.js')
+    parser.add_argument('--office-compare', action='store_true',
+                        help='Alternate command and embedded PyUNO previews in the disposable service pool')
     parser.add_argument('--office-workers', type=int, choices=(0, 1, 2, 3), default=0,
                         help='Resident workers in the disposable office-pool scope; zero uses the current converter')
     parser.add_argument('--pdf-baseline', action='store_true', help='Measure the historical base64 preview in the PDF benchmark')
     parser.add_argument('--fixed-fixture', action='store_true',
                         help='Use dated synthetic records, paged branches and published Arabic for browser baselines')
     parser.add_argument('--browser', choices=['chrome', 'edge', 'firefox', 'safari'])
-    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
+    parser.add_argument('--browser-scope', choices=['full', 'navigation', 'keyboard', 'shell', 'session', 'resource-types', 'creation-buttons', 'type-role-removal', 'relationships', 'audit', 'collections', 'collection-paging', 'classification', 'security', 'login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'picklist-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'], default='full',
                         help='Subset runs supplement, rather than replace, full browser acceptance')
     parser.add_argument('--maildev', action='store_true',
                         help='Verify local SMTP delivery through the repository-managed MailDev instance')
@@ -81,6 +84,8 @@ def main():
     parser.add_argument('--webui-python', default=str(local_python if local_python.exists() else sys.executable))
     parser.add_argument('pytest_args', nargs='*')
     args = parser.parse_args()
+    if args.office_compare:
+        args.office_service = True
     if args.translation_cycles < 0 or (args.translation_cycles and
             (not args.browser or args.browser_scope != 'entity-translations')):
         parser.error('translation cycles require a browser and the entity-translations scope')
@@ -88,7 +93,9 @@ def main():
         if args.browser != 'chrome' or not args.office_fixtures or not all(
                 (args.office_fixtures / ('benchmark.' + ext)).is_file() for ext in ('docx', 'xlsx', 'pptx')):
             parser.error('office-pool requires Chrome and the three files from office_preview_benchmark/fixtures.py')
-    elif args.office_fixtures or args.office_workers:
+        if args.office_service and not args.office_workers:
+            parser.error('The service pool requires at least one Office worker')
+    elif args.office_fixtures or args.office_workers or args.office_service:
         parser.error('office benchmark options require the office-pool scope')
     if args.browser_scope == 'pdf-performance' and args.browser != 'chrome':
         parser.error('The PDF memory benchmark uses Chrome process IDs; pass --browser chrome')
@@ -103,6 +110,9 @@ def main():
         args.fixed_fixture = True
     output = (args.output or ROOT / '.runtime/webui-integration' / uuid4().hex).resolve()
     output.mkdir(parents=True, exist_ok=False)
+    if args.office_compare:
+        # Only the test runner and its browser can select the method for each batch.
+        (output / 'office-method').write_text('command')
     if args.browser:
         sources = list((ROOT / 'frontend/webui').glob('*.py')) + list((ROOT / 'frontend/webui/disposition').glob('*.py')) + [
             ROOT / 'frontend/webui/i18n/messages.en.json',
@@ -112,6 +122,17 @@ def main():
                 'webui_space_tab_timings.py', 'webui_browser_spaces.py', 'webui_browser_navigation.py', 'webui_browser_keyboard.py', 'webui_browser_shell.py', 'webui_browser_session.py', 'webui_browser_relationships.py', 'webui_browser_audit.py', 'webui_browser_collections.py', 'webui_browser_collection_paging.py', 'webui_browser_classification.py', 'webui_browser_entity_translations.py', 'webui_browser_translation_stress.py', 'webui_browser_security.py', 'webui_browser_login_sessions.py', 'webui_browser_organization.py', 'webui_browser_text_indexers.py', 'webui_browser_account.py', 'webui_browser_translations.py', 'webui_browser_holds.py', 'webui_browser_components.py', 'webui_browser_pdf_performance.py', 'pdf_benchmark_transport.py', 'webui_browser_aggregation_file_drop.py', 'webui_browser_aggregations.py', 'webui_browser_governed_moves.py', 'webui_browser_records.py', 'webui_browser_security_operations.py', 'webui_browser_governance_custody.py', 'webui_browser_global_search.py', 'webui_browser_advanced_search.py', 'webui_browser_dashboard.py', 'webui_browser_pagination.py', 'webui_browser_disposition.py', 'webui_browser_messaging.py', 'webui_browser_application.py', 'webui_browser_performance.py', 'seed_webui_disposition.py', 'webui_browser_server.py',
                 'seed_webui_regression.py', 'webui_test_events.py')],
         ]
+        if args.browser_scope == 'picklist-performance' or args.office_service:
+            sources += [ROOT / 'backend/services/api' / filename for filename in (
+                'office_pool.py', 'picklist_writer.py', 'PicklistWriter.java')]
+        if args.browser_scope == 'picklist-performance':
+            sources += [ROOT / path for path in (
+                'tools/picklist_performance.py', 'frontend/webui/static/physical-spaces/picklist.mjs',
+                'backend/services/api/physical_picklist.py', 'backend/services/api/physical_request_groups.py',
+                'backend/services/api/disposition/template_engine.py',
+                'backend/services/api/picklist_pool.py',
+                'backend/services/api/picklist_barcodes.py',
+                'templates/physical-requests/picklist.default.docx')]
         if args.browser_scope == 'pdf-performance':
             sources += [ROOT / path for path in (
                 'backend/services/api/main.py', 'backend/services/api/content_storage.py',
@@ -209,6 +230,10 @@ def main():
                 seed_command += f'; from tools.webui_browser_spaces import seed_spaces; seed_spaces(request_browser={args.browser_scope == "physical-requests"})'
             if args.browser_scope in ('physical-wizard','physical-transfer'):
                 seed_command += '; from tools.webui_browser_spaces import enable_site_notices; enable_site_notices()'
+            if args.browser_scope == 'picklist-performance':
+                seed_command += f'; from tools.picklist_performance import seed; seed({str(output)!r})'
+            if args.browser_scope == 'office-pool':
+                seed_command += '; from tools.office_preview_benchmark.bindings import seed_readers; seed_readers()'
             if args.browser_scope == 'physical-requests':
                 seed_command += '; from tools.webui_browser_spaces import enable_site_notices; enable_site_notices("physical-request")'
             if args.browser_scope in {'disposition', 'application'}:
@@ -225,8 +250,14 @@ def main():
                                '--fd', str(api_socket.fileno()), '--output', str(output)]
             if args.browser_scope == 'pdf-performance':
                 api_command.append('--observe-pdf')
+            if args.browser_scope in ('physical-requests', 'picklist-performance'):
+                api_command.append('--picklist-pool')
+            if args.browser_scope == 'picklist-performance':
+                api_command.append('--measure-picklists')
             if args.browser_scope == 'office-pool':
                 api_command.extend(['--office-workers', str(args.office_workers)])
+                if args.office_service:
+                    api_command.append('--office-service')
             api = start('api', api_command, pass_fds=(api_socket.fileno(),))
             wait_ready(api, api_url + '/health')
             services = [api]
@@ -264,6 +295,9 @@ def main():
                 evidence = json.loads(report.read_text()) if report.exists() else {}
                 if not evidence.get('complete') or not evidence.get('checks'):
                     result['test_exit_code'] = result['test_exit_code'] or 1
+                if args.browser_scope == 'picklist-performance' and not result['test_exit_code']:
+                    from tools.picklist_performance import report
+                    result['test_exit_code'] = report(output)
                 result['browser'] = args.browser
                 return result['test_exit_code']
             with (output / 'assembled.log').open('w') as log:

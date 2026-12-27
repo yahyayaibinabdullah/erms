@@ -6,6 +6,7 @@ GlobalWorkerOptions.workerSrc = '/static/pdfjs/pdf.worker.min.mjs';
 const views = new Map();
 
 export async function open(id, data) {
+    const started = performance.now();
     const pdf = await getDocument({data: Uint8Array.from(atob(data), c => c.charCodeAt(0))}).promise;
     const host = document.getElementById(id);
     if (!host || !host.isConnected) {
@@ -23,6 +24,7 @@ export async function open(id, data) {
     });
     observer.observe(document.body, {childList: true, subtree: true});
     await show(id, 1);
+    host.dataset.firstPageMs = (performance.now() - started).toFixed(2);
     return pdf.numPages;
 }
 

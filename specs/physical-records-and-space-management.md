@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.40, 24 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.49, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -11,6 +11,16 @@ the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
 
+Revision 1.49 specifies [shared Office preview filters](optimize-preview-rendering.md#deployment-amendment--warm-libreoffice-workers).
+Revision 1.48 specifies [embedded PyUNO for picklists](#printed-picklist-and-date-changes-before-dispatch).
+Revision 1.47 specifies [picklist transfers and failure reports](#printed-picklist-and-date-changes-before-dispatch).
+Revision 1.46 specifies [picklist processing limits and verification](#printed-picklist-and-date-changes-before-dispatch).
+Revision 1.45 specifies concurrent [picklist exports and barcode verification](#printed-picklist-and-date-changes-before-dispatch).
+Revision 1.44 specifies the [picklist preview and its performance checks](#printed-picklist-and-date-changes-before-dispatch).
+Revision 1.43 specifies [recovery from concurrent changes](#concurrent-physical-request-changes)
+and the [shared working calendar](#notices).
+Revision 1.42 groups the delivery settings.
+Revision 1.41 separates [delivery and receipt](#recipient-acknowledgement-and-disputes).
 Revision 1.40 specifies the [delivery location at dispatch and handover](#confirm-delivery).
 Revision 1.39 specifies [recipient verification for one delivery](#confirm-delivery).
 Revision 1.38 specifies the [delivery window and date proposals](#delivery-window-and-date-proposals).
@@ -1158,7 +1168,7 @@ lines can be processed in explicit subsets. Never omit a failed item from a conf
 | Bulk assignment or move | Select mode. Scan destination, boxes or items, then own badge. For several destinations, verify each terminal mapping. | Commit the whole group or none. A single slot cannot take several boxes. |
 | Pick list | Open the approved request. Scan selected items and own badge. Review mismatches. | Record which items the worker picked. The return clock starts at actual dispatch. |
 | Dispatch | Open eligible lines. Scan departing items and own badge. Check custody and the optional delivery location. | Record actual dispatch, outside location, custody, and per-line deadline. Keep each item's return claims. |
-| Delivery or handover | Scan items on dispatched lines. Verify the recipient once for the selected delivery. Use the recipient badge if available. Scan your own badge. | Record actual handover, recipient, time, and affected lines. |
+| Delivery or handover | Scan items on dispatched lines. Verify the recipient once for the selected delivery. Use the recipient badge if available. Scan your own badge. | Record the handover report. Wait for the recipient to accept custody. |
 | Return receipt | Scan the returned items and your badge. Record the condition. Add discrepancies and a staging area if applicable. | Transfer custody to the worker. Stop borrower reminders for received lines. Keep reshelving open. |
 | Reshelving | Scan the assigned destination, the assigned box if applicable, and the items. Repeat for each destination. Scan your badge. | Check each home and box again. Record placement and complete only the verified lines. A different home requires a governed reassignment. |
 | Label reprint | Scan the existing entity or find it by authorized lookup. Review the identity and select reprint. | Print the same identifier. Preserve the box and its placements. |
@@ -1189,7 +1199,8 @@ time and version. Keep each explanation that the user gives.
 | Stage | Line states in order |
 | --- | --- |
 | Review | `submitted` → `under_review` → `awaiting_approval` (if referred) → `approved` |
-| Delivery | `preparing` → `in_transit` → `on_loan` |
+| Delivery | `preparing` → `in_transit` → `awaiting_acknowledgement` → `on_loan` |
+| Recipient response | From either delivery state after dispatch, accept custody or report `delivery_disputed`. |
 | Return | `return_in_transit` → `received` → `reshelved` |
 
 Use `rejected` and `cancelled` before dispatch. During delivery, record delivery or its failure. Request a return only after delivery.
@@ -1304,6 +1315,28 @@ request link only if the user can read the earlier item. Check access again
 when the user opens the link. Otherwise, omit the earlier identifiers and
 state. Apply the same rules on each page of a group.
 
+#### Concurrent physical request changes
+
+For SPM-09 and SPM-10, apply these rules to submission, item and group
+decisions, handling, loan scans and recipient actions.
+
+1. If PostgreSQL cancels a transaction for a serialization failure
+   (`40001`) or deadlock (`40P01`), roll back the complete transaction.
+   Include conflicts at commit. Release the connection before each wait.
+2. Make up to three more attempts. Wait 25, 50 and 100 milliseconds,
+   respectively. Start a new serializable transaction for each attempt.
+   Use the same actor, command or scan identifier, input and item versions.
+3. Check access, versions, state, custody and other conditions again.
+   Save the complete selection and its evidence together. A repeat of
+   a successful command must not duplicate changes, events or notices.
+4. Do not repeat a denied action, an invalid action, a stale version or
+   a command with an unknown commit result. Keep the existing errors.
+   Ask the user to reopen the request only for an actual version change.
+5. If all four attempts fail with a temporary conflict, return HTTP 409
+   with `request_busy`. Tell the user that the changes were not saved.
+   Permit another attempt with the same input. Keep the recipient's
+   selection, confirmation and explanation in the open form.
+
 #### Explanations for physical requests
 
 Apply these rules to one item and to a selection in the same request.
@@ -1332,7 +1365,7 @@ field for submission. The request wizard keeps its steps.
 | 16 | Confirm picked items | No | Use the checked or scanned items. |
 | 17 | Dispatch items together or separately | No | Record custody and time. Keep the partial dispatch warning. |
 | 18 | Confirm delivery | No | Verify the recipient once per delivery. Record the worker and recipient for each item. |
-| 19 | Acknowledge receipt | No | Keep the recipient's confirmation. |
+| 19 | Acknowledge receipt | No | Only the recipient can accept custody. |
 | 20 | Report failed delivery | Yes | Record the cause and the next action separately. |
 | 21 | Request an extension | Optional | Require the new deadline once. Permit a note. |
 | 22 | Approve an extension | No | Record the agreed deadline. Apply rule 7 first. |
@@ -1342,6 +1375,9 @@ field for submission. The request wizard keeps its steps.
 | 26 | Start return | No | Record the user and time, including for early returns. |
 | 27 | Receive return | No | Require the condition. Keep discrepancies and the optional staging area separate. |
 | 28 | Confirm reshelving | No | Verify each item and its assigned location and box, if applicable. |
+| 29 | Report non-receipt | Yes | Explain what happened to the selected items. |
+| 30 | Request acknowledgement again | Yes | Give the investigation findings. |
+| 31 | Arrange redelivery or recovery | Yes | Give the findings and the next action. |
 
 For rule 7, compare the approver with the requester. Show one information
 notice above the confirmation buttons for one item or a group. Identify
@@ -1415,7 +1451,7 @@ cancel the edit. An empty field keeps each item's recorded location.
 Apply a correction to the selected items only when the worker confirms
 delivery. Use the same rule for manual and scanned deliveries. **Back**
 and **Close** discard the edit. Show the delivery location in the
-request details for items in transit to the recipient or on loan.
+request details during transit, acknowledgement, investigation and the loan.
 
 Show the recipient and delivery window once. Put one clear check box
 below these details. Include the recipient name. For more than one
@@ -1434,7 +1470,7 @@ For a manual delivery, the worker checks the identity once. Item and
 badge scans are optional on this path. **Start or resume scanning**
 opens the worker's scan session for the selected delivery. Check each
 label against the selected physical units. Reject unexpected and
-duplicate scans. Keep custody unchanged until confirmation.
+duplicate scans. Keep custody with the recorded custodian until the recipient acknowledges receipt.
 In scan mode, one valid recipient badge can set the same check. A different
 badge cannot verify the recipient. Keep the result for the same scan
 session. Show scan progress for the full selection and the scan result
@@ -1445,6 +1481,38 @@ Check the selection, versions and access again at confirmation. Reject
 a mixed delivery. If one item fails a check, do not change any item.
 Record each item, worker, recipient and handover time. Keep a separate
 custody record and history for each item. Leave unselected items unchanged.
+
+#### Recipient acknowledgement and disputes
+
+**Confirm delivery** changes the selected items to **Awaiting acknowledgement**.
+Keep the dispatch instant, deadline and custodian. Do not start the loan on
+a staff confirmation, an identity check, a badge scan or a timeout.
+
+In **My requests**, let only the designated recipient with current access
+respond to items **In transit** or **Awaiting acknowledgement**. Permit
+direct acknowledgement before a staff report. Accept one response for
+all selected items from one request, recipient and dispatch. Separate
+dispatches. Keep the selection across pages. Use the compact list and
+five-item inspection pages from **Confirm delivery**. Recheck access,
+versions and state for every selected item before each change.
+
+- **Acknowledge receipt** requires a receipt check. Set **On loan** and
+  transfer custody to the recipient. Keep the dispatcher and worker history.
+- **Report non-receipt** requires one explanation. Set **Delivery disputed**.
+  Notify the dispatcher, delivery worker, responsible Site administrators
+  and Records Managers immediately. Keep the last recorded custody.
+  Prevent loan actions, return processing and another receipt decision.
+- To resolve a dispute, require `physical_requests.manage` at the Site
+  and access to the items. Record the findings. **Request acknowledgement
+  again** returns the items to **Awaiting acknowledgement**. Restart the
+  receipt notices. **Arrange redelivery or recovery** requires a next
+  action and returns the items to **In transit**. Keep both statements
+  and the investigation in the history. Neither outcome starts a loan.
+
+Keep the dispatch deadline in both new states. Suspend borrower deadline
+and overdue notices in these states. Continue staff follow-up. Keep all
+outstanding units outside storage. Prevent another allocation from taking
+custody. Keep existing loans unchanged during an upgrade.
 
 #### Printed picklist and date changes before dispatch
 
@@ -1465,6 +1533,71 @@ number, delivery window and check box. Use a Code 128 barcode for a unit
 number that fits. Keep the number for manual entry. Use the same PDF for
 the preview, download and print operations.
 
+Open the preview immediately. Show **Preparing picklist…** until the
+first page is ready. Disable **Print** and **Save PDF** during preparation
+and after a failure. Show the error in the preview. Permit the worker to
+go back at any time. Keep the checked items and the current picklist page.
+Discard a late response after the worker closes the preview.
+
+Use the [LibreOffice workers](optimize-preview-rendering.md#deployment-amendment--warm-libreoffice-workers)
+of the API service. Use a private work folder for each preview. Read the
+current template for each new preview. Do not share completed files between
+previews. Keep macro restrictions, link restrictions and embedded font checks.
+Include queue time and any retry in the conversion time limit.
+
+Use two conversion workers per API launcher by default. On macOS and Linux,
+start the picklist script inside each private LibreOffice process. Use
+the Python provider of that installation. Keep one private local connection
+per worker. Leave the Office event thread available between picklists.
+Use embedded PyUNO for DOCX, XLSX and PPTX previews on the same workers.
+Use lossless barcode settings only for picklists. Test a picklist, a Word
+preview and a command export at startup. If a check fails, log the failure
+and start a clean profile. For picklists, try the Java helper, then the
+command converter. Use the command converter for previews on that worker.
+Keep the same access checks, worker limit and time limit.
+
+Use a separate limit for the Python processes that prepare the Word file
+and complete the PDF. The default is two processes per API launcher. All
+API request processes in the instance share this limit. Release the Python
+process before the Writer export. Include both queues and both processing
+steps in the time limit. Replace a failed process. Reject an incomplete
+preview. Do not share data or finished documents between jobs.
+
+For each transfer between the API and a Python process, read the header
+and the specified number of bytes. The receiver can close the connection
+immediately after the complete reply. This must not cause a warning.
+Reject an invalid header or an incomplete transfer. Keep the time limit.
+If a worker fails, identify the operation in the log. Distinguish receipt
+of a request, document processing and transmission of a reply. Record the
+error type only. Do not include document data or exception text.
+
+Find the fields of the repeating row once per preview. Support fields that
+span formatted text runs. Copy the row with its layout and give each
+drawing a unique identifier. Keep field values as literal text.
+Use one temporary image to mark the barcode positions in the Word file.
+Use the position and size from the template for each barcode in the PDF.
+Compare the exact pixels of a plain RGB marker directly. Decode other
+image encodings before comparison. Check a shared image object once per
+PDF. An image name alone does not identify an object across pages.
+Check each Code 128 value against its unit number. Keep the original
+resolution and the blank margins. Keep the manual entry text for unsupported
+numbers. Stop the export if a position is missing, extra or incorrect.
+Check the size and embedded fonts of the completed PDF before release.
+
+Measure the time from **Print picklist** to the first page. The targets are
+less than one second for one or two items, 1.5 seconds for 10 items,
+two seconds for 50 items and three seconds for 100 items.
+Each of two simultaneous previews must finish in less than three seconds.
+Record every sample above three seconds as a failure, including stress samples.
+Test both templates and both interface languages. Test two and four staff
+accounts with and without an ordinary document preview. Measure the queue,
+export, barcode processing, database reads, verification and browser display
+separately. Measure the wait for preparation and PDF completion separately.
+Test two and four Python processes with two and four conversion workers.
+Repeat the renderer checks under controlled CPU and memory limits on Linux.
+Keep these measurements separate from the browser and API results.
+See the [benchmark procedure](../docs/physical-space-release.md#picklist-preview-performance).
+
 Before dispatch, check the approved delivery window and return terms.
 Permit early picking. Block dispatch before the start, after the end or
 at or after a fixed return deadline. Identify the applicable limit. An
@@ -1483,9 +1616,8 @@ availability and conflicts again. Confirm picking again before dispatch.
 Keep the history and leave other items unchanged. After dispatch, use the
 loan rules for a change to the return deadline.
 
-Allow the designated recipient with current access to acknowledge items in
-transit in **My requests**. Record the recipient as the custodian. Keep the
-worker identity. Permit the recipient to start a return or request a later
+Apply the [recipient response rules](#recipient-acknowledgement-and-disputes).
+Permit the recipient to start a return or request a later
 deadline on loan. A pending extension does not change the due date. A recall
 prevents a new extension request. Keep the return in transit until staff
 record receipt. Require authorized staff to confirm reshelving.
@@ -1621,6 +1753,7 @@ movement. Only **Start return** records the start of return transit.
 | Item condition | Staff action |
 | --- | --- |
 | In transit to the recipient | Hide **Request return**. Confirm delivery or record a failed delivery. Keep the recovery actions for a failed delivery. |
+| Awaiting acknowledgement or delivery disputed | Hide **Request return**. Follow the receipt or investigation procedure. |
 | On loan without a return request or a pending extension | Show **Request return** to staff with `physical_requests.manage`. An overdue item is eligible. |
 | Extension pending | Hide **Request return**. Permit an extension decision under the existing approval rules. |
 | Return requested | Show **Return requested**. Prevent a second request and a new extension. Permit the recipient to start the return. |
@@ -1660,6 +1793,18 @@ working time zone. Mark overdue deadlines. Apply rules 23 to 25.
 
 #### Notices
 
+At staff confirmation, send the recipient a request link immediately.
+After four working hours, send one reminder. After one working day,
+notify the Site administrators. After two working days, notify the
+responsible Records Managers. Stop pending receipt notices on a response.
+Check the current audience before delivery. Keep separate item evidence.
+Use [Settings → Physical requests](application-configuration.md#58-physical-requests)
+to change these three intervals for all Sites. The read-only summary links
+to the [working calendar in General application behavior](administration-settings.md#working-calendar-for-delivery-acknowledgement).
+Apply changes to new confirmations and new
+requests for acknowledgement. Keep existing scheduled instants. The
+following loan deadline and overdue notices use separate rules.
+
 By default, remind participants three days before, one day before, at the deadline, and daily
 while overdue. Escalate to the responsible Records Manager after seven overdue days. The Site
 can configure the schedule and escalation interval. An approved extension replaces the old
@@ -1685,9 +1830,17 @@ if delivery fails. A retry cannot repeat a move. Reading a message does not chan
 state. Email requires the separately approved external-channel integration. Keep completed
 requests and return evidence under the existing history rules.
 
+Process due alarms, reviews and notice deliveries in separate transactions.
+Process up to five entries per transaction and 50 per operation per worker
+cycle. Before delivery, skip a notice if another transaction has locked
+the item or the notice. Give an active recipient action priority. Check
+the current audience and item state again on the next cycle.
+Apply the same retry limits to each failed batch.
+Do not repeat a committed batch. Keep pending work for the next cycle.
+
 #### Installation of physical request notifications
 
-Register all 22 physical request notification types during installation of
+Register all 28 physical request notification types during installation of
 a new database. Include the standard messaging privileges. Use the same
 registration procedure for direct installation and generated SQL. Leave
 the types inactive by default. Do not create a user during registration.
@@ -1696,7 +1849,7 @@ Each request template must explain the event and the next action.
 Show details that require current access in the request card.
 Keep the card for older messages with only the request number.
 
-During first administrator setup, let the installer activate all 22 types
+During first administrator setup, let the installer activate all 28 types
 with the standard English and Arabic templates. Require an operational
 owner and the normal notification administration privilege. Save the
 account and all configurations in one transaction. Record the automated
@@ -2184,8 +2337,8 @@ the phase that owns each requirement.
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |
-| SPM-09 Requests | Test one, two, ten, 50 and 100 items. Check one recipient per dispatch, badge and manual checks, separate dispatches and a search across all 20 pages. Check page selection, cancellation, atomic decisions and retry. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
-| SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, retry, and protected information. Check 22 inactive types on installation and 44 published templates after activation. Test rollback and repeat deployment. |
+| SPM-09 Requests | Test one, two, ten, 50 and 100 items. Check one recipient per dispatch, badge and manual checks, separate dispatches and a search across all 20 pages. Check page selection, cancellation, atomic decisions and retry. Overlap acknowledgement and non-receipt with notification delivery. Verify one result and event per item. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
+| SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, batch recovery and protected information. Check the shared calendar and the separate delivery intervals. Check 28 inactive types on installation and 56 published templates after activation. Test rollback and repeat deployment. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
 | SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. Check the compact grid, action panel, and placement indicators. Repeat the [space benchmark](../docs/physical-space-release.md#space-performance-check-after-each-change) after each space management change. |

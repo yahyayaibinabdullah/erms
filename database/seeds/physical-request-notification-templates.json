@@ -218,5 +218,65 @@
       "تحتاج العهدة القائمة إلى مراجعة",
       "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>تتطلب حيازة أحد العناصر مراجعة. راجع آخر عملية تسليم مسجلة وتحقق من الحائز الحالي قبل تسجيل الإجراء التالي.</p>"
     ]
+  },
+  "physical_requests.ack_required": {
+    "en": [
+      "Please acknowledge receipt",
+      "<p><strong>Physical request {request_id}</strong></p><p>Staff reported delivery. Open My requests and confirm which items you received. Report any missing items.</p>"
+    ],
+    "ar": [
+      "يرجى تأكيد الاستلام",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>أفاد الموظف بتسليم العناصر. افتح طلباتي وأكد استلام العناصر التي تسلمتها وأبلغ عن أي عناصر لم تتسلمها.</p>"
+    ]
+  },
+  "physical_requests.ack_reminder": {
+    "en": [
+      "Receipt confirmation is pending",
+      "<p><strong>Physical request {request_id}</strong></p><p>Check the delivery in My requests. Acknowledge the items you received or report non-receipt.</p>"
+    ],
+    "ar": [
+      "تذكير بتأكيد الاستلام",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>راجع التسليم في طلباتي. أكد استلام العناصر التي تسلمتها أو أبلغ عن عدم الاستلام.</p>"
+    ]
+  },
+  "physical_requests.ack_admin": {
+    "en": [
+      "Follow up on the delivery",
+      "<p><strong>Physical request {request_id}</strong></p><p>The recipient has not acknowledged receipt. Check the delivery record and contact the recipient and the dispatcher.</p>"
+    ],
+    "ar": [
+      "متابعة التسليم",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>لم يؤكد المستلم الاستلام. راجع بيانات التسليم وتواصل مع المستلم ومسؤول الإرسال.</p>"
+    ]
+  },
+  "physical_requests.ack_escalation": {
+    "en": [
+      "Review the outstanding delivery",
+      "<p><strong>Physical request {request_id}</strong></p><p>Receipt is still unconfirmed. Review custody with the Site administrator and arrange follow-up.</p>"
+    ],
+    "ar": [
+      "مراجعة التسليم المعلق",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>لم يتأكد الاستلام بعد. راجع العهدة مع مسؤول الموقع وحدد إجراء المتابعة.</p>"
+    ]
+  },
+  "physical_requests.non_receipt": {
+    "en": [
+      "Recipient reported non-receipt",
+      "<p><strong>Physical request {request_id}</strong></p><p>Check the affected items and delivery evidence. Investigate with the recipient and dispatcher before you record the outcome.</p>"
+    ],
+    "ar": [
+      "أبلغ المستلم عن عدم الاستلام",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>راجع العناصر المعنية وأدلة التسليم. تحقق من الواقعة مع المستلم ومسؤول الإرسال قبل تسجيل النتيجة.</p>"
+    ]
+  },
+  "physical_requests.redeliver": {
+    "en": [
+      "Arrange redelivery or recovery",
+      "<p><strong>Physical request {request_id}</strong></p><p>The investigation is complete. Check the next action for the items in transit and coordinate with the dispatcher.</p>"
+    ],
+    "ar": [
+      "ترتيب إعادة التسليم أو الاسترداد",
+      "<p><strong>الطلب المادي رقم {request_id}</strong></p><p>اكتمل التحقيق. راجع الإجراء التالي للعناصر قيد النقل ونسق مع مسؤول الإرسال.</p>"
+    ]
   }
 }

@@ -133,13 +133,92 @@ One cold DOCX sample in the first browser run hit the existing first-paint trans
 
 The API launcher owns one pool per service instance. A private supervisor starts
 `LIBREOFFICE_WORKERS` headless LibreOffice processes and assigns one complete PDF
-export at a time to each. The deployment default is 1. Restart the API service
+export at a time to each. The deployment default is 2. Restart the API service
 after changing this value. All Uvicorn workers in that instance share the pool.
 The viewer continues to retain completed renditions under the existing rules.
 
-Each slot checks its resident by opening a private synthetic document and exporting a
-readiness PDF. Idle slots check process liveness and replace exited workers. During
-export the supervisor monitors both the resident and the forwarding command. On a
+The [physical request picklist](physical-records-and-space-management.md#printed-picklist-and-date-changes-before-dispatch)
+uses the same workers for Writer PDF export. Install Changa in each private
+worker profile. Disable automatic Writer link updates and use the highest
+macro security level. Use a separate work folder for each picklist.
+On macOS and Linux, the supervisor copies the [picklist script](../backend/services/api/picklist_writer.py)
+into the private profile. Start the installed Office executable. Let its
+Python script provider load PyUNO. Never load PyUNO into the API interpreter.
+Keep deployment credentials and the API Python path out of the Office environment.
+Exclude relative paths and Python virtual environments from the executable
+search path of the Office process. Keep the API environment unchanged.
+Use one private Unix socket per worker. Do not open a network listener.
+Send the export mode and the local source and output file URLs. Wait for work in a
+separate thread. Run one export on the Office event thread. Disable document
+macros and link updates. Close each document before the success reply.
+
+Use the same rules on macOS and Linux.
+
+| Input | Preferred method | If the embedded worker is unavailable |
+| --- | --- | --- |
+| Picklist DOCX | Embedded Writer with lossless barcode images | Java UNO, then the command converter |
+| Word DOCX preview | Embedded Writer with standard PDF settings | Command converter |
+| Excel XLSX preview | Embedded Calc with standard PDF settings | Command converter |
+| PowerPoint PPTX preview | Embedded Impress with standard PDF settings | Command converter |
+| Other Office conversions | Command converter | Keep the existing failure rules |
+
+Select the PDF filter from the file extension in the worker. Do not accept
+filter options from documents or clients. Keep the PDF.js access checks,
+file preparation, time limits, range requests and rendition cleanup unchanged.
+
+Check a picklist, an embedded Word preview and a command export before use.
+If embedded startup fails, discard the worker and profile. Log the failure.
+For picklists only, try the Java UNO helper in a fresh profile with a private local pipe.
+Use the command converter for ordinary previews on that slot.
+Do not change methods to repeat a failed user job.
+Check the whole job against the original time limit. Record the queue
+and export times separately.
+See the [PDF.js verification record](../docs/verification/office-preview-deployment-2026-12-27.md).
+
+The API launcher also starts `PICKLIST_WORKERS` Python processes. Use a
+positive integer. The default is two. Restart the API after a change.
+Share this separate pool across the API processes of one instance. Use a
+private local socket. Pass data for one job at a time. Do not pass database
+credentials or session information in the job. Replace an exited process.
+Enforce the same deadline for both processing steps and the export.
+Use the Python pool to fill the Word document. Release the process during
+export. Use the next available process to complete the PDF.
+Record each queue time separately. Do not change other document conversions.
+
+Use one request and one reply on each Python pool connection. In each
+direction, send a JSON header that ends with a line feed. The header
+contains the byte count and the job data. Send exactly that number of
+document bytes. A count of zero is valid. Reject a negative or noninteger
+count, a missing line feed or a short message. Do not wait for the sender
+to close the connection. Do not call `shutdown` after the last byte.
+Close each socket when its connection scope ends, also after an error.
+Keep the receive timeout and the original job deadline. See the
+[transfer tests](../backend/services/api/tests/test_picklist_pool.py).
+
+For a separate [binding comparison](../docs/physical-space-release.md#compare-java-uno-and-embedded-pyuno),
+use the same synthetic Word inputs, processing limits and PDF checks on
+each host. Measure the Office pool startup time separately. Compare the
+queue, export and complete processing times with the same client counts.
+Use the application implementation for both methods. Simulate an unavailable
+Python provider for the Java trial. Check the reported method for each job.
+For [PDF.js regression checks](../docs/physical-space-release.md#verify-the-shared-office-workers),
+open a Word file, spreadsheet and presentation together. Check all pages
+against the individual results. Confirm that the viewer releases its renditions.
+
+Identify the fields and create the marker drawing once per picklist.
+Let Writer lay out one repeated marker image. Replace each use of this
+image with the correct Code 128 image in the final PDF. Verify the number,
+the position count and the output size. Keep the original barcode resolution.
+Use lossless image compression. Compare pixels directly for plain RGB
+images. Use the image decoder for other encodings. Reuse the result for
+the same PDF object only within that document. Check each occurrence.
+Read the current Word template and check the selected units and access for
+each preview. Do not retain a picklist as a document rendition.
+
+Each slot checks its resident with a small private Word document that uses
+Changa. Export the document to PDF before the first job. Idle slots check
+process liveness and replace exited workers. During
+export the supervisor monitors the resident and the helper or forwarding command. On a
 resident crash it discards partial output and permits one requeue within the original
 timeout. A timed-out or failed export retires the resident. Every request retains
 its original source version, workspace and processing-copy locks through conversion.
@@ -182,7 +261,7 @@ The worker would publish the header and all chunks atomically after rechecking t
 
 ### Tradeoffs and review criteria
 
-- **Interactive latency during imports.** Background work should claim only available capacity, with interactive jobs served first. With the default single worker, a preview arriving during an unrelated background export still has to wait. Measure queue wait and click-to-first-page time during bulk saves before deciding whether to reserve separate background capacity and pay its additional memory cost.
+- **Interactive latency during imports.** Give interactive jobs priority. Use only available workers for background exports. A new preview must wait if both default workers are busy. Measure the queue time and the time to the first page during bulk saves. Use these results to decide if separate background workers justify the additional memory.
 - **Database growth and retention.** The measured 2.58 MB DOCX produced a roughly 3.78 MB PDF. A durable rendition adds storage, write-ahead logging, replication traffic and backup volume. Review retention, eviction, rebuild after conversion-setting changes, and erasure during disposition before choosing a storage policy.
 - **Threshold and wasted conversion.** File size alone predicts neither conversion cost nor the likelihood of a preview. A 5 MB threshold would miss the measured 200-page DOCX. Review size, conversion time and preview frequency by format before selecting a threshold.
 

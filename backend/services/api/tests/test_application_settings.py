@@ -29,14 +29,18 @@ def db():
 
 
 def replay_legacy_settings_migrations(c, *filenames):
-    # Older migrations replace the validator with the registry of their era.
-    # Restore the current definition so the shared fixture can reset every setting.
-    validator = c.execute(
-        "SELECT pg_get_functiondef('public.application_setting_value_valid(text,jsonb,bytea)'::regprocedure) AS ddl"
-    ).fetchone()["ddl"]
-    for filename in filenames:
-        c.execute((ROOT / "database/migrations" / filename).read_text(), prepare=False)
-    c.execute(validator, prepare=False)
+    # Restore both validators after the test of the old registry.
+    validators = [
+        c.execute("SELECT pg_get_functiondef(%s::regprocedure) AS ddl", (name,)).fetchone()["ddl"]
+        for name in ("public.application_setting_value_valid(text,jsonb,bytea)",
+                     "public.application_settings_set_valid()")
+    ]
+    try:
+        for filename in filenames:
+            c.execute((ROOT / "database/migrations" / filename).read_text(), prepare=False)
+    finally:
+        for ddl in validators:
+            c.execute(ddl, prepare=False)
 
 
 def items(client):
@@ -168,6 +172,13 @@ def test_exact_registry_defaults_and_protected_public_metadata(client, monkeypat
     monkeypatch.setenv("DISPOSITION_DESTRUCTION_REVIEW_ROUTE", "simplified")
     result = items(client)
     assert set(result) == set(REGISTRY)
+    assert {key for key, item in result.items() if item["category"] == "physical_requests"} == {
+        "ACK_REMINDER_HOURS", "ACK_ADMIN_DAYS", "ACK_MANAGER_DAYS",
+    }
+    for key in ("DEFAULT_WORKING_TIMEZONE", "WORKING_DAYS", "WORKING_START_HOUR", "WORKING_END_HOUR"):
+        assert result[key]["category"] == "general"
+    assert result["DEFAULT_WORKING_TIMEZONE"]["effective_value"] == REGISTRY["DEFAULT_WORKING_TIMEZONE"].default
+    assert result["ACK_MANAGER_DAYS"]["category_label"] == "Physical requests"
     for key, definition in REGISTRY.items():
         assert result[key]["default"] == definition.default
         assert result[key]["value"] == definition.default

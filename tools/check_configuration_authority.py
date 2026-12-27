@@ -77,6 +77,13 @@ def inventory():
             'setting':key,'authority':'database','contract':'specs/application-configuration.md section 5.5',
             'default_or_requirement':setting.default,'category':setting.category,'consumers':[],'templates':[],
         }
+    for key in ('WORKING_DAYS', 'WORKING_START_HOUR', 'WORKING_END_HOUR',
+                'ACK_REMINDER_HOURS', 'ACK_ADMIN_DAYS', 'ACK_MANAGER_DAYS'):
+        setting = REGISTRY[key]
+        contracts[key] = {'current_consumers': [{'path': 'database/schema.sql', 'scope': 'Schedules receipt reminders at delivery confirmation.'}],
+                          'runtime_status': 'database_only_delivery_calendar'}
+        result[key] = {'setting': key, 'authority': 'database', 'contract': 'specs/application-configuration.md section ' + ('5.1' if setting.category == 'general' else '5.8'),
+                       'default_or_requirement': setting.default, 'category': setting.category, 'consumers': [], 'templates': []}
     key = 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS'
     setting = REGISTRY[key]
     contracts[key] = {'current_consumers': [{'path': 'backend/services/api/space_wizard_work.py',
@@ -102,7 +109,11 @@ def inventory():
         raise ValueError('Database registry/ownership contracts differ: '+', '.join(sorted(registered ^ set(REGISTRY))))
     result['LIBREOFFICE_WORKERS']={
         'setting':'LIBREOFFICE_WORKERS','authority':'deployment','contract':'specs/optimize-preview-rendering.md',
-        'default_or_requirement':'1; positive integer','category':None,'consumers':[],'templates':[],
+        'default_or_requirement':'2; positive integer','category':None,'consumers':[],'templates':[],
+    }
+    result['PICKLIST_WORKERS']={
+        'setting':'PICKLIST_WORKERS','authority':'deployment','contract':'specs/optimize-preview-rendering.md',
+        'default_or_requirement':'2; positive integer','category':None,'consumers':[],'templates':[],
     }
     result['SSL_CERT_FILE']={
         'setting':'SSL_CERT_FILE','authority':'deployment',
@@ -152,6 +163,8 @@ def inventory():
             item['purpose']=contracts[key]['contract_cells'][-1] if key in contracts and len(contracts[key]['contract_cells'])>2 else 'Deployment process/extraction control; see the approved contract and service template'
         if key=='LIBREOFFICE_WORKERS':
             item['purpose']='Maximum number of warm LibreOffice converters shared by API processes under one launcher.'
+        if key=='PICKLIST_WORKERS':
+            item['purpose']='Number of Python processes per API launcher for picklist preparation and PDF finishing.'
         if key=='SSL_CERT_FILE':
             item['purpose']='Optional process TLS trust override; leave unset for valid public certificates. Never disables certificate verification.'
         item['restart']='No; API 30-second cache (current committed capture at specified workflow boundaries)' if item['authority']=='database' else 'Restart/relaunch the consuming service after deployment changes'

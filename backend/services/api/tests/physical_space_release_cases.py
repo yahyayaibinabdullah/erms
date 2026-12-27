@@ -15,7 +15,7 @@ import pytest
 from tools.verify_canonical_schema import dump_schema, normalized_dump
 from .physical_storage_fixture import shelves
 from .test_physical_bulk import commit, key, payload, reviewed
-from .test_physical_loans import command, send
+from .test_physical_loans import accept_delivery, command, send
 from .test_physical_location_upgrade_review import read_reports
 from .test_physical_placement import register
 from .test_physical_requests import (
@@ -47,6 +47,9 @@ def prepare_settings_for_upgrade():
         with db() as conn:
             assert conn.info.dbname.startswith("erms_messaging_test_acl_")
             conn.execute((ROOT / "database/migrations/152_site_export_download_period.sql").read_text(), prepare=False)
+            # Install only the independent Settings part. Run the full upgrade with legacy data below.
+            migration = (ROOT / "database/migrations/166_physical_delivery_acknowledgement.sql").read_text()
+            conn.execute(migration.split("ALTER TABLE public.physical_request_lines", 1)[0] + "COMMIT;", prepare=False)
 
 
 def write(folder, name, data):
@@ -267,6 +270,7 @@ def test_source(client, aggregation, tmp_path_factory):
     )
     assert counts(home) == [1, 1, 0, True]
     ok(send(client, line, "handover", recipient_id=me))
+    accept_delivery(client, line)
     loan = detail(client, line)
     deadline = datetime.fromisoformat(loan["due_at"])
     assert deadline - datetime.fromisoformat(loan["dispatched_at"]) == timedelta(days=4)
@@ -413,7 +417,7 @@ def test_destination(client, tmp_path_factory):
     migrations = [
         Path(p) for p in os.environ["ERMS_TEST_DEFERRED_MIGRATIONS"].split(os.pathsep)
     ]
-    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 166)]
+    assert [p.name[:3] for p in migrations] == [str(n) for n in range(135, 167)]
     with db() as conn:
         assert (
             conn.execute("SELECT max(version) AS v FROM schema_migrations WHERE version <> '152_site_export_download_period'")

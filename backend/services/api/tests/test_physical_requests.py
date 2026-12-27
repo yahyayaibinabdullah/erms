@@ -337,7 +337,7 @@ def test_notification_deployment_preserves_drafts_and_disabled_versions(client):
 
         register_physical_requests(c, 1)
         installed = configure(c, 1, "Archive", "physical-request")
-        assert len(installed) == 20 and not set(installed).intersection(saved)
+        assert len(installed) == 26 and not set(installed).intersection(saved)
         for code, (state, version) in saved.items():
             assert config.state(c, code) == state
             assert config.load_version(c, code, version["id"]) == version
@@ -363,7 +363,7 @@ def test_durable_notices_and_retry(client, aggregation):
                 """SELECT count(*) AS n FROM system_notification_producers
             WHERE feature_code='physical_requests' AND active_configuration_version_id IS NOT NULL"""
             ).fetchone()["n"]
-            == 22
+            == 28
         )
     key = ok(submit(client, [item], me))["line_ids"][0]
     with db() as conn:

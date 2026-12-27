@@ -4,7 +4,7 @@ Records API request metadata, and supports explicitly controlled read failures
 and delays. No headers, cookies, request bodies or response bodies are logged.
 """
 import argparse
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 import asyncio
 import json
 import os
@@ -167,8 +167,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--fd', type=int, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--office-service', action='store_true')
     parser.add_argument('--office-workers', type=int, choices=(0, 1, 2, 3))
     parser.add_argument('--observe-pdf', action='store_true')
+    parser.add_argument('--picklist-pool', action='store_true')
+    parser.add_argument('--measure-picklists', action='store_true')
     args = parser.parse_args()
     if not conninfo_to_dict(os.environ['DATABASE_URL'])['dbname'].startswith('erms_webui_test_'):
         raise RuntimeError('Browser instrumentation requires the disposable test runner')
@@ -177,8 +180,26 @@ def main():
     if args.observe_pdf:
         from tools.pdf_benchmark_transport import observe_storage
         observe_storage(args.output)
-    if args.office_workers is not None:
-        from tools.office_preview_benchmark.pool import converter
+    if args.picklist_pool:
+        from backend.services.api.document_conversion import _libreoffice_binary
+        from backend.services.api.office_pool import launcher_pool
+        from backend.services.api import picklist_pool
+        from backend.services.api.config import integer_environment
+        with ExitStack() as stack:
+            workers = int(os.environ.get("LIBREOFFICE_WORKERS", "2"))
+            if workers < 1:
+                raise ValueError("At least one LibreOffice worker is necessary.")
+            stack.enter_context(launcher_pool(workers, _libreoffice_binary()))
+            processors = integer_environment("PICKLIST_WORKERS", 2, minimum=1)
+            stack.enter_context(picklist_pool.launcher_pool(processors))
+            if args.measure_picklists:
+                from tools.picklist_performance import observe
+                stack.enter_context(observe(args.output, workers, processors))
+            uvicorn.run(ObservedAPI(app, args.output), fd=args.fd)
+    elif args.office_workers is not None:
+        from tools.office_preview_benchmark.pool import converter, service_pool
+        if args.office_service:
+            converter = service_pool
         observed = ObservedAPI(app, args.output, converter(args.output, args.office_workers))
         uvicorn.run(observed, fd=args.fd, lifespan="on")
     else:

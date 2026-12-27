@@ -35222,6 +35222,20 @@
     "is_html": false
   },
   {
+    "message_key": "settings.category.physical_requests",
+    "context_group": "settings.category",
+    "default_text": "Physical requests",
+    "semantic_meaning": "Settings tab for physical requests at all Sites.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical requests",
+    "is_html": false
+  },
+  {
     "message_key": "settings.category.search",
     "context_group": "settings.category",
     "default_text": "Search and indexing",
@@ -35261,6 +35275,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Digital",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.choice.friday",
+    "context_group": "settings.choice",
+    "default_text": "Friday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Friday",
     "is_html": false
   },
   {
@@ -35306,6 +35334,20 @@
     "is_html": false
   },
   {
+    "message_key": "settings.choice.monday",
+    "context_group": "settings.choice",
+    "default_text": "Monday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Monday",
+    "is_html": false
+  },
+  {
     "message_key": "settings.choice.no",
     "context_group": "settings.choice",
     "default_text": "No",
@@ -35348,6 +35390,20 @@
     "is_html": false
   },
   {
+    "message_key": "settings.choice.saturday",
+    "context_group": "settings.choice",
+    "default_text": "Saturday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Saturday",
+    "is_html": false
+  },
+  {
     "message_key": "settings.choice.simplified",
     "context_group": "settings.choice",
     "default_text": "Simplified",
@@ -35387,6 +35443,62 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "STARTTLS",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.choice.sunday",
+    "context_group": "settings.choice",
+    "default_text": "Sunday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Sunday",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.choice.thursday",
+    "context_group": "settings.choice",
+    "default_text": "Thursday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Thursday",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.choice.tuesday",
+    "context_group": "settings.choice",
+    "default_text": "Tuesday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Tuesday",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.choice.wednesday",
+    "context_group": "settings.choice",
+    "default_text": "Wednesday",
+    "semantic_meaning": "Working day for delivery reminders.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Wednesday",
     "is_html": false
   },
   {
@@ -35747,6 +35859,90 @@
     "grammatical_role": "error",
     "parameter_schema": {},
     "rendered_example": "Application settings are unavailable. Try again after the server configuration is restored.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_admin_days.description",
+    "context_group": "settings.field.ack_admin_days",
+    "default_text": "Notify the Site administrator before the Records Manager.",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Notify the Site administrator before the Records Manager.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_admin_days.label",
+    "context_group": "settings.field.ack_admin_days",
+    "default_text": "Alert Site administrators about unacknowledged delivery",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Alert Site administrators about unacknowledged delivery",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_manager_days.description",
+    "context_group": "settings.field.ack_manager_days",
+    "default_text": "Notify the Records Manager if the recipient has not replied.",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Notify the Records Manager if the recipient has not replied.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_manager_days.label",
+    "context_group": "settings.field.ack_manager_days",
+    "default_text": "Escalate unacknowledged delivery to the Records Manager",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Escalate unacknowledged delivery to the Records Manager",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_reminder_hours.description",
+    "context_group": "settings.field.ack_reminder_hours",
+    "default_text": "Remind the recipient before the first escalation.",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Remind the recipient before the first escalation.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.ack_reminder_hours.label",
+    "context_group": "settings.field.ack_reminder_hours",
+    "default_text": "Remind the recipient to acknowledge delivery",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Remind the recipient to acknowledge delivery",
     "is_html": false
   },
   {
@@ -37556,6 +37752,104 @@
     "is_html": false
   },
   {
+    "message_key": "settings.field.working_days.description",
+    "context_group": "settings.field.working_days",
+    "default_text": "Select the working days for the application. Times use the default working time zone.",
+    "semantic_meaning": "Help for the shared calendar in General settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Use the same term for the shared working calendar in both tabs.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Select the working days for the application. Times use the default working time zone.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.working_days.label",
+    "context_group": "settings.field.working_days",
+    "default_text": "Working days",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Working days",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.working_end_hour.description",
+    "context_group": "settings.field.working_end_hour",
+    "default_text": "Select the end of the working day. It must be after the start.",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Select the end of the working day. It must be after the start.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.working_end_hour.label",
+    "context_group": "settings.field.working_end_hour",
+    "default_text": "End of working day",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "End of working day",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.working_start_hour.description",
+    "context_group": "settings.field.working_start_hour",
+    "default_text": "Select the start of the working day.",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Select the start of the working day.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.working_start_hour.label",
+    "context_group": "settings.field.working_start_hour",
+    "default_text": "Start of working day",
+    "semantic_meaning": "Delivery reminders in application Settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Start of working day",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.general.calendar",
+    "context_group": "settings.general",
+    "default_text": "Working calendar",
+    "semantic_meaning": "Heading for the application working days, hours and default time zone.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Use the same term for the shared working calendar in both tabs.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Working calendar",
+    "is_html": false
+  },
+  {
     "message_key": "settings.page.loading",
     "context_group": "settings.page",
     "default_text": "Loading settings…",
@@ -37637,6 +37931,76 @@
     "grammatical_role": "message",
     "parameter_schema": {},
     "rendered_example": "There are no changes to save.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.physical_requests.calendar",
+    "context_group": "settings.physical_requests",
+    "default_text": "Working calendar",
+    "semantic_meaning": "Calendar for delivery acknowledgement at all Sites.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Working calendar",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.physical_requests.edit_calendar",
+    "context_group": "settings.physical_requests",
+    "default_text": "Edit working calendar",
+    "semantic_meaning": "Open General settings from the delivery reminder settings.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Use the same term for the shared working calendar in both tabs.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Edit working calendar",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.physical_requests.escalation",
+    "context_group": "settings.physical_requests",
+    "default_text": "Delivery acknowledgement reminders and escalation",
+    "semantic_meaning": "Delivery acknowledgement reminder and escalation intervals.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery acknowledgement reminders and escalation",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.physical_requests.scope",
+    "context_group": "settings.physical_requests",
+    "default_text": "These working hours apply to delivery reminders and escalations for physical requests at all Sites.",
+    "semantic_meaning": "Scope of the working calendar for physical requests.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "These working hours apply to delivery reminders and escalations for physical requests at all Sites.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.physical_requests.working_hours",
+    "context_group": "settings.physical_requests",
+    "default_text": "Working hours",
+    "semantic_meaning": "Unit for the reminder interval.",
+    "common_locations": [
+      "Administration Settings"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Working hours",
     "is_html": false
   },
   {
@@ -43576,6 +43940,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_awaiting_acknowledgement",
+    "context_group": "spaces.ui",
+    "default_text": "Awaiting acknowledgement",
+    "semantic_meaning": "Staff reported delivery and the recipient has yet to confirm receipt.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Awaiting acknowledgement",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_awaiting_approval",
     "context_group": "spaces.ui",
     "default_text": "Awaiting approval",
@@ -43967,6 +44346,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_delivery_disputed",
+    "context_group": "spaces.ui",
+    "default_text": "Delivery disputed",
+    "semantic_meaning": "The recipient reported non-receipt.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Delivery disputed",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_delivery_location",
     "context_group": "spaces.ui",
     "default_text": "Delivery location",
@@ -44110,6 +44504,36 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Dispatched at",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_dispute_notice",
+    "context_group": "spaces.ui",
+    "default_text": "Report only the items you did not receive. The Site will investigate.",
+    "semantic_meaning": "Check the selection before reporting.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Report only the items you did not receive. The Site will investigate.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_dispute_open",
+    "context_group": "spaces.ui",
+    "default_text": "The Site must investigate the delivery before the loan can start.",
+    "semantic_meaning": "Explain the investigation.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "The Site must investigate the delivery before the loan can start.",
     "is_html": false
   },
   {
@@ -44973,6 +45397,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "This action closes this item. Other items in the request stay unchanged.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_findings",
+    "context_group": "spaces.ui",
+    "default_text": "Investigation findings",
+    "semantic_meaning": "Record the findings before resolving a delivery dispute.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Investigation findings",
     "is_html": false
   },
   {
@@ -46390,6 +46829,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_missing_details",
+    "context_group": "spaces.ui",
+    "default_text": "What happened at delivery?",
+    "semantic_meaning": "Explain what is missing or what went wrong.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "What happened at delivery?",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_mixed",
     "context_group": "spaces.ui",
     "default_text": "Mixed",
@@ -46547,6 +47001,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "You can view existing requests. You can make a new request when a Site is published.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_non_receipt",
+    "context_group": "spaces.ui",
+    "default_text": "Report non-receipt",
+    "semantic_meaning": "Report selected items as missing.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Report non-receipt",
     "is_html": false
   },
   {
@@ -46958,6 +47427,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_pick_preparing",
+    "context_group": "spaces.ui",
+    "default_text": "Preparing picklist…",
+    "semantic_meaning": "The system prepares the picklist PDF and draws the first page.",
+    "common_locations": [
+      "Physical requests",
+      "Print preview"
+    ],
+    "translator_guidance": "Use the term for the printed list of items for collection. This is a temporary status.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Preparing picklist…",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_pick_preview",
     "context_group": "spaces.ui",
     "default_text": "Print preview",
@@ -47346,6 +47830,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_receipt_deadline",
+    "context_group": "spaces.ui",
+    "default_text": "The return deadline stays the same. Overdue notices to the recipient are on hold.",
+    "semantic_meaning": "Explain the original deadline and suspended notices.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "The return deadline stays the same. Overdue notices to the recipient are on hold.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_receipt_destinations",
     "context_group": "spaces.ui",
     "default_text": "Assigned destinations",
@@ -47569,6 +48068,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select this page",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_receipt_pending",
+    "context_group": "spaces.ui",
+    "default_text": "The recipient must acknowledge receipt before the loan starts.",
+    "semantic_meaning": "Explain the effect of delivery confirmation.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "The recipient must acknowledge receipt before the loan starts.",
     "is_html": false
   },
   {
@@ -47855,6 +48369,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_redeliver",
+    "context_group": "spaces.ui",
+    "default_text": "Arrange redelivery or recovery",
+    "semantic_meaning": "Return disputed items to transit.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Arrange redelivery or recovery",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_refer",
     "context_group": "spaces.ui",
     "default_text": "Refer for approval",
@@ -48038,6 +48567,21 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_resend_ack",
+    "context_group": "spaces.ui",
+    "default_text": "Request acknowledgement again",
+    "semantic_meaning": "Ask for acknowledgement after investigation.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "action",
+    "parameter_schema": {},
+    "rendered_example": "Request acknowledgement again",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_reshelve",
     "context_group": "spaces.ui",
     "default_text": "Confirm reshelving",
@@ -48063,6 +48607,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Returned to assigned storage",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_resolution_note",
+    "context_group": "spaces.ui",
+    "default_text": "Enter the outcome for the selected items. Custody stays with the current custodian.",
+    "semantic_meaning": "Explain the effect of dispute resolution.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Keep delivery and receipt distinct. Use the approved terms for custody and loans.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Enter the outcome for the selected items. Custody stays with the current custodian.",
     "is_html": false
   },
   {
@@ -50157,6 +50716,21 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "You do not have permission for this request.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.request_busy",
+    "context_group": "spaces.ui",
+    "default_text": "The system is busy. Your changes were not saved. Try again.",
+    "semantic_meaning": "Temporary database conflict after all attempts to save a physical request failed.",
+    "common_locations": [
+      "Physical requests",
+      "Request details"
+    ],
+    "translator_guidance": "Ask the user to try again. The item version can still be current.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "The system is busy. Your changes were not saved. Try again.",
     "is_html": false
   },
   {

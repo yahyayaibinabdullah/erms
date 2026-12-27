@@ -168,7 +168,7 @@ backend/services/api/.venv/bin/python -m backend.services.api.manage_auth \
   --email bootstrap@erms.local
 ```
 
-The database installer registers all 35 notification types.
+The database installer registers all 41 notification types.
 Administrator setup leaves them inactive by default. Select categories independently.
 For example, to activate physical requests, add
 `--activate-physical-request-notifications --operational-owner "Archive operations"`
@@ -239,7 +239,7 @@ bootstrap`, and secret-free bootstrap metadata. The actor is an automated
 process because the utility runs before the new bootstrap user has authenticated;
 it does not impersonate that user.
 
-With optional activation, the 22 save events and 22 activation events have
+With optional activation, the 28 save events and 28 activation events have
 the same correlation ID. Their source is `seeding` and their actor type is
 `automated_process`. The metadata identifies the administrator. Each version
 and both template reviews refer to that administrator's ID.

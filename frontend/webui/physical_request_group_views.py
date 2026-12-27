@@ -38,12 +38,15 @@ STAGE = {
     "approved": 2,
     "preparing": 3,
     "in_transit": 3,
+    "awaiting_acknowledgement": 3,
+    "delivery_disputed": 3,
     "on_loan": 4,
     "return_in_transit": 5,
     "received": 5,
 }
 ART = ("sent", "route", "pick", "van", "route", "return", "return")
 MUTED = "text-xs text-slate-600"
+RECEIPT_ACTIONS = ("acknowledge", "non_receipt", "resend_ack", "redeliver")
 ACTIONS = (
     "review",
     *DECISIONS,
@@ -51,7 +54,7 @@ ACTIONS = (
     "pick",
     "request_dates",
     "dispatch",
-    "acknowledge",
+    *RECEIPT_ACTIONS,
     "handover",
     "failed_delivery",
     "approve_extension",
@@ -77,7 +80,7 @@ BATCH_KEYS = {
         "return_at",
     ),
     "dispatch": ("recipient_id", "starts_at", "ends_at", "instructions"),
-    "acknowledge": ("recipient_id", "dispatched_at"),
+    **{op: ("recipient_id", "dispatched_at") for op in RECEIPT_ACTIONS},
     "handover": ("recipient_id", "dispatched_at"),
     "failed_delivery": ("recipient_id", "dispatched_at"),
     "approve_extension": ("requested_extension",),
@@ -165,8 +168,8 @@ def badge(state, waiting=False):
 def recipient_actions(row):
     if not row["is_recipient"] or not row["unit_code"]:
         return []
-    if row["state"] == "in_transit":
-        return ["acknowledge"]
+    if row["state"] in ("in_transit", "awaiting_acknowledgement"):
+        return ["acknowledge", "non_receipt"]
     if row["state"] == "on_loan":
         return ["return_transit"] + (
             [] if row["requested_extension"] or row["recalled_at"] else ["extend"]
@@ -274,7 +277,9 @@ def history(page, key, scope, opened=False):
                         "amend",
                         "queue",
                     ):
-                        ui.label(tr(event["action"]))
+                        ui.label(label_for(event["action"]) if event["action"] == "acknowledge" else tr(event["action"]))
+                    if event.get("findings"):
+                        ui.label(event["findings"]).props("dir=auto").classes("break-words")
                     badge(event["state"])
             if not data["total"]:
                 ui.label(tr("group_no_history"))
@@ -372,6 +377,16 @@ def group_dialog(
             for r in batch
         }
 
+    def receipt_refs(batch):
+        return {
+            r["id"]: dict(r, request_id=key, manage=scope == "staff", is_recipient=scope == "mine",
+                          can_fulfil=False, own=False, instructions=None)
+            for r in batch
+        }
+
+    receipts = receipt_refs(data.get("receipt_selection", []))
+    receipt_count = next(iter(receipts.values()), {}).get("selection_total", 0)
+    receipts.update({r["id"]: r for r in rows if r["id"] in receipts})
     returning = return_refs(data.get("return_selection", []))
     return_count = next(iter(returning.values()), {}).get(
         "selection_total", len(returning)
@@ -382,6 +397,8 @@ def group_dialog(
     review_count = data.get("review_count", len(targets)) if scope == "staff" else 0
     if selected is None:
         selected = candidates(rows)
+        if receipt_count == len(receipts):
+            selected.update(receipts)
         if return_count == len(returning):
             selected.update(returning)
         if review_count == len(targets):
@@ -494,6 +511,9 @@ def group_dialog(
 
             change_dates(page, members, dialog)
             return
+        if op in RECEIPT_ACTIONS:
+            form(page, members, op, recipient=scope == "mine", parent=dialog)
+            return
         if op in DEADLINE_ACTIONS or op in RETURN_ACTIONS or op == "handover":
             form(page, members, op, parent=dialog, notes=notes)
             return
@@ -561,6 +581,8 @@ def group_dialog(
         rows, offset, size = result["items"], start, limit
         for row in rows:
             k = row["id"]
+            if k in receipts:
+                receipts[k] = row
             if k in returning:
                 returning[k] = row
             if k in targets:
@@ -607,17 +629,18 @@ def group_dialog(
             return
         busy = True
         try:
-            needed = max(review_count, 0 if reviewing else return_count)
+            needed = max(review_count, 0 if reviewing else max(return_count, receipt_count))
             if (
                 review_count > len(targets)
                 or not reviewing
-                and return_count > len(returning)
+                and (return_count > len(returning) or receipt_count > len(receipts))
             ):
                 for start in range(100, needed, 100):
                     more = await fetch(offset, size, review_offset=start)
                     if not page.active() or not dialog.value:
                         return
                     targets.update(compact(more["review_selection"]))
+                    receipts.update(receipt_refs(more.get("receipt_selection", [])))
                     returning.update(return_refs(more.get("return_selection", [])))
         except ApiError as exc:
             ui.notify(error_text(exc, page.on_error), type="negative")
@@ -626,6 +649,7 @@ def group_dialog(
             busy = False
         selected.update(candidates(targets.values()))
         if not reviewing:
+            selected.update(candidates(receipts.values()))
             selected.update(candidates(returning.values()))
         selected.update(candidates(rows))
         draw()
@@ -733,8 +757,9 @@ def group_dialog(
     def draw_actions(active, current, timing):
         available = {**candidates(targets.values()), **current}
         if not reviewing:
+            available.update(candidates(receipts.values()))
             available.update(candidates(returning.values()))
-        extra = 0 if reviewing else max(0, return_count - len(returning))
+        extra = 0 if reviewing else max(0, return_count - len(returning)) + max(0, receipt_count - len(receipts))
         n = len(active)
         here = len(current.keys() & active.keys())
         count = tr("review_total", count=n, total=total)
@@ -763,7 +788,7 @@ def group_dialog(
                             + extra
                             + max(0, review_count - len(targets)),
                         )
-                        if total > size and (review_count or return_count)
+                        if total > size and (review_count or return_count or receipt_count)
                         else tr("group_page" if total > size else "group_all")
                     )
                     ui.button(label, on_click=select_all).props(
@@ -839,7 +864,7 @@ def group_dialog(
                     bool(pending)
                 )
             for op, members, index in batches(choices, scope, decisions):
-                negative = op in ("reject", "cancel", "reject_extension")
+                negative = op in ("reject", "cancel", "reject_extension", "non_receipt")
                 label = label_for(op)
                 if index:
                     label += f' · {members[0]["aggregation_number"]}'
@@ -932,6 +957,8 @@ def group_dialog(
                         "under_review" if reviewing and k in active else row["state"],
                         row.get("awaiting_reshelving"),
                     )
+                    if row["state"] == "delivery_disputed" and row.get("reason"):
+                        ui.label(row["reason"]).props("dir=auto").classes(MUTED + " break-words")
                     booking_status(page, row, compact=True)
                     if (
                         row["state"] == "in_transit"
@@ -1015,6 +1042,8 @@ def group_dialog(
         with head:
             timing = DeliveryTiming(page)
             draw_header(active, timing)
+            if states == {"awaiting_acknowledgement"}:
+                ui.label(tr("receipt_pending")).classes(MUTED)
             if feedback:
                 with (
                     ui.row()

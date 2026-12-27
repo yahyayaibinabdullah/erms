@@ -32,7 +32,10 @@ The next preview uses the new file. No restart or catalogue update is necessary.
 To restore the standard layout, move the custom file out of this directory.
 If the custom file is present and invalid, Wathiq stops the print operation.
 Correct the file or restore the backup. If conversion fails, check LibreOffice
-and the document conversion limits on the API server.
+and the document conversion limits on the API server. Picklists share
+the [LibreOffice workers](../../docs/deployment.md#libreoffice-conversion-pool)
+with document previews. Each preview gets a new PDF. Select **Save PDF**
+or **Print** in that preview to use the same PDF again.
 
 ## Fixed fields
 
@@ -58,7 +61,11 @@ and the document conversion limits on the API server.
 | `{{item.barcode}}` | Code 128 image for the unit number, or instructions for manual entry |
 | `{{item.window}}` | Start and end of the delivery window |
 
-Keep the barcode in its own paragraph. Allow 55 mm by 9 mm for the image.
+Keep exactly one `{{item.barcode}}` in its own paragraph in the repeated row.
+Allow 55 mm by 9 mm for the image. Word places a temporary image there.
+Wathiq inserts each verified barcode at that position in the final PDF.
+Do not move the field into a header or a floating text box. Check the
+printed numbers against their barcodes after a layout change.
 Keep a blank check box for each row. A missing field, an unknown field or
 a second item row prevents printing. Use the unit number if the number
 contains unsupported characters or the barcode is too wide.

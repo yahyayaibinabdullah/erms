@@ -90,13 +90,17 @@ def test_separate_actions():
     assert not list(batches(rows, "mine", actions))
     recipient = unit(5, "in_transit")
     recipient["is_recipient"] = True
-    assert recipient_actions(recipient) == ["acknowledge"]
+    for state in ("in_transit", "awaiting_acknowledgement"):
+        recipient["state"] = state
+        assert recipient_actions(recipient) == ["acknowledge", "non_receipt"]
+    recipient["state"] = "delivery_disputed"
+    assert recipient_actions(recipient) == []
     recipient["state"] = "on_loan"
     assert recipient_actions(recipient) == ["return_transit", "extend"]
 
 
 @pytest.mark.asyncio
-async def test_group_selection_and_pick(user):
+async def test_group_selection_and_pick(user, monkeypatch):
     rows = [unit(1, "approved"), unit(2, "approved"), unit(3, "under_review")]
     request = AsyncMock(return_value={"items": rows[:2]})
     page = Mock(
@@ -132,10 +136,76 @@ async def test_group_selection_and_pick(user):
     meter = user.find(kind=ui.linear_progress).elements.pop()
     assert meter.value == 0.5 and not list(meter)
     await user.should_not_see(kind=ui.textarea)
+
+    async def render(script, *, timeout):
+        # The background task must use the client that opened the dialog.
+        assert ui.context.client is page.container.client
+        return 1
+
+    monkeypatch.setattr(ui, "run_javascript", render)
+    request.return_value = b"%PDF-test"
+    user.find(kind=ui.button, content=tr("pick_print_list")).click()
+    await user.should_see(kind=ui.pagination)
+    for key in ("pick_print", "pick_pdf"):
+        buttons = user.find(kind=ui.button, content=tr(key)).elements
+        assert [b.enabled for b in buttons if b.text == tr(key)] == [True]
+    user.find(kind=ui.button, content=tr("group_picklist")).click()
+    await user.should_see("1 / 2")
     user.find(kind=ui.button, content=tr("group_confirm_pick")).click()
     await wait_for(done.wait(), timeout=3)
     page.show_group.assert_awaited_once_with(44)
     assert request.await_args.kwargs["json"]["lines"] == [{"id": 1, "version": 2}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_picklist_loading_back_and_error(user, language, monkeypatch):
+    from frontend.webui.api_client import ApiError
+    from frontend.webui.physical_picklist import preview
+
+    started, stopped = Event(), Event()
+
+    async def request(*args, **kwargs):
+        if started.is_set():
+            raise ApiError(503, {"code": "req_pick_convert"})
+        started.set()
+        try:
+            await Event().wait()
+        finally:
+            stopped.set()
+
+    page = Mock(api=Mock(request=AsyncMock(side_effect=request)), active=lambda: True)
+    rows = [unit(1, "approved"), unit(2, "approved")]
+    render = AsyncMock()
+    monkeypatch.setattr(ui, "run_javascript", render)
+    request_language(language)
+
+    @ui.page("/print")
+    def show():
+        request_language(language)
+        page.container = ui.column()
+        with ui.dialog() as parent, ui.card():
+            button = ui.button("Open", on_click=lambda: preview(page, rows, parent, button))
+        parent.open()
+
+    await user.open("/print")
+    user.find(kind=ui.button, content="Open").click()
+    await wait_for(started.wait(), timeout=3)
+    await user.should_see(tr("pick_preparing"))
+    dialog = next(d for d in user.find(kind=ui.dialog).elements if d.parent_slot.parent is page.container)
+    for key in ("pick_pdf", "pick_print"):
+        assert not user.find(kind=ui.button, content=tr(key)).elements.pop().enabled
+    user.find(kind=ui.button, content=tr("group_picklist")).click()
+    await wait_for(stopped.wait(), timeout=3)
+    # The simulator does not send the browser's hide event.
+    assert not dialog.value
+    dialog.delete()
+    user.find(kind=ui.button, content="Open").click()
+    await user.should_see(tr("pick_convert"))
+    status = user.find(kind=ui.label, content=tr("pick_preparing")).elements.pop()
+    assert not status.parent_slot.parent.visible
+    assert page.api.request.await_count == 2
+    render.assert_not_called()
 
 
 @pytest.mark.asyncio

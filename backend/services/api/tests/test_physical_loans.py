@@ -71,6 +71,18 @@ def send(c, key, action, **values):
     return c.post(BASE + "/handling", json=command(c, key, action, **values))
 
 
+def accept_delivery(client, *ids):
+    login(client, "phase7@test.invalid")
+    rows = [detail(client, key) for key in ids]
+    assert all(row["state"] == "awaiting_acknowledgement" for row in rows)
+    ok(client.post(
+        f"{BASE}/groups/{rows[0]['request_id']}/recipient",
+        json=dict(command_id=str(uuid4()), action="acknowledge",
+                  lines=[dict(id=row["id"], version=row["version"]) for row in rows]),
+    ))
+    login(client, "second@test.invalid")
+
+
 def test_manual_loan(client, aggregation):
     item = aggregation["id"]
     (key,), me, worker, role, site = ready(client, [item])
@@ -151,6 +163,7 @@ def test_manual_loan(client, aggregation):
     ok(client.post(BASE + "/handling", json=failed))
     assert send(client, key, "handover", recipient_id=worker).status_code == 409
     ok(send(client, key, "handover", recipient_id=me))
+    accept_delivery(client, key)
     assert detail(client, key)["taken_to"] == "Sharjah Police"
     assert (
         ok(client.get(f"{BASE}/aggregations/{child['id']}/custody"))["taken_to"]
@@ -282,6 +295,8 @@ def test_scanned_round_trip_and_recovery(client, aggregation):
         payload["scan_session_id"] = uuid
         ok(client.post(BASE + "/handling", json=payload))
         assert ok(client.get(path))["step"] == "done"
+        if action == "handover":
+            accept_delivery(client, key)
     assert detail(client, key)["state"] == "reshelved"
     with db() as c:
         assert (

@@ -931,7 +931,7 @@ receipt or action, require the recipient to read the message, or require a toast
 or live event to reach a connected client before commit. The required outcome
 is durable database creation, not user attention or real-time presentation.
 
-The installer registers all 35 types. Each feature that later introduces
+The installer registers all 41 types. Each feature that later introduces
 a system notification must define and test its producer contract in its
 approved specification and backend code before enabling the producer. The
 messaging subsystem does not require a list of all future producers in advance.
@@ -971,7 +971,7 @@ versions. API startup cannot register or activate a type.
 
 Use one catalogue for the application registry, both installation modes
 and deployment. Register two legal hold types, five disposition types,
-22 physical request types and six Site types. Use the same procedure for
+28 physical request types and six Site types. Use the same procedure for
 each future type. Include its registration file in the installation transaction.
 Offer a category option only when all its types have standard English and
 Arabic templates. Check the files against the registry in installation tests.

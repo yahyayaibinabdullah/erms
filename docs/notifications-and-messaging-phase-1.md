@@ -167,7 +167,7 @@ retrieval without process-local messaging state.
 ## Installation and remaining phase boundaries
 
 For a new database, use the [fresh installer](../database/README.md#new-database).
-It includes the messaging privileges and all 35 notification
+It includes the messaging privileges and all 41 notification
 types. See the [activation option](../database/seeds/README.md#notification-installation).
 For an existing database at migration 032, apply
 `database/migrations/033_add_messaging_kernel.sql`. Then run

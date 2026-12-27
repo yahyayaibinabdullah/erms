@@ -3776,6 +3776,15 @@ CREATE FUNCTION public.application_setting_value_valid(p_key text, p_value jsonb
     LANGUAGE sql STABLE
     AS $_$
  SELECT COALESCE(CASE p_key
+ WHEN 'WORKING_DAYS' THEN p_secret IS NULL AND CASE WHEN jsonb_typeof(p_value)='array' THEN
+      jsonb_array_length(p_value) BETWEEN 1 AND 7 AND
+      (SELECT count(DISTINCT d)=jsonb_array_length(p_value) AND bool_and(d::text ~ '^[1-7]$')
+       FROM jsonb_array_elements(p_value) d) ELSE false END
+ WHEN 'WORKING_START_HOUR' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 0 AND 23)
+ WHEN 'WORKING_END_HOUR' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 24)
+ WHEN 'ACK_REMINDER_HOURS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 8759)
+ WHEN 'ACK_ADMIN_DAYS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 364)
+ WHEN 'ACK_MANAGER_DAYS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 2 AND 365)
  WHEN 'DEFAULT_WORKING_TIMEZONE' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='string' AND btrim(p_value#>>'{}')<>'' AND (p_value#>>'{}') !~ E'[\r\n]' AND EXISTS(SELECT 1 FROM pg_timezone_names WHERE name=p_value#>>'{}'))
  WHEN 'DEFAULT_ROOT_AGGREGATION_MEDIUM' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='string' AND btrim(p_value#>>'{}')<>'' AND (p_value#>>'{}') !~ E'[\r\n]' AND (p_value#>>'{}') IN ('digital','physical','mixed'))
  WHEN 'REVIEW_WARNING_WINDOW_DAYS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 0 AND 9223372036854775807)
@@ -3853,7 +3862,13 @@ CREATE FUNCTION public.application_settings_set_valid() RETURNS boolean
    (SELECT value FROM application_settings WHERE key='SMTP_USERNAME') AS username,
    (SELECT protected_secret IS NOT NULL FROM application_settings WHERE key='SMTP_PASSWORD') AS password_set
  )
- SELECT NOT EXISTS(
+ SELECT (SELECT
+   (v->>'ACK_MANAGER_DAYS')::int > (v->>'ACK_ADMIN_DAYS')::int AND
+   (v->>'ACK_REMINDER_HOURS')::int < (v->>'ACK_ADMIN_DAYS')::int *
+     ((v->>'WORKING_END_HOUR')::int-(v->>'WORKING_START_HOUR')::int)
+   FROM (SELECT jsonb_object_agg(key,value) AS v FROM application_settings
+         WHERE key IN ('ACK_MANAGER_DAYS','ACK_ADMIN_DAYS','ACK_REMINDER_HOURS','WORKING_START_HOUR','WORKING_END_HOUR')) cfg)
+ AND NOT EXISTS(
   SELECT 1 FROM application_settings s LEFT JOIN classifications c ON c.id=s.classification_reference_id
   CROSS JOIN dest WHERE s.classification_reference_id IS NOT NULL AND
    (dest.scheme='null'::jsonb OR NOT c.is_terminal OR c.classification_scheme_id<>(dest.scheme#>>'{}')::bigint)
@@ -15976,20 +15991,20 @@ CREATE TABLE public.physical_request_lines (
        (num_nonnulls(proposed_start,proposed_end,proposed_return)=3 AND state='under_review'
         AND proposed_start<=proposed_end AND proposed_end<proposed_return)),
     CONSTRAINT request_state_valid CHECK (state IN ('submitted','under_review','awaiting_approval','approved',
-        'preparing','in_transit','on_loan','return_in_transit','received','reshelved','rejected','cancelled')),
+        'preparing','in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received','reshelved','rejected','cancelled')),
     CONSTRAINT request_allocation_valid CHECK (
-        (state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved')
+        (state IN ('approved','preparing','in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received','reshelved')
             AND allocation_end IS NOT NULL AND allocation_end>starts_at
             AND num_nonnulls(approved_days,approved_deadline)=1 AND approver_id IS NOT NULL)
         OR (state IN ('submitted','under_review','awaiting_approval','cancelled','rejected')
             AND num_nonnulls(allocation_end,approved_days,approved_deadline)=0)),
     CONSTRAINT request_custody_dates CHECK (
-        (state IN ('in_transit','on_loan','return_in_transit','received','reshelved'))=(dispatched_at IS NOT NULL)
+        (state IN ('in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received','reshelved'))=(dispatched_at IS NOT NULL)
         AND (due_at IS NOT NULL)=(dispatched_at IS NOT NULL) AND due_at>dispatched_at
         AND (state IN ('received','reshelved'))=(received_at IS NOT NULL) AND received_at>=dispatched_at),
     CONSTRAINT request_exclusive_allocation EXCLUDE USING gist
         (unit_id WITH =,tstzrange(starts_at,allocation_end,'[)') WITH &&)
-        WHERE (state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received'))
+        WHERE (state IN ('approved','preparing','in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received'))
 );
 CREATE UNIQUE INDEX physical_request_open_item ON public.physical_request_lines(request_id,aggregation_id)
     WHERE state NOT IN ('cancelled','rejected');
@@ -16079,7 +16094,7 @@ RETURNS boolean LANGUAGE sql STABLE AS $$
       WHERE l.id=p_line AND public.user_can_view_aggregation(p_user,l.aggregation_id) AND
         (p_user IN (h.requester_id,l.recipient_id) OR public.physical_request_staff(p_user,l.site_id,'physical_requests.manage')
          OR public.physical_request_staff(p_user,l.site_id,'physical_requests.view_all')
-         OR (l.state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved')
+         OR (l.state IN ('approved','preparing','in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received','reshelved')
               AND public.physical_loan_worker(p_user,l.site_id,l.aggregation_id))
          OR (l.referred AND public.physical_request_staff(p_user,l.site_id,'physical_requests.approve')
              AND (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',p_user))))))
@@ -16106,7 +16121,7 @@ RETURNS TABLE(line_id bigint,can_book boolean) LANGUAGE sql STABLE AS $$
     FROM public.physical_request_lines l
     JOIN public.physical_custody c ON c.line_id=l.id AND c.aggregation_id=l.unit_id AND c.received_at IS NULL
     WHERE p_current=-3 AND l.unit_id=p_unit
-      AND l.state IN ('in_transit','on_loan','return_in_transit','received')
+      AND l.state IN ('in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received')
 $$;
 
 CREATE FUNCTION public.guard_physical_request_line() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -16133,7 +16148,7 @@ BEGIN
     ELSIF TG_OP='INSERT' THEN
         NEW.decision_by_id:=NULL;
     END IF;
-    IF TG_OP='UPDATE' AND NEW.action IN ('pick','dispatch','handover','failed_delivery','return_transit','receive','reshelve',
+    IF TG_OP='UPDATE' AND NEW.action IN ('pick','dispatch','handover','acknowledge','non_receipt','resend_ack','redeliver','failed_delivery','return_transit','receive','reshelve',
         'extend','approve_extension','reject_extension','recall') THEN
         PERFORM public.guard_physical_loan_change(OLD,NEW);
         RETURN NEW;
@@ -16257,7 +16272,7 @@ CREATE FUNCTION public.require_physical_request_explanation() RETURNS trigger LA
 DECLARE required boolean;
 BEGIN
     IF NEW.reason IS NOT NULL AND NEW.reason ~ '[^[:space:]]' THEN RETURN NEW; END IF;
-    required := NEW.action IN ('submit','reject','request_dates','failed_delivery','reject_extension');
+    required := NEW.action IN ('submit','reject','request_dates','failed_delivery','reject_extension','non_receipt','resend_ack','redeliver');
     IF NEW.action='cancel' THEN
         SELECT requester_id <> public.current_user_id()
         INTO STRICT required FROM public.physical_requests WHERE id=NEW.request_id;
@@ -16294,7 +16309,23 @@ BEGIN
         RETURN NEW;
     END IF;
     IF NEW.action IN ('dispatch','approve_extension','receive') THEN PERFORM public.refresh_physical_loan_alarms(NEW); END IF;
-    IF NEW.action IN ('pick','dispatch','handover','failed_delivery','return_transit','receive','reshelve','extend','approve_extension','reject_extension','recall') THEN
+    IF NEW.action IN ('handover','resend_ack','non_receipt','redeliver','acknowledge') THEN
+        DELETE FROM public.physical_loan_alarms WHERE line_id=NEW.id AND kind IN ('ack_reminder','ack_admin','ack_escalation');
+        DELETE FROM public.physical_request_notices WHERE line_id=NEW.id AND sent_at IS NULL
+            AND kind IN ('ack_required','ack_reminder','ack_admin','ack_escalation');
+        IF NEW.action IN ('handover','resend_ack') THEN
+            PERFORM public.schedule_physical_acknowledgement(NEW);
+        END IF;
+        IF NEW.state IN ('awaiting_acknowledgement','delivery_disputed') THEN
+            DELETE FROM public.physical_request_notices WHERE line_id=NEW.id AND sent_at IS NULL
+                AND user_id=NEW.recipient_id AND kind IN ('advance','due','overdue');
+        END IF;
+        PERFORM public.notify_physical_loan(NEW.id,CASE
+            WHEN NEW.action IN ('handover','resend_ack') THEN 'ack_required'
+            WHEN NEW.action='acknowledge' THEN 'handover' ELSE NEW.action END);
+        RETURN NEW;
+    END IF;
+    IF NEW.action IN ('pick','dispatch','failed_delivery','return_transit','receive','reshelve','extend','approve_extension','reject_extension','recall') THEN
         PERFORM public.notify_physical_loan(NEW.id,NEW.action);
         RETURN NEW;
     END IF;
@@ -16354,13 +16385,13 @@ CREATE TRIGGER remove_destroyed_request_lines AFTER INSERT ON public.disposition
 
 -- Phase 7 physical loans.
 CREATE UNIQUE INDEX physical_unit_outstanding ON public.physical_request_lines(unit_id)
-    WHERE state IN ('in_transit','on_loan','return_in_transit','received');
+    WHERE state IN ('in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received');
 
 ALTER TABLE public.physical_custody ADD FOREIGN KEY (line_id) REFERENCES public.physical_request_lines(id) ON DELETE CASCADE;
 
 CREATE TABLE public.physical_loan_alarms (
     line_id bigint NOT NULL REFERENCES public.physical_request_lines(id) ON DELETE CASCADE,
-    kind text NOT NULL CHECK (kind IN ('advance','due','overdue','escalation')),
+    kind text NOT NULL CHECK (kind IN ('advance','due','overdue','escalation','ack_reminder','ack_admin','ack_escalation')),
     scheduled_at timestamptz NOT NULL,
     PRIMARY KEY(line_id,kind,scheduled_at)
 );
@@ -16383,21 +16414,73 @@ LANGUAGE sql STABLE AS $$
             AND public.physical_request_staff(p_user,p_site,g.permission_code))
 $$;
 
+-- Count only the part of each local shift that follows the delivery report.
+CREATE FUNCTION public.physical_working_deadline(p_start timestamptz,p_hours integer,p_days integer[],
+    p_open integer,p_close integer,p_zone text) RETURNS timestamptz LANGUAGE plpgsql STABLE STRICT AS $$
+DECLARE
+    d date:=(p_start AT TIME ZONE p_zone)::date;
+    remaining interval:=p_hours*interval '1 hour';
+    first_instant timestamptz;
+    last_instant timestamptz;
+BEGIN
+    IF NOT coalesce(p_days && ARRAY[1,2,3,4,5,6,7],false) OR p_open>=p_close OR p_hours<1 THEN
+        RAISE EXCEPTION 'Invalid working hours' USING ERRCODE='23514';
+    END IF;
+    LOOP
+        IF extract(isodow FROM d)::integer=ANY(p_days) THEN
+            first_instant:=greatest(p_start,(d+p_open*interval '1 hour') AT TIME ZONE p_zone);
+            last_instant:=(d+p_close*interval '1 hour') AT TIME ZONE p_zone;
+            IF last_instant>first_instant THEN
+                IF remaining<=last_instant-first_instant THEN RETURN first_instant+remaining; END IF;
+                remaining:=remaining-(last_instant-first_instant);
+            END IF;
+        END IF;
+        d:=d+1;
+    END LOOP;
+END $$;
+
+CREATE FUNCTION public.schedule_physical_acknowledgement(line public.physical_request_lines)
+RETURNS void LANGUAGE sql AS $$
+    INSERT INTO public.physical_loan_alarms(line_id,kind,scheduled_at)
+    SELECT line.id,alarm.kind,public.physical_working_deadline(line.updated_at,alarm.hours,
+        st.ack_workdays,st.ack_start_hour,st.ack_end_hour,
+        coalesce((SELECT value#>>'{}' FROM public.application_settings WHERE key='DEFAULT_WORKING_TIMEZONE'),'Asia/Dubai'))
+    FROM (SELECT ARRAY(SELECT jsonb_array_elements_text(v->'WORKING_DAYS')::integer) AS ack_workdays,
+          (v->>'WORKING_START_HOUR')::int AS ack_start_hour,(v->>'WORKING_END_HOUR')::int AS ack_end_hour,
+          (v->>'ACK_REMINDER_HOURS')::int AS ack_reminder_hours,(v->>'ACK_ADMIN_DAYS')::int AS ack_admin_days,
+          (v->>'ACK_MANAGER_DAYS')::int AS ack_manager_days
+          FROM (SELECT jsonb_object_agg(key,value) AS v FROM public.application_settings
+                WHERE key IN ('WORKING_DAYS','WORKING_START_HOUR','WORKING_END_HOUR',
+                              'ACK_REMINDER_HOURS','ACK_ADMIN_DAYS','ACK_MANAGER_DAYS')) cfg) st
+    CROSS JOIN LATERAL (VALUES
+        ('ack_reminder',st.ack_reminder_hours),
+        ('ack_admin',st.ack_admin_days*(st.ack_end_hour-st.ack_start_hour)),
+        ('ack_escalation',st.ack_manager_days*(st.ack_end_hour-st.ack_start_hour))
+    ) AS alarm(kind,hours)
+    ON CONFLICT DO NOTHING
+$$;
+
 CREATE FUNCTION public.notify_physical_loan(p_line bigint,p_kind text,p_at timestamptz DEFAULT NULL)
 RETURNS void LANGUAGE sql AS $$
     WITH line AS (SELECT l.*,h.requester_id FROM public.physical_request_lines l JOIN public.physical_requests h ON h.id=l.request_id
         WHERE l.id=p_line), people AS (
         SELECT unnest(ARRAY[l.requester_id,l.recipient_id,l.manager_id,l.approver_id,l.sender_id,l.handed_to_id,l.received_by_id,l.worker_id,c.custodian_id]) AS id
-        FROM line l LEFT JOIN public.physical_custody c ON c.line_id=l.id WHERE p_kind NOT IN ('escalation','review_required')
+        FROM line l LEFT JOIN public.physical_custody c ON c.line_id=l.id WHERE p_kind NOT IN ('escalation','review_required','ack_required','ack_reminder','ack_admin','ack_escalation','non_receipt')
+        UNION SELECT recipient_id FROM line WHERE p_kind IN ('ack_required','ack_reminder')
+        UNION SELECT unnest(ARRAY[sender_id,worker_id,manager_id]) FROM line WHERE p_kind='non_receipt'
+        UNION SELECT manager_id FROM line WHERE p_kind='ack_admin'
         UNION SELECT a.user_id FROM line l JOIN public.space_site_grants g ON g.site_id=l.site_id
         JOIN public.user_role_assignments a ON a.role_id=g.role_id WHERE g.permission_code IN ('physical_requests.manage','spaces.administer')
-            AND p_kind<>'escalation' AND public.physical_request_staff(a.user_id,l.site_id,g.permission_code)
+            AND p_kind NOT IN ('escalation','ack_required','ack_reminder','ack_escalation') AND public.physical_request_staff(a.user_id,l.site_id,g.permission_code)
         UNION SELECT a.user_id FROM line l JOIN public.roles r ON r.is_information_governance
-        JOIN public.user_role_assignments a ON a.role_id=r.id WHERE p_kind='escalation' AND public.physical_escalation_manager(a.user_id,l.aggregation_id,l.site_id)
+        JOIN public.user_role_assignments a ON a.role_id=r.id WHERE p_kind IN ('escalation','non_receipt','ack_escalation') AND public.physical_escalation_manager(a.user_id,l.aggregation_id,l.site_id)
     ) INSERT INTO public.physical_request_notices(line_id,version,kind,user_id,actor_id,occurrence)
-    SELECT l.id,l.version,p_kind,u.id,CASE WHEN p_kind IN ('advance','due','overdue','escalation') THEN NULL ELSE public.current_user_id() END,p_at
+    SELECT l.id,l.version,p_kind,u.id,CASE WHEN p_kind IN ('advance','due','overdue','escalation','ack_reminder','ack_admin','ack_escalation') THEN NULL ELSE public.current_user_id() END,p_at
     FROM line l CROSS JOIN people JOIN public.users u ON u.id=people.id AND u.status='active' AND u.account_type='person'
-    WHERE public.user_can_view_aggregation(u.id,l.aggregation_id) ON CONFLICT DO NOTHING
+    WHERE public.user_can_view_aggregation(u.id,l.aggregation_id)
+      AND NOT (p_kind IN ('advance','due','overdue') AND u.id=l.recipient_id
+               AND l.state IN ('awaiting_acknowledgement','delivery_disputed'))
+    ON CONFLICT DO NOTHING
 $$;
 
 CREATE FUNCTION public.refresh_physical_loan_alarms(line public.physical_request_lines) RETURNS void LANGUAGE plpgsql AS $$
@@ -16433,14 +16516,23 @@ BEGIN
                                       'next_action','requested_extension'])
                 = (to_jsonb(prior)-ARRAY['state','version','action','updated_at','reason','handed_to_id',
                                          'next_action','requested_extension'])
-            AND (next.action='handover' OR next.handed_to_id IS NOT DISTINCT FROM prior.handed_to_id)
+            AND (next.action='acknowledge' OR next.handed_to_id IS NOT DISTINCT FROM prior.handed_to_id)
             AND (next.action='extend' OR next.requested_extension IS NOT DISTINCT FROM prior.requested_extension)
             AND CASE next.action
-                WHEN 'handover' THEN prior.state='in_transit' AND next.next_action IS NULL
+                WHEN 'acknowledge' THEN prior.state IN ('in_transit','awaiting_acknowledgement') AND next.next_action IS NULL
+                WHEN 'non_receipt' THEN prior.state IN ('in_transit','awaiting_acknowledgement') AND next.next_action IS NULL
                 WHEN 'return_transit' THEN prior.state='on_loan' AND next.next_action IS NULL
                 WHEN 'extend' THEN prior.state='on_loan' AND prior.requested_extension IS NULL
                     AND prior.recalled_at IS NULL AND next.next_action IS NOT DISTINCT FROM prior.next_action
                 ELSE false END;
+    ELSIF next.action IN ('acknowledge','non_receipt') THEN
+        allowed:=false;
+    ELSIF next.action IN ('resend_ack','redeliver') THEN
+        allowed:=public.physical_request_staff(who,next.site_id,'physical_requests.manage')
+            AND public.user_can_view_aggregation(who,prior.aggregation_id)
+            AND public.user_can_view_aggregation(who,prior.unit_id)
+            AND (to_jsonb(next)-ARRAY['state','version','action','updated_at','reason','next_action'])
+              = (to_jsonb(prior)-ARRAY['state','version','action','updated_at','reason','next_action']);
     ELSIF next.action IN ('recall','extend','approve_extension','reject_extension') THEN
         allowed:=public.physical_request_staff(who,next.site_id,CASE WHEN prior.referred AND next.action IN ('approve_extension','reject_extension')
                THEN 'physical_requests.approve' ELSE 'physical_requests.manage' END)
@@ -16452,7 +16544,7 @@ BEGIN
             AND next.worker_id=who;
     END IF;
     IF NOT coalesce(allowed,false) THEN RAISE EXCEPTION 'Loan authority required' USING ERRCODE='42501'; END IF;
-    IF next.action IN ('dispatch','pick','handover','approve_extension') AND
+    IF next.action IN ('dispatch','pick','handover','acknowledge','approve_extension') AND
         (NOT public.physical_request_people_allowed(requester,next.recipient_id,next.aggregation_id)
          OR NOT disposition_private.physical_item_remaining('aggregations',next.aggregation_id)
          OR NOT disposition_private.physical_item_remaining('aggregations',next.unit_id)
@@ -16468,7 +16560,15 @@ BEGIN
           AND next.dispatched_at BETWEEN prior.starts_at AND prior.ends_at AND custody.received_at IS NULL
           AND custody.dispatched_at=next.dispatched_at AND custody.aggregation_id=next.unit_id
           AND EXISTS (SELECT FROM public.aggregations WHERE id=next.unit_id AND current_space_id=-3 AND current_box_id IS NULL)
-        WHEN 'handover' THEN prior.state='in_transit' AND next.state='on_loan' AND next.handed_to_id=next.recipient_id
+        WHEN 'handover' THEN prior.state='in_transit' AND next.state='awaiting_acknowledgement'
+          AND next.handed_to_id IS NULL AND next.next_action IS NULL AND custody.line_id=next.id
+          AND custody.received_at IS NULL AND next.due_at=prior.due_at AND next.dispatched_at=prior.dispatched_at
+          AND (to_jsonb(next)-ARRAY['state','version','action','updated_at','reason','worker_id','next_action','observed_at'])
+            = (to_jsonb(prior)-ARRAY['state','version','action','updated_at','reason','worker_id','next_action','observed_at'])
+        WHEN 'non_receipt' THEN next.state='delivery_disputed' AND custody.line_id=next.id AND custody.received_at IS NULL
+        WHEN 'resend_ack' THEN prior.state='delivery_disputed' AND next.state='awaiting_acknowledgement' AND next.next_action IS NULL
+        WHEN 'redeliver' THEN prior.state='delivery_disputed' AND next.state='in_transit' AND btrim(next.next_action)<>''
+        WHEN 'acknowledge' THEN next.state='on_loan' AND next.handed_to_id=next.recipient_id
           AND custody.custodian_id=next.recipient_id
         WHEN 'failed_delivery' THEN prior.state='in_transit' AND next.state=prior.state AND btrim(next.next_action)<>''
         WHEN 'return_transit' THEN prior.state IN ('in_transit','on_loan') AND next.state='return_in_transit'
@@ -16496,7 +16596,7 @@ END $$;
 CREATE FUNCTION public.protect_loan_placement() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF (OLD.current_space_id,OLD.current_box_id) IS DISTINCT FROM (NEW.current_space_id,NEW.current_box_id)
-        AND EXISTS(SELECT FROM public.physical_request_lines WHERE unit_id=NEW.id AND state IN ('in_transit','on_loan','return_in_transit','received'))
+        AND EXISTS(SELECT FROM public.physical_request_lines WHERE unit_id=NEW.id AND state IN ('in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received'))
         AND current_setting('app.physical_custody_change',true) IS DISTINCT FROM 'authorized'
         AND disposition_private.physical_item_remaining('aggregations',NEW.id)
         AND NOT disposition_private.destruction_active('finalize',disposition_private.root_id(NEW.id)) THEN
@@ -16544,8 +16644,12 @@ BEGIN
         RAISE EXCEPTION 'Keep loan custody evidence' USING ERRCODE='23514';
     END IF;
     SELECT * INTO item FROM public.physical_request_lines WHERE id=key;
+    IF TG_OP='UPDATE' AND operation='handover' AND
+       (item.state<>'in_transit' OR to_jsonb(NEW)-'taken_to'<>to_jsonb(OLD)-'taken_to') THEN
+        RAISE EXCEPTION 'Only the recipient can accept custody' USING ERRCODE='23514';
+    END IF;
     IF current_setting('app.physical_recipient',true)='yes' THEN
-        IF TG_OP='UPDATE' AND operation='handover' AND item.state='in_transit'
+        IF TG_OP='UPDATE' AND operation='acknowledge' AND item.state IN ('in_transit','awaiting_acknowledgement')
            AND current_setting('app.physical_loan_line',true)=key::text
            AND public.current_user_id()=item.recipient_id AND NEW.custodian_id=item.recipient_id
            AND public.physical_request_line_visible(item.recipient_id,item.id)
@@ -16570,14 +16674,14 @@ CREATE TRIGGER guard_loan_custody BEFORE INSERT OR UPDATE OR DELETE ON public.ph
 FOR EACH ROW EXECUTE FUNCTION public.guard_loan_custody();
 
 CREATE INDEX physical_active_loans_by_aggregation ON public.physical_request_lines(aggregation_id)
-    WHERE state IN ('in_transit', 'on_loan', 'return_in_transit', 'received');
+    WHERE state IN ('in_transit', 'awaiting_acknowledgement', 'delivery_disputed', 'on_loan', 'return_in_transit', 'received');
 
 CREATE FUNCTION public.check_digital_medium_storage() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
     IF EXISTS (SELECT FROM public.physical_custody WHERE aggregation_id = OLD.id AND received_at IS NULL)
        OR EXISTS (SELECT FROM public.physical_request_lines
                   WHERE (aggregation_id = OLD.id OR unit_id = OLD.id)
-                    AND state IN ('in_transit', 'on_loan', 'return_in_transit', 'received')) THEN
+                    AND state IN ('in_transit', 'awaiting_acknowledgement', 'delivery_disputed', 'on_loan', 'return_in_transit', 'received')) THEN
         RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'aggregation_medium_active_loan',
             MESSAGE = 'Complete the loan return before changing the medium to Digital.';
     END IF;

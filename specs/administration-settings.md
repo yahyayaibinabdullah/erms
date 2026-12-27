@@ -3,7 +3,7 @@
 **Status:** Approved
 **Approved:** 12 October 2026
 **Prepared:** 12 October 2026
-**Revision:** 1.2
+**Revision:** 1.4
 **Amendment approved:** 13 October 2026; 28 October 2026 (Email Test Send)
 
 ## 1. Purpose
@@ -281,3 +281,29 @@ entity translations fall back to canonical text when absent. The existing
 application working timezone governs record year bounds. Settings refresh
 through the existing settings-cache policy; no new cache or environment
 variables are introduced. See destruction-process §11.2–11.3.
+
+## Working calendar for delivery acknowledgement
+
+In **Settings → General application behavior**, put **Working calendar**
+first. Show **Default working timezone**, **Working days**, **Start of
+working day** and **End of working day**. Permit selection of multiple
+days and one local hour for each end of the working day. Use the
+[shared calendar](application-configuration.md#51-general-application-behavior)
+only for functions that specify it.
+
+Put **Physical requests** after **General application behavior**. Show a
+compact, read-only summary of the saved days, hours and time zone.
+Explain that the calendar applies to all Sites. **Edit working calendar**
+opens the calendar in **General application behavior**.
+
+In **Delivery acknowledgement reminders and escalation**, show only the
+three [delivery intervals](application-configuration.md#58-physical-requests).
+Show working hours for the recipient reminder. Show working days for the
+Site administrator alert and the Records Manager escalation. Validate
+the complete schedule when the administrator saves either tab.
+
+Use the existing access rules, change reason, version checks and history.
+Open the correct tab for a direct link to each setting. Use the Settings
+response for the summary. Update it after a successful calendar save.
+Keep the last saved values if a save fails. Preserve unsaved changes on
+the other tab. Do not read Settings again when the user changes tabs.

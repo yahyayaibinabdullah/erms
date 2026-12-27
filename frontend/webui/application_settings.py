@@ -17,8 +17,11 @@ from .api_client import ApiError
 from .i18n_catalogue import render_message, render_message_plain
 from .remote_select import RemoteSelect
 
-CATEGORY_ORDER = ('general', 'content', 'authentication', 'interface_limits', 'search', 'code_generation', 'disposition', 'email')
+CATEGORY_ORDER = ('general', 'physical_requests', 'content', 'authentication', 'interface_limits',
+                  'search', 'code_generation', 'disposition', 'email')
 FIELD_ORDER = {
+    'general': ('DEFAULT_WORKING_TIMEZONE', 'WORKING_DAYS', 'WORKING_START_HOUR', 'WORKING_END_HOUR'),
+    'physical_requests': ('ACK_REMINDER_HOURS', 'ACK_ADMIN_DAYS', 'ACK_MANAGER_DAYS'),
     'disposition': ('DISPOSITION_CLASSIFICATION_SCHEME_ID',
                     'DISPOSITION_UPLOADED_EVIDENCE_CLASSIFICATION_ID','DISPOSITION_GENERATED_REPORTS_CLASSIFICATION_ID',
                     'DISPOSITION_DESTRUCTION_REVIEW_ROUTE',
@@ -30,6 +33,13 @@ FIELD_ORDER = {
 DESTINATION_KEYS = ('DISPOSITION_CLASSIFICATION_SCHEME_ID', 'DISPOSITION_UPLOADED_EVIDENCE_CLASSIFICATION_ID', 'DISPOSITION_GENERATED_REPORTS_CLASSIFICATION_ID')
 # Literal option keys keep contextual catalogue coverage explicit.
 SETTINGS_CHOICE_MESSAGE_KEYS = {
+    "weekday_1": "settings.choice.monday",
+    "weekday_2": "settings.choice.tuesday",
+    "weekday_3": "settings.choice.wednesday",
+    "weekday_4": "settings.choice.thursday",
+    "weekday_5": "settings.choice.friday",
+    "weekday_6": "settings.choice.saturday",
+    "weekday_7": "settings.choice.sunday",
     "manager_preference": "settings.choice.manager_preference",
     "arabic_first_bilingual": "settings.choice.arabic_first_bilingual",
     'standard': 'settings.choice.standard', 'simplified': 'settings.choice.simplified',
@@ -78,11 +88,13 @@ def proposed_value(item, value):
 
 
 def integer_bounds(item):
+    if item["key"] in ("WORKING_START_HOUR", "WORKING_END_HOUR"):
+        return item["validation"]["minimum"], item["validation"]["maximum"]
     validation = item['validation']
     return max(1, validation.get('minimum') or 1), validation.get('maximum') or 9223372036854775807
 
 
-def integer_control(item):
+def integer_control(item, *, unit=None):
     """Standard NiceGUI numeric input with the browser's built-in stepper.
 
     Input's string binding avoids Number's Python float conversion, preserving
@@ -98,7 +110,7 @@ def integer_control(item):
         except (ValueError, TypeError, OverflowError):
             return error
 
-    return ui.input(label=item['label'], value=str(item['value']) if item['value'] is not None else '',
+    return ui.input(label=unit or item['label'], value=str(item['value']) if item['value'] is not None else '',
                     validation=validate).props(
                         f'outlined dense type=number inputmode=numeric step=1 min={minimum} max="{maximum}"'
                     ).classes('w-full')
@@ -292,6 +304,33 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
         retry.on_click(lambda: level(*paging['retry_request']))
         await level()
 
+    def show_saved_calendar(form):
+        values = state['items']
+        days = values['WORKING_DAYS']['effective_value']
+        start = values['WORKING_START_HOUR']['effective_value']
+        end = values['WORKING_END_HOUR']['effective_value']
+        form['days'].set_text(' · '.join(
+            render_message_plain(SETTINGS_CHOICE_MESSAGE_KEYS[f"weekday_{i}"]) for i in sorted(days)))
+        form['hours'].set_text(f'{start:02}:00 – {end:02}:00')
+        form['timezone'].set_text(values['DEFAULT_WORKING_TIMEZONE']['effective_value'])
+
+    def calendar_reference(form):
+        with ui.column().classes('col-span-full w-full gap-1 rounded-lg bg-sky-50 p-3'):
+            with ui.row().classes('w-full items-center justify-between gap-2'):
+                with ui.row().classes('items-center gap-2 text-sky-900'):
+                    ui.icon('event')
+                    ui.label(render_message('settings.physical_requests.calendar')).classes(
+                        'font-semibold').props('role=heading aria-level=2')
+                    form['days'] = ui.label().props('data-delivery-days')
+                    form['hours'] = ui.label().props('dir=ltr data-delivery-hours')
+                    form['timezone'] = ui.label().props('dir=ltr data-delivery-timezone')
+                form['calendar_link'] = ui.button(
+                    render_message('settings.physical_requests.edit_calendar'),
+                    on_click=lambda: tabs.set_value('general'),
+                ).props('flat dense no-caps data-edit-calendar')
+            ui.label(render_message('settings.physical_requests.scope')).classes('text-sm text-slate-600')
+        show_saved_calendar(form)
+
     def render_category(category):
         host = state['hosts'][category]
         host.clear()
@@ -299,14 +338,33 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
         form = {'controls': {}, 'loaders': {}, 'browse_buttons': {}, 'selector_help': {}, 'busy': False}
         state['forms'][category] = form
         order = {key:index for index,key in enumerate(FIELD_ORDER.get(category,()))}
+        physical = category == 'physical_requests'
+        columns = 'lg:grid-cols-12' if physical else 'lg:grid-cols-2'
         with host:
-            with ui.grid().classes('w-full grid-cols-1 lg:grid-cols-2 gap-5'):
+            with ui.grid().classes(f'w-full grid-cols-1 {columns} gap-5'):
+                if category == 'general':
+                    ui.label(render_message('settings.general.calendar')).classes(
+                        'col-span-full text-lg font-semibold').props('role=heading aria-level=2')
+                if physical:
+                    calendar_reference(form)
                 for item in sorted(items, key=lambda i: (order.get(i['key'],len(order)), i['key'])):
                     key = item['key']
+                    if key == 'DEFAULT_ROOT_AGGREGATION_MEDIUM':
+                        ui.separator().classes('col-span-full')
+                    if key == 'ACK_REMINDER_HOURS':
+                        ui.label(render_message('settings.physical_requests.escalation')).classes(
+                            'col-span-full border-t pt-4 text-lg font-semibold').props('role=heading aria-level=2')
                     with ui.column().classes('w-full gap-2 min-w-0').props(f'data-setting-key={key}') as field:
                         if key == DESTINATION_KEYS[0]:
                             field.classes('lg:col-span-2')
-                        ui.label(item['label']).classes('font-semibold text-sm')
+                        unit = None
+                        if physical:
+                            field.classes('lg:col-span-4')
+                            ui.label(item['label']).classes('font-semibold text-sm lg:min-h-12')
+                            unit = (render_message('settings.physical_requests.working_hours')
+                                    if key == 'ACK_REMINDER_HOURS' else render_message('settings.field.working_days.label'))
+                        elif key not in FIELD_ORDER['general']:
+                            ui.label(item['label']).classes('font-semibold text-sm')
                         validation = item['validation']
                         if item['sensitive']:
                             ui.label(render_message('settings.secret.set' if item['secret_is_set'] else 'settings.secret.unset')).classes('text-sm text-slate-500')
@@ -339,6 +397,15 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
                             form['loaders'][key] = bind_relationship(control, resource, ('code','title','description'), ('code','title'),
                                 page_loader=page_loader, selected_loader=selected_loader, min_query_length=2,
                                 active=lambda h=host,f=form: current() and state['forms'].get(category) is f and not h.is_deleted)
+                        elif item['kind'] == 'workdays':
+                            options = {i: render_message_plain(SETTINGS_CHOICE_MESSAGE_KEYS[f"weekday_{i}"])
+                                       for i in range(1, 8)}
+                            control = ui.select(options, multiple=True, value=list(item['value']),
+                                                label=item['label']).props('outlined dense use-chips').classes('w-full')
+                        elif key in ('WORKING_START_HOUR', 'WORKING_END_HOUR'):
+                            hours = range(validation['minimum'], validation['maximum'] + 1)
+                            control = ui.select({h: f'{h:02}:00' for h in hours}, value=item['value'],
+                                                label=item['label']).props('outlined dense').classes('w-full')
                         elif item['kind'] == 'boolean' and not validation['nullable']:
                             control = ui.checkbox(item['label'], value=item['value'])
                         elif item['kind'] == 'boolean':
@@ -347,7 +414,9 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
                             options = {choice: render_message_plain(SETTINGS_CHOICE_MESSAGE_KEYS[choice]) for choice in validation['choices']}
                             control = ui.select(options, value=item['value'], label=item['label']).props('outlined dense').classes('w-full')
                         elif item['kind'] == 'integer':
-                            control = integer_control(item)
+                            control = integer_control(item, unit=unit)
+                            if unit:
+                                control.props(f"aria-label={item['label']!r}")
                             if key == 'SMTP_PORT':
                                 form['port_help'] = ui.label(render_message('settings.port.auto')).classes('text-xs text-slate-500')
                         elif item['kind'] == 'timezone':
@@ -505,6 +574,9 @@ async def settings_page(*, api, container, bind_relationship, active, on_error,
                     if item['category'] == category:
                         state['items'][item['key']] = item
                 state['references'].update(references)
+                if category == 'general' and 'physical_requests' in state['forms']:
+                    # Keep the draft intervals when the saved calendar changes.
+                    show_saved_calendar(state['forms']['physical_requests'])
                 with host:
                     render_category(category)
                 with container:

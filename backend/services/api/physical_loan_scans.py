@@ -5,9 +5,11 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter
+from psycopg import Connection
 from pydantic import Field
 
 from .operation_policy import operation_policy
+from .physical_request_transactions import execute_command
 from .physical_loans import SCANNABLE, STATES, Selected, authorize, delivery_key, load
 from .physical_requests import Transaction, actor, fail, staff, unavailable
 from .physical_scan_labels import resolve
@@ -72,7 +74,11 @@ def result(c, key):
 
 @router.put("/{key}")
 @operation_policy("relationship_scoped")
-def start(key: UUID, p: Start, connection: Transaction):
+def start(key: UUID, p: Start):
+    return execute_command(start_in_transaction, key, p)
+
+
+def start_in_transaction(key: UUID, p: Start, connection: Connection):
     c = connection
     actor(c)
     selected = sorted(p.lines, key=lambda x: x.id)
@@ -141,7 +147,11 @@ def resume(key: UUID, connection: Transaction):
 
 @router.post("/{key}/input")
 @operation_policy("relationship_scoped")
-def scan(key: UUID, p: Input, connection: Transaction):
+def scan(key: UUID, p: Input):
+    return execute_command(scan_in_transaction, key, p)
+
+
+def scan_in_transaction(key: UUID, p: Input, connection: Connection):
     c = connection
     s, items = read(c, key)
     cmd = SpaceCommand(
@@ -222,7 +232,11 @@ def scan(key: UUID, p: Input, connection: Transaction):
 
 @router.post("/{key}/step")
 @operation_policy("relationship_scoped")
-def step(key: UUID, p: Transition, connection: Transaction):
+def step(key: UUID, p: Transition):
+    return execute_command(step_in_transaction, key, p)
+
+
+def step_in_transaction(key: UUID, p: Transition, connection: Connection):
     c = connection
     s, items = read(c, key)
     check(s, p, "space", "items", "badge", "review")

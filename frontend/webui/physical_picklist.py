@@ -1,5 +1,6 @@
 """Show one picklist page. Print all selected items from the approved Word layout."""
 
+import asyncio
 from base64 import b64encode
 from functools import partial
 import json
@@ -19,24 +20,26 @@ async def preview(page, rows, parent, button):
     if not button.enabled:
         return
     key = rows[0]["request_id"]
-    button.disable()
-    try:
-        content = await page.api.request(
-            "POST",
-            f"{BASE}/groups/{key}/picklist/print",
-            json=dict(lines=refs(rows), zone=current_locale_context()[1]),
-            timeout=90,
-            _cancellable_read=True,
-        )
-    except ApiError as exc:
-        if page.active() and parent.value:
-            ui.notify(error_text(exc, page.on_error), type="negative")
-        return
-    finally:
+    selection = dict(lines=refs(rows), zone=current_locale_context()[1])
+    content = None
+    task = None
+
+    def active():
+        return page.active() and parent.value and dialog.value and not tray._deleted
+
+    def close(event):
+        nonlocal content
+        if event.value:
+            return
+        if task and not task.done():
+            task.cancel()
+        content = None
         if not button._deleted:
             button.enable()
-    if not page.active() or not parent.value:
-        return
+
+    def download():
+        if content and active() and pdf_button.enabled:
+            ui.download(content, f"picklist-{key}.pdf", "application/pdf")
 
     def change(event):
         ui.run_javascript(f"{MODULE}.then(m=>m.show('{target}',{int(event.value)}))")
@@ -45,17 +48,33 @@ async def preview(page, rows, parent, button):
         )
 
     async def load():
-        if not dialog.value or tray._deleted:
+        nonlocal content
+        try:
+            content = await page.api.request(
+                "POST",
+                f"{BASE}/groups/{key}/picklist/print",
+                json=selection,
+                timeout=90,
+                _cancellable_read=True,
+            )
+        except ApiError as exc:
+            if active():
+                loading.set_visibility(False)
+                with tray:
+                    error.text = error_text(exc, page.on_error)
+            return
+        if not active():
             return
         try:
             raw = json.dumps(b64encode(content).decode("ascii"))
-            count = await ui.run_javascript(
-                f"return {MODULE}.then(m=>m.open('{target}',{raw})).catch(()=>0)",
-                timeout=30,
-            )
+            with tray:
+                count = await ui.run_javascript(
+                    f"return {MODULE}.then(m=>m.open('{target}',{raw})).catch(()=>0)",
+                    timeout=30,
+                )
         except TimeoutError:
             count = 0
-        if not dialog.value or tray._deleted:
+        if not active():
             return
         loading.set_visibility(False)
         if not count:
@@ -65,11 +84,12 @@ async def preview(page, rows, parent, button):
             ui.pagination(
                 1, count, value=1, direction_links=True, on_change=change
             ).props("dense :max-pages=5 boundary-numbers data-print-pages")
+        pdf_button.enable()
         print_button.enable()
 
     with (
         page.container,
-        ui.dialog().on("hide", lambda: dialog.clear()) as dialog,
+        ui.dialog().on_value_change(close) as dialog,
         ui.card()
         .classes(
             "physical-request-dialog !max-w-[860px] w-full max-h-[92vh] flex-nowrap gap-2 p-4 rounded-xl"
@@ -84,13 +104,10 @@ async def preview(page, rows, parent, button):
             ).props("flat no-caps data-preview-back")
             ui.label(tr("pick_preview")).classes("font-bold text-lg")
             ui.space()
-            ui.button(
-                tr("pick_pdf"),
-                icon="download",
-                on_click=lambda: ui.download(
-                    content, f"picklist-{key}.pdf", "application/pdf"
-                ),
+            pdf_button = ui.button(
+                tr("pick_pdf"), icon="download", on_click=download,
             ).props("outline no-caps data-pick-pdf")
+            pdf_button.disable()
             print_button = ui.button(tr("pick_print"), icon="print").props(
                 "unelevated no-caps data-pick-print"
             )
@@ -100,7 +117,11 @@ async def preview(page, rows, parent, button):
                 "text-sm text-slate-600"
             )
             pages = ui.row().classes("items-center gap-1")
-        loading = ui.spinner().classes("self-center")
+        with ui.row().classes("w-full items-center justify-center gap-3 py-6").props(
+            "role=status data-pick-loading"
+        ) as loading:
+            ui.spinner()
+            ui.label(tr("pick_preparing"))
         error = ui.label().props("role=alert").classes("text-negative empty:hidden")
         with ui.element("div").classes(
             "w-full min-h-0 overflow-y-auto bg-slate-100 p-3 rounded-lg"
@@ -115,8 +136,15 @@ async def preview(page, rows, parent, button):
             "click", js_handler=f"()=>{MODULE}.then(m=>m.print('{target}'))"
         )
         ui.label(tr("pick_no_change")).classes("text-xs text-slate-600")
-        ui.timer(0.05, load, once=True)
+    button.disable()
+    dialog.on("hide", dialog.delete)
     dialog.open()
+    task = asyncio.create_task(load())
+    try:
+        await task
+    except asyncio.CancelledError:
+        if active():
+            raise
 
 
 def pick_list(page, rows, first, checked, refresh):

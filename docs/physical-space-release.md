@@ -415,6 +415,180 @@ tabs used the same requests as before. Across all 54 clicks the median time
 to show all content was 62.5 ms, the 95th percentile was 116 ms and the
 maximum was 966 ms. No click exceeded three seconds.
 
+## Picklist preview performance
+
+See the [revision 1.47 transfer checks and timings](verification/physical-picklist-framing-2026-12-26.md).
+Check the API log for communication and document processing warnings.
+A completed transfer must not cause a warning when the client closes
+its connection. Check the PDF and the response time separately.
+
+Compare the [revision 1.46 results](verification/physical-picklist-processing-2026-12-26.md)
+and the [revision 1.45 results](verification/physical-picklist-speed-2026-12-26.md)
+with the earlier reports. See the [revision 1.44 measurements](verification/physical-picklist-preview-2026-12-25.md)
+for the browser, API and conversion times. Use the print check for the
+PDF. The large space test measures picklist searches and pages separately.
+
+Run this check with LibreOffice, Chrome and the browser test environment.
+Stop other test suites on the host first. Use a new output folder.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/run_webui_integration.py \
+  --browser chrome --browser-scope picklist-performance
+```
+
+The [benchmark](../tools/picklist_performance.py) creates a disposable
+database. It uses the API service conversion pool. It copies the default
+Word template to the test folder and makes a custom copy with an extra line.
+It does not change the installed template. Chrome selects 1, 2, 10, 50 and
+100 items in a request for 100 items. Each selection uses both layouts in
+English and Arabic. The test reverses the layout order in Arabic. It checks
+the last page for 100 items and the selected count after each preview.
+It also checks **Back** while the server holds a response. Exclude this
+deliberate delay from the samples. The runner then uses two and four staff
+sessions for each selection size. It runs each group twice. For 50 and
+100 items it also replaces one picklist with an ordinary document preview.
+Measure these API calls separately from the browser samples. Keep the two
+workloads separate. Set `PICKLIST_WORKERS` and `LIBREOFFICE_WORKERS` for
+each run in the command environment only. Test each combination of two
+and four processes. Keep the default of two for each pool.
+
+Read `picklist-results.json` in the output folder. All times are in
+milliseconds. The browser clock starts at **Print picklist**. It stops
+after the first canvas appears and the output controls are available.
+The render time includes PDF decoding and the first canvas. The conversion
+time includes `queue` and `export`. The fill time includes `barcode_prepare`.
+The separate `barcode_pdf` time includes image insertion and value checks.
+The `fill` and `barcode_pdf` times include the wait for a Python process.
+Read `prepare_queue` and `finish_queue` for these waits. Check the process
+identifiers in `stages.jsonl` against the configured count.
+The API time includes both database checks. Do not add these parts to the
+total. See `missed_browser_goals` for the size limits in the
+[specification](../specs/physical-records-and-space-management.md#printed-picklist-and-date-changes-before-dispatch).
+Record every result above three seconds as a failure. The runner reads
+each barcode in print order after the measurements. Check `barcode-check.json`
+and the database removal flag in `lifecycle.json`.
+Keep the per-call timings, browser version, worker count, host load,
+PDFs and database cleanup record. Compare only equivalent runs.
+
+For a separate Linux check, install the API dependencies, Writer, its
+Python script provider, PyUNO and the bundled font. Use a clean copy of the standard template.
+Set the CPU and memory limits for the container. Record the limits and
+the versions. Repeat the following command for each worker combination.
+
+```sh
+PICKLIST_WORKERS=2 LIBREOFFICE_WORKERS=2 PYTHONPATH=. \
+  backend/services/api/.venv/bin/python tools/check_picklist_processing.py \
+  --items 100 --rounds 3 > renderer-22.json
+```
+
+This [check](../tools/check_picklist_processing.py) uses synthetic bilingual
+data. It does not open a database. It measures one, two and four concurrent
+calls to the renderer. It verifies the A4 pages, staff identity and all
+barcodes after each group finishes. Keep the JSON even if a sample exceeds
+three seconds. Do not use this time as a browser or full API measurement.
+
+### Verify the shared Office workers
+
+Use the [deployment instructions](deployment.md#libreoffice-conversion-pool).
+Check the readiness method for each slot. Use an isolated test copy with
+only the standard picklist. On macOS and Linux, run the
+[stability check](../tools/check_office_stability.py) with no database.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_office_stability.py --seconds 900
+```
+
+The test stops only processes that it starts. It checks crashes during
+picklist and viewer exports, an idle exit, a timeout and a caller disconnect. Then two clients
+share one Office process. One requests picklists with 1 to 100 items.
+The other converts DOCX, CSV, HTML, text and RTF files. Check the worker
+identifier, memory samples, document contents, barcodes and profile removal.
+Keep this test separate from the browser measurements.
+
+For PDF.js, [prepare the three fixtures](verification/warm-office-pool.md#reproduce).
+Supply a 200-page DOCX. To check simultaneous exports on either host,
+add `--office-fixtures .runtime/office-fixtures` to the stability command.
+The test uses three Office processes. It checks three batches of DOCX,
+XLSX, PPTX and a 100-item picklist against individual conversions.
+It then simulates a missing provider and checks the command converter
+against the same three control documents. This test calls the converters
+directly. It does not start a browser.
+
+Start each Chrome trial with a new output path.
+Use two workers for the default trial and three for the parallel trial.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/run_webui_integration.py \
+  --browser chrome --browser-scope office-pool --office-service \
+  --office-fixtures .runtime/office-fixtures --office-workers 2
+```
+
+The `--office-service` option checks the application pool. Check for
+`pyuno` on DOCX, XLSX and PPTX. Use the same check on
+macOS and Linux. The historical test without either option uses a separate
+converter. See the [earlier verification record](verification/physical-picklist-embedded-2026-12-26.md).
+
+For a paired trial, replace `--office-service` with `--office-compare`.
+This trial alternates the command and embedded methods on the same
+Office workers for all three file types. Keep the
+warm-up and the six measured rounds separate. Each concurrent session
+uses a different test account and opens a different file. Compare the
+first and last page pixels, page count and all-page text and geometry.
+Check the first page times in `browser-results.json`. Check
+`office-jobs.jsonl` for the method, queue and export times. Verify profile,
+rendition and database removal. Use a new CSV path for each report.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python \
+  tools/office_preview_benchmark/report_bindings.py results.csv RUN_DIRECTORY ...
+PYTHONPATH=. backend/services/api/.venv/bin/python \
+  tools/office_preview_benchmark/profile_impress.py .runtime/office-fixtures/benchmark.pptx
+```
+
+Give the report tool only the paired trials. Run the separate Impress
+test with the synthetic 60-slide presentation. It times import, PDF export
+and close. It also tests a copy without tables. Never use that copy for
+the viewer comparison. See the [results](verification/office-preview-deployment-2026-12-27.md).
+
+### Compare Java UNO and embedded PyUNO
+
+Use the [comparison tool](../tools/check_picklist_bindings.py) on an idle
+host. The test requires the Java helper and the LibreOffice Python script
+provider. On Debian, install `python3-uno` and
+`libreoffice-script-provider-python` from the same distribution as Writer.
+On macOS, set `LIBREOFFICE_BINARY` to the `soffice` executable in the app.
+The test uses a new private profile. It makes no change to the installed
+application or to the user's profile.
+
+```sh
+PICKLIST_WORKERS=2 LIBREOFFICE_WORKERS=2 PYTHONPATH=. \
+  backend/services/api/.venv/bin/python tools/check_picklist_bindings.py \
+  --rounds 2 > bindings-22.jsonl
+PICKLIST_WORKERS=4 LIBREOFFICE_WORKERS=4 PYTHONPATH=. \
+  backend/services/api/.venv/bin/python tools/check_picklist_bindings.py \
+  --sizes 50 100 --rounds 2 > bindings-44.jsonl
+PICKLIST_WORKERS=2 LIBREOFFICE_WORKERS=2 PYTHONPATH=. \
+  backend/services/api/.venv/bin/python tools/check_picklist_bindings.py \
+  --alternate --sizes 100 --rounds 6 > bindings-alternate.jsonl
+```
+
+The first two commands each start two pairs of Office pools. The test
+uses Java, PyUNO, PyUNO and Java in that order. It reverses the order
+of the selection sizes for the second pair.
+Read `ready` for the pool startup time, including the first test export.
+The last command keeps both Office pools ready. Only one pool receives
+work at a time. The first method changes after each round. Keep this
+separate check out of the startup measurements.
+
+Read `queue`, `export` and `total` for each request. All times
+are in milliseconds. Keep the operating systems, worker counts, item
+counts and client counts separate. Check that all slots became ready.
+The Java trial simulates a missing Python provider. Check for `persistent`
+in that trial and `pyuno` in the embedded trial. Reject an unexpected
+method, a retry or an invalid PDF. Keep each
+time above three seconds as a failure. See the
+[binding comparison](verification/physical-picklist-bindings-2026-12-26.md).
+
 ## Space performance check after each change
 
 The [delivery location checks](verification/physical-delivery-location-2026-12-24.md)
@@ -991,3 +1165,55 @@ all three runs. The median one-minute system load during API measurement
 was 7.7 for the reference, 25.8 for the first run and 23.5 for the repeat.
 The higher load limits the comparison. The cause of the differences remains
 unconfirmed.
+
+### Delivery acknowledgement and disputes, 24 December 2026
+
+See the [verification record](verification/physical-delivery-acknowledgement-2026-12-24.md)
+for migration 166, the English and Arabic checks, and all timing failures.
+Each space run measured 4,461 API requests and 54 complete tab changes.
+All space samples were within three seconds. The comparison with the
+previous delivery run failed for one median in the first run and 14 in
+the repeat. Packing save failed both comparisons. The largest increase
+in the repeat was for advance booking. The 100-item receipt and dispute
+tests included 537 selection and inspection samples per run.
+
+The separate functional check recorded two slow print previews. Four of
+1,566 general search samples exceeded three seconds. Keep the original
+reference and both new reports. The test runners removed their databases.
+
+### Physical request settings, 24–25 December 2026
+
+See the [verification record](verification/physical-request-settings-2026-12-24.md)
+for the Settings checks, the browser attempts and each timing exception.
+
+All 1,566 general search samples were within three seconds. Each space
+run measured 4,461 API requests and 54 tab changes. No space sample
+exceeded three seconds. The first run used a previous report with failed
+comparisons. The runner refused that baseline. Separate comparison with
+the last passing baseline found five median increases. The repeat failed
+the comparison with that passing baseline for advance booking. The median
+for 60 page requests increased from 58.95 ms to 1,045.63 ms. Keep both
+runs for investigation. The separate workflow tests also recorded slow
+picklist print previews.
+
+The independent Settings and navigation checks passed in English and
+Arabic. The full workflow did not pass. PostgreSQL reported concurrent
+transaction conflicts for a non-receipt report and for a direct
+acknowledgement. Each action returned HTTP 409. The test runners removed
+all 15 disposable databases.
+
+### Physical request conflicts and the shared calendar, 25 December 2026
+
+See the [verification record](verification/physical-request-recovery-2026-12-25.md)
+for the transaction tests, the browser attempts and the full comparisons.
+The final Chrome run passed in English and Arabic. All ten recipient
+submissions succeeded. The worker skipped notices for locked items.
+
+Each space run measured 4,461 API requests and 54 tab changes. All
+samples were within three seconds. The first run failed the comparison
+with the last passing baseline for 13 medians. The repeat passed the same
+comparison. Keep both results. General search passed all 1,566 samples.
+
+In the separate workflow tests, three picklist print previews took
+7,938.40 ms, 12,862.72 ms and 6,204.68 ms. The runners removed all
+15 disposable databases.

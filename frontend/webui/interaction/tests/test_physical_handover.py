@@ -24,7 +24,7 @@ def in_transit(n):
     return dict(unit(n, "in_transit"), dispatched_at="2030-04-01T09:15:00Z")
 
 
-def mount(rows, request, language):
+def mount(rows, request, language, action="handover"):
     page = Mock(
         api=Mock(request=request),
         format_time=str,
@@ -39,7 +39,7 @@ def mount(rows, request, language):
     def render():
         request_language(language)
         page.container = ui.column()
-        form(page, rows, "handover")
+        form(page, rows, action, recipient=action in ("acknowledge", "non_receipt"))
 
     return page
 
@@ -236,3 +236,72 @@ async def test_recipient_badge_does_not_replace_item_or_worker_scans(user, langu
     assert request.await_args.kwargs["json"] == dict(
         action="handover", lines=refs(rows)
     )
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("action", ["acknowledge", "non_receipt", "resend_ack", "redeliver"])
+@pytest.mark.parametrize("count", [1, 2, 100])
+async def test_delivery_response(user, language, action, count):
+    personal = action in ("acknowledge", "non_receipt")
+    state = "awaiting_acknowledgement" if personal else "delivery_disputed"
+    rows = [dict(in_transit(i), state=state, is_recipient=personal) for i in range(1, count + 1)]
+    saved = []
+
+    async def record(method, path, json, **kwargs):
+        assert method == "POST" and json["lines"] == refs(rows)
+        assert json["action"] == action
+        if path.endswith("/44/handover-items"):
+            offset = json["offset"]
+            return dict(total=count, items=rows[offset:offset + 5]) if offset is not None else dict(total=0, items=[])
+        assert path.endswith("/44/recipient" if personal else "/44/handling")
+        saved.append(json)
+        return {}
+
+    mount(rows, AsyncMock(side_effect=record), language, action)
+    await user.open("/delivery")
+    assert not confirmation(user).enabled
+    if count == 100:
+        await user.should_see(tr("ext_view", count=100))
+        user.find(kind=ui.button, content=tr("ext_view", count=100)).click()
+        await user.should_see(tr("ext_page", page=1, pages=20))
+        user.find(marker="extension-next").click()
+        await user.should_see("Document 10")
+    if action == "acknowledge":
+        (check,) = user.find(kind=ui.checkbox).elements
+        check.set_value(True)
+    else:
+        fields = user.find(kind=ui.textarea).elements
+        assert len(fields) == (2 if action == "redeliver" else 1)
+        for control in fields:
+            control.set_value("Check the desk" if language == "en" else "تحقق من المكتب")
+    assert confirmation(user).enabled
+    user.find(kind=ui.button, content=tr("group_acknowledge" if action == "acknowledge" else action)).click()
+    await sleep(0)
+    assert len(saved) == 1 and bool(saved[0].get("reason")) == (action != "acknowledge")
+
+
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("action", ["acknowledge", "non_receipt"])
+async def test_busy_receipt_keeps_the_original_command(user, language, action):
+    rows = [dict(in_transit(i), state="awaiting_acknowledgement", is_recipient=True) for i in (1, 2)]
+    request = AsyncMock(side_effect=[ApiError(409, {"code": "request_busy"}), {}])
+    page = mount(rows, request, language, action)
+    await user.open("/delivery")
+    if action == "acknowledge":
+        (control,) = user.find(kind=ui.checkbox).elements
+        control.set_value(True)
+    else:
+        (control,) = user.find(kind=ui.textarea).elements
+        control.set_value("Both folders are missing" if language == "en" else "لم أستلم أيًا من الملفين")
+    label = tr("group_acknowledge" if action == "acknowledge" else action)
+    user.find(kind=ui.button, content=label).click()
+    await user.should_see(t("request_busy"))
+    await user.should_not_see(t("request_changed"))
+    assert control.value and confirmation(user).enabled
+    page.table.load.assert_not_awaited()
+    user.find(kind=ui.button, content=label).click()
+    await sleep(0)
+    first, second = request.await_args_list
+    assert first.kwargs["json"] == second.kwargs["json"]
+    assert first.kwargs["json"]["lines"] == refs(rows)
+    page.table.load.assert_awaited_once()

@@ -22,6 +22,10 @@ def assert_resource_title_icon(page, expected):
 
 
 def check_navigation(page):
+    from tools.webui_browser_spaces import check_physical_request_settings
+
+    with page.check('Physical requests calendar, reminder units and saved time zone'):
+        check_physical_request_settings(page, page.language)
     with page.check('Settings breadcrumb preserves selected category'):
         page.settings()
         page.tab('disposition')
@@ -140,7 +144,7 @@ def check_navigation(page):
     page.tab('general')
     page.driver.get(page.args.url + '/')
     expected = [page.t(key) for key in (
-        'settings.category.general', 'settings.category.content', 'settings.category.authentication',
+        'settings.category.general', 'settings.category.physical_requests', 'settings.category.content', 'settings.category.authentication',
         'settings.category.interface_limits', 'settings.category.search', 'code_generation.ui.page',
         'settings.category.disposition', 'settings.category.email',
     )]

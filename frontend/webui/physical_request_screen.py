@@ -44,6 +44,7 @@ from .physical_request_wizard import (
 )
 from .physical_request_group_views import (
     ART,
+    RECEIPT_ACTIONS,
     STAGE,
     STAGES,
     banner,
@@ -398,7 +399,7 @@ class Requests:
                     scope=scope,
                     offset=offset,
                     limit=size,
-                    **({"review_offset": 0} if scope == "staff" else {}),
+                    review_offset=0,
                 ),
             )
         except ApiError as error:
@@ -497,7 +498,7 @@ class Requests:
                 )
             if (
                 stage in (0, 1, 2)
-                and row["state"] != "in_transit"
+                and row["state"] not in ("in_transit", "delivery_disputed", "awaiting_acknowledgement")
                 and (
                     not row["eligible"]
                     or (not row["in_storage"] and not row.get("awaiting_reshelving"))
@@ -505,6 +506,10 @@ class Requests:
                 )
             ):
                 warning(tr("unavailable"))
+            if row["state"] == "awaiting_acknowledgement":
+                ui.label(tr("receipt_pending")).classes("text-sm text-slate-600")
+            if row["state"] == "delivery_disputed":
+                warning(tr("dispute_open"), row.get("reason") or "")
             if row["competing"]:
                 warning(tr("competing"))
             from .physical_loan_dialogs import (
@@ -529,6 +534,9 @@ class Requests:
 
             def action_button(action, primary=False):
                 async def choose():
+                    if action in RECEIPT_ACTIONS:
+                        form(self, [row], action, parent=dialog, recipient=action in personal)
+                        return
                     if action in DEADLINE_ACTIONS or action in RETURN_ACTIONS or action == "handover":
                         form(self, [row], action, parent=dialog, notes=notes)
                         return
@@ -557,7 +565,7 @@ class Requests:
                     else:
                         self.decision(row, action)
 
-                negative = action in ("reject", "cancel", "reject_extension")
+                negative = action in ("reject", "cancel", "reject_extension", "non_receipt")
                 style = (
                     "flat"
                     if not primary
@@ -666,6 +674,8 @@ class Requests:
                         if key == "taken_to":
                             label = {
                                 "in_transit": "delivery_location",
+                                "awaiting_acknowledgement": "delivery_location",
+                                "delivery_disputed": "delivery_location",
                                 "on_loan": "delivery_location",
                                 "received": "receipt_area",
                             }.get(row["state"], key)

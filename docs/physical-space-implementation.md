@@ -1,5 +1,110 @@
 # Physical space implementation record
 
+## Revision 1.49
+
+For SPM-09 and SPM-13, the [shared worker](../backend/services/api/office_pool.py)
+uses embedded PyUNO for picklists and DOCX, XLSX and PPTX previews on
+macOS and Linux. Only picklists use the barcode export options.
+The command converter remains available for previews when embedded startup fails.
+See the [routing tests](../backend/services/api/tests/test_office_pool.py),
+[viewer checks](../tools/office_preview_benchmark/browser.py) and
+[performance record](verification/office-preview-deployment-2026-12-27.md).
+
+## Revision 1.48
+
+For SPM-09 and SPM-13, the [supervisor](../backend/services/api/office_pool.py)
+starts LibreOffice and checks both conversion paths. The [embedded script](../backend/services/api/picklist_writer.py)
+runs each picklist export on the Office event thread. The script waits
+for work on a separate thread. In revision 1.48, ordinary previews used the command converter.
+See the [worker tests](../backend/services/api/tests/test_office_pool.py),
+[recovery and stability checks](../tools/check_office_stability.py),
+[PDF.js tests](../tools/office_preview_benchmark/browser.py) and
+[measurements](verification/physical-picklist-embedded-2026-12-26.md).
+
+## Revision 1.47
+
+For SPM-09 and SPM-13, the [Python pool](../backend/services/api/picklist_pool.py)
+uses the byte count to identify the end of each request and reply.
+The API can close the connection after it reads the last byte.
+The worker reports separate errors for receipt, document processing and
+transmission. The [transfer tests](../backend/services/api/tests/test_picklist_pool.py)
+cover an immediate close, invalid and incomplete messages, time limits,
+log contents and concurrent jobs. See the
+[verification results](verification/physical-picklist-framing-2026-12-26.md).
+
+## Revision 1.46
+
+For SPM-09 and SPM-13, the [Word renderer](../backend/services/api/physical_picklist.py)
+locates the fields and creates the drawing once for each picklist.
+The [barcode check](../backend/services/api/picklist_barcodes.py) identifies
+each shared marker once. It verifies every barcode. The
+[Python pool](../backend/services/api/picklist_pool.py) limits concurrent
+preparation and PDF completion. It releases the process during export.
+See the [row and marker tests](../backend/services/api/tests/test_picklist_barcodes.py),
+[process tests](../backend/services/api/tests/test_picklist_pool.py),
+[access and template tests](../backend/services/api/tests/test_physical_request_groups.py)
+and [performance results](verification/physical-picklist-processing-2026-12-26.md).
+
+## Revision 1.45
+
+For SPM-09 and SPM-13, the [pool](../backend/services/api/office_pool.py)
+starts two workers by default. A [private connection](../backend/services/api/PicklistWriter.java)
+keeps Writer available between picklists. The [PDF step](../backend/services/api/picklist_barcodes.py)
+puts each verified barcode in the position from the Word file.
+The [barcode tests](../backend/services/api/tests/test_picklist_barcodes.py)
+check the printed values, manual rows, position errors and template changes.
+The [worker tests](../backend/services/api/tests/test_office_pool.py) cover
+restart, deadlines, sharing and crash recovery. See the
+[measurement procedure](physical-space-release.md#picklist-preview-performance)
+and [results](verification/physical-picklist-speed-2026-12-26.md).
+
+## Revision 1.44
+
+For SPM-09 and SPM-13, the [preview dialog](../frontend/webui/physical_picklist.py)
+opens before the print request. The [renderer](../backend/services/api/physical_picklist.py)
+uses the [API conversion pool](../backend/services/api/office_pool.py).
+Each preview has private files and uses the current Word template.
+The API checks the selected items before and after conversion.
+The [API tests](../backend/services/api/tests/test_physical_request_groups.py)
+check access loss during export, a timeout, file removal and template changes.
+The [dialog tests](../frontend/webui/interaction/tests/test_physical_request_groups.py)
+check cancellation and errors in both languages. See the
+[performance checks](physical-space-release.md#picklist-preview-performance).
+
+## Revision 1.43
+
+For SPM-09 and SPM-10, the [command handler](../backend/services/api/physical_request_transactions.py)
+repeats a complete transaction after a temporary conflict. The
+[worker](../backend/services/api/physical_request_notifications.py) commits
+small batches separately. The [conflict tests](../backend/services/api/tests/test_physical_request_conflicts.py)
+run both recipient actions while the worker sends notices.
+The [Settings page](../frontend/webui/application_settings.py) shows the
+calendar in General and only the three intervals in Physical requests.
+See the [verification record](verification/physical-request-recovery-2026-12-25.md).
+
+## Revision 1.42
+
+For the delivery notices in SPM-10, the
+[Settings registry](../backend/services/api/application_settings_registry.py)
+groups the six existing keys under **Physical requests**. The
+[Settings page](../frontend/webui/application_settings.py) uses the saved
+default working time zone for the calendar display. The
+[API tests](../backend/services/api/tests/test_application_settings.py)
+check the group. The [interaction tests](../frontend/webui/interaction/tests/test_application_settings.py)
+check independent saves. The [browser checks](../tools/webui_browser_spaces.py)
+cover both languages. See the [verification record](verification/physical-request-settings-2026-12-24.md).
+
+## Revision 1.41
+
+For SPM-09 through SPM-13, the [loan command](../backend/services/api/physical_loans.py)
+records staff delivery. The [recipient command](../backend/services/api/physical_request_groups.py)
+alone can start the loan. The item inspection route accepts the action
+and checks the complete selection. The [forms](../frontend/webui/physical_loan_dialogs.py)
+retain one decision per selection. The [database](../database/migrations/166_physical_delivery_acknowledgement.sql)
+protects the custodian, stores history and schedules receipt notices.
+The [worker](../backend/services/api/physical_request_notifications.py) checks
+the audience again. See the [verification record](verification/physical-delivery-acknowledgement-2026-12-24.md).
+
 ## Revision 1.40
 
 For SPM-04 and SPM-09, the [dispatch and delivery forms](../frontend/webui/physical_loan_dialogs.py)
@@ -12,7 +117,7 @@ use the same label during transit to the recipient and during the loan.
 The form omits `taken_to` for an empty, unchanged or cancelled edit.
 The [handover command](../backend/services/api/physical_loans.py) keeps the
 previous place for each item if the field is absent. A correction takes
-effect with the custody transfer. A scan session stores item and badge
+effect with the delivery report. A scan session stores item and badge
 checks. It does not save the location edit. The return journey still uses
 **Taken to** for return transit and **Staging area** at receipt.
 
@@ -1097,12 +1202,12 @@ Apply migration `141_physical_requests.sql` after migration 140. A fresh
 installation uses the canonical schema and baseline. The migration requires no
 conversion of existing boxes, placements, scanner labels, or disposition data.
 
-The [fresh installer](../tools/initialize_database.py) registers 35 types. These include
-22 physical request types and six Site types. It installs the messaging privileges.
+The [fresh installer](../tools/initialize_database.py) registers 41 types. These include
+28 physical request types and six Site types. It installs the messaging privileges.
 It creates no users or active versions.
 The [first administrator command](../backend/services/api/manage_auth.py) accepts
 `--activate-physical-request-notifications` and `--operational-owner` together.
-The option publishes 44 templates and activates the 22 versions in the same
+The option publishes 56 templates and activates the 28 versions in the same
 transaction as the administrator account.
 
 For an upgrade, continue through migrations 156 and 157. Follow the

@@ -20,6 +20,7 @@ from .physical_request_views import (
     warning,
 )
 from .physical_request_group_views import (
+    RECEIPT_ACTIONS,
     arrow,
     badge,
     banner,
@@ -102,6 +103,8 @@ def delivery_location(rows, inputs):
 
 def allowed(row):
     state = row["state"]
+    if state == "delivery_disputed":
+        return ["resend_ack", "redeliver"] if row["manage"] else []
     if state in ("approved", "preparing") and not row.get("in_storage", True):
         return []
     actions = list(STEPS.get(state, ())) if row["can_fulfil"] else []
@@ -144,11 +147,12 @@ def form(
     inputs = {}
     verification = None
     handover = action == "handover"
+    delivery_preview = handover or action in RECEIPT_ACTIONS
     by_id = {row["id"]: row for row in rows}
     selected = refs(rows)
     line = rows[0]
     group = line["request_id"]
-    delivery = action in ("dispatch", "handover", "failed_delivery", "acknowledge")
+    delivery = delivery_preview or action in ("dispatch", "failed_delivery")
     pick = action == "pick"
     prompt = explanation_key(action, rows)
     mandatory = {"next_action"} if action == "extend" else {"reason", "next_action"}
@@ -199,7 +203,7 @@ def form(
             CARD
             + (
                 " !gap-3 !p-4"
-                if decision or pick or handover or action == "dispatch"
+                if decision or pick or delivery_preview or action == "dispatch"
                 else ""
             )
         ),
@@ -209,14 +213,14 @@ def form(
             title,
             (
                 None
-                if decision or handover
+                if decision or delivery_preview
                 else line["purpose"] if pick else tr("group_applies")
             ),
             line,
             len(rows),
-            hide_mobile_art=decision or handover,
+            hide_mobile_art=decision or delivery_preview,
         ):
-            if decision or handover:
+            if decision or delivery_preview:
                 if len({r["state"] for r in rows}) == 1:
                     badge(line["state"])
                 else:
@@ -290,11 +294,18 @@ def form(
             tick = schedule(page, rows, dialog, pick, lambda: checked, refresh)
         if pick:
             panel = pick_list(page, rows, first or rows, checked, refresh)
-        if action == "acknowledge":
-            verification = ui.checkbox(tr("group_received"))
-        if handover:
+        if delivery_preview:
             from .physical_loan_items import HandoverPreview
 
+            if action == "acknowledge":
+                verification = ui.checkbox(tr("group_received")).props("data-confirm-receipt")
+            elif action == "non_receipt":
+                warning(tr("dispute_notice"))
+            elif action in ("resend_ack", "redeliver"):
+                ui.label(tr("resolution_note")).classes("text-sm text-slate-600")
+            else:
+                ui.label(tr("receipt_pending")).classes("text-sm text-slate-600")
+        if handover:
             name = line["recipient"]
             statement = (
                 tr("handover_one", name=name)
@@ -308,12 +319,13 @@ def form(
                     "w-full rounded-lg bg-sky-50 px-2 py-1 text-sm font-semibold text-sky-950"
                 )
             )
-            preview_panel = HandoverPreview(page, dialog, rows, selected, refresh)
+        if delivery_preview:
+            preview_panel = HandoverPreview(page, dialog, rows, selected, refresh, action)
         elif not pick and not decision:
             for row in rows:
                 item_card(row)
 
-        if action in ("extend", "failed_delivery"):
+        if action in ("extend", "failed_delivery", "non_receipt", "resend_ack", "redeliver"):
             required_note()
 
         def field(key):
@@ -377,7 +389,7 @@ def form(
                 "optional_custodian",
                 f"{BASE}/lines/{rows[0]['id']}/handling-options/custodians",
             )
-        if action == "failed_delivery":
+        if action in ("failed_delivery", "redeliver"):
             field("next_action")
         for key in mandatory & inputs.keys():
             inputs[key].on_value_change(refresh)
@@ -577,7 +589,7 @@ def form(
                 if payload != receipt.get("payload"):
                     receipt.update(key=str(uuid4()), payload=payload)
                 submitting = True
-                if decision or handover:
+                if decision or delivery_preview:
                     dialog.props("persistent")
                     close_button.disable()
                     back_button.disable()
@@ -594,7 +606,7 @@ def form(
             finally:
                 submitting = False
                 if not save._deleted:
-                    if decision or handover:
+                    if decision or delivery_preview:
                         dialog.props(remove="persistent")
                         close_button.enable()
                         back_button.enable()
@@ -654,7 +666,7 @@ def form(
                     if action == "dispatch" and len(rows) > 1
                     else (
                         title
-                        if recipient or handover or len(rows) > 1
+                        if recipient or delivery_preview or len(rows) > 1
                         else tr("confirm")
                     )
                 )
@@ -664,7 +676,7 @@ def form(
             save = ui.button(
                 label,
                 icon=icon if decision else "check",
-                color="negative" if action == "reject_extension" else "primary",
+                color="negative" if action in ("reject_extension", "non_receipt") else "primary",
                 on_click=confirm,
             ).props("no-caps unelevated data-confirm-handling")
         refresh()

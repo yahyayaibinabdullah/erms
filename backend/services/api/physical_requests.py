@@ -13,6 +13,7 @@ from .continuity_lock import acquire_continuity_shared_lock
 from .dashboard_visibility import RECIPIENT_AUTHORITY_CTES, visibility_ctes
 from .database import get_consistent_connection
 from .operation_policy import operation_policy
+from .physical_request_transactions import execute_command
 from .physical_scan_labels import actor
 from .physical_spaces import Database
 from .resource_authorization import require_resource_operation
@@ -43,6 +44,8 @@ State = Literal[
     "approved",
     "preparing",
     "in_transit",
+    "awaiting_acknowledgement",
+    "delivery_disputed",
     "on_loan",
     "return_in_transit",
     "received",
@@ -67,7 +70,7 @@ def unavailable():
 def serialize_window(row):
     """Use the same UTC precision for database rows and JSON page entries."""
     for name in (
-        "starts_at", "ends_at", "return_at",
+        "starts_at", "ends_at", "return_at", "dispatched_at",
         "proposed_start", "proposed_end", "proposed_return",
     ):
         value = row.get(name)
@@ -175,7 +178,11 @@ def add_line(
 
 @router.post("", status_code=201)
 @operation_policy("relationship_scoped")
-def submit(p: Submit, connection: Transaction):
+def submit(p: Submit):
+    return execute_command(submit_in_transaction, p)
+
+
+def submit_in_transaction(p: Submit, connection: Connection):
     c = connection
     me = actor(c)["id"]
     require_creator(c)
@@ -391,7 +398,7 @@ STAFF_SCOPE = """staff_sites AS MATERIALIZED (
     WHERE g.permission_code IN ('physical_requests.manage','physical_requests.view_all','physical_requests.approve','physical_requests.fulfil'))"""
 STAFF = """EXISTS (SELECT FROM staff_sites s WHERE s.site_id=l.site_id AND
              (s.permission_code<>'physical_requests.approve' OR (l.referred AND
-                 (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id()))))) AND (s.permission_code<>'physical_requests.fulfil' OR (v.can_fulfil AND l.state IN ('approved','preparing','in_transit','on_loan','return_in_transit','received','reshelved'))))"""
+                 (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id()))))) AND (s.permission_code<>'physical_requests.fulfil' OR (v.can_fulfil AND l.state IN ('approved','preparing','in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received','reshelved'))))"""
 OVERLAP = """EXISTS (SELECT FROM physical_request_lines other WHERE other.id<>l.id
     AND other.unit_id=l.unit_id AND other.state NOT IN ('cancelled','rejected','reshelved')
     AND other.starts_at<coalesce(l.allocation_end,l.return_at)
@@ -648,7 +655,11 @@ def update_line(c, line, action, reason, **fields):
 
 @router.post("/lines/{key}/decisions")
 @operation_policy("relationship_scoped")
-def decide(key: int, p: Decision, connection: Transaction):
+def decide(key: int, p: Decision):
+    return execute_command(decide_in_transaction, key, p)
+
+
+def decide_in_transaction(key: int, p: Decision, connection: Connection):
     c = connection
     me = actor(c)["id"]
     acquire_continuity_shared_lock(c)
@@ -713,6 +724,8 @@ def apply_decision(c, line, p, me):
             "cancelled",
             "rejected",
             "in_transit",
+            "awaiting_acknowledgement",
+            "delivery_disputed",
             "on_loan",
             "return_in_transit",
             "received",

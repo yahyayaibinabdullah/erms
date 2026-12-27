@@ -9,7 +9,7 @@ history, before the maintenance window. Keep the API, WebUI, and workers on the 
 that matches the database. Run the release rehearsal on disposable databases before an
 authorized deployment.
 
-The fresh installer registers all 35 notification types.
+The fresh installer registers all 41 notification types.
 To activate their standard English and Arabic templates, use the
 [activation options during first administrator setup](../database/seeds/README.md#notification-installation).
 For an upgrade, use the following procedure.
@@ -64,7 +64,10 @@ For an upgrade, use the following procedure.
 13. Apply [migration 159](../database/migrations/159_physical_request_dates.sql)
     after migration 158. It permits workers to request new dates before dispatch.
     Install the [Word picklist](../templates/physical-requests/README.md) on
-    the API server. Check LibreOffice conversion.
+    the API server. Check the [Python and Writer workers](deployment.md#libreoffice-conversion-pool).
+    Use two of each by default. Restart the API after a limit change.
+    Check the first and last pages of a large preview. Scan the barcodes on
+    a printed sheet and compare them with the unit numbers.
     Check the target database before you synchronize the UI catalogue. Follow the
     [local restart procedure](local-tooling.md#ui-catalogue-updates-after-pulling-code)
     to add the missing Arabic drafts. Review the drafts before publication.
@@ -88,7 +91,9 @@ For an upgrade, use the following procedure.
 19. Apply [migration 165](../database/migrations/165_physical_request_dates_review.sql)
     after migration 164. Keep existing date suggestions for review. Synchronize
     the catalogue and review the 11 Arabic drafts.
-20. Use the matching API and WebUI. On an upgrade, use the
+20. Apply [migration 166](../database/migrations/166_physical_delivery_acknowledgement.sql)
+    after 165. Review the working calendar in Settings. Keep existing loans.
+21. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -618,8 +623,12 @@ visible items. **Mixed status** shows how many items are at each stage.
    Until you confirm a decision, other users see the original status.
 3. Select **Create picklist**. Follow the storage addresses and box numbers.
    Use **Print picklist** for an Arabic-first bilingual A4 copy.
-   Check the worker, Site, recipient and item count. Use **Save PDF** or
-   **Print**. Use **Back** to return. The copy includes all selected items
+   The preview shows **Preparing picklist…** while it prepares the first page.
+   You can return to the picklist at any time. Your checks stay in place.
+   When the page appears, check the worker, Site, recipient and item count.
+   Use **Save PDF** or **Print**. If preparation fails, read the message.
+   Return to the picklist and correct the problem before you try again.
+   The copy includes all selected items
    across all pages. Printing does not confirm collection.
    Scan a label with the scanner workflow or enter the unit number. You
    can also check each collected item. Each page shows up to five items.
@@ -664,8 +673,9 @@ visible items. **Mixed status** shows how many items are at each stage.
    delivery, check the items against the list and select the identity
    check box. For a barcode check, follow the steps below.
 5. Select **Confirm delivery**. Wathiq records the location correction,
-   transfers custody to the recipient and changes each confirmed item to
-   **On loan**. Other items stay in their previous state.
+   keeps the custodian and changes the selected items to
+   **Awaiting acknowledgement**. The recipient gets a link to the request.
+   A recipient badge verifies identity only.
 
 #### Check delivery with a scanner
 
@@ -682,6 +692,54 @@ visible items. **Mixed status** shows how many items are at each stage.
 5. Check the results and select **Confirm delivery**. To abandon
    the scan session, select **Discard these scans**. This closes
    the form without a transfer of custody.
+
+### Acknowledge receipt or report missing items
+
+Open **My requests** from the message or from **Physical requests**.
+Select the items that arrived. Select **Acknowledge receipt**, check
+the list and confirm receipt. Only these items go **On loan**.
+You can also acknowledge items that are still **In transit**.
+
+For missing items, select only those items. Select **Report non-receipt**
+and explain what happened. Staff see **Delivery disputed**. The deadline
+stays visible. Borrower reminders stop while receipt or investigation is
+pending. Staff follow-up continues.
+
+In **Staff queue**, staff with **Manage physical requests** at the Site
+can check the report and the request history. Check the evidence with
+the worker and recipient. Enter the findings. Select **Request
+acknowledgement again** if the recipient can confirm receipt. Otherwise,
+select **Arrange redelivery or recovery** and enter the next action.
+Only the recipient can accept custody.
+
+### Set the delivery reminder calendar
+
+1. Open **Settings → General application behavior → Working calendar**.
+   Check **Default working timezone**. Select **Working days**, **Start
+   of working day** and **End of working day**. The defaults are Monday
+   through Thursday, 08:00 to 15:00 in Asia/Dubai.
+2. If you change the calendar, enter the reason and save. All Sites use
+   the same calendar. The default time zone also applies to users who
+   have no time zone preference.
+3. Open **Settings → Physical requests**. Check the saved days, hours
+   and time zone. Select **Edit working calendar** to return to General.
+4. Under **Delivery acknowledgement reminders and escalation**, set the
+   intervals from staff confirmation. The defaults are four working hours
+   for the recipient, one working day for Site administrators and two
+   working days for the Records Manager. Enter the reason and save.
+
+Changes apply when staff next confirm delivery or ask for acknowledgement
+again. Pending notices keep their times. Other Records Manager alerts and
+loan deadlines do not change. Silence never starts a loan.
+
+### If a physical request cannot be saved
+
+When you respond, the notification worker skips items that your action
+has locked. It checks any remaining notices on its next run.
+The system automatically tries again after a temporary database conflict.
+If the system is still busy, the changes were not saved. Try the same
+action again. The receipt form keeps your selection and input. If the
+request changed, open it again and check the current items before you act.
 
 ### Receive a return
 

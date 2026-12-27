@@ -28,7 +28,7 @@ TEMPLATES = TEMPLATE_SETS['physical-request']
 
 def test_installation_catalogue_matches_application_and_seed_files():
     registry = initialize_registry()
-    assert len(registry.definitions) == 35
+    assert len(registry.definitions) == 41
     assert set(REGISTRATION_FILES.values()) == set(SEEDS.glob('*-notification-producers.sql'))
     assert set(ACTIVATABLE) == {'hold', 'disposition', 'physical-request', 'space-wizard'}
     assert {f'{key}-notification-templates.json' for key in ACTIVATABLE} == {
@@ -78,7 +78,7 @@ def assert_registered(c):
                required_for_business_commit, active_configuration_version_id
         FROM system_notification_producers
     """).fetchall()
-    assert len(rows) == len(definitions) == 35
+    assert len(rows) == len(definitions) == 41
     for code, *contract in rows:
         d = definitions[code]
         assert contract == [d.feature_code, d.event_type, d.contract_version, d.contract(),
@@ -117,7 +117,7 @@ def test_physical_request_install_activation_and_rollback(new_database):
         installer.initialize(c)
         assert_registered(c)
         assert c.execute("""
-            SELECT revision = (SELECT count(*) FROM supported_languages) + 35 + 2
+            SELECT revision = (SELECT count(*) FROM supported_languages) + 41 + 2
             FROM messaging_notification_configuration_guard
         """).fetchall() == [(True,)]
         assert c.execute('SELECT count(*) FROM users').fetchone() == (0,)
@@ -144,7 +144,7 @@ def test_physical_request_install_activation_and_rollback(new_database):
               AND v.audience_mode='participant' AND v.created_by_user_id=%s
               AND t.review_status='published' AND t.reviewed_by_user_id=%s AND t.reviewed_at IS NOT NULL
         """, (admin, admin)).fetchall()
-        assert len(rows) == 44
+        assert len(rows) == 56
         assert c.execute("SELECT count(*) FROM message_envelopes").fetchone() == (0,)
         assert sorted(rows) == sorted((code, tag, *texts) for code, pair in TEMPLATES.items()
                                      for tag, texts in pair.items())
@@ -155,7 +155,7 @@ def test_physical_request_install_activation_and_rollback(new_database):
               AND correlation_id IN (SELECT correlation_id FROM event_history
                                      WHERE reason='Initial system bootstrap')
             GROUP BY operation ORDER BY operation
-        """, (str(admin),)).fetchall() == [('NOTIFICATION_CONFIGURATION_ACTIVATED', 22), ('NOTIFICATION_CONFIGURATION_SAVED', 22)]
+        """, (str(admin),)).fetchall() == [('NOTIFICATION_CONFIGURATION_ACTIVATED', 28), ('NOTIFICATION_CONFIGURATION_SAVED', 28)]
         assert 'already exists' in run_install_command(url, *BOOTSTRAP, *ACTIVATE, succeeds=False)
 
 
@@ -169,17 +169,17 @@ def test_physical_request_install_default_and_upgrade(new_database):
         # Simulate a deployment with an incomplete catalogue.
         c.execute("DELETE FROM system_notification_producers WHERE event_type='submitted'")
         assert 'insufficient_privilege' in run_install_command(url, *DEPLOY, '9999', '--register-only', succeeds=False)
-        assert c.execute('SELECT count(*) FROM system_notification_producers').fetchone() == (34,)
+        assert c.execute('SELECT count(*) FROM system_notification_producers').fetchone() == (40,)
         run_install_command(url, *DEPLOY, str(admin), '--register-only')
         assert_registered(c)
         c.execute("DELETE FROM system_notification_producers WHERE event_type='submitted'")
         run_install_command(url, *DEPLOY, str(admin), '--operational-owner', 'Archive')
         versions = c.execute("SELECT producer_code,active_configuration_version_id FROM system_notification_producers WHERE active_configuration_version_id IS NOT NULL ORDER BY 1").fetchall()
-        assert len(versions) == 22 and all(key for _, key in versions)
+        assert len(versions) == 28 and all(key for _, key in versions)
         run_install_command(url, *DEPLOY, str(admin), '--register-only')
         run_install_command(url, *DEPLOY, str(admin), '--operational-owner', 'Another team')
         assert c.execute("SELECT producer_code,active_configuration_version_id FROM system_notification_producers WHERE active_configuration_version_id IS NOT NULL ORDER BY 1").fetchall() == versions
-        assert c.execute("SELECT operational_owner,count(*) FROM system_notification_configuration_versions GROUP BY 1").fetchall() == [('Archive', 22)]
+        assert c.execute("SELECT operational_owner,count(*) FROM system_notification_configuration_versions GROUP BY 1").fetchall() == [('Archive', 28)]
 
 
 @pytest.mark.parametrize('selected', [('hold',), ('space-wizard',), ('disposition',), ACTIVATABLE])
@@ -217,13 +217,13 @@ def test_all_category_upgrade(new_database):
         c.execute("DELETE FROM system_notification_producers WHERE feature_code='spaces'")
         c.execute("UPDATE system_notification_producers SET name='Local wording' WHERE event_type='task_assigned'")
         run_install_command(url, *deploy, '--feature', 'hold', '--feature', 'disposition', '--operational-owner', 'Office')
-        assert c.execute("SELECT count(*) FROM system_notification_producers").fetchone() == (35,)
+        assert c.execute("SELECT count(*) FROM system_notification_producers").fetchone() == (41,)
         assert c.execute("SELECT name FROM system_notification_producers WHERE event_type='task_assigned'").fetchone() == ('Local wording',)
         run_install_command(url, *deploy, '--register-only')
         flags = [flag for key in ACTIVATABLE for flag in ('--feature', key)]
         run_install_command(url, *deploy, *flags, '--operational-owner', 'Other')
-        assert c.execute("SELECT operational_owner,count(*) FROM system_notification_configuration_versions GROUP BY 1 ORDER BY 1").fetchall() == [('Office',7), ('Other',28)]
-        assert c.execute("SELECT count(*) FROM system_notification_configuration_translations WHERE review_status='published'").fetchone() == (70,)
+        assert c.execute("SELECT operational_owner,count(*) FROM system_notification_configuration_versions GROUP BY 1 ORDER BY 1").fetchall() == [('Office',7), ('Other',34)]
+        assert c.execute("SELECT count(*) FROM system_notification_configuration_translations WHERE review_status='published'").fetchone() == (82,)
 
 
 def test_rollback_and_retry_from_both_entry_points(new_database, monkeypatch, tmp_path):
@@ -234,7 +234,7 @@ def test_rollback_and_retry_from_both_entry_points(new_database, monkeypatch, tm
     assert BASELINE.read_text().count(insertion) == 1
     fault = """DO $$ BEGIN
         IF NOT EXISTS (SELECT FROM public.privileges) THEN RAISE EXCEPTION 'seed missing'; END IF;
-        IF (SELECT count(*) FROM system_notification_producers) <> 35 THEN RAISE EXCEPTION 'registration missing'; END IF;
+        IF (SELECT count(*) FROM system_notification_producers) <> 41 THEN RAISE EXCEPTION 'registration missing'; END IF;
         RAISE EXCEPTION 'injected receipt failure';
     END $$;
     """

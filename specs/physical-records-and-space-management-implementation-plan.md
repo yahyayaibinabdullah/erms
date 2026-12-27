@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.23, 24 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.32, 27 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,15 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.32 adds checks for Word, Excel and PowerPoint conversions to Phase 7.
+Revision 1.31 adds embedded PyUNO and shared viewer checks to Phase 7.
+Revision 1.30 adds checks for picklist transfers and worker warnings to Phase 7.
+Revision 1.29 adds process limits and checks for concurrent picklist preparation to Phase 7.
+Revision 1.28 adds barcode and shared conversion checks to Phase 7.
+Revision 1.27 adds picklist preview checks to Phase 7.
+Revision 1.26 adds conflict recovery and shared calendar checks to Phases 6 and 7.
+Revision 1.25 separates the physical request settings for Phase 7.
+Revision 1.24 adds recipient acknowledgement and dispute resolution to Phase 7.
 Revision 1.23 adds the delivery location checks to Phase 7.
 Revision 1.22 adds the delivery verification checks to Phase 7.
 Revision 1.21 applies the new date rules to Phases 6 and 7.
@@ -367,7 +376,7 @@ confirmation. Check that the entire selection stays unchanged. See the
 [group checks](../docs/verification/physical-request-groups-2026-12-21.md).
 
 For specification revision 1.26, check both installer modes and first
-administrator setup with and without activation. Check all 22 types and
+administrator setup with and without activation. Check all 28 types and
 both languages. Check privilege denial, rollback, retry and preservation of
 saved versions. See the [installation tests](../tools/tests/test_fresh_database_install.py).
 
@@ -404,6 +413,22 @@ new decision replaces the previous terms.
 
 **Depends on Phases 3 to 6.** Primary requirements are SPM-09 and SPM-10. This phase completes
 custody integration with SPM-03, SPM-04, SPM-06, SPM-08, SPM-11, and SPM-12.
+
+For revision 1.43, test [transaction recovery](physical-records-and-space-management.md#concurrent-physical-request-changes)
+with a separate worker connection. Check both recipient responses, rollback
+at commit, retry limits, stale versions, access denial and duplicate commands.
+Check that a failed batch does not repeat earlier work. Verify the General
+calendar, the link and the three delivery intervals in both languages.
+Check saved values, failed saves, drafts and direct links to each tab.
+
+For revision 1.42, verify the [calendar and reminder settings](administration-settings.md#working-calendar-for-delivery-acknowledgement)
+in English and Arabic. Check direct links, independent tab saves, time zone
+changes and the existing delivery schedules.
+
+For revision 1.41, check [delivery and receipt](physical-records-and-space-management.md#recipient-acknowledgement-and-disputes).
+Verify partial receipt, non-receipt, both investigation outcomes and denial
+without authority. Check manual and scanned deliveries. Test the working
+calendar, deadlines, notice audience, both languages and migration 166.
 
 For revision 1.40, check [Delivery location](physical-records-and-space-management.md#confirm-delivery)
 in English and Arabic. Dispatch with and without a location. Check the
@@ -473,6 +498,46 @@ Check a shared deadline, different deadlines, overdue items and both languages.
 Search within a deadline group. Check that the approval count stays
 the same. Remove access to an item outside the page. Verify that the next
 read fails. Check the new deadline after approval.
+
+For specification revision 1.49, check DOCX, XLSX and PPTX previews with embedded
+PyUNO on both systems. Check command fallback without the Python provider.
+Check that picklist settings do not change ordinary PDF exports.
+Use three accounts to open different files at the same time. Compare first
+page times and PDF.js output for Word, Excel and PowerPoint with both methods.
+
+For specification revision 1.48, verify the [Office pool](../docs/physical-space-release.md#verify-the-shared-office-workers)
+on macOS and Linux. Mix ordinary previews and picklists on one worker.
+Check the identity of each output, barcodes, memory use and profile removal.
+Interrupt a job, stop an idle worker, close a caller and exceed a deadline.
+Check replacement and the single retry. Test the Java and command fallbacks.
+Open different documents concurrently in PDF.js. Compare their page counts,
+text and geometry with individual opens. Check the release of all renditions.
+
+For specification revision 1.47, close the connection immediately after
+the last byte of the reply. Check empty and nonempty replies. Test a
+missing or invalid header, a short transfer and a timeout. Check the log
+for each failure stage. Check that the log contains no document data.
+After an interrupted request, compare each concurrent reply with its input.
+
+For specification revision 1.46, test the repeated Word row with split
+fields, literal braces and a manual entry. Check unique drawing identifiers.
+Test direct pixel checks, the decoder fallback and a repeated image.
+Check job isolation, process limits, recovery and the time limit.
+Verify that a second job can start before the first PDF comes back.
+Run the four [worker combinations](../docs/physical-space-release.md#picklist-preview-performance).
+Keep the Linux renderer measurements separate.
+
+For specification revision 1.45, verify that the worker can reuse its
+Writer connection. Test the command fallback and the original timeout.
+Read every barcode on the finished pages in print order. Test manual entry,
+a changed template and missing or extra positions. Measure one, two and four
+accounts. Include an ordinary document preview in the shared workload.
+
+For specification revision 1.44, run the [picklist benchmark](../docs/physical-space-release.md#picklist-preview-performance).
+Check the first page, the last page and all printed numbers. Check Back
+during preparation and after display. Change the template between previews.
+Remove access during conversion. Verify that the API withholds the PDF.
+Check a failed worker and the original time limit.
 
 For revision 1.27, check the picklist in storage order. Pick part of a
 request. Dispatch compatible items together. Test staff confirmation and

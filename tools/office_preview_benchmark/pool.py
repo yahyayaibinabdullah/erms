@@ -1,6 +1,7 @@
 """Disposable benchmark adapter. Only the browser test server installs this hook."""
 
 from contextlib import ExitStack, contextmanager
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -169,3 +170,81 @@ def converter(directory, workers):
         )
         + "\n"
     )
+
+
+@contextmanager
+def service_pool(directory, workers):
+    """Measure the service pool. Allow method selection only in comparison runs."""
+    from unittest.mock import patch
+    from backend.services.api import office_pool
+
+    original = office_pool.request_export
+    events = EventWriter(directory / "office-jobs.jsonl")
+    selector = directory / "office-method"
+    compare = selector.exists()
+
+    def observed(address, source, output, timeout, **kwargs):
+        method = (
+            "pyuno"
+            if source.suffix in office_pool.Resident.preview_filters
+            else "command"
+        )
+        if compare:
+            method = selector.read_text()
+            assert method in ("command", "pyuno")
+            assert source.suffix in (".docx", ".xlsx", ".pptx")
+        arrival = time.monotonic()
+        metrics = original(address, source, output, timeout, **kwargs)
+        assert metrics["method"] == method and metrics["retries"] == 0
+        events.append(
+            dict(
+                event="export",
+                format=source.suffix,
+                status=0,
+                arrival=arrival,
+                end=time.monotonic(),
+                **metrics,
+            )
+        )
+        return metrics
+
+    started = time.monotonic()
+    try:
+        with ExitStack() as stack:
+            if compare:
+                from tools.office_preview_benchmark.bindings import (
+                    comparison_supervisor,
+                )
+
+                stack.enter_context(
+                    patch.object(
+                        office_pool,
+                        "supervise",
+                        partial(comparison_supervisor, selector=selector),
+                    )
+                )
+            stack.enter_context(
+                office_pool.launcher_pool(
+                    workers, document_conversion._libreoffice_binary()
+                )
+            )
+            root = Path(office_pool.endpoint()).parent
+            pids = {int(f.read_text()) for f in root.glob("*/pid")}
+            assert len(pids) == workers
+            events.append(
+                dict(
+                    event="ready",
+                    workers=workers,
+                    pids=sorted(pids),
+                    startup_s=round(time.monotonic() - started, 3),
+                )
+            )
+            with patch.object(office_pool, "request_export", observed):
+                yield
+            assert pids == {int(f.read_text()) for f in root.glob("*/pid")}
+        assert not root.exists()
+        (directory / "office-shutdown.json").write_text(
+            json.dumps(dict(stopped_workers=sorted(pids), profiles_removed=True)) + "\n"
+        )
+    finally:
+        events.close()

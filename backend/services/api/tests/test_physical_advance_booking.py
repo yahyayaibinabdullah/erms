@@ -8,7 +8,7 @@ import psycopg
 import pytest
 
 from tools.initialize_database import transaction_body
-from .test_physical_loans import ready, send
+from .test_physical_loans import accept_delivery, ready, send
 from .test_physical_requests import BASE, act, db, detail, login, ok
 from .test_physical_request_groups import body, items
 
@@ -49,6 +49,7 @@ def test_accepted_dates_allow_advance_approval_but_not_handling(client, aggregat
     ok(act(client, key, "review"))
     assert act(client, key, "approve").status_code == 409
     ok(send(client, old, "handover", recipient_id=me))
+    accept_delivery(client, old)
     assert not detail(client, key)["can_book_ahead"]
     assert act(client, key, "approve").status_code == 409
     ok(send(client, old, "return_transit"))
@@ -141,6 +142,7 @@ def test_new_approval_after_receipt_waits_for_reshelving(client, aggregation):
     (old,), me, *_ = ready(client, [item])
     ok(send(client, old, "dispatch"))
     ok(send(client, old, "handover", recipient_id=me))
+    accept_delivery(client, old)
     ok(send(client, old, "return_transit"))
     start = datetime.fromisoformat(detail(client, old)["allocation_end"])
     login(client, "phase7@test.invalid")
@@ -162,6 +164,7 @@ def test_group_booking_on_loan_and_conflicting_allocations(client, aggregation):
     for key in keys:
         ok(send(client, key, "dispatch"))
         ok(send(client, key, "handover", recipient_id=me))
+        accept_delivery(client, key)
     start = datetime.now(timezone.utc) + timedelta(days=7)
     login(client, "phase7@test.invalid")
     request = book(client, units, me, start)
@@ -198,6 +201,7 @@ def test_outstanding_link_rechecks_visibility(client, aggregation):
     (old,), me, worker, _, site = ready(client, [item])
     ok(send(client, old, "dispatch"))
     ok(send(client, old, "handover", recipient_id=me))
+    accept_delivery(client, old)
     request = book(
         client, [item], worker, datetime.now(timezone.utc) + timedelta(days=7)
     )
@@ -222,6 +226,7 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
     (old,), me, *_ = ready(client, [aggregation["id"]])
     ok(send(client, old, "dispatch"))
     ok(send(client, old, "handover", recipient_id=me))
+    accept_delivery(client, old)
     folder = Path(__file__).resolve().parents[4] / "database/migrations"
     upgrade = folder / "162_physical_advance_booking.sql"
     with db() as conn, conn.transaction(force_rollback=True):
@@ -256,6 +261,11 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
         assert snapshot() == before
         upgrade = folder / "165_physical_request_dates_review.sql"
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
+        conn.execute(transaction_body(upgrade), prepare=False)
+        upgrade = folder / "166_physical_delivery_acknowledgement.sql"
+        conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
+        conn.execute("DROP FUNCTION public.schedule_physical_acknowledgement(public.physical_request_lines)")
+        conn.execute("DROP FUNCTION public.physical_working_deadline(timestamptz,integer,integer[],integer,integer,text)")
         conn.execute(transaction_body(upgrade), prepare=False)
         assert functions() == canonical and snapshot() == before
         assert conn.execute(

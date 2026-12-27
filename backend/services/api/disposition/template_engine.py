@@ -20,7 +20,8 @@ from docx.text.paragraph import Paragraph
 from lxml import etree
 from fastapi import HTTPException
 
-from ..document_conversion import _libreoffice_binary, ConversionUnavailable
+from .. import office_pool
+from ..document_conversion import _libreoffice_binary
 from .template_contract import CONTRACTS, row_fields, group_fields, PHYSICAL_PRESENTATION_FIELDS, PHYSICAL_PRESENTATION_ROWS
 
 MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
@@ -330,23 +331,59 @@ def render(content,kind,snapshot,settings):
     return render_filled(filled,settings)
 
 
-def render_filled(filled,settings):
-    """Convert a validated Word document with private files and local fonts."""
-    with tempfile.TemporaryDirectory(prefix='wathiq-disposition-') as temporary:
-        root=Path(temporary);source=root/'document.docx';source.write_bytes(filled)
-        profile=root/'profile';profile.mkdir()
-        fonts=root/'fonts.conf'
-        fonts.write_text('<fontconfig><dir>'+escape(str(FONT_DIRECTORY))+'</dir><cachedir>'+escape(str(root/'font-cache'))+'</cachedir></fontconfig>')
-        (profile/'user').mkdir()
-        (profile/'user'/'registrymodifications.xcu').write_text('''<?xml version="1.0"?><oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item><item oor:path="/org.openoffice.Office.Writer/Content/Update"><prop oor:name="Link" oor:op="fuse"><value>2</value></prop></item></oor:items>''')
+def _standalone_export(root, source, timeout):
+    """Use an isolated profile for disposition and for tools without the API launcher."""
+    profile = root / "profile"
+    (profile / "user").mkdir(parents=True)
+    fonts = root / "fonts.conf"
+    fonts.write_text(
+        "<fontconfig><dir>" + escape(str(FONT_DIRECTORY)) + "</dir><cachedir>"
+        + escape(str(root / "font-cache")) + "</cachedir></fontconfig>"
+    )
+    (profile / "user" / "registrymodifications.xcu").write_text(
+        office_pool.PROFILE_SETTINGS
+    )
+    conversion = subprocess.run(
+        [_libreoffice_binary(), "--headless", "--nologo", "--nodefault", "--nolockcheck",
+         "--norestore", "-env:UserInstallation=" + profile.as_uri(), "--convert-to",
+         "pdf:writer_pdf_Export", "--outdir", str(root), str(source)],
+        capture_output=True, timeout=timeout,
+        env={**os.environ, "FONTCONFIG_FILE": str(fonts), "SAL_DISABLE_OPENCL": "1"},
+    )
+    if conversion.returncode:
+        invalid("disposition_document_render_failed", 409)
+
+
+def render_filled(filled, settings, *, use_pool=False, finish=None):
+    """Keep each input and output private. Check the PDF before release."""
+    address = office_pool.endpoint() if use_pool else None
+    timeout = settings["DOCUMENT_CONVERSION_TIMEOUT_SECONDS"]
+    with tempfile.TemporaryDirectory(prefix="wathiq-disposition-") as temporary:
+        root = Path(temporary)
+        source = root / "document.docx"
+        source.write_bytes(filled)
+        target = root / "document.pdf"
         try:
-            conversion=subprocess.run([_libreoffice_binary(),'--headless','--nologo','--nodefault','--nolockcheck','--norestore',
-              '-env:UserInstallation='+profile.as_uri(),'--convert-to','pdf:writer_pdf_Export','--outdir',str(root),str(source)],
-              capture_output=True,timeout=settings['DOCUMENT_CONVERSION_TIMEOUT_SECONDS'],
-              env={**os.environ,'FONTCONFIG_FILE':str(fonts),'SAL_DISABLE_OPENCL':'1'})
-            target=root/'document.pdf'
-            if conversion.returncode or not target.is_file():invalid('disposition_document_render_failed',409)
-            if target.stat().st_size>settings['MAX_RENDITION_SIZE_BYTES']:invalid('disposition_template_size',413)
-            pdf=target.read_bytes();pages=verify_pdf(pdf)
-            return pdf,{'renderer':'LibreOffice Writer PDF export','pages':pages,'filled_docx_sha256':sha256(filled).hexdigest()}
-        except (ConversionUnavailable,OSError,subprocess.TimeoutExpired):invalid('disposition_document_renderer_unavailable',503)
+            if address:
+                office_pool.request_export(address, source, root, timeout, writer_pdf=True)
+            else:
+                _standalone_export(root, source, timeout)
+            if not target.is_file():
+                invalid("disposition_document_render_failed", 409)
+            if target.stat().st_size > settings["MAX_RENDITION_SIZE_BYTES"]:
+                invalid("disposition_template_size", 413)
+            pdf = target.read_bytes()
+        except (RuntimeError, OSError, subprocess.TimeoutExpired):
+            invalid("disposition_document_renderer_unavailable", 503)
+        if finish:
+            try:
+                pdf = finish(pdf)
+            except Exception as exc:
+                raise HTTPException(409, detail={"code": "disposition_document_render_failed"}) from exc
+            if len(pdf) > settings["MAX_RENDITION_SIZE_BYTES"]:
+                invalid("disposition_template_size", 413)
+        return pdf, {
+            "renderer": "LibreOffice Writer PDF export",
+            "pages": verify_pdf(pdf),
+            "filled_docx_sha256": sha256(filled).hexdigest(),
+        }

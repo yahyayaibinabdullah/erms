@@ -40,6 +40,7 @@ class Setting:
 
 CATEGORIES = MappingProxyType({
     "general": "General application behavior",
+    "physical_requests": "Physical requests",
     "content": "Content and document viewing",
     "authentication": "Authentication and sessions",
     "interface_limits": "Dashboard and selection limits",
@@ -55,6 +56,12 @@ def integer(key, category, default, label, purpose, minimum=1, maximum=None):
 
 _DEFINITIONS = (
     Setting("DEFAULT_WORKING_TIMEZONE", "general", "timezone", "Asia/Dubai", "Default working timezone", "Working timezone used when a person has no saved timezone preference."),
+    Setting("WORKING_DAYS", "general", "workdays", [1, 2, 3, 4], "Working days", "Select the working days for the application. Times use the default working time zone."),
+    integer("WORKING_START_HOUR", "general", 8, "Start of working day", "Select the start of the working day.", 0, 23),
+    integer("WORKING_END_HOUR", "general", 15, "End of working day", "Select the end of the working day. It must be after the start.", 1, 24),
+    integer("ACK_REMINDER_HOURS", "physical_requests", 4, "Remind the recipient to acknowledge delivery", "Remind the recipient before the first escalation.", 1, 8759),
+    integer("ACK_ADMIN_DAYS", "physical_requests", 1, "Alert Site administrators about unacknowledged delivery", "Notify the Site administrator before the Records Manager.", 1, 364),
+    integer("ACK_MANAGER_DAYS", "physical_requests", 2, "Escalate unacknowledged delivery to the Records Manager", "Notify the Records Manager if the recipient has not replied.", 2, 365),
     Setting("DEFAULT_ROOT_AGGREGATION_MEDIUM", "general", "enum", "mixed", "Default root aggregation medium", "Initial medium for a new root aggregation.", choices=("digital", "physical", "mixed")),
     integer("REVIEW_WARNING_WINDOW_DAYS", "general", 30, "Review warning window", "Days before a scheduled review when the resource appears as approaching review.", 0),
     integer("MAX_UPLOAD_SIZE_BYTES", "content", 52428800, "Maximum upload size", "Maximum complete logical file size in bytes."),
@@ -141,6 +148,10 @@ def validate_value(setting: Setting, value: Any) -> None:
     valid = False
     if setting.kind == "integer":
         valid = type(value) is int and value >= setting.minimum and value <= (setting.maximum or 9223372036854775807)
+    elif setting.kind == "workdays":
+        valid = (isinstance(value, list) and 1 <= len(value) <= 7
+                 and all(type(day) is int and 1 <= day <= 7 for day in value)
+                 and len(set(value)) == len(value))
     elif setting.kind == "boolean":
         valid = type(value) is bool
     elif setting.kind in {"string", "email", "timezone", "enum"}:
@@ -173,6 +184,9 @@ def validate_snapshot(values: dict, secret_set: bool) -> None:
         raise SettingsInvalid("application_settings_registry_mismatch")
     for key, value in values.items():
         validate_value(REGISTRY[key], value)
+    hours = values["WORKING_END_HOUR"] - values["WORKING_START_HOUR"]
+    if not values["ACK_REMINDER_HOURS"] < hours * values["ACK_ADMIN_DAYS"] < hours * values["ACK_MANAGER_DAYS"]:
+        raise SettingsInvalid("application_settings_group_inconsistent")
     if values["SMTP_AUTH_ENABLED"] is True and (not values["SMTP_USERNAME"] or not secret_set):
         raise SettingsInvalid("application_settings_smtp_inconsistent")
     if values["SMTP_SECURITY"] is not None and values["SMTP_PORT"] is None:

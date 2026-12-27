@@ -20,3 +20,6 @@ pypdf>=6,<7
 
 # Generate QR and Code 128 symbols for physical storage labels.
 reportlab>=4,<5
+
+# Read each picklist barcode and check its value before delivery of the PDF.
+zxing-cpp>=2.3,<4

@@ -34,6 +34,8 @@ def duration(days: int) -> str:
 
 def deadline_hint(row) -> str:
     """Explain the deadline in the item dialog. The server supplies the deadline."""
+    if row.get("state") in ("awaiting_acknowledgement", "delivery_disputed"):
+        return "receipt_deadline"
     if row.get("overdue"):
         return "return_late_hint"
     if fixed := row.get("approved_deadline"):
@@ -56,7 +58,7 @@ def return_date(row, format_time) -> ReturnDate:
     if state in ("received", "reshelved", "cancelled", "rejected"):
         return ReturnDate(format_time(due) if due else "—")
     if due:
-        if row.get("overdue"):
+        if row.get("overdue") and state not in ("awaiting_acknowledgement", "delivery_disputed"):
             return ReturnDate(
                 format_time(due), tr("overdue"), "warning_amber", "#b62737", instant=due
             )

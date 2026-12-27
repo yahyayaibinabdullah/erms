@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "86fbb8c486df338842197da382ffcec71a56495b5f7a7cd25160230dea9d04fb",
+  "catalogue_sha256": "c5958b6d40c8cf06359c6af3d3ab77f9f2e54b7372207665b1be26c77aa8cac5",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -628,6 +628,24 @@
     ],
     "worker_badge.warning_detail": [
       "سيصدر وثيق رمزًا جديدًا فورًا. إذا كانت البطاقة تالفة فقط، فأعد طباعتها."
+    ],
+    "settings.field.ack_admin_days.label": [
+      "تنبيه مسؤول الموقع بأيام العمل"
+    ],
+    "settings.field.ack_manager_days.label": [
+      "تنبيه مدير الوثائق بأيام العمل"
+    ],
+    "settings.field.ack_reminder_hours.label": [
+      "تذكير الاستلام بساعات العمل"
+    ],
+    "settings.field.working_end_hour.label": [
+      "نهاية الدوام"
+    ],
+    "settings.field.working_start_hour.label": [
+      "بداية الدوام"
+    ],
+    "settings.field.working_days.description": [
+      "حدد أيام العمل لتذكيرات التسليم. تُحسب الأوقات وفق المنطقة الزمنية الافتراضية للعمل."
     ]
   },
   "items": [
@@ -29814,6 +29832,21 @@
       }
     },
     {
+      "message_key": "settings.category.physical_requests",
+      "translated_text": "الطلبات المادية",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
       "message_key": "settings.category.search",
       "translated_text": "البحث والفهرسة",
       "quality_flags": [],
@@ -29847,6 +29880,21 @@
         "source_status": "published",
         "date_reviewed": "2026-10-14T15:10:41.600042+00:00",
         "date_published": "2026-10-14T15:10:41.600042+00:00"
+      }
+    },
+    {
+      "message_key": "settings.choice.friday",
+      "translated_text": "الجمعة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -29886,6 +29934,21 @@
       }
     },
     {
+      "message_key": "settings.choice.monday",
+      "translated_text": "الاثنين",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "settings.choice.no",
       "translated_text": "لا",
       "quality_flags": [],
@@ -29922,6 +29985,21 @@
       }
     },
     {
+      "message_key": "settings.choice.saturday",
+      "translated_text": "السبت",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "settings.choice.simplified",
       "translated_text": "مبسط",
       "quality_flags": [],
@@ -29955,6 +30033,66 @@
         "source_status": "published",
         "date_reviewed": "2026-10-14T15:10:41.600042+00:00",
         "date_published": "2026-10-14T15:10:41.600042+00:00"
+      }
+    },
+    {
+      "message_key": "settings.choice.sunday",
+      "translated_text": "الأحد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.choice.thursday",
+      "translated_text": "الخميس",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.choice.tuesday",
+      "translated_text": "الثلاثاء",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.choice.wednesday",
+      "translated_text": "الأربعاء",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -30255,6 +30393,96 @@
         "source_status": "published",
         "date_reviewed": "2026-10-14T15:10:41.600042+00:00",
         "date_published": "2026-10-14T15:10:41.600042+00:00"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_admin_days.description",
+      "translated_text": "أرسل تنبيهًا إلى مسؤول الموقع قبل مدير الوثائق.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_admin_days.label",
+      "translated_text": "تنبيه مسؤولي الموقع إلى عدم تأكيد الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_manager_days.description",
+      "translated_text": "أرسل تنبيهًا إلى مدير الوثائق إذا لم يرد المستلم.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_manager_days.label",
+      "translated_text": "تصعيد عدم تأكيد الاستلام إلى مدير الوثائق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_reminder_hours.description",
+      "translated_text": "ذكّر المستلم قبل التصعيد الأول.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.ack_reminder_hours.label",
+      "translated_text": "تذكير المستلم بتأكيد الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
       }
     },
     {
@@ -31812,6 +32040,111 @@
       }
     },
     {
+      "message_key": "settings.field.working_days.description",
+      "translated_text": "حدّد أيام العمل للتطبيق. تُحسب الأوقات وفق المنطقة الزمنية الافتراضية للعمل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-recovery-v1",
+        "generated_at": "2026-12-25T04:32:18.539247+00:00",
+        "batch_id": "physical-request-recovery-20261225043218"
+      }
+    },
+    {
+      "message_key": "settings.field.working_days.label",
+      "translated_text": "أيام العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.working_end_hour.description",
+      "translated_text": "حدد وقت انتهاء يوم العمل. يجب أن يكون بعد وقت البدء.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.working_end_hour.label",
+      "translated_text": "نهاية يوم العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.field.working_start_hour.description",
+      "translated_text": "حدد وقت بدء يوم العمل.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "settings.field.working_start_hour.label",
+      "translated_text": "بداية يوم العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.general.calendar",
+      "translated_text": "تقويم العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-recovery-v1",
+        "generated_at": "2026-12-25T04:32:18.539247+00:00",
+        "batch_id": "physical-request-recovery-20261225043218"
+      }
+    },
+    {
       "message_key": "settings.page.loading",
       "translated_text": "جار تحميل الإعدادات…",
       "quality_flags": [],
@@ -31881,6 +32214,81 @@
         "source_status": "published",
         "date_reviewed": "2026-10-14T15:10:41.600042+00:00",
         "date_published": "2026-10-14T15:10:41.600042+00:00"
+      }
+    },
+    {
+      "message_key": "settings.physical_requests.calendar",
+      "translated_text": "تقويم العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.physical_requests.edit_calendar",
+      "translated_text": "تعديل تقويم العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-recovery-v1",
+        "generated_at": "2026-12-25T04:32:18.539247+00:00",
+        "batch_id": "physical-request-recovery-20261225043218"
+      }
+    },
+    {
+      "message_key": "settings.physical_requests.escalation",
+      "translated_text": "تذكيرات تأكيد الاستلام والتصعيد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.physical_requests.scope",
+      "translated_text": "تسري ساعات العمل هذه على تذكيرات تأكيد استلام الطلبات المادية وتصعيدها في جميع المواقع.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
+      }
+    },
+    {
+      "message_key": "settings.physical_requests.working_hours",
+      "translated_text": "ساعات العمل",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-settings-v1",
+        "generated_at": "2026-12-24T19:03:36.115389+00:00",
+        "batch_id": "physical-request-settings-20261224190336"
       }
     },
     {
@@ -36767,6 +37175,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_awaiting_acknowledgement",
+      "translated_text": "بانتظار تأكيد الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_awaiting_approval",
       "translated_text": "بانتظار الموافقة",
       "quality_flags": [],
@@ -37108,6 +37531,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_delivery_disputed",
+      "translated_text": "التسليم محل اعتراض",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_delivery_location",
       "translated_text": "مكان التسليم",
       "quality_flags": [],
@@ -37231,6 +37669,36 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_dispute_notice",
+      "translated_text": "أبلغ فقط عن العناصر التي لم تتسلمها. سيحقق الموقع في الأمر.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_dispute_open",
+      "translated_text": "يجب على الموقع التحقيق في التسليم قبل بدء الإعارة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -37968,6 +38436,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_findings",
+      "translated_text": "نتائج التحقيق",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -39324,6 +39807,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_missing_details",
+      "translated_text": "ماذا حدث عند التسليم؟",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_mixed",
       "translated_text": "هجين",
       "quality_flags": [],
@@ -39454,6 +39952,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_non_receipt",
+      "translated_text": "الإبلاغ عن عدم الاستلام",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -39829,6 +40342,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_pick_preparing",
+      "translated_text": "جارٍ إعداد قائمة التجهيز…",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "picklist-preview-v1",
+        "generated_at": "2026-12-25T16:02:29.748571+00:00",
+        "batch_id": "picklist-preview-20261225160229"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_pick_preview",
       "translated_text": "معاينة الطباعة",
       "quality_flags": [],
@@ -40175,6 +40703,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_receipt_deadline",
+      "translated_text": "يبقى الموعد النهائي للإرجاع كما هو. تم تعليق إشعارات التأخير المرسلة إلى المستلم.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_receipt_destinations",
       "translated_text": "الوجهات المخصصة",
       "quality_flags": [],
@@ -40382,6 +40925,21 @@
         "prompt_version": "return-custody-v1",
         "generated_at": "2026-12-22T18:28:20.357265+00:00",
         "batch_id": "return-custody-20261222182820"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_receipt_pending",
+      "translated_text": "يجب على المستلم تأكيد الاستلام قبل بدء الإعارة.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -40635,6 +41193,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_redeliver",
+      "translated_text": "ترتيب إعادة التسليم أو الاسترداد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_refer",
       "translated_text": "إحالة للموافقة",
       "quality_flags": [],
@@ -40782,6 +41355,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.req_resend_ack",
+      "translated_text": "طلب تأكيد الاستلام مجددًا",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
+      }
+    },
+    {
       "message_key": "spaces.ui.req_reshelve",
       "translated_text": "تأكيد إعادة التخزين",
       "quality_flags": [],
@@ -40801,6 +41389,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_resolution_note",
+      "translated_text": "سجّل النتيجة للعناصر المحددة. تبقى العهدة لدى الحائز الحالي.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "receipt-confirmation-v1",
+        "generated_at": "2026-12-24T17:43:13.380356+00:00",
+        "batch_id": "receipt-confirmation-20261224174313"
       }
     },
     {
@@ -42778,6 +43381,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.request_busy",
+      "translated_text": "النظام مشغول. لم تُحفظ تغييراتك. حاول مرة أخرى.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "physical-request-recovery-v1",
+        "generated_at": "2026-12-25T04:32:18.539247+00:00",
+        "batch_id": "physical-request-recovery-20261225043218"
       }
     },
     {

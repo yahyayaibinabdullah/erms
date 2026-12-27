@@ -291,7 +291,8 @@ class ItemPreview:
 class HandoverPreview(ItemPreview):
     """Show only the current page. Keep scan results for the selected dispatch."""
 
-    def __init__(self, page, dialog, rows, lines, refresh):
+    def __init__(self, page, dialog, rows, lines, refresh, action="handover"):
+        self.action = action
         url = f"{BASE}/groups/{rows[0]['request_id']}/handover-items"
         super().__init__(page, dialog, lines, refresh, url)
         self.units = {
@@ -302,12 +303,12 @@ class HandoverPreview(ItemPreview):
         self.scanned = {}
         self.labels = {}
         self.indicator = self.scan_label
-        self.controls("handover")
+        self.controls(action)
         if not self.large:
             self.draw(dict(items=rows, total=self.total), 0)
 
     def filters(self):
-        return {}
+        return {} if self.action == "handover" else {"action": self.action}
 
     async def disclose(self):
         self.expanded = not self.expanded

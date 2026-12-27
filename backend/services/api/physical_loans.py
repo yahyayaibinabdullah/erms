@@ -5,11 +5,13 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query
+from psycopg import Connection
 from psycopg.errors import ExclusionViolation, UniqueViolation
 from pydantic import AwareDatetime, Field
 
 from .continuity_lock import acquire_continuity_shared_lock
 from .operation_policy import operation_policy
+from .physical_request_transactions import execute_command
 from .physical_placement import unit_change
 from .physical_requests import (
     APPROVE,
@@ -17,7 +19,6 @@ from .physical_requests import (
     Database,
     NonBlank,
     Positive,
-    Transaction,
     actor,
     can_read,
     check_people,
@@ -41,6 +42,8 @@ Action = Literal[
     "dispatch",
     "handover",
     "failed_delivery",
+    "resend_ack",
+    "redeliver",
     "return_transit",
     "receive",
     "reshelve",
@@ -53,6 +56,8 @@ STATES = {
     "pick": ("approved",),
     "dispatch": ("approved", "preparing"),
     "handover": ("in_transit",),
+    "resend_ack": ("delivery_disputed",),
+    "redeliver": ("delivery_disputed",),
     "failed_delivery": ("in_transit",),
     "return_transit": ("on_loan", "in_transit"),
     "receive": ("in_transit", "on_loan", "return_in_transit"),
@@ -62,7 +67,8 @@ STATES = {
     "approve_extension": ("in_transit", "on_loan"),
     "reject_extension": ("in_transit", "on_loan"),
 }
-MANAGEMENT = {"recall", "extend", "approve_extension", "reject_extension"}
+RESOLUTIONS = {"resend_ack", "redeliver"}
+MANAGEMENT = RESOLUTIONS | {"recall", "extend", "approve_extension", "reject_extension"}
 SCANNABLE = {"pick", "dispatch", "handover", "receive", "reshelve"}
 
 
@@ -188,7 +194,7 @@ def handle(c, line, selection, p, worker, now, observed):
     ):
         fail(409, "request_step")
     if not p.reason and (
-        action in ("failed_delivery", "reject_extension")
+        action in RESOLUTIONS or action in ("failed_delivery", "reject_extension")
         or (action == "recall" and now < line["due_at"])
     ):
         fail(422, "value_required")
@@ -200,6 +206,15 @@ def handle(c, line, selection, p, worker, now, observed):
         "SELECT set_config('app.physical_loan_line',%s,true),set_config('app.physical_request_action',%s,true)",
         (str(line["id"]), action),
     )
+    if action in RESOLUTIONS:
+        if action == "redeliver" and not p.next_action:
+            fail(422, "loan_next_action")
+        update_line(
+            c, line, action, p.reason,
+            state="in_transit" if action == "redeliver" else "awaiting_acknowledgement",
+            next_action=p.next_action if action == "redeliver" else None,
+        )
+        return
     fields = dict(observed_at=observed)
     if action not in MANAGEMENT:
         fields["worker_id"] = worker
@@ -216,7 +231,7 @@ def handle(c, line, selection, p, worker, now, observed):
         if (
             c.execute(
                 """SELECT FROM physical_request_lines WHERE unit_id=%s AND id<>%s
-            AND state IN ('in_transit','on_loan','return_in_transit','received')""",
+            AND state IN ('in_transit','awaiting_acknowledgement','delivery_disputed','on_loan','return_in_transit','received')""",
                 (line["unit_id"], line["id"]),
             ).fetchone()
             is not None
@@ -266,21 +281,22 @@ def handle(c, line, selection, p, worker, now, observed):
             and (selection.recipient_id or p.recipient_id) != line["recipient_id"]
         ):
             fail(409, "loan_recipient")
-        custodian = active_custodian(
-            c,
-            line["recipient_id"] if action == "handover" else p.custodian_id or worker,
-        )
-        c.execute(
-            """UPDATE physical_custody SET custodian_id=%s,taken_to=coalesce(%s,taken_to)
-            WHERE line_id=%s AND received_at IS NULL""",
-            (custodian, p.taken_to, line["id"]),
-        )
-        fields.update(
-            state="on_loan" if action == "handover" else "return_in_transit",
-            next_action=None,
-        )
         if action == "handover":
-            fields["handed_to_id"] = custodian
+            # Only a recipient acknowledgement can transfer custody to the borrower.
+            c.execute(
+                """UPDATE physical_custody SET taken_to=coalesce(%s,taken_to)
+                WHERE line_id=%s AND received_at IS NULL""",
+                (p.taken_to, line["id"]),
+            )
+            fields.update(state="awaiting_acknowledgement", next_action=None)
+        else:
+            custodian = active_custodian(c, p.custodian_id or worker)
+            c.execute(
+                """UPDATE physical_custody SET custodian_id=%s,taken_to=coalesce(%s,taken_to)
+                WHERE line_id=%s AND received_at IS NULL""",
+                (custodian, p.taken_to, line["id"]),
+            )
+            fields.update(state="return_in_transit", next_action=None)
     elif action == "failed_delivery":
         if not p.next_action:
             fail(422, "loan_next_action")
@@ -368,7 +384,11 @@ def handling_time(c):
 
 @router.post("/handling")
 @operation_policy("relationship_scoped")
-def confirm(p: Handling, connection: Transaction):
+def confirm(p: Handling):
+    return execute_command(confirm_in_transaction, p)
+
+
+def confirm_in_transaction(p: Handling, connection: Connection):
     c = connection
     worker = actor(c)["id"]
     acquire_continuity_shared_lock(c)
@@ -398,7 +418,7 @@ def confirm(p: Handling, connection: Transaction):
         for selection in sorted(p.lines, key=lambda s: s.id):
             line = load(c, selection.id, lock=True)
             handle(c, line, selection, p, worker, now, observations.get(selection.id))
-            if p.action == "handover":
+            if p.action in RESOLUTIONS or p.action == "handover":
                 if delivery is not None and delivery != delivery_key(line):
                     fail(409, "request_step")
                 delivery = delivery_key(line)

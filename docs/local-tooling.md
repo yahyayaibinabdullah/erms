@@ -462,5 +462,26 @@ starts a separate supervisor. The supervisor owns the warm LibreOffice
 processes and the private socket inherited by API request processes. The WebUI
 sends preview requests to the API. Set `LIBREOFFICE_WORKERS` in the worktree's
 `.env` and restart the stack with `./run-local-stack.sh restart` to resize.
-The default is one worker per launcher. See the
+The default is two workers per launcher. Keep an explicit local value on upgrade.
+Set `PICKLIST_WORKERS` in the same file to control the number of Python
+processes for picklist preparation and PDF completion. The default is two.
+Both settings require positive integers. Restart the stack after a change.
+The launcher adds a missing default at local startup. It keeps existing values. See the
 [deployment guide](deployment.md#libreoffice-conversion-pool) for recovery behavior.
+
+The API uses its Python environment to prepare Word files and complete
+PDFs. For picklists, headless LibreOffice runs the Wathiq script in a
+private profile. Use the normal Office executable. Do not configure a
+separate Python runtime, start a daemon or open a network port. Check for
+`pyuno` in each slot's readiness message after restart. The
+[deployment guide](deployment.md#libreoffice-conversion-pool) lists the
+macOS and Linux requirements and the Java and command fallbacks.
+A picklist transfer warning refers to the separate API preparation pool.
+
+PDF.js previews use the same two Office processes by default.
+On macOS and Linux, DOCX, XLSX and PPTX use embedded PyUNO. If a worker
+cannot start PyUNO, it uses the command converter for previews.
+Other Office formats keep the command converter.
+Restart the API launcher after the update.
+See the [shared worker checks](physical-space-release.md#verify-the-shared-office-workers)
+and the [binding comparison](physical-space-release.md#compare-java-uno-and-embedded-pyuno).

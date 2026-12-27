@@ -4,7 +4,7 @@
 **Approved:** 12 October 2026
 **Project:** ERMS
 **Prepared:** 2 October 2026
-**Revision:** 1.3 — Database locale deployment recommendation
+**Revision:** 1.5 — Shared working calendar and delivery intervals
 **Amendment approved:** 14 October 2026 (key storage); 13 October 2026 (Records Manager Only route); 28 October 2026 (ICU `ar` recommendation)
 
 ## 1. Purpose
@@ -141,7 +141,8 @@ not an automatic conversion feature.
 | `AUTH_COOKIE_SECURE` | `false` locally; `true` in the production example | Depends on the deployment's HTTPS boundary and must not be weakened from the application UI |
 | `APPLICATION_SETTINGS_ENCRYPTION_KEY` | Unset by default; required to save or resolve an SMTP password | API-owned authenticated-encryption key, stored in local `.env` or supplied by the production shell environment, which takes precedence; shared by API instances using the same database; changing it requires API restart |
 | `CONTENT_STORAGE_BACKEND` | `postgresql` | Storage-provider/infrastructure selection |
-| `LIBREOFFICE_WORKERS` | 1, positive integer | Warm LibreOffice workers per API launcher, shared across its API processes. Restart the API to resize. |
+| `LIBREOFFICE_WORKERS` | 2, positive integer | Warm LibreOffice workers per API launcher, shared across its API processes. Restart the API to resize. |
+| `PICKLIST_WORKERS` | 2, positive integer | Python processes for Word preparation and PDF completion per API launcher. Restart the API to change the limit. |
 | `LIBREOFFICE_BINARY` | Auto-discovered when unset | Host executable path |
 
 ### 4.4 Service orchestration controls
@@ -200,8 +201,17 @@ migration and these settings share the approved implementation plan.
 | Setting key | Type | Initial default | Validation |
 | --- | --- | ---: | --- |
 | `DEFAULT_WORKING_TIMEZONE` | string | `Asia/Dubai` | Canonical IANA timezone identifier |
+| `WORKING_DAYS` | integer array | `[1,2,3,4]` | Select one or more distinct days. Monday is 1 and Sunday is 7. |
+| `WORKING_START_HOUR` | integer | `8` | 0 through 23. |
+| `WORKING_END_HOUR` | integer | `15` | 1 through 24. After the start hour. |
 | `DEFAULT_ROOT_AGGREGATION_MEDIUM` | string | `mixed` | One of `digital`, `physical`, `mixed` |
 | `REVIEW_WARNING_WINDOW_DAYS` | integer | `30` | At least `0` |
+
+The working calendar consists of these working days, local hours and
+the default working time zone. The calendar is common to the application.
+Use it only when the applicable specification requires working time.
+The [delivery acknowledgement intervals](#58-physical-requests) use this
+calendar at all Sites. A personal time zone does not change the calendar.
 
 ### 5.2 Content storage and document viewing policy
 
@@ -348,6 +358,27 @@ Preserve the key for existing encrypted passwords; changing it alone does not
 re-encrypt saved credentials.
 All system notifications still use the existing messaging and notifications
 subsystem; external document sending does not introduce a replacement for it.
+
+### 5.8 Physical requests
+
+Use the [shared working calendar](#51-general-application-behavior) and
+one set of intervals for all Sites. Use these intervals only for delivery acknowledgement
+reminders and escalation. Other alerts to the Records Manager keep their
+own rules. See the [Settings controls](administration-settings.md#working-calendar-for-delivery-acknowledgement).
+
+| Setting key | Type | Initial default | Validation |
+| --- | --- | ---: | --- |
+| `ACK_REMINDER_HOURS` | integer | `4` | 1 through 8759 working hours. Before the Site alert. |
+| `ACK_ADMIN_DAYS` | integer | `1` | 1 through 364 working days. Before the Records Manager alert. |
+| `ACK_MANAGER_DAYS` | integer | `2` | 2 through 365 working days. |
+
+For delivery acknowledgement, use the default working time zone and local
+shift boundaries. One working day equals the difference between the end
+and start hours. Count elapsed time only inside each selected shift.
+For example, a Thursday report at 14:00 has a reminder on Monday at
+11:00 with the defaults. Store the resulting instants in UTC. Read
+the committed settings when staff confirm delivery or request another
+acknowledgement. Keep existing schedules. A restart is unnecessary.
 
 ## 6. Runtime reads and short-expiry cache
 

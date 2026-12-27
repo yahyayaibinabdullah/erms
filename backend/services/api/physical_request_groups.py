@@ -5,12 +5,14 @@ from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
+from psycopg import Connection
 from pydantic import AwareDatetime, Field
 
 from . import physical_requests as req
 from . import physical_picklist
 from . import physical_loans as loans
 from .operation_policy import operation_policy
+from .physical_request_transactions import execute_command
 from .schemas import ApiModel
 
 router = APIRouter(
@@ -151,7 +153,7 @@ def members(
         connection,
         scope,
         "SELECT id,aggregation_id,unit_id FROM physical_request_lines WHERE request_id=%(key)s",
-        include_units=include_returns,
+        include_units=review_offset is not None,
     )
     # A return selection needs identity and version only. Read custody on inspection.
     returns = (
@@ -165,6 +167,27 @@ def members(
            ORDER BY l.id LIMIT 100 OFFSET %(review_offset)s
         ) t"""
         if include_returns
+        else "SELECT '[]'::jsonb"
+    )
+    # Get bounded selection references. Fetch the titles on the inspection page.
+    receipt_access = (
+        "l.recipient_id=current_user_id() AND l.state IN ('in_transit','awaiting_acknowledgement')"
+        if scope == "mine"
+        else """l.state='delivery_disputed' AND l.site_id IN
+              (SELECT site_id FROM staff_sites WHERE permission_code='physical_requests.manage')"""
+    )
+    receipts = (
+        f"""SELECT coalesce(jsonb_agg(t ORDER BY t.id),'[]') FROM (
+           SELECT l.id,l.version,l.state,l.recipient_id,l.dispatched_at,l.starts_at,l.ends_at,
+                  a.aggregation_number,u.aggregation_number AS unit_code,person.name AS recipient,
+                  count(*) OVER () AS selection_total
+           FROM visible_lines l JOIN aggregations a ON a.id=l.aggregation_id
+           JOIN authorized_aggregations v ON v.id=l.unit_id
+           JOIN aggregations u ON u.id=l.unit_id JOIN users person ON person.id=l.recipient_id
+           WHERE {receipt_access}
+           ORDER BY l.id LIMIT 100 OFFSET %(review_offset)s
+        ) t"""
+        if review_offset is not None
         else "SELECT '[]'::jsonb"
     )
     # The review selection has no titles, locations, custody data or event payloads.
@@ -212,6 +235,7 @@ def members(
                   WHERE l.state='approved' AND c.received_at IS NULL) AS awaiting_reshelving,
           md5(string_agg(id::text || '/' || version::text, ',' ORDER BY id)) AS revision,
           CASE WHEN count(*) > %(limit)s THEN ({targets}) ELSE '[]'::jsonb END AS review_selection,
+          CASE WHEN count(*) > %(limit)s THEN ({receipts}) ELSE '[]'::jsonb END AS receipt_selection,
           CASE WHEN count(*) > %(limit)s THEN ({returns}) ELSE '[]'::jsonb END AS return_selection
         FROM visible_lines""",
         dict(key=key, offset=offset, limit=limit, review_offset=review_offset),
@@ -220,7 +244,7 @@ def members(
         req.unavailable()
     ids = page.pop("ids")
     page["items"] = req.detail_rows(connection, ids) if ids else []
-    for row in page["items"] + page["review_selection"]:
+    for row in page["items"] + page["review_selection"] + page["receipt_selection"]:
         req.serialize_window(row)
     return page
 
@@ -302,7 +326,11 @@ COMMON_APPROVERS = """WITH eligible AS MATERIALIZED (
 
 @router.post("/{key}/decisions")
 @operation_policy("relationship_scoped")
-def decide(key: int, p: GroupDecision, connection: req.Transaction):
+def decide(key: int, p: GroupDecision):
+    return execute_command(decide_in_transaction, key, p)
+
+
+def decide_in_transaction(key: int, p: GroupDecision, connection: Connection):
     c = connection
     me = req.actor(c)["id"]
     req.acquire_continuity_shared_lock(c)
@@ -420,9 +448,13 @@ def approvers(
 
 @router.post("/{key}/handling")
 @operation_policy("relationship_scoped")
-def handle(key: int, p: loans.Handling, connection: req.Transaction):
+def handle(key: int, p: loans.Handling):
+    return execute_command(handle_in_transaction, key, p)
+
+
+def handle_in_transaction(key: int, p: loans.Handling, connection: Connection):
     ids = checked(connection, key, p.lines)
-    if p.action in ("dispatch", "handover", "failed_delivery"):
+    if p.action in loans.RESOLUTIONS or p.action in ("dispatch", "handover", "failed_delivery"):
         fields = (
             "recipient_id,starts_at,ends_at,instructions"
             if p.action == "dispatch"
@@ -437,19 +469,23 @@ def handle(key: int, p: loans.Handling, connection: req.Transaction):
             != 1
         ):
             req.fail(409, "request_step")
-    return loans.confirm(p, connection)
+    return loans.confirm_in_transaction(p, connection)
 
 
 class Recipient(Selection):
     command_id: UUID
-    action: Literal["acknowledge", "return_transit", "extend"]
+    action: Literal["acknowledge", "non_receipt", "return_transit", "extend"]
     reason: req.NonBlank | None = None
     deadline: AwareDatetime | None = None
 
 
 @router.post("/{key}/recipient")
 @operation_policy("relationship_scoped")
-def recipient(key: int, p: Recipient, connection: req.Transaction):
+def recipient(key: int, p: Recipient):
+    return execute_command(recipient_in_transaction, key, p)
+
+
+def recipient_in_transaction(key: int, p: Recipient, connection: Connection):
     c = connection
     me = req.actor(c)["id"]
     req.acquire_continuity_shared_lock(c)
@@ -469,13 +505,17 @@ def recipient(key: int, p: Recipient, connection: req.Transaction):
     if cmd.previous:
         return cmd.previous
     rows = versions(c, ids, p.lines)
-    if p.action == "acknowledge" and len({r["dispatched_at"] for r in rows}) != 1:
+    response = p.action in ("acknowledge", "non_receipt")
+    if p.action == "non_receipt" and not p.reason:
+        req.fail(422, "value_required")
+    if response and len({r["dispatched_at"] for r in rows}) != 1:
         req.fail(409, "request_step")
-    action = "handover" if p.action == "acknowledge" else p.action
+    action = p.action
     now = loans.handling_time(c)
     c.execute("SELECT set_config('app.physical_recipient','yes',true)")
+    states = ("in_transit", "awaiting_acknowledgement") if response else ("on_loan",)
     for row in rows:
-        if row["state"] != ("in_transit" if action == "handover" else "on_loan"):
+        if row["state"] not in states:
             req.fail(409, "request_step")
         if not row["unit_code"]:
             req.unavailable()
@@ -488,6 +528,8 @@ def recipient(key: int, p: Recipient, connection: req.Transaction):
             fields.update(requested_extension=p.deadline)
         elif action == "return_transit":
             fields.update(state="return_in_transit", next_action=None)
+        elif action == "non_receipt":
+            fields.update(state="delivery_disputed", next_action=None)
         else:
             line = loans.load(c, row["id"])
             loans.eligible(c, line)
@@ -532,6 +574,10 @@ def history(
         sql + f"""
         , events AS (
           SELECT e.id,e.occurred_at,e.after_state->>'action' AS action,
+                 CASE WHEN e.after_state->>'action' IN ('non_receipt','resend_ack','redeliver')
+                   AND EXISTS (SELECT FROM staff_sites g WHERE g.site_id=l.site_id
+                               AND g.permission_code='physical_requests.manage')
+                   THEN e.after_state->>'request_reason' END AS findings,
                  e.after_state->>'state' AS state,a.aggregation_number
           FROM scoped s JOIN physical_request_lines l ON l.id=s.id
           JOIN aggregations a ON a.id=l.aggregation_id
@@ -642,6 +688,7 @@ def return_items(key: int, p: ReturnPage, connection: req.Transaction):
 
 
 class HandoverPage(Selection):
+    action: Literal["handover", "acknowledge", "non_receipt", "resend_ack", "redeliver"] = "handover"
     offset: int | None = Field(default=None, ge=0, multiple_of=5)
     q: str = ""
     sort: Literal["id", "title", "aggregation_number"] = "id"
@@ -662,21 +709,31 @@ def handover_items(key: int, p: HandoverPage, connection: req.Transaction):
     order = p.sort + (" DESC" if p.descending else " ASC")
     if p.sort != "id":
         order += ",id"
+    item_access = unit_access = ""
+    if p.action in ("acknowledge", "non_receipt"):
+        access = "s.mine AND l.recipient_id=current_user_id()"
+        states = ["in_transit", "awaiting_acknowledgement"]
+    else:
+        permission = "physical_requests.manage"
+        if p.action == "handover":
+            permission = "physical_requests.fulfil"
+            item_access, unit_access = "AND v.can_fulfil", "AND u.can_fulfil"
+        access = f"s.staff AND l.site_id IN (SELECT site_id FROM staff_sites WHERE permission_code='{permission}')"
+        states = list(loans.STATES[p.action])
     result = connection.execute(
         scope + f""", handover_lines AS MATERIALIZED (
           SELECT l.id,l.version,l.state,l.recipient_id,l.dispatched_at,a.title,a.aggregation_number
           FROM scoped s JOIN physical_request_lines l USING(id)
-          JOIN authorized_aggregations v ON v.id=l.aggregation_id AND v.can_fulfil
-          JOIN authorized_aggregations u ON u.id=l.unit_id AND u.can_fulfil
+          JOIN authorized_aggregations v ON v.id=l.aggregation_id {item_access}
+          JOIN authorized_aggregations u ON u.id=l.unit_id {unit_access}
           JOIN aggregations a ON a.id=l.aggregation_id
-          WHERE s.staff AND l.site_id IN
-            (SELECT site_id FROM staff_sites WHERE permission_code='physical_requests.fulfil')
+          WHERE {access}
         ), matches AS (
           SELECT id,title,aggregation_number FROM handover_lines
           WHERE %(expanded)s AND (title ILIKE %(q)s OR aggregation_number ILIKE %(q)s)
         )
         SELECT array_agg(version ORDER BY id) AS versions,
-          bool_and(state='in_transit' AND dispatched_at IS NOT NULL)
+          bool_and(state=ANY(%(states)s::text[]) AND dispatched_at IS NOT NULL)
             AND count(DISTINCT (recipient_id,dispatched_at))=1 AS ready,
           (SELECT count(*) FROM matches) AS total,
           (SELECT coalesce(jsonb_agg(page ORDER BY {order}),'[]') FROM (
@@ -685,6 +742,7 @@ def handover_items(key: int, p: HandoverPage, connection: req.Transaction):
         FROM handover_lines""",
         dict(
             ids=ids,
+            states=states,
             expanded=p.offset is not None,
             offset=p.offset or 0,
             q=req.pattern(p.q),

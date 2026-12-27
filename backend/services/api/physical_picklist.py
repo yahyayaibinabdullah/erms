@@ -3,17 +3,20 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 from io import BytesIO
+import time
 from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from docx import Document
 from docx.shared import Mm
 from docx.text.paragraph import Paragraph
+from docx.text.run import Run
+from docx.oxml.ns import qn
 from fastapi import HTTPException
-from PIL import Image, ImageDraw
-from reportlab.graphics.barcode.code128 import Code128
 
 from .disposition import template_engine as word
+from . import picklist_pool
+from .office_pool import remaining
 
 DIRECTORY = Path(__file__).resolve().parents[3] / "templates/physical-requests"
 HEADER = {"request", "count", "site", "worker", "recipient", "printed", "zone"}
@@ -23,38 +26,32 @@ ITEM = {
 }
 
 
-def barcode(value):
-    """Keep the full number. Use manual entry for text outside Code 128."""
-    if not value.isascii() or not value.isprintable():
-        return None
-    code = Code128(value)
-    code.validate()
-    code.encode()
-    runs = code.decompose()
-    widths = [ord(char.lower()) - 96 for char in runs]
-    # Leave a quiet zone of 12 modules on each side.
-    modules = sum(widths) + 24
-    if modules > 280:
-        return None
-    image = Image.new("1", (modules * 5, 160), 1)
-    pen = ImageDraw.Draw(image)
-    x = 60
-    for run, width in zip(runs, widths):
-        end = x + width * 5
-        if run.isupper():
-            pen.rectangle((x, 0, end - 1, 159), fill=0)
-        x = end
-    buf = BytesIO()
-    image.save(buf, "PNG")
-    buf.seek(0)
-    return buf
-
-
 def text_of(node):
     return "".join(t.text or "" for t in node.findall(".//w:t", word.NS))
 
 
-def fill(template, values, items, maximum):
+def row_replacements(row):
+    """Locate the text fragments once. A field can span several formatted runs."""
+    indices = {node: n for n, node in enumerate(row.iter(word.W + "t"))}
+    for paragraph in word.paragraphs(row):
+        matches = list(word.TOKEN.finditer(text_of(paragraph)))
+        offset = 0
+        for node in paragraph.iter(word.W + "t"):
+            limit = offset + len(node.text or "")
+            # Work from the end so a replacement cannot change a later offset.
+            for field in reversed(matches):
+                start, end = field.span()
+                if offset < end and limit > start:
+                    yield (
+                        indices[node],
+                        max(start - offset, 0),
+                        min(end, limit) - offset,
+                        field.group(1) if start >= offset else None,
+                    )
+            offset = limit
+
+
+def fill(template, values, items, maximum, barcodes):
     """Repeat the row with the barcode. Word can split a placeholder across runs."""
     word.parts(template, maximum)
     document = Document(BytesIO(template))
@@ -76,7 +73,7 @@ def fill(template, values, items, maximum):
         residue = word.TOKEN.sub("", text)
         if "{{" in residue or "}}" in residue:
             word.invalid()
-    if keys != ITEM:
+    if keys != ITEM or word.TOKEN.findall(text_of(row)).count("item.barcode") != 1:
         word.invalid()
     # Replace fixed fields before inserting user text. Never parse a filled value.
     found = set()
@@ -93,26 +90,41 @@ def fill(template, values, items, maximum):
                 word._replace(p, values)
     if found != HEADER:
         word.invalid()
+    # Build the drawing once. Word requires a unique identifier for every copy.
+    placeholder = next(
+        p
+        for p in word.paragraphs(row)
+        if "item.barcode" in word.TOKEN.findall(text_of(p))
+    )
+    if not word.TOKEN.fullmatch(text_of(placeholder).strip()):
+        word.invalid()
+    paragraph = Paragraph(placeholder, document)
+    paragraph.clear()
+    shape = paragraph.add_run().add_picture(
+        barcodes.picture(), width=Mm(55), height=Mm(9)
+    )
+    drawing = shape._inline.docPr
+    drawing_tag = qn("wp:docPr")
+    marker_index = list(row.iter(drawing_tag)).index(drawing)
+    next_id = int(drawing.get("id"))
+    replacements = list(row_replacements(row))
     for offset, item in enumerate(items):
         clone = deepcopy(row)
-        parent.insert(index + offset, clone)
-        for p in word.paragraphs(clone):
-            text = text_of(p)
-            if "item.barcode" in word.TOKEN.findall(text):
-                if (
-                    not word.TOKEN.fullmatch(text.strip())
-                    or text.strip().count("{{") != 1
-                ):
-                    word.invalid()
-                paragraph = Paragraph(p, document)
-                paragraph.clear()
-                image = barcode(item["item.number"])
-                if image:
-                    paragraph.add_run().add_picture(image, width=Mm(55), height=Mm(9))
-                else:
-                    paragraph.add_run("إدخال يدوي / Manual entry")
+        nodes = list(clone.iter(word.W + "t"))
+        for node_index, start, end, key in replacements:
+            node = nodes[node_index]
+            text = node.text or ""
+            node.text = text[:start] + (item[key] if key else "") + text[end:]
+            node.set(qn("xml:space"), "preserve")
+        supported = barcodes.prepare(item["item.number"])
+        for slot, prop in enumerate(list(clone.iter(drawing_tag))):
+            if slot == marker_index and not supported:
+                run = next(prop.iterancestors(word.W + "r"))
+                Run(run, paragraph).text = "إدخال يدوي / Manual entry"
             else:
-                word._replace(p, item)
+                prop.set("id", str(next_id))
+                next_id += 1
+        parent.insert(index + offset, clone)
     buf = BytesIO()
     document.save(buf)
     return buf.getvalue()
@@ -164,24 +176,32 @@ def render(snapshot_data, settings):
     if not path.exists():
         path = DIRECTORY / "picklist.default.docx"
     printed = datetime.now(timezone.utc).astimezone(ZoneInfo(values["zone"]))
+    deadline = time.monotonic() + settings["DOCUMENT_CONVERSION_TIMEOUT_SECONDS"]
     try:
         with path.open("rb") as source:
-            filled = fill(
-                source.read(limit + 1),
-                dict(values, printed=printed.strftime("%Y-%m-%d %H:%M")),
-                items,
-                limit,
-            )
-    except (
-        HTTPException,
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
-        AttributeError,
-    ) as exc:
+            template = source.read(limit + 1)
+    except OSError as exc:
         raise HTTPException(422, detail={"code": "req_pick_template"}) from exc
+    fields = dict(
+        values=dict(values, printed=printed.strftime("%Y-%m-%d %H:%M")),
+        items=items,
+        limit=limit,
+    )
     try:
-        return word.render_filled(filled, settings)[0]
-    except HTTPException as exc:
+        filled, plan, metrics = picklist_pool.run("prepare", template, fields, deadline)
+    except (RuntimeError, OSError, ValueError) as exc:
+        raise HTTPException(503, detail={"code": "req_pick_convert"}) from exc
+    if metrics.get("invalid_template"):
+        raise HTTPException(422, detail={"code": "req_pick_template"})
+
+    def finish(data):
+        return picklist_pool.run("finish", data, plan, deadline)[0]
+
+    try:
+        limits = dict(
+            MAX_RENDITION_SIZE_BYTES=limit,
+            DOCUMENT_CONVERSION_TIMEOUT_SECONDS=remaining(deadline),
+        )
+        return word.render_filled(filled, limits, use_pool=True, finish=finish)[0]
+    except (HTTPException, RuntimeError, OSError, ValueError) as exc:
         raise HTTPException(503, detail={"code": "req_pick_convert"}) from exc

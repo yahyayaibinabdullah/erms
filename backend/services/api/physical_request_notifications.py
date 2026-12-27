@@ -4,6 +4,7 @@ import logging
 
 from fastapi import HTTPException
 from .database import pool
+from .physical_request_transactions import retry_transaction
 from .messaging.models import Selector
 from .messaging.notification_registry import Placeholder, SystemNotificationDefinition
 
@@ -17,6 +18,12 @@ KINDS = (
     "pick",
     "dispatch",
     "handover",
+    "ack_required",
+    "ack_reminder",
+    "ack_admin",
+    "ack_escalation",
+    "non_receipt",
+    "redeliver",
     "failed_delivery",
     "return_transit",
     "receive",
@@ -40,8 +47,18 @@ def audience(c, context):
         JOIN physical_request_lines l ON l.id=n.line_id LEFT JOIN physical_custody cs ON cs.line_id=l.id
         WHERE n.id=%s AND u.status='active' AND u.account_type='person'
         AND user_can_view_aggregation(u.id,l.aggregation_id)
-        AND CASE WHEN n.kind='escalation' THEN physical_escalation_manager(u.id,l.aggregation_id,l.site_id)
-            WHEN n.kind='review_required' THEN physical_request_staff(u.id,l.site_id,'physical_requests.manage')
+        AND (n.kind NOT IN ('ack_required','ack_reminder','ack_admin','ack_escalation')
+            OR (l.state='awaiting_acknowledgement' AND n.version=l.version))
+        AND NOT (n.kind IN ('advance','due','overdue') AND n.user_id=l.recipient_id
+            AND l.state IN ('awaiting_acknowledgement','delivery_disputed'))
+        AND CASE WHEN n.kind IN ('ack_required','ack_reminder') THEN u.id=l.recipient_id
+            AND physical_request_line_visible(u.id,l.id)
+            WHEN n.kind='non_receipt' THEN u.id IN (l.sender_id,l.worker_id)
+                OR physical_request_staff(u.id,l.site_id,'physical_requests.manage')
+                OR physical_request_staff(u.id,l.site_id,'spaces.administer')
+                OR physical_escalation_manager(u.id,l.aggregation_id,l.site_id)
+            WHEN n.kind IN ('escalation','ack_escalation') THEN physical_escalation_manager(u.id,l.aggregation_id,l.site_id)
+            WHEN n.kind IN ('review_required','ack_admin') THEN physical_request_staff(u.id,l.site_id,'physical_requests.manage')
                 OR physical_request_staff(u.id,l.site_id,'spaces.administer')
             ELSE physical_request_line_visible(u.id,n.line_id) OR (l.dispatched_at IS NOT NULL AND
                 (physical_request_staff(u.id,l.site_id,'spaces.administer')
@@ -73,9 +90,12 @@ def definitions():
 def deliver_pending(c, limit=50):
     from .messaging.notifications import emit_system_notification
 
+    # Skip an item in use before the worker takes its notice.
     pending = c.execute(
-        """SELECT n.id,n.actor_id,n.kind,l.request_id FROM physical_request_notices n JOIN physical_request_lines l ON l.id=n.line_id WHERE n.sent_at IS NULL
-        AND n.next_attempt<=now() ORDER BY n.next_attempt,n.id LIMIT %s FOR UPDATE OF n SKIP LOCKED""",
+        """SELECT n.id,n.actor_id,n.kind,l.request_id
+        FROM physical_request_lines l JOIN physical_request_notices n ON n.line_id=l.id
+        WHERE n.sent_at IS NULL AND n.next_attempt<=now()
+        ORDER BY n.next_attempt,n.id LIMIT %s FOR UPDATE OF l,n SKIP LOCKED""",
         (limit,),
     ).fetchall()
     for n in pending:
@@ -115,10 +135,16 @@ def deliver_pending(c, limit=50):
 
 def schedule(c, limit=50):
     """Queue each due notice once. Advance repeated notices from their original deadline."""
+    count = _schedule_alarms(c, limit)
+    _schedule_reviews(c, limit)
+    return count
+
+
+def _schedule_alarms(c, limit):
     alarms = c.execute(
-        """SELECT a.*,l.overdue_days,l.escalation_days FROM physical_loan_alarms a
-        JOIN physical_request_lines l ON l.id=a.line_id WHERE a.scheduled_at<=now() AND l.received_at IS NULL
-        ORDER BY a.scheduled_at,a.line_id LIMIT %s FOR UPDATE OF a,l SKIP LOCKED""",
+        """SELECT a.*,l.overdue_days,l.escalation_days FROM physical_request_lines l
+        JOIN physical_loan_alarms a ON a.line_id=l.id WHERE a.scheduled_at<=now() AND l.received_at IS NULL
+        ORDER BY a.scheduled_at,a.line_id LIMIT %s FOR UPDATE OF l,a SKIP LOCKED""",
         (limit,),
     ).fetchall()
     for a in alarms:
@@ -138,6 +164,10 @@ def schedule(c, limit=50):
                 *%(days)s*interval '24 hours' ON CONFLICT DO NOTHING""",
                 {**a, "days": days},
             )
+    return len(alarms)
+
+
+def _schedule_reviews(c, limit):
     # Keep the obligation open when access ends or the physical material is destroyed.
     review = c.execute(
         """SELECT l.id FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
@@ -155,23 +185,42 @@ def schedule(c, limit=50):
             "INSERT INTO physical_loan_reviews(line_id) VALUES(%s) ON CONFLICT DO NOTHING",
             (row["id"],),
         )
-    return len(alarms)
+    return len(review)
+
+
+BATCH_SIZE = 5
+TICK_LIMIT = 50
+
+
+def _batch(operation, limit):
+    with pool.connection() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
+        c.execute("SET LOCAL lock_timeout = '250ms'")
+        ready = c.execute(
+            """SELECT to_regclass('physical_request_notices') IS NOT NULL AS notices,
+                      to_regclass('physical_loan_alarms') IS NOT NULL AS alarms"""
+        ).fetchone()
+        if not ready["notices"] or (operation is not deliver_pending and not ready["alarms"]):
+            return 0
+        return operation(c, limit)
+
+
+def _process(operation):
+    count = 0
+    while count < TICK_LIMIT:
+        limit = min(BATCH_SIZE, TICK_LIMIT - count)
+        processed = retry_transaction(_batch, operation, limit)
+        count += processed
+        if processed < limit:
+            break
+    return count
 
 
 def delivery_tick():
-    with pool.connection() as c:
-        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-        # Leave pending work for the next tick if a schema change needs the tables.
-        c.execute("SET LOCAL lock_timeout = '250ms'")
-        if c.execute(
-            "SELECT to_regclass('physical_request_notices') IS NOT NULL AS ready"
-        ).fetchone()["ready"]:
-            if c.execute(
-                "SELECT to_regclass('physical_loan_alarms') IS NOT NULL AS ready"
-            ).fetchone()["ready"]:
-                schedule(c)
-            return deliver_pending(c)
-    return 0
+    """Release the locks for each batch before the next batch starts."""
+    _process(_schedule_alarms)
+    _process(_schedule_reviews)
+    return _process(deliver_pending)
 
 
 def request_card(c, user, envelope):
@@ -191,7 +240,7 @@ def request_card(c, user, envelope):
     row = c.execute(
         """SELECT l.id,l.request_id,l.state,l.starts_at,l.ends_at,l.return_at,
         a.aggregation_number,a.title,s.name AS site_name,u.name AS requester,
-        h.requester_id=%(user)s AS own, n.kind,
+        %(user)s IN (h.requester_id,l.recipient_id) AS own, n.kind,
         CASE WHEN n.version=l.version THEN l.action END AS event_action,
         l.state='awaiting_approval' AND physical_request_staff(%(user)s,l.site_id,'physical_requests.approve')
            AND (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',%(user)s::bigint))) AS review,

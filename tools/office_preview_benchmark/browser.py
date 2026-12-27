@@ -1,4 +1,5 @@
 """Compare fresh and resident full-PDF conversions through real Preview clicks."""
+
 from uuid import uuid4
 
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +31,8 @@ def upload(page):
     )
     base.raise_for_status()
     agg = page.api.post(
-        "/api/v1/aggregations", headers={'Idempotency-Key': str(uuid4()), 'X-Event-Source': 'seeding'},
+        "/api/v1/aggregations",
+        headers={"Idempotency-Key": str(uuid4()), "X-Event-Source": "seeding"},
         json={
             "aggregation_number": "OFFICE-BENCH",
             "title": "Office benchmark",
@@ -40,7 +42,8 @@ def upload(page):
     )
     agg.raise_for_status()
     rec = page.api.post(
-        "/api/v1/records", headers={'Idempotency-Key': str(uuid4()), 'X-Event-Source': 'seeding'},
+        "/api/v1/records",
+        headers={"Idempotency-Key": str(uuid4()), "X-Event-Source": "seeding"},
         json={
             "aggregation_id": agg.json()["id"],
             "record_number": "OFFICE-BENCH",
@@ -110,15 +113,19 @@ def process_memory(api, webui, chromes):
 
 
 def preview(page, ext, barrier):
-    row = page.one(".record-file-name", f"benchmark.{ext}").find_element(
-        "xpath", "ancestor::*[contains(@class,'record-file-row')][1]"
-    )
-    button = next(b for b in page.visible("button", row) if "visibility" in b.text)
+    name = f"benchmark.{ext}"
+    page.one(".record-file-name", name)
     barrier.wait(timeout=20)
     # Time inside each independent foreground browser. Count all work after the click.
     start, finish, count = page.driver.execute_async_script(
         """
-        const [button, done] = arguments;
+        const [name, done] = arguments;
+        // Resolve the current button after the barrier. The UI can replace the row.
+        const label = [...document.querySelectorAll('.record-file-name')]
+            .find(el => el.getClientRects().length && el.textContent.trim() === name);
+        const button = [...label.closest('.record-file-row').querySelectorAll('button')]
+            .find(el => el.getClientRects().length && el.textContent.includes('visibility'));
+        if (!button || button.disabled) throw new Error('Preview unavailable');
         const start = performance.timeOrigin + performance.now();
         button.click();
         function poll() {
@@ -129,7 +136,7 @@ def preview(page, ext, barrier):
         }
         poll();
     """,
-        button,
+        name,
     )
     assert count == PAGES[ext], (ext, count)
     return {
@@ -141,7 +148,7 @@ def preview(page, ext, barrier):
     }
 
 
-def verify_and_close(page, ext, check_content):
+def verify_and_close(page, ext, check_content, *, pixels=False):
     driver = page.driver
     iframe = page.one(".q-dialog iframe")
     driver.switch_to.frame(iframe)
@@ -155,7 +162,7 @@ def verify_and_close(page, ext, check_content):
             )
         )
         if check_content:
-            return driver.execute_async_script("""
+            digest = driver.execute_async_script("""
                 const done = arguments[0];
                 (async () => {
                     const doc = PDFViewerApplication.pdfDocument, pages = [];
@@ -168,6 +175,31 @@ def verify_and_close(page, ext, check_content):
                     return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2,'0')).join('');
                 })().then(done);
             """)
+            if pixels:
+                # Sample the first and last page after the timed interval.
+                images = driver.execute_async_script("""
+                    const done = arguments[0];
+                    (async () => {
+                        const doc = PDFViewerApplication.pdfDocument, hashes = [];
+                        for (const n of [1, doc.numPages]) {
+                            const page = await doc.getPage(n);
+                            const viewport = page.getViewport({scale: 1});
+                            const canvas = document.createElement('canvas');
+                            canvas.width = Math.ceil(viewport.width);
+                            canvas.height = Math.ceil(viewport.height);
+                            const ctx = canvas.getContext('2d');
+                            await page.render({canvasContext: ctx, viewport}).promise;
+                            const rgba = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                            const hash = await crypto.subtle.digest('SHA-256', rgba);
+                            hashes.push(Array.from(new Uint8Array(hash),
+                                b => b.toString(16).padStart(2, '0')).join(''));
+                        }
+                        return hashes;
+                    })().then(done, () => done(null));
+                """)
+                assert images and len(images) == 2
+                return digest, images
+            return digest
     finally:
         driver.switch_to.default_content()
         close = next(
@@ -179,34 +211,53 @@ def verify_and_close(page, ext, check_content):
         page.wait.until(lambda _: not page.visible(".q-dialog iframe"))
 
 
+def trials(compare):
+    if not compare:
+        for repeat in range(3):
+            yield repeat + 1, None, FORMATS[repeat:] + FORMATS[:repeat]
+        return
+    # Round zero warms the browsers and all three import filters.
+    for repeat in range(7):
+        offset = max(0, repeat - 1) % len(FORMATS)
+        methods = ("command", "pyuno")
+        for method in (methods if repeat % 2 or not repeat else methods[::-1]):
+            yield repeat, method, FORMATS[offset:] + FORMATS[:offset]
+
+
 def check_office_pool(page):
     upload(page)
     record_page(page)
     paths = page.args.output
+    selector = paths / "office-method"
+    compare = selector.exists()
     state = json.loads((paths / "lifecycle.json").read_text())
     group = [page]
     results = page.report.setdefault("office_samples", [])
     with ExitStack() as cleanup, ThreadPoolExecutor(max_workers=4) as threads:
         for concurrent in (False, True):
             if concurrent:
-                for _ in range(2):
+                for number in (2, 3):
                     driver = create_driver("chrome", paths)
                     cleanup.callback(driver.quit)
                     driver.set_window_size(1440, 1000)
                     extra = Acceptance(driver, page.args)
                     cleanup.callback(extra.api.close)
                     driver.get(page.args.url + "/")
-                    extra.login()
+                    extra.login(f"reader{number}@test.invalid")
                     for reader in extra.event_readers.values():
                         cleanup.callback(reader.close)
                     record_page(extra)
                     group.append(extra)
             chromes = [p.driver.capabilities["goog:processID"] for p in group]
-            for repeat in range(3):
-                formats = FORMATS[repeat:] + FORMATS[:repeat]
+            for repeat, method, formats in trials(compare):
+                if compare:
+                    selector.write_text(method)
                 for batch in ([formats] if concurrent else [(ext,) for ext in formats]):
                     with page.check(
-                        "office previews " + "+".join(batch) + f" repeat {repeat + 1}"
+                        "office previews "
+                        + "+".join(batch)
+                        + f" repeat {repeat}"
+                        + (f" {method}" if compare else "")
                     ):
                         jobs_before = len(page.events("office-jobs.jsonl"))
                         baseline = process_memory(
@@ -239,21 +290,34 @@ def check_office_pool(page):
                         assert len(jobs) == len(batch) and all(
                             j["status"] == 0 for j in jobs
                         ), jobs
+                        if compare:
+                            assert sorted(j["format"][1:] for j in jobs) == sorted(
+                                batch
+                            )
+                            assert all(
+                                j["method"] == method and j["retries"] == 0
+                                for j in jobs
+                            )
                         assert max(t["start"] for t in timings) < min(
                             t["finish"] for t in timings
                         ), timings
-                        for p, ext in zip(group, batch):
-                            digest = verify_and_close(
-                                p, ext, not concurrent and repeat == 0
+                        for p, ext, timing in zip(group, batch, timings):
+                            digest, timing["page_pixels_sha256"] = verify_and_close(
+                                p, ext, True, pixels=True
                             )
-                            if digest:
-                                page.report["fixtures"][ext][
-                                    "page_text_geometry_sha256"
-                                ] = digest
+                            timing["account"] = p.current_identity
+                            expected = page.report["fixtures"][ext].setdefault(
+                                "page_text_geometry_sha256", digest
+                            )
+                            assert digest and digest == expected, (
+                                ext,
+                                repeat,
+                                concurrent,
+                            )
                         results.append(
                             dict(
                                 viewers=len(batch),
-                                repeat=repeat + 1,
+                                repeat=repeat,
                                 first_pages=timings,
                                 all_ms=round(
                                     max(t["finish"] for t in timings)

@@ -1,6 +1,60 @@
 {
   "settings": [
     {
+      "setting": "ACK_ADMIN_DAYS",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.8",
+      "default_or_requirement": 1,
+      "category": "physical_requests",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Notify the Site administrator before the Records Manager.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
+      "setting": "ACK_MANAGER_DAYS",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.8",
+      "default_or_requirement": 2,
+      "category": "physical_requests",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Notify the Records Manager if the recipient has not replied.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
+      "setting": "ACK_REMINDER_HOURS",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.8",
+      "default_or_requirement": 4,
+      "category": "physical_requests",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Remind the recipient before the first escalation.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
       "setting": "API_HOST",
       "authority": "deployment",
       "contract": "specs/application-configuration.md section 4.1",
@@ -9,7 +63,7 @@
       "consumers": [
         {
           "path": "backend/services/api/launcher.py",
-          "line": 13
+          "line": 14
         },
         {
           "path": "backend/services/api/messaging/gateway_health.py",
@@ -34,7 +88,7 @@
       "consumers": [
         {
           "path": "backend/services/api/launcher.py",
-          "line": 14
+          "line": 15
         },
         {
           "path": "backend/services/api/messaging/gateway_health.py",
@@ -59,7 +113,7 @@
       "consumers": [
         {
           "path": "backend/services/api/launcher.py",
-          "line": 16
+          "line": 17
         }
       ],
       "templates": [
@@ -80,7 +134,7 @@
       "consumers": [
         {
           "path": "backend/services/api/launcher.py",
-          "line": 15
+          "line": 16
         }
       ],
       "templates": [
@@ -786,11 +840,11 @@
         },
         {
           "path": "backend/services/api/database.py",
-          "line": 26
+          "line": 27
         },
         {
           "path": "backend/services/api/launcher.py",
-          "line": 11
+          "line": 12
         },
         {
           "path": "backend/services/api/provision_local_text_indexer.py",
@@ -831,7 +885,7 @@
       "consumers": [
         {
           "path": "backend/services/api/database.py",
-          "line": 34
+          "line": 35
         }
       ],
       "templates": [
@@ -852,7 +906,7 @@
       "consumers": [
         {
           "path": "backend/services/api/database.py",
-          "line": 33
+          "line": 34
         }
       ],
       "templates": [
@@ -873,7 +927,7 @@
       "consumers": [
         {
           "path": "backend/services/api/database.py",
-          "line": 29
+          "line": 30
         }
       ],
       "templates": [
@@ -1286,7 +1340,7 @@
         },
         {
           "path": "backend/services/api/launcher.py",
-          "line": 26
+          "line": 28
         }
       ],
       "templates": [
@@ -1302,12 +1356,12 @@
       "setting": "LIBREOFFICE_WORKERS",
       "authority": "deployment",
       "contract": "specs/optimize-preview-rendering.md",
-      "default_or_requirement": "1; positive integer",
+      "default_or_requirement": "2; positive integer",
       "category": null,
       "consumers": [
         {
           "path": "backend/services/api/launcher.py",
-          "line": 25
+          "line": 26
         }
       ],
       "templates": [
@@ -1914,6 +1968,27 @@
       "purpose": "Optional external session-storage infrastructure",
       "restart": "Restart/relaunch the consuming service after deployment changes",
       "service": "WebUI"
+    },
+    {
+      "setting": "PICKLIST_WORKERS",
+      "authority": "deployment",
+      "contract": "specs/optimize-preview-rendering.md",
+      "default_or_requirement": "2; positive integer",
+      "category": null,
+      "consumers": [
+        {
+          "path": "backend/services/api/launcher.py",
+          "line": 27
+        }
+      ],
+      "templates": [
+        ".env.example",
+        ".env.example.api",
+        "backend/services/api/deploy/api.env.example"
+      ],
+      "purpose": "Number of Python processes per API launcher for picklist preparation and PDF finishing.",
+      "restart": "Restart/relaunch the consuming service after deployment changes",
+      "service": "API"
     },
     {
       "setting": "REVIEW_WARNING_WINDOW_DAYS",
@@ -2886,10 +2961,69 @@
       "purpose": "Secret used for UI user-storage protection",
       "restart": "Restart/relaunch the consuming service after deployment changes",
       "service": "WebUI"
+    },
+    {
+      "setting": "WORKING_DAYS",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.1",
+      "default_or_requirement": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "category": "general",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Select the working days for the application. Times use the default working time zone.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
+      "setting": "WORKING_END_HOUR",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.1",
+      "default_or_requirement": 15,
+      "category": "general",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Select the end of the working day. It must be after the start.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
+      "setting": "WORKING_START_HOUR",
+      "authority": "database",
+      "contract": "specs/application-configuration.md section 5.1",
+      "default_or_requirement": 8,
+      "category": "general",
+      "consumers": [
+        {
+          "path": "database/schema.sql",
+          "scope": "Schedules receipt reminders at delivery confirmation."
+        }
+      ],
+      "templates": [],
+      "purpose": "Select the start of the working day.",
+      "runtime_status": "database_only_delivery_calendar",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
     }
   ],
   "reconciliation": [
-    "All 64 database settings have explicit API registry categories.",
+    "All 70 database settings have explicit API registry categories.",
     "All six environment templates are checked, including the generated API and standalone indexer examples.",
     "Later request-presentation settings follow the approved Administration Settings amendment; original phase evidence remains historical.",
     "SSL_CERT_FILE is optional process TLS infrastructure; public certificates use platform trust.",

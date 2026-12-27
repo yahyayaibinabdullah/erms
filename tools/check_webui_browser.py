@@ -327,9 +327,9 @@ class Acceptance:
     def general(self):
         window=self.t('settings.field.review_warning_window_days.label')
         reason=self.t('settings.field.reason')
-        with self.check('seven categories, root URL and browser history'):
+        with self.check('settings categories, root URL and browser history'):
             count=self.driver.execute_script('return history.length')
-            for category in ['content','authentication','interface_limits','search','disposition','email','general']:
+            for category in ['physical_requests','content','authentication','interface_limits','search','disposition','email','general']:
                 self.tab(category)
             assert self.driver.current_url==self.args.url+'/'
             assert self.driver.execute_script('return history.length')==count
@@ -628,6 +628,11 @@ with psycopg.connect(url) as c:
             check_spaces(self)
             self.report['complete'] = True
             return
+        if self.args.scope == 'picklist-performance':
+            from tools.picklist_performance import check
+            check(self)
+            self.report['complete'] = True
+            return
         if self.args.scope == 'application':
             from tools.webui_browser_application import check_application
             check_application(self)
@@ -868,7 +873,7 @@ with psycopg.connect(url) as c:
 def main():
     parser=argparse.ArgumentParser()
     for name in ('browser','url','api','api-python'):parser.add_argument('--'+name,required=True)
-    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
+    parser.add_argument('--scope',choices=['full','navigation','keyboard','shell','session','resource-types', 'creation-buttons', 'type-role-removal','relationships','audit','collections', 'collection-paging','classification','security','login-sessions', 'worker-badges', 'organization', 'text-indexers', 'account', 'translations', 'entity-translations', 'holds', 'components', 'pdf-performance', 'picklist-performance', 'office-pool', 'aggregation-file-drop', 'aggregations', 'governed-moves', 'physical-spaces', 'physical-finder', 'physical-wizard', 'site-administration', 'physical-placement', 'physical-scanning', 'physical-requests', 'physical-transfer', 'physical-tabs', 'physical-grid', 'physical-release', 'pagination', 'records', 'salary-certificates', 'security-operations', 'governance-custody', 'global-search', 'advanced-search', 'dashboard', 'disposition', 'messaging', 'application', 'performance'],default='full')
     parser.add_argument('--office-fixtures', type=Path)
     parser.add_argument('--pdf-workbook')
     parser.add_argument('--pdf-baseline', action='store_true')

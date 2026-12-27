@@ -39,7 +39,7 @@ supervisors or mail infrastructure.
 1. Prepare PostgreSQL, the service account, Python environments and the feature
    dependencies described under [server preparation](#server-preparation-and-configuration).
 2. For a new empty database, run `backend/services/api/.venv/bin/python tools/initialize_database.py`.
-   The installer registers all 35 notification types.
+   The installer registers all 41 notification types.
    For an existing database, apply the pending upgrades for this release.
    Run the [registration command](../database/seeds/README.md#existing-database)
    in the deployment job to add any missing types.
@@ -954,7 +954,7 @@ managed database described above.
 For upgrades through messaging Phase 4, apply migrations 033, 034, 035, and
 `036_notification_administration_guards.sql` in order. For an empty database,
 use the [fresh installer](../database/README.md#new-database). It installs the
-messaging privileges and registers all 35 notification types.
+messaging privileges and registers all 41 notification types.
 Select categories independently. For example, to activate physical requests, add
 `--activate-physical-request-notifications --operational-owner "Archive operations"`
 to the first administrator command. Omit both options to keep the types inactive.
@@ -1478,6 +1478,28 @@ settings are required.
 
 Apply migration `118_converted_preview_renditions.sql` to existing databases before deploying the updated API, WebUI and session-cleanup worker. Restart those services after the migration. Each viewer retains one temporary PDF per visited converted component until close. While the viewer is open and connected, it renews its renditions every 2 minutes. Each successful renewal or authorized read sets the expiry to 10 minutes from that request. If the viewer is abandoned, the cleanup worker removes expired renditions on its next eligible pass (every 60 seconds by default). After a long sleep or disconnection, returning to the component may require a fresh conversion. Viewer-scoped reuse requires no migration beyond 118. The unlogged rendition tables contain temporary document bytes. For logical backups, exclude their data and retain their schema. See [converted preview cleanup and deployment](../specs/optimize-preview-rendering.md#cleanup-and-deployment) for table names, expiry and backup options.
 
+### Delivery acknowledgement
+
+Stop the API and workers. Apply [migration 166](../database/migrations/166_physical_delivery_acknowledgement.sql)
+after 165. Allow time to rebuild the allocation constraint and custody
+indexes. The upgrade preserves current loans and adds six application
+settings. A new installation uses the schema and required reference data.
+
+[Register the additional types](../database/seeds/README.md#notification-installation).
+Activate the physical request category to install missing standard
+templates. Check the six new types for receipt, reminder, Site alert,
+Records Manager alert, non-receipt and redelivery. Keep existing versions.
+Synchronize the catalogue and review the 31 Arabic drafts. Start the matching
+API, workers and WebUI. Check the [working calendar](physical-space-operations.md#set-the-delivery-reminder-calendar).
+
+Deploy the API, notification worker and WebUI together. A database with
+migration 166 needs no additional migration for transaction recovery or
+the calendar controls. Synchronize the catalogue. Review the three new
+Arabic drafts and the revised help for working days. Keep the saved
+calendar, delivery intervals and existing schedules. Verify that **Edit
+working calendar** in **Physical requests** opens **General application
+behavior**. Compare the summary with the four saved calendar values.
+
 ### Delivery windows and date proposals
 
 Apply [migration 165](../database/migrations/165_physical_request_dates_review.sql)
@@ -1545,12 +1567,96 @@ PDF download. A print failure must leave the request unchanged.
 
 ### LibreOffice conversion pool
 
-Set `LIBREOFFICE_WORKERS=1` in the API deployment environment (local stack:
-`.env`). The value is a positive integer, read by `run-api.sh` at launch.
-Existing installations default to one worker. To resize, edit the API environment
+The API uses this pool for physical request picklists and document previews.
+Deploy the bundled Changa font with the API. Each private worker profile
+includes the font and blocks macros and automatic Writer link updates.
+Each worker exports a small Word document before it accepts work.
+Picklist export keeps the original image resolution and uses lossless
+compression. Other document previews keep their normal export options.
+Install the updated [API dependencies](../backend/services/api/requirements.txt)
+before the restart. The API now uses `zxing-cpp` to check each barcode.
+Install [picklist_pool.py](../backend/services/api/picklist_pool.py) with the
+API. Set `PICKLIST_WORKERS=2` in the API environment for two Python processes
+per launcher. If the setting is absent, the API uses two. Use a positive
+integer. Restart the API after installation or a change to either limit.
+Local startup adds the missing default. Update the service environment
+separately for a server installation. No database migration is necessary.
+A change to the
+[Word layout](../templates/physical-requests/README.md) alone needs no restart.
+If previews are slow, check the queue and conversion times before you
+change the worker count. An additional worker uses more memory.
+
+Set `LIBREOFFICE_WORKERS=2` in the API environment or the local `.env` file.
+The launcher reads a positive integer at startup. The default is two.
+An explicit value of one stays in effect after upgrade. To change the
+number of workers, edit the API environment
 file and restart the API service. Each API service instance or replica gets its
 own pool. Four Uvicorn request processes under one launcher share the configured
 count. WebUI and indexer services do not start conversion workers.
+
+The Python processes fill the Word file and complete the PDF. A process
+is free for other picklists while Writer works. The launcher replaces a
+process that exits. Both pools use private local sockets. Keep the temporary
+directory available to the API account. Allow memory for both pools on
+each replica. Check the [worker measurements](physical-space-release.md#picklist-preview-performance)
+before you increase either limit. A long Writer queue and a long wait
+for a Python process have different causes.
+
+After you install the [picklist transfer update](physical-space-implementation.md#revision-147),
+restart the API launcher and its workers. No setting or database change
+is necessary. If a worker reports a communication failure during receipt,
+check for an incomplete request or a timeout. For a failure during
+transmission, check whether the caller stopped before the reply was
+complete. For a document processing failure, check the Word or PDF step.
+The warning gives the operation and the error type. Keep document contents
+out of the log.
+
+Deploy [picklist_writer.py](../backend/services/api/picklist_writer.py) beside
+[office_pool.py](../backend/services/api/office_pool.py) on the API host.
+Restart the API launcher after the upgrade. Wathiq starts, checks and stops
+the headless Office processes. Do not start a separate listener or Python service.
+The API uses its own interpreter. Each Office process loads its Python
+script provider from the installed Office package. Wathiq puts its script in
+a temporary private profile. Keep the Office installation read-only.
+No new setting, database change or WebUI update is necessary.
+
+- On macOS, use the signed LibreOffice application for the processor type.
+  Set `LIBREOFFICE_BINARY` to the app's `Contents/MacOS/soffice` executable.
+  Keep [macOS security checks](https://support.apple.com/en-us/102445) enabled.
+  Do not launch the bundled Python executable separately.
+- On Debian, install Writer, `python3-uno` and the
+  [Python script provider](https://packages.debian.org/trixie/libreoffice-script-provider-python)
+  from the same distribution. Include Calc and Impress for spreadsheet and
+  presentation previews. Keep the other installed document filters and fonts.
+  For other Linux systems, use the matching Office packages.
+
+Use two Office workers by default on both platforms. A worker with
+embedded PyUNO exports picklists and previews for Word DOCX, Excel XLSX
+and PowerPoint PPTX. Other Office conversions use the command
+converter. The launcher removes virtual environment folders from the
+Office executable search path. Keep the system programs on that path.
+
+Check the API readiness log for each slot. The method `pyuno` indicates
+that a picklist, a Word preview and a command export produced test PDFs.
+Open a workbook and a presentation to check the installed Calc and Impress filters.
+A Python startup failure causes the supervisor to remove the private profile
+and try Java UNO in a new profile. The log shows `persistent` for Java.
+For this fallback, keep [PicklistWriter.java](../backend/services/api/PicklistWriter.java)
+with the API. Install a JDK with source launch support (11 or later).
+Put `java` on the service path. Include the matching Office Java bindings
+and native pipe library. On Debian use `libreoffice-java-common`.
+Java requirements for other services stay the same.
+
+A `command` readiness entry indicates that neither helper started.
+Check the script file, provider packages, service account and temporary
+folder permissions. Restart the API after a correction. With either
+`persistent` or `command`, all ordinary previews on that slot use the
+command converter. Check the [mixed workload](physical-space-release.md#verify-the-shared-office-workers)
+after an upgrade. A failed user export does not select another method.
+After an upgrade, print a test picklist with Arabic and English text.
+Check the first and last barcodes against the aggregation numbers.
+Test four workers on a separate host or in the disposable browser runner
+before you increase the deployment value. Check memory use under load.
 
 The launcher starts a supervisor with a private Unix socket. Each slot owns an
 isolated LibreOffice profile. More slots permit more simultaneous exports and

@@ -28,7 +28,7 @@ backend/services/api/.venv/bin/python tools/initialize_database.py
 ```
 
 The installer creates the schema, loads the reference data and records the included migrations in one transaction.
-It includes the messaging privileges and registers all 35 notification types.
+It includes the messaging privileges and registers all 41 notification types.
 The types stay inactive by default. Both the Python installer and its SQL output use the same procedure.
 The installer creates no users. To publish the standard English and Arabic templates, select the
 [activation options during administrator setup](seeds/README.md#notification-installation).
@@ -160,6 +160,9 @@ existing movement and request history. No data conversion is necessary.
 Apply [165](migrations/165_physical_request_dates_review.sql) after 164.
 It checks delivery times on insert and sends one notice per recipient for
 a combined date proposal. It keeps existing requests and custody records.
+Apply [166](migrations/166_physical_delivery_acknowledgement.sql) after 165.
+It separates delivery and receipt. It adds six calendar and reminder settings.
+Keep existing loans. Register the six additional notification types.
 Deploy the matching API and WebUI. Synchronize the catalogue.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.

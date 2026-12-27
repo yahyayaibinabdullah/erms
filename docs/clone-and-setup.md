@@ -181,7 +181,7 @@ backend/services/api/.venv/bin/python tools/initialize_database.py
 
 If the `DATABASE_URL` in `.env` is not already a reachable local PostgreSQL instance, update it before running the schema import.
 
-The installer registers all 35 notifications. To activate
+The installer registers all 41 notifications. To activate
 their English and Arabic templates, use the
 [first administrator options](../database/seeds/README.md#notification-installation).
 

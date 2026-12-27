@@ -15,7 +15,7 @@ from .test_physical_requests import (
     detail,
     _set_aggregation_acl,
 )
-from .test_physical_loans import ready
+from .test_physical_loans import accept_delivery, ready
 
 GROUP = BASE + "/groups"
 
@@ -395,6 +395,7 @@ def test_return_request_and_extension_rejection(client, aggregation):
         c.post(BASE + "/handling", json=body(c, ids[:1], "recall")).status_code == 409
     )
     ok(c.post(do, json=body(c, ids, "handover", recipient_id=recipient)))
+    accept_delivery(c, *ids)
     initial = [detail(c, i) for i in ids]
     assert preview("reject_extension").status_code == 409
     ok(c.post(do, json=body(c, ids, "extend", deadline=later)))
@@ -450,6 +451,7 @@ def test_mixed_loan_selection_rolls_back(client, aggregation):
     do = path + "/handling"
     ok(c.post(do, json=body(c, ids, "dispatch")))
     ok(c.post(do, json=body(c, ids[:2], "handover", recipient_id=recipient)))
+    accept_delivery(c, *ids[:2])
     assert c.post(do, json=body(c, ids, "recall")).status_code == 409
     assert not detail(c, ids[0])["recalled_at"]
     for i, key in enumerate(ids[:2]):
@@ -466,6 +468,7 @@ def test_mixed_loan_selection_rolls_back(client, aggregation):
     assert c.post(do, json=reject).status_code == 409
     assert all(detail(c, k)["requested_extension"] for k in ids[:2])
     ok(c.post(do, json=body(c, ids[2:], "handover", recipient_id=recipient)))
+    accept_delivery(c, *ids[2:])
     decisions = [body(c, ids[:1], "reject_extension"), body(c, ids[2:], "recall")]
     with db() as conn:
         conn.execute(
@@ -693,7 +696,21 @@ def test_worker_dates_require_review_agreement_and_reapproval(client, aggregatio
         )
 
 
-def test_picklist_document_scan_and_scope(client, aggregation, tmp_path, monkeypatch):
+@pytest.fixture
+def picklist_pool(monkeypatch):
+    from .. import office_pool, picklist_pool as processing
+    from ..disposition import template_engine as engine
+    from ..document_conversion import _libreoffice_binary
+
+    def no_fallback(*args):
+        pytest.fail("A pooled preview started a separate converter")
+
+    monkeypatch.setattr(engine, "_standalone_export", no_fallback)
+    with office_pool.launcher_pool(1, _libreoffice_binary()), processing.launcher_pool(2):
+        yield
+
+
+def test_picklist_document_scan_and_scope(client, aggregation, tmp_path, monkeypatch, picklist_pool):
     from io import BytesIO
     from pypdf import PdfReader
     from .test_physical_requests import ACL, act
@@ -712,13 +729,33 @@ def test_picklist_document_scan_and_scope(client, aggregation, tmp_path, monkeyp
     pdf = PdfReader(BytesIO(printed.content))
     assert len(pdf.pages) == 1 and 594 < float(pdf.pages[0].mediabox.width) < 596
     assert "PACK-2" in pdf.pages[0].extract_text()
+    # Keep all 160 pixel rows of each barcode in the A4 export.
+    barcodes = [
+        obj.get_object() for obj in pdf.pages[0]["/Resources"]["/XObject"].values()
+        if obj.get_object().get("/Height") == 160
+    ]
+    assert len(barcodes) == len(pick["lines"])
     assert detail(c, ids[1])["version"] == pick["lines"][1]["version"]
     assert (
         c.post(path + "/print", json=dict(doc, lines=pick["lines"][:1] * 2)).status_code
         == 422
     )
     from .. import physical_picklist as template
+    from .. import office_pool
     from docx import Document
+
+    jobs = []
+
+    def unavailable(address, source, output, timeout, *, writer_pdf):
+        assert address == office_pool.endpoint() and writer_pdf and timeout > 0
+        jobs.append(source)
+        raise TimeoutError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(office_pool, "request_export", unavailable)
+        failed = c.post(path + "/print", json=doc)
+        assert failed.status_code == 503 and failed.json()["detail"]["code"] == "req_pick_convert"
+        assert len(jobs) == 1 and not jobs[0].parent.exists()
 
     default = template.DIRECTORY / "picklist.default.docx"
     layout = Document(default)
@@ -742,7 +779,15 @@ def test_picklist_document_scan_and_scope(client, aggregation, tmp_path, monkeyp
             invalid.status_code == 422
             and invalid.json()["detail"]["code"] == "req_pick_template"
         )
-    _set_aggregation_acl(units[1], role, ACL)
+    export = office_pool.request_export
+
+    def revoke_during_export(*args, **kwargs):
+        export(*args, **kwargs)
+        _set_aggregation_acl(units[1], role, ACL)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(office_pool, "request_export", revoke_during_export)
+        assert c.post(path + "/print", json=doc).status_code == 403
     assert c.post(path + "/print", json=doc).status_code == 403
     assert c.post(path, json=pick).status_code == 403
     assert act(c, ids[1], "request_dates").status_code == 403
@@ -854,6 +899,7 @@ def test_extension_and_return_explanations(client, aggregation, monkeypatch):
         ok(send(c, key, "dispatch"))
     for key in (a, b, d):
         ok(send(c, key, "handover", recipient_id=me))
+        accept_delivery(c, key)
     path = GROUP + "/" + str(detail(c, a)["request_id"])
     mixed = body(c, [a, b], "recall")
     mixed.pop("reason")
@@ -943,10 +989,15 @@ def test_upgrade_keeps_explanations_and_installs_action_check(client, aggregatio
         upgrade = migration.with_name("164_physical_movement_reasons.sql")
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute(transaction_body(upgrade), prepare=False)
-        assert snapshot() == before and explanation_check() == canonical
+        assert snapshot() == before and explanation_check() != canonical
         assert conn.execute(
             "SELECT 1 FROM schema_migrations WHERE version=%s", (upgrade.stem,)
         ).fetchone()
+        # The release test runs the full upgrade. Restore only this function here.
+        delivery = migration.with_name("166_physical_delivery_acknowledgement.sql").read_text()
+        start = delivery.index("CREATE OR REPLACE FUNCTION public.require_physical_request_explanation()")
+        conn.execute(delivery[start:delivery.index("$$;", start) + 3], prepare=False)
+        assert snapshot() == before and explanation_check() == canonical
 
 
 def test_worker_without_site_review_cannot_send_proposal(client, aggregation):
@@ -1133,6 +1184,7 @@ def test_one_recipient_badge_for_two_items(client, aggregation):
         assert line["state"] == "in_transit" and line["taken_to"] == "Office 1"
     assert ok(c.post(path, json=delivery))["line_ids"] == sorted(ids)
     assert ok(c.post(path, json=delivery))["line_ids"] == sorted(ids)
+    accept_delivery(c, *ids)
     with db() as conn:
         rows = conn.execute(
             """SELECT l.id,l.state,l.worker_id,l.handed_to_id,c.custodian_id,c.taken_to

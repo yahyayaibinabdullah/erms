@@ -514,7 +514,13 @@ INSERT INTO public."application_settings" ("id", "key", "value", "protected_secr
  (61, 'CONTAINED_RECORD_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
  (62, 'SEARCH_RESULTS_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
  (63, 'MESSAGES_PAGE_SIZE', '25'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
- (64, 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS', '24'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL);
+ (64, 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS', '24'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (65, 'WORKING_DAYS', '[1, 2, 3, 4]'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (66, 'WORKING_START_HOUR', '8'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (67, 'WORKING_END_HOUR', '15'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (68, 'ACK_REMINDER_HOURS', '4'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (69, 'ACK_ADMIN_DAYS', '1'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL),
+ (70, 'ACK_MANAGER_DAYS', '2'::jsonb, NULL, 'default', 1, CURRENT_TIMESTAMP, NULL);
 SELECT pg_catalog.setval('public.application_settings_id_seq', (SELECT max("id") FROM public."application_settings"), true);
 
 -- application_settings_state
