@@ -19,6 +19,20 @@ These are measured examples and diagnostic methods, not instructions to copy
 every CTE, index, scan threshold or `OFFSET 0` into another query. Recheck the
 actual endpoint, data distribution, permissions and PostgreSQL version.
 
+## 27 December 2026. Check the row width before grouping
+
+The first combined query joined the permitted file IDs to the chunks
+and grouped the result by record in one step. A plan for 306,018 chunks
+carried 434 bytes per row into the aggregate. That operation used
+122,048 kB of temporary storage. Keep a boundary between the vector
+calculation and grouping. Pass only a file ID and a numeric score across
+it. Check the actual width, loop count and temporary blocks.
+
+A single positive word needs no second scan for its score if the parsers
+produce at most one node. Test the installed configurations. Do not
+extend this rule to exclusions. A nonmatching chunk can contribute
+to a matching record's score. See the [trial and final plans](verification/search-and-packing-2026-12-27.md).
+
 ## Causes and approaches that worked
 
 ### 1. Avoid repeated permission computation across the candidate set

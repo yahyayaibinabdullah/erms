@@ -1243,12 +1243,22 @@ def _cursor_decode(value: str) -> tuple[UUID, UUID, int, str | None]:
         raise _invalid("invalid global-search page token") from exception
 
 
+def _parsed_query(alias):
+    return sql.SQL("""CASE {}.text_search_config
+        WHEN 'pg_catalog.simple'::regconfig THEN (SELECT simple FROM search_query)
+        WHEN 'pg_catalog.english'::regconfig THEN (SELECT english FROM search_query)
+        WHEN 'pg_catalog.arabic'::regconfig THEN (SELECT arabic FROM search_query)
+        ELSE (SELECT parsed FROM other_search_queries WHERE config = {}.text_search_config) END""").format(
+            sql.Identifier(alias), sql.Identifier(alias))
+
+
 def _indexed_text_ids(
     table: str, id_column: str, query: str, configurations: tuple[str, ...],
-    *, candidates: sql.Composable | None = None,
+    *, candidates: sql.Composable | None = None, score: sql.Composable | None = None,
 ) -> tuple[sql.Composable, list[str]]:
-    source = sql.SQL("SELECT {} AS id FROM {} WHERE ").format(
-        sql.Identifier(id_column), sql.Identifier(table),
+    projection = sql.SQL(", {} AS hit_score").format(score) if score is not None else sql.SQL("")
+    source = sql.SQL("SELECT {} AS id{} FROM {} WHERE ").format(
+        sql.Identifier(id_column), projection, sql.Identifier(table),
     )
     if candidates is not None:
         source += sql.SQL("{} IN ({}) AND ").format(sql.Identifier(id_column), candidates)
@@ -1278,24 +1288,36 @@ def _indexed_text_ids(
 
 
 def _indexed_global_candidates(
-    resource: str, query: str, sources: list[str], structured_filter=None, *, shared_authority=False,
+    resource: str, query: str, sources: list[str], structured_filter=None, *, shared_authority=False, score_hits=False,
 ) -> tuple[sql.Composable, list[Any]]:
     ctes: list[sql.Composable] = []
     candidates: list[sql.Composable] = []
     parameters: list[Any] = []
-    match_flags = "components" in sources and "metadata" in sources
+    metadata_scores = "components" in sources and "metadata" in sources
     if "metadata" in sources:
         kind = "record" if resource == "records" else "aggregation"
         metadata, metadata_parameters = _indexed_text_ids(
             f"{kind}_search_documents", f"{kind}_id", query, ("pg_catalog.simple",),
+            score=sql.SQL("ts_rank_cd(search_vector, {})").format(
+                _parsed_query("record_search_documents")) if metadata_scores else None,
         )
         ctes.append(sql.SQL("metadata_matches AS MATERIALIZED ({})").format(metadata))
         candidates.append(sql.SQL("SELECT id FROM metadata_matches"))
         parameters.extend(metadata_parameters)
     if "components" in sources:
+        # A single positive term gives zero for every nonmatching chunk.
+        # Check all dictionaries once. A dictionary can expand one word.
+        if score_hits:
+            ctes.append(sql.SQL("""single_term AS MATERIALIZED (
+                SELECT numnode(simple)<=1 AND numnode(english)<=1 AND numnode(arabic)<=1
+                   AND NOT EXISTS (SELECT FROM other_search_queries WHERE numnode(parsed)>1) AS ok
+                FROM search_query
+            )"""))
         chunks, chunk_parameters = _indexed_text_ids(
             "digital_component_search_chunks", "digital_component_id", query,
             ("pg_catalog.simple", "pg_catalog.english", "pg_catalog.arabic"),
+            score=sql.SQL("CASE WHEN (SELECT ok FROM single_term) THEN ts_rank_cd(search_vector, {}) END").format(
+                _parsed_query("digital_component_search_chunks")) if score_hits else None,
         )
         # A metadata match already qualifies the record. Find additional file
         # matches only for other records; still score ALL permitted active file
@@ -1304,7 +1326,7 @@ def _indexed_global_candidates(
         # every record already matches metadata, without capping any candidates.
         file_guard = sql.SQL("true")
         record_guard = sql.SQL("true")
-        if match_flags:
+        if metadata_scores:
             # Each metadata document has one PK/FK-backed record ID and the
             # configuration branches are disjoint. Equal exact counts therefore
             # prove that every record matched, without building an anti-join
@@ -1316,20 +1338,20 @@ def _indexed_global_candidates(
             )""")
         ctes.append(sql.SQL("""
             matching_files AS NOT MATERIALIZED (
-                SELECT id FROM (
-                SELECT id FROM digital_components
+                SELECT {reduce} FROM (
+                SELECT id{zero} FROM digital_components
                 WHERE to_tsvector('pg_catalog.simple', coalesce(file_name, ''))
                       @@ websearch_to_tsquery('pg_catalog.simple', %s)
-                UNION
-                SELECT id FROM ({}) AS matching_chunks
-                ) file_candidates WHERE ({})
+                UNION{all_rows}
+                SELECT * FROM ({}) AS matching_chunks
+                ) file_candidates WHERE ({}){group}
             ),
             -- Keep correlated content identities out of join selectivity:
             -- treating the two equalities as independent estimated one row
             -- for a corpus-wide match and selected quadratic nested loops.
             -- OFFSET 0 preserves this boundary while streaming its rows.
             matching_component_rows AS NOT MATERIALIZED (
-                SELECT component.record_id AS id,
+                SELECT component.record_id AS id{score},
                        document.status IN ('indexed', 'processing')
                        AND document.indexed_at IS NOT NULL
                        AND document.content_set_id = component.active_content_set_id AS searchable
@@ -1340,19 +1362,27 @@ def _indexed_global_candidates(
                 OFFSET 0
             ),
             component_matches AS NOT MATERIALIZED (
-                SELECT DISTINCT id FROM matching_component_rows WHERE searchable
+                SELECT {distinct} FROM matching_component_rows WHERE searchable{group}
             )
-        """).format(chunks, file_guard, record_guard))
-        candidates.append(sql.SQL("SELECT id FROM component_matches"))
+        """).format(
+            chunks, file_guard, record_guard,
+            reduce=sql.SQL("id,max(hit_score) AS hit_score" if score_hits else "id"),
+            distinct=sql.SQL("id,max(hit_score) AS hit_score" if score_hits else "DISTINCT id"),
+            zero=sql.SQL(",0::real AS hit_score" if score_hits else ""),
+            score=sql.SQL(",file.hit_score" if score_hits else ""),
+            all_rows=sql.SQL(" ALL" if score_hits else ""),
+            group=sql.SQL(" GROUP BY id" if score_hits else ""),
+        ))
+        candidates.append(sql.SQL("SELECT * FROM component_matches"))
         parameters.extend((query, *chunk_parameters))
     candidate_name = "text_candidate_ids" if structured_filter is not None else "candidate_ids"
-    # Keep match flags with each unique record ID. Rejoining both match sets
-    # after authorization duplicates work and loses useful cardinality facts.
+    # A non-null score identifies a metadata hit, including a score of zero.
+    # The two branches are disjoint. Only file-only hits need a metadata lookup.
     candidate_query = sql.SQL("""
-        SELECT id,true AS metadata_match,false AS component_match FROM metadata_matches
+        SELECT id,hit_score AS metadata_score FROM metadata_matches
         UNION ALL
-        SELECT id,false,true FROM component_matches
-    """) if match_flags else sql.SQL(" UNION ").join(candidates)
+        SELECT id,NULL::real FROM component_matches
+    """) if metadata_scores else sql.SQL(" UNION ").join(candidates)
     ctes.append(sql.SQL("{} AS MATERIALIZED ({})").format(
         sql.Identifier(candidate_name), candidate_query))
     if structured_filter is not None:
@@ -1365,7 +1395,8 @@ def _indexed_global_candidates(
             WHERE {})""").format(source, clause))
         parameters.extend(arguments)
     ctes.append(sql.SQL(visibility_ctes(
-        candidate_resource=resource, component_access="components" in sources, match_flags=match_flags,
+        candidate_resource=resource, component_access="components" in sources, metadata_scores=metadata_scores,
+        hit_scores=score_hits, ranking=True,
         shared_authority=shared_authority,
     )))
     return sql.SQL(", ").join(ctes) + sql.SQL(", "), parameters
@@ -1373,7 +1404,10 @@ def _indexed_global_candidates(
 
 def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, protect_component_scores=True, shared_authority=False):
     sources = _full_text_sources(resource, leaf.query, leaf.sources)
-    ctes, parameters = _indexed_global_candidates(resource, leaf.query, sources, structured_filter, shared_authority=shared_authority)
+    score_hits = (protect_component_scores and "components" in sources and "metadata" not in sources
+                  and leaf.query.isalnum())
+    ctes, parameters = _indexed_global_candidates(
+        resource, leaf.query, sources, structured_filter, shared_authority=shared_authority, score_hits=score_hits)
     # A row-dependent configuration otherwise reparses the same phrase for
     # every document/chunk. Materialize the common configurations once.
     ctes = sql.SQL("""search_query AS MATERIALIZED (
@@ -1389,13 +1423,6 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                                 'pg_catalog.english'::regconfig, 'pg_catalog.arabic'::regconfig)
     ), """) + ctes
     parameters = [leaf.query] * 4 + parameters
-    def parsed_query(alias):
-        return sql.SQL("""CASE {}.text_search_config
-            WHEN 'pg_catalog.simple'::regconfig THEN (SELECT simple FROM search_query)
-            WHEN 'pg_catalog.english'::regconfig THEN (SELECT english FROM search_query)
-            WHEN 'pg_catalog.arabic'::regconfig THEN (SELECT arabic FROM search_query)
-            ELSE (SELECT parsed FROM other_search_queries WHERE config = {}.text_search_config) END""").format(
-                sql.Identifier(alias), sql.Identifier(alias))
     joins = []
     ranking_source = f"authorized_{resource}"
     match = sql.SQL("true")
@@ -1415,7 +1442,7 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                       FROM authorized_records candidate
                       JOIN digital_component_search_documents document ON document.record_id = candidate.id
                       {component_join}
-                     WHERE {score_access} AND document.status IN ('indexed','processing')
+                     WHERE {score_access} {rescore} AND document.status IN ('indexed','processing')
                        AND document.indexed_at IS NOT NULL
                      OFFSET 0
                 ) files WHERE current_content
@@ -1459,9 +1486,10 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                 JOIN scored_component_chunks chunk USING (digital_component_id)
                 GROUP BY candidate.id
             ),
-        """).format(parsed_query("chunk"), parsed_query("chunk"),
+        """).format(_parsed_query("chunk"), _parsed_query("chunk"),
             current_content=sql.SQL('component.active_content_set_id = document.content_set_id' if protect_component_scores else 'true'),
             component_join=sql.SQL('JOIN digital_components component ON component.id=document.digital_component_id' if protect_component_scores else ''),
+            rescore=sql.SQL("AND NOT (SELECT ok FROM single_term)" if score_hits else ""),
             score_access=sql.SQL('candidate.can_view_component' if protect_component_scores else 'true'))
         joins.append(sql.SQL("LEFT JOIN component_scores component USING (id)"))
         if "metadata" not in sources:
@@ -1469,25 +1497,29 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
     if "metadata" in sources:
         kind = "record" if resource == "records" else "aggregation"
         if "components" in sources:
-            # Keep each eligible ID and its metadata score in one batch.
-            # The left join retains file hits without a metadata document.
-            # Materialize the scores once even if a join underestimates the hits.
+            # A nonmatching metadata document can still add to the score
+            # for a query with an exclusion. Keep that calculation for files.
             ctes += sql.SQL("""metadata_scores AS MATERIALIZED (
+                SELECT id, metadata_score AS score FROM authorized_records
+                WHERE metadata_score IS NOT NULL
+                UNION ALL
                 SELECT candidate.id, ts_rank_cd(metadata.search_vector, {}) AS score
-                FROM authorized_records candidate
+                FROM (SELECT id FROM authorized_records
+                      WHERE metadata_score IS NULL AND can_view_component OFFSET 0) candidate
                 LEFT JOIN record_search_documents metadata ON metadata.record_id=candidate.id
-                WHERE candidate.metadata_match OR (candidate.can_view_component AND candidate.component_match)
                 OFFSET 0
-            ), """).format(parsed_query("metadata"))
+            ), """).format(_parsed_query("metadata"))
             ranking_source = "metadata_scores"
             scores.append(sql.SQL("coalesce(candidate.score, 0)"))
         else:
             joins.append(sql.SQL("LEFT JOIN {} metadata ON metadata.{} = candidate.id").format(
                 sql.Identifier(f"{kind}_search_documents"), sql.Identifier(f"{kind}_id"),
             ))
-            scores.append(sql.SQL("coalesce(ts_rank_cd(metadata.search_vector, {}), 0)").format(parsed_query("metadata")))
+            scores.append(sql.SQL("coalesce(ts_rank_cd(metadata.search_vector, {}), 0)").format(_parsed_query("metadata")))
     if "components" in sources:
-        scores.append(sql.SQL("coalesce(component.score, 0)"))
+        # Only a permitted, active file can contribute to a returned score.
+        scores.append(sql.SQL("coalesce(component.score, candidate.hit_score, 0)" if score_hits
+                              else "coalesce(component.score, 0)"))
     statement = sql.SQL("""
         WITH RECURSIVE {} ranked AS (
             SELECT candidate.id, ({})::double precision AS score

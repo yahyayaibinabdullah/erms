@@ -140,6 +140,40 @@ impact AS (SELECT changes.*,CASE entity_type WHEN 'aggregation' THEN entity_id I
     ELSE entity_id IN (SELECT id FROM authorized_records) END AS visible FROM changes) """
 
 
+_IMPACT_SUMMARY = """
+        SELECT count(*) FILTER (WHERE visible) AS total,
+            md5(coalesce(string_agg(concat_ws('/',entity_type,entity_id,old_current,old_assigned,
+                new_current,new_assigned,old_pending,new_pending,visible),
+                ',' ORDER BY entity_type,entity_id),'')) AS digest,
+            coalesce((SELECT jsonb_agg(to_jsonb(p)-'depth' ORDER BY depth,entity_type,entity_id)
+                FROM (SELECT depth,entity_type,entity_id,number,title FROM impact
+                      WHERE visible ORDER BY depth,entity_type,entity_id LIMIT 50) p),'[]') AS items
+        FROM impact"""
+_IMPACT_EVENTS = """SELECT append_domain_event('aggregation',entity_id,'RESOURCE_LOCATION_CHANGED',
+        jsonb_build_object('old_current',physical_current_address(old_current,old_pending),'old_assigned',physical_location_address(old_assigned),
+          'new_current',physical_current_address(new_current,new_pending),'new_assigned',physical_location_address(new_assigned),
+          'source_aggregation_id',%(id)s::bigint,'movement_reason',%(reason)s::text,
+          'old',jsonb_build_object('effective_current_space_id',old_current,'effective_assigned_space_id',old_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=old_pending AND site_id IS NULL),'current_address',physical_current_address(old_current,old_pending),'assigned_address',physical_location_address(old_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=old_current),(SELECT site_id FROM physical_boxes WHERE id=old_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=old_assigned)),
+          'new',jsonb_build_object('effective_current_space_id',new_current,'effective_assigned_space_id',new_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=new_pending AND site_id IS NULL),'current_address',physical_current_address(new_current,new_pending),'assigned_address',physical_location_address(new_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=new_current),(SELECT site_id FROM physical_boxes WHERE id=new_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=new_assigned))),NULL) FROM impact WHERE entity_type='aggregation'"""
+
+
+def packed_impact(c, identity, old, effective, reason):
+    """Read the descendants once after the selected children have moved."""
+    row = c.execute(_IMPACT + """
+        , permitted AS MATERIALIZED (SELECT NOT EXISTS(SELECT FROM impact WHERE NOT visible) AS ok),
+          summary AS (""" + _IMPACT_SUMMARY + """),
+          events AS MATERIALIZED (""" + _IMPACT_EVENTS + """ AND (SELECT ok FROM permitted))
+        SELECT summary.*, permitted.ok, (SELECT count(*) FROM events) AS recorded
+        FROM summary CROSS JOIN permitted""", {**impact_args(identity,old,effective),"reason":reason}).fetchone()
+    if not row["ok"]:
+        raise HTTPException(403,detail="The movement affects protected contents")
+    return row
+
+
+def movement_token(hashes):
+    return hashlib.sha256(json.dumps(hashes,sort_keys=True,default=str).encode()).hexdigest()
+
+
 def impact_args(identity,old,effective):
     return dict(id=identity,old_pending=old["pending_box"],old_current=old["current_id"],old_assigned=old["assigned_id"],**effective)
 
@@ -245,15 +279,7 @@ def unit_preview(c,identity,proposed):
     original,values,old,effective = prepare_unit(c,identity,proposed,lock=False)
     selected=accompanying_moves(c,identity,accompanying,old,effective["current"],values["current_box_id"],lock=False)
     # The token covers all changes. Only the count and the page use the view permission.
-    preview = c.execute(_IMPACT+"""
-        SELECT count(*) FILTER (WHERE visible) AS total,
-            md5(coalesce(string_agg(concat_ws('/',entity_type,entity_id,old_current,old_assigned,
-                new_current,new_assigned,old_pending,new_pending,visible),
-                ',' ORDER BY entity_type,entity_id),'')) AS digest,
-            coalesce((SELECT jsonb_agg(to_jsonb(p)-'depth' ORDER BY depth,entity_type,entity_id)
-                FROM (SELECT depth,entity_type,entity_id,number,title FROM impact
-                      WHERE visible ORDER BY depth,entity_type,entity_id LIMIT 50) p),'[]') AS items
-        FROM impact""",impact_args(identity,old,effective)).fetchone()
+    preview = c.execute(_IMPACT+_IMPACT_SUMMARY,impact_args(identity,old,effective)).fetchone()
     count = preview["total"]
     hashes=[original["version"],values,old,effective,preview["digest"]]
     summary=preview["items"]
@@ -270,7 +296,7 @@ def unit_preview(c,identity,proposed):
                       (values["current_box_id"],values["assigned_box_id"])).fetchone()
     return dict(**addresses,**codes,reason_policy=movement_reason_policy(original,values,old,effective),
                 affected_descendant_count=count,affected_descendants=summary[:50],preview_truncated=count>50,
-                review_token=hashlib.sha256(json.dumps(hashes,sort_keys=True,default=str).encode()).hexdigest())
+                review_token=movement_token(hashes))
 
 
 def unit_change(c,identity,proposed,version,reason,command_id=None):
@@ -293,20 +319,28 @@ def unit_change(c,identity,proposed,version,reason,command_id=None):
     c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason',%s,true)",(reason or "",))
     if c.execute(_IMPACT+"SELECT 1 FROM impact WHERE NOT visible LIMIT 1",args).fetchone():
         raise HTTPException(403,detail="The movement affects protected contents")
-    c.execute(_IMPACT+"""SELECT append_domain_event('aggregation',entity_id,'RESOURCE_LOCATION_CHANGED',
-        jsonb_build_object('old_current',physical_current_address(old_current,old_pending),'old_assigned',physical_location_address(old_assigned),
-          'new_current',physical_current_address(new_current,new_pending),'new_assigned',physical_location_address(new_assigned),
-          'source_aggregation_id',%(id)s::bigint,'movement_reason',%(reason)s::text,
-          'old',jsonb_build_object('effective_current_space_id',old_current,'effective_assigned_space_id',old_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=old_pending AND site_id IS NULL),'current_address',physical_current_address(old_current,old_pending),'assigned_address',physical_location_address(old_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=old_current),(SELECT site_id FROM physical_boxes WHERE id=old_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=old_assigned)),
-          'new',jsonb_build_object('effective_current_space_id',new_current,'effective_assigned_space_id',new_assigned,'registering_role_id',(SELECT registering_role_id FROM physical_boxes WHERE id=new_pending AND site_id IS NULL),'current_address',physical_current_address(new_current,new_pending),'assigned_address',physical_location_address(new_assigned),'current_site_id',coalesce((SELECT site_id FROM spaces WHERE id=new_current),(SELECT site_id FROM physical_boxes WHERE id=new_pending)),'assigned_site_id',(SELECT site_id FROM spaces WHERE id=new_assigned))),NULL) FROM impact WHERE entity_type='aggregation'""",{**args,"reason":reason})
-    c.execute("SELECT set_config('app.suppress_ordinary_history','authorized',true)")
-    updated = update_row(c,"aggregations",identity,values,version)
-    c.execute("SELECT set_config('app.suppress_ordinary_history','',true)")
-    c.execute("SELECT append_domain_event('aggregation',%s,'RESOURCE_LOCATION_CHANGED',%s,%s)",
-              (identity,Jsonb({"old":before,"new":location_snapshot(c,values,effective),"authorization_basis":"governed","movement_reason":reason}),None))
+    c.execute(_IMPACT+_IMPACT_EVENTS,{**args,"reason":reason})
+    updated = store_movement(c,identity,values,version,before,effective,reason)
     for child,changes,child_version in selected:
         unit_change(c,child,changes,child_version,reason)
     command.finish({"id":identity})
+    return updated
+
+
+def store_movement(c,identity,values,version,before,effective,reason,*,packing=False):
+    c.execute("SELECT set_config('app.suppress_ordinary_history','authorized',true)")
+    if packing:
+        # The packing receipt contains only a count. Do not fetch a display row.
+        updated = c.execute("""UPDATE aggregations SET current_space_id=%s, assigned_space_id=%s,
+                current_box_id=%s, assigned_box_id=%s WHERE id=%s AND version=%s RETURNING id""",
+                (*(values[key] for key in FIELDS), identity, version)).fetchone()
+        if updated is None:
+            raise HTTPException(412,detail="The aggregation has changed")
+    else:
+        updated = update_row(c,"aggregations",identity,values,version)
+    c.execute("SELECT set_config('app.suppress_ordinary_history','',true)")
+    c.execute("SELECT append_domain_event('aggregation',%s,'RESOURCE_LOCATION_CHANGED',%s,%s)",
+              (identity,Jsonb({"old":before,"new":location_snapshot(c,values,effective),"authorization_basis":"governed","movement_reason":reason}),None))
     return updated
 
 

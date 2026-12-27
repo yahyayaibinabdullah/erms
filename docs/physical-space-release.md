@@ -591,6 +591,12 @@ time above three seconds as a failure. See the
 
 ## Space performance check after each change
 
+For a change to packing, also run the [controlled packing checks](search-performance.md#controlled-search-and-packing-checks).
+Keep the four-item preview and save in the normal comparison. Record
+each step of both operations. Compare the additional batch sizes and
+concurrent users separately. Do not replace the release baseline.
+See the [revision 1.52 results](verification/search-and-packing-2026-12-27.md).
+
 For revision 1.51, follow the [upgrade steps](deployment.md#physical-request-notification-groups).
 Check the 28 types, a partial return, a locked item and a repeated alarm.
 Run the [request tests](../backend/services/api/tests/test_physical_notice_batches.py)

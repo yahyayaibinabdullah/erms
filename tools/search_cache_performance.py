@@ -6,14 +6,19 @@ from uuid import uuid4
 from psycopg import sql
 
 
-def exercise_global_ui_pages(client, output, repeats, identity):
+def exercise_global_ui_pages(client, output, repeats, identity, stages=None, diagnostics=None):
     """Compare the former and configured default sizes against the same ranking."""
+    stages = {} if stages is None else stages
+    diagnostics = {} if diagnostics is None else diagnostics
     samples = []
     leaf = {'full_text': {'query': 'common OR universal'}}
     for size, repeat in ((size, repeat) for size in (10, 25) for repeat in range(repeats)):
         request = {'record_where': leaf, 'aggregation_where': leaf, 'tab_id': str(uuid4()),
                    'result_types': ['records', 'aggregations'], 'limit': size}
         for page in ('first', 'cached') if identity == 'reader' else ('first',):
+            stages.clear()
+            diagnostics.clear()
+            diagnostics.update(trace=True, time=time.time())
             started = time.perf_counter()
             response = client.post('/api/v1/full-text-search', json=request)
             elapsed = time.perf_counter() - started
@@ -28,7 +33,8 @@ def exercise_global_ui_pages(client, output, repeats, identity):
                 expected = None if identifier % 7 == 0 else 'Creator at the time of filing' if identifier % 13 == 0 else 'reader'
                 assert resource.get('created_by') == expected
             samples.append({'identity': identity, 'case': f'global_ui_{page}', 'limit': size, 'repeat': repeat,
-                            'seconds': round(elapsed, 4), 'items': ids})
+                            'seconds': round(elapsed, 4), 'items': ids,
+                            'diagnostics': dict(diagnostics), 'stages_seconds': dict(stages)})
             if identity == 'reader':
                 assert body['next_cursor']
                 request.update(cursor=body['next_cursor'], search_id=body['search_id'])

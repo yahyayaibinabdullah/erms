@@ -161,3 +161,39 @@ def test_pack_reserved_position_once(client, aggregation):
         )
     members = ok(client.get(path + "/members"))
     assert members["total"] == members["packed_count"] == 1 and members["items"][0]["home"]
+
+
+def test_packing_rechecks_inherited_contents_and_records_one_move(client, aggregation):
+    role = manager(client)
+    _set_aggregation_acl(aggregation["id"], role, {"aggregation.view", "aggregation.location.change"})
+    box = ok(client.post(BASE + "/boxes", json=dict(registering_role_id=role), headers=request_id()))
+    path = f"{BASE}/boxes/{box['id']}"
+    row = next(item for item in ok(client.get(path + "/packing-options"))["items"]
+               if item["id"] == aggregation["id"])
+    payload = selection(client, path, [row])
+    original = ok(client.post(path + "/packing-preview", json=payload))
+    assert original["affected_count"] == 0
+    # Another actor adds a child after the movement review.
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        child_id = db.execute("""INSERT INTO aggregations
+            (aggregation_number,title,parent_aggregation_id,medium,owning_org_unit_id)
+            SELECT 'PACK-NEW','New contents',id,medium,owning_org_unit_id FROM aggregations
+            WHERE id=%s RETURNING id""", (aggregation["id"],)).fetchone()[0]
+    child = {"id": child_id}
+    grant(aggregation, child, role)
+    stale = dict(payload, review_token=original["review_token"])
+    assert client.post(path + "/pack", json=stale, headers=request_id()).status_code == 409
+    assert ok(client.get(path + "/members"))["total"] == 0
+    preview = ok(client.post(path + "/packing-preview", json=payload))
+    assert preview["affected_count"] == 1 and preview["affected"][0]["entity_id"] == child["id"]
+    payload["review_token"] = preview["review_token"]
+    _set_aggregation_acl(child["id"], role, set())
+    assert client.post(path + "/pack", json=payload, headers=request_id()).status_code == 403
+    assert ok(client.get(path + "/members"))["total"] == 0
+    grant(aggregation, child, role)
+    assert ok(client.post(path + "/pack", json=payload, headers=request_id()))["count"] == 1
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        events = db.execute("""SELECT metadata->>'source_aggregation_id' FROM event_history
+            WHERE entity_type='aggregation' AND entity_id=%s AND metadata ? 'source_aggregation_id'""",
+            (child["id"],)).fetchall()
+        assert events == [(str(aggregation["id"]),)]

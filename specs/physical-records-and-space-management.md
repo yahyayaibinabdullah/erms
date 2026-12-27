@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.51, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.52, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,9 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.52 specifies the transaction and performance checks for
+[packing a batch](#pack-aggregations-from-box-details).
 
 Revision 1.51 specifies [grouped notifications](#grouped-physical-request-notifications) for all 28 types.
 
@@ -528,6 +531,19 @@ selected aggregation can supply its position in a full box.
    Show success and refresh the holdings only after confirmation. Show the
    permitted members of this batch first. Highlight them and show any note.
    Start the next batch with no selections and a blank reason.
+
+Check the movement permissions and source locations for the selected set.
+Acquire the Site, storage root, box and aggregation locks in the established
+order. Check the locked selection and destination again. Process a selected
+child before its parent. Use the current inherited effects for the review
+token, the access check, the summary and the history in the same operation.
+Do not use a previous preview as evidence that a change is still permitted.
+Do not prepare a full display row for each intermediate move. Retain all
+movement and governance history. Roll back the preview, including its events.
+
+Measure preview and confirmation separately for 1, 4, 10, 50 and 100
+aggregations. Use one worker and then two workers with separate batches.
+See the [test procedure](../docs/search-performance.md#controlled-search-and-packing-checks).
 
 Keep the existing current and assigned membership choices where applicable.
 An unplaced box without a home changes only current membership. Section 5

@@ -123,3 +123,33 @@ def test_documented_chunk_local_matching_is_shared(client, record, query, chunks
         if matches:
             actual = items[0]['record']['id'] if endpoint.endswith('full-text-search') else items[0]['id']
             assert actual == record['id']
+
+
+def test_component_ranking_reuses_only_equivalent_scores(client, record):
+    """Compare the global score with all chunks, including name-only hits."""
+    from .test_application_settings import save
+    assert save(client, {'FULL_TEXT_SEARCH_ENABLED': True}).status_code == 200
+    _grant_phase3_privileges()
+    first = _upload(client, record, "filenameprobe summary.txt")
+    second = _upload(client, record, "second.txt", order=2)
+    _publish_component(first, "cat", configuration="pg_catalog.simple")
+    _publish_component(second, "cat cat cat dog", configuration="pg_catalog.simple")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        for number, config, text in [(1, "simple", "cat cat"), (2, "french", "archives"),
+                                     (3, "arabic", "وثيقة"), (4, "english", "approved")]:
+            c.execute("""INSERT INTO digital_component_search_chunks
+                (digital_component_id,chunk_no,extracted_text,search_vector,text_search_config)
+                VALUES (%s,%s,%s,to_tsvector(%s::regconfig,%s),%s::regconfig)""",
+                (first["id"], number, text, config, text, config))
+        c.commit()
+        for term in ("filenameprobe", "cat", "cat -dog", "archives", "وثيقة", "approved"):
+            score = c.execute("""SELECT max(ts_rank_cd(search_vector,
+                websearch_to_tsquery(text_search_config,%s)))::float8
+                FROM digital_component_search_chunks WHERE digital_component_id=ANY(%s)""",
+                (term, [first["id"], second["id"]])).fetchone()[0]
+            result = client.post("/api/v1/full-text-search", json={
+                "result_types": ["records"],
+                "record_where": {"full_text": {"query": term, "sources": ["components"]}},
+            })
+            assert result.status_code == 200, result.text
+            assert [(r["record"]["id"], r["score"]) for r in result.json()["items"]] == [(record["id"], score)], term

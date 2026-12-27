@@ -1,5 +1,13 @@
 # Search performance benchmarks and acceptance — 14 November 2026
 
+## Global Search and packing, 27 December 2026
+
+See the [revision 0.48 report](verification/search-and-packing-2026-12-27.md).
+It includes the failed query trial, the final API runs and the tests
+with two simultaneous users. The test used the original storage policy
+and the three-second limit. The November decision below remains a record
+of the earlier test.
+
 ## Measurement clarification — 27 November 2026
 
 The current [performance contract](search-performance.md) distinguishes

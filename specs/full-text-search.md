@@ -3,12 +3,13 @@
 **Status:** Approved
 **Project:** ERMS / Wathiq  
 **Prepared:** 24 September 2026  
-**Revision:** 0.47 — Waiting and blocking jobs
+**Revision:** 0.48 — Global Search ranking and measurement
 
 ### Revision history
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.48 | 27 December 2026 | Reuse access decisions and permitted scores during Global Search. Measure single and concurrent requests. |
 | 0.47 | 18 December 2026 | Let Text Indexers administrators inspect waiting and blocking jobs in Health. Apply the existing access rules to each file and record. |
 | 0.46 | 19 November 2026 | Index each resource’s populated type-specific text with its descriptive metadata and refresh it in the resource write transaction |
 | 0.45 | 19 November 2026 | Apply synchronous reads to the initial Global Search ranking SELECT and restore the caller’s exact setting before cache and page work |
@@ -2623,6 +2624,32 @@ counts/ranking/order, and every measured response within 3 seconds.
 ### Global Search ranking execution
 
 The ranking SELECT on a new Global Search submission runs with transaction-local `effective_io_concurrency = 0` on its executing connection. Restore the caller's exact setting after the SELECT. A failed transaction restores it through rollback. Cached pages and separate enrichment queries use the caller's setting. The [scope, measurements and verification procedure](../docs/search-performance.md#global-search-ranking-io) document this exception.
+
+#### Reuse of work in one submission
+
+For a combined search, identify each record once. Keep the source of its
+match. Use the same resolved access control entry for the record and its
+components. Check each permission separately. A metadata match can qualify a
+record if the user cannot view its components. In this case, exclude the
+component score. Retain a numeric score with each metadata hit.
+Calculate the metadata score separately for records that match only by file.
+This preserves the score for a query with an exclusion. Reduce the eligible
+file chunks to file IDs and scores before grouping the scores by record.
+
+For a component-only Global Search, the database can retain the maximum
+score with each matching file ID. Use this method only for one positive
+alphanumeric term if no installed text search configuration expands it to
+more than one query node. A filename alone contributes zero. Check the
+index state, current content, record access and component access before a
+score can affect the result. Use the full calculation for other queries.
+For example, a term with an exclusion can give a positive score to a chunk
+that did not match. Keep the separate Advanced Search scoring rule.
+
+Apply all filters and permissions before the result limit. Keep the exact
+scores, order, evidence, total and page sequence. Keep the existing tab cache.
+Do not retain component matches for a second submission. Run the
+[search checks](../docs/search-performance.md#controlled-search-and-packing-checks)
+on the standard and large-text data sets.
 
 ### Approved baseline exception — 14 November 2026
 

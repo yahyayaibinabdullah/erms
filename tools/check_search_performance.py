@@ -217,7 +217,8 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
         def execute(self, statement, params=None, **options):
             if not isinstance(statement, sql.Composable):
                 return self.connection.execute(statement, params, **options)
-            plans.setdefault(self.stage, (statement, params))
+            if diagnostics.get("plan"):
+                plans.setdefault(self.stage, (statement, params))
             before = local_db_cpu(self.connection)
             start = time.time()
             result = self.connection.execute(statement, params, **options)
@@ -269,8 +270,9 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
                     while True:
                         stages.clear()
                         diagnostics.clear()
-                        if label == 'broad_combined' and not received and identity == "reader":
+                        if label.startswith('broad_') and not received:
                             diagnostics["trace"] = True
+                            diagnostics["plan"] = label == 'broad_combined' and identity == 'reader'
                         with route_setup_time(diagnostics):
                             diagnostics["time"] = time.time()
                             start=time.perf_counter()
@@ -348,7 +350,7 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
             failures.extend(exercise_tab_cache(client, c, output, repeats, identity, oracle))
             failures.extend(exercise_contained_records(client, c, output, repeats, identity))
             failures.extend(exercise_child_aggregations(client, c, output, repeats, identity))
-            failures.extend(exercise_global_ui_pages(client, output, repeats, identity))
+            failures.extend(exercise_global_ui_pages(client, output, repeats, identity, stages, diagnostics))
             from tools.audit_search_performance import exercise as exercise_audit
             failures.extend(exercise_audit(client, c, output, repeats, identity))
         (output/'results.json').write_text(json.dumps({'results':results,'failures':failures},indent=2))
@@ -367,6 +369,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'.runtime'/'search-performance'/uuid4().hex)
     parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--controlled', action='store_true',
+                        help='Run separate one-user and two-user search or packing trials')
     parser.add_argument('--vector-storage', choices=('current', 'uncompressed'), default='current',
                         help='Disposable-only storage comparison; application schema is unchanged')
     parser.add_argument('--settle-seconds',type=int,default=0,
@@ -428,12 +432,18 @@ def main():
         parser.error('--code-generators cannot be combined with a different isolated workload')
     if args.type_visibility_only or args.typed_search_only:
         args.resource_types=True
+    if args.controlled and any((args.counter_pages_only, args.classification_tree_only, args.audit_only,
+            args.mailbox_only, args.type_ui, args.type_text, args.typed_search_only, args.type_visibility_only,
+            args.resource_types, args.classification_schemes_only, args.code_generators, args.role_profiles_only,
+            args.advance_booking_workers is not None)):
+        parser.error('--controlled supports only the standard search or --space-tree-only fixture')
     if args.repeats<1:parser.error('repeats must be positive')
     if not 0<=args.settle_seconds<=300:parser.error('settle-seconds must be between 0 and 300')
     if not 1 <= args.mailbox_page_size <= 50:
         parser.error('mailbox-page-size must be between 1 and 50')
     args.output.mkdir(parents=True,exist_ok=False)
     source_hashes = {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in (
+        'tools/controlled_performance.py',
         'tools/check_search_performance.py', 'tools/audit_search_performance.py', 'backend/services/api/search.py',
         'backend/services/api/type_search.py', 'backend/services/api/saved_searches.py',
         'backend/services/api/code_ordering.py', 'backend/services/api/code_generation_store.py',
@@ -530,7 +540,9 @@ def main():
                 'counter_pages':args.counter_pages_only,
                 'classification_tree':args.classification_tree_only,
                 'advance_booking_workers':args.advance_booking_workers,
-                'test_profile':('advance_booking_diagnostic' if args.advance_booking_workers else
+                'test_profile':('controlled_packing' if args.controlled and args.space_tree_only else
+                                'controlled_search' if args.controlled else
+                                'advance_booking_diagnostic' if args.advance_booking_workers else
                                 'role_profile_selector' if args.role_profiles_only else
                                 'representative_space_tree' if args.space_tree_only else
                                 'representative_classification_tree' if args.classification_tree_only else 'existing_workload'),
@@ -561,7 +573,12 @@ def main():
             time.sleep(args.settle_seconds)
         buffered = BufferedOutput(args.output)
         try:
-            if args.role_profiles_only:
+            if args.controlled:
+                from tools.controlled_performance import exercise_controlled
+                from tools.search_benchmark_support import sample_waits_and_io
+                with sample_waits_and_io(buffered, url):
+                    exercise_controlled(url, buffered, args.repeats, packing=args.space_tree_only)
+            elif args.role_profiles_only:
                 from tools.role_profile_performance import exercise_profiles
                 exercise_profiles(url, buffered, args.repeats)
             elif args.space_tree_only:

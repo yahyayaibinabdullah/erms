@@ -1,6 +1,8 @@
 """Observe host load and buffer diagnostic files outside timed search work."""
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
 from unittest.mock import patch
 import json
 import os
@@ -66,6 +68,8 @@ def sample_waits_and_io(output, url):
                 """).fetchall()
                 disk = psutil.disk_io_counters()
                 samples.append({"time": time.time(), "active": active,
+                                "available_bytes": psutil.virtual_memory().available,
+                                "load": os.getloadavg()[0],
                                 "host_read_bytes": disk.read_bytes, "host_write_bytes": disk.write_bytes})
                 stop.wait(0.1)
 
@@ -142,3 +146,46 @@ class BufferedOutput:
         for name, content in self.pending.items():
             (self.directory / name).write_text(content)
         self.pending.clear()
+
+# TestClient copies the caller context to each request worker. Do not use a
+# global list for the current request when two users run the same operation.
+_current_trace = ContextVar("benchmark_trace", default=None)
+
+
+@contextmanager
+def trace_request(details):
+    token = _current_trace.set(details)
+    try:
+        details.update(time=time.time(), load=os.getloadavg()[0], stages=[])
+        yield
+    finally:
+        _current_trace.reset(token)
+
+
+@contextmanager
+def trace_operations(module, names):
+    """Record elapsed time and local backend CPU. The intervals can overlap."""
+    from contextlib import ExitStack
+
+    def wrap(function):
+        @wraps(function)
+        def observed(connection, *args, **kwargs):
+            trace = _current_trace.get()
+            if trace is None:
+                return function(connection, *args, **kwargs)
+            row = dict(stage=function.__name__, pid=connection.info.backend_pid, time=time.time())
+            trace["stages"].append(row)
+            cpu = local_db_cpu(connection)
+            start = time.perf_counter()
+            try:
+                return function(connection, *args, **kwargs)
+            finally:
+                row["elapsed_ms"] = (time.perf_counter() - start) * 1000
+                end = local_db_cpu(connection)
+                row["database_cpu_ms"] = None if cpu is None or end is None else (end - cpu) * 1000
+        return observed
+
+    with ExitStack() as stack:
+        for name in names:
+            stack.enter_context(patch.object(module, name, wrap(getattr(module, name))))
+        yield

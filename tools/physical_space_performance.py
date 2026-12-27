@@ -511,10 +511,8 @@ def exercise(url, output, repeats, *, advance_workers=None):
                                for s in plan["scans"]), "Repeated grant scan. See advance-booking.json."
 
 
-def repacking_pages(client, db, password, staged, waiting, repeats, samples, plans, expectations):
-    """Add a separate branch after the original checks. Test all pages before placement."""
-    from uuid import uuid4
-
+def packing_branch(db, staged, waiting, prefix="REPACK-"):
+    """Create an independent root and one hundred source boxes."""
     reader = db.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()["id"]
     role = db.execute("SELECT id FROM roles WHERE code='PERF'").fetchone()["id"]
     # Both test users belong to the same unit. Give only the reader explicit access below.
@@ -525,16 +523,16 @@ def repacking_pages(client, db, password, staged, waiting, repeats, samples, pla
     destination = staged[-1]
     db.execute("""INSERT INTO aggregations(id,aggregation_number,title,classification_id,owning_org_unit_id,
                   medium,security_level_id,current_box_id)
-                  SELECT %s,'REPACK-000','Repacking',classification_id,owning_org_unit_id,'mixed',
-                  security_level_id,%s FROM aggregations WHERE id=1""", (root, staged[0]))
+                  SELECT %s,%s,'Repacking',classification_id,owning_org_unit_id,'mixed',
+                  security_level_id,%s FROM aggregations WHERE id=1""", (root, prefix+"000", staged[0]))
     # Put 100 children in separate boxes. One more is already at the destination and one inherits.
     sources = staged[:50] + waiting[:50]
     db.execute("""INSERT INTO aggregations(id,aggregation_number,title,parent_aggregation_id,owning_org_unit_id,
                   medium,security_level_id,current_box_id)
-                  SELECT a.id+n,'REPACK-'||lpad(n::text,3,'0'),'Child '||n,a.id,a.owning_org_unit_id,
+                  SELECT a.id+n,%s||lpad(n::text,3,'0'),'Child '||n,a.id,a.owning_org_unit_id,
                     a.medium,a.security_level_id,b FROM aggregations a
                   CROSS JOIN unnest(%s::bigint[]) WITH ORDINALITY AS boxes(b,n) WHERE a.id=%s""",
-               (sources+[destination,None],root))
+               (prefix,sources+[destination,None],root))
     db.execute("""INSERT INTO aggregation_acl_grants(aggregation_id,principal_type,role_id,permission_id)
                   SELECT a.id,'role',%s,p.id FROM aggregations a CROSS JOIN permissions p
                   WHERE a.id BETWEEN %s AND %s AND p.code IN ('aggregation.view','aggregation.location.change')
@@ -542,6 +540,19 @@ def repacking_pages(client, db, password, staged, waiting, repeats, samples, pla
     assert db.execute("""SELECT current_user_can_aggregation_operation(
         %s,'aggregation.location.change','aggregation.location.change') AS permitted""",(root,)).fetchone()["permitted"]
     db.commit()
+    return root, destination
+
+
+def repacking_pages(client, db, password, staged, waiting, repeats, samples, plans, expectations):
+    """Add a separate branch after the original checks. Test all pages before placement."""
+    from uuid import uuid4
+
+    from tools.controlled_performance import timed_packing
+
+    root, destination = packing_branch(db, staged, waiting)
+    reader = db.execute("SELECT id FROM users WHERE email='reader@performance.invalid'").fetchone()["id"]
+    # Build the expected source order independently of the rows returned by the API.
+    sources = staged[:50] + waiting[:50]
     for who in ("reader", "denied"):
         client.cookies.clear()
         client.headers.pop("X-CSRF-Token", None)
@@ -597,9 +608,12 @@ def repacking_pages(client, db, password, staged, waiting, repeats, samples, pla
             expectations[who+"/"+label] = dict(path=path+route, inputs=inputs, status=status,
                                                ids=(keys if method=="POST" else keys[:1]) if status==200 else [])
             for repeat in range(repeats):
-                start = perf_counter()
-                result = client.request(method, path+route, **inputs)
-                samples.append(dict(identity=who,query=label,page=0,repeat=repeat,seconds=perf_counter()-start))
+                if method == "POST":
+                    result = timed_packing(client, path+route, payload, samples, label, repeat, who)
+                else:
+                    start = perf_counter()
+                    result = client.request(method, path+route, **inputs)
+                    samples.append(dict(identity=who,query=label,page=0,repeat=repeat,seconds=perf_counter()-start))
                 assert result.status_code == status, (who, label, result.text)
                 if status == 200:
                     data = result.json()
@@ -621,10 +635,7 @@ def repacking_pages(client, db, password, staged, waiting, repeats, samples, pla
                 assert preview.json()["used"] == 1 + 4*repeat
                 batch.update(reason="Prepare for shipment", review_token=preview.json()["review_token"])
                 expectations["reader/Packing save"].append(dict(ids=ids, count=4, status=200, path=path+"/pack"))
-                start = perf_counter()
-                result = client.post(path+"/pack", json=batch, headers={"Idempotency-Key":str(uuid4())})
-                samples.append(dict(identity=who, query="Packing save", page=0, repeat=repeat,
-                                    seconds=perf_counter()-start))
+                result = timed_packing(client, path+"/pack", batch, samples, "Packing save", repeat, who)
                 assert result.status_code == 200 and result.json()["count"] == 4, result.text
                 receipt = client.get(path+"/members", params=dict(limit=4, first=ids[::-1])).json()
                 assert [row["id"] for row in receipt["items"]] == ids[::-1]

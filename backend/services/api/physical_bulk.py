@@ -269,13 +269,17 @@ def protected_custody(c,k):
     return c.execute("SELECT id,custodian_id FROM physical_custody WHERE aggregation_id=%s AND received_at IS NULL",(k,)).fetchone()
 
 
-def change_units(c, units, changes, reason, evidence):
-    rows = []
+def movement_order(c, changes):
     # Update explicit children first so a parent cannot record a temporary inherited move for them.
-    order = c.execute("""WITH RECURSIVE path(id,parent,depth) AS (
+    return c.execute("""WITH RECURSIVE path(id,parent,depth) AS (
         SELECT id,parent_aggregation_id,0 FROM aggregations WHERE id=ANY(%s) UNION ALL
         SELECT p.id,a.parent_aggregation_id,p.depth+1 FROM path p JOIN aggregations a ON a.id=p.parent)
         SELECT id FROM path GROUP BY id ORDER BY max(depth) DESC,id""",(list(changes),)).fetchall()
+
+
+def change_units(c, units, changes, reason, evidence):
+    rows = []
+    order = movement_order(c, changes)
     for item in order:
         k = item["id"]
         old = units[k]

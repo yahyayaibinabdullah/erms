@@ -10,6 +10,7 @@ import time
 
 def create_app(output=None, *, capture_plans=False, ranking_io_concurrency=None):
     from backend.services.api import search
+    from tools.search_benchmark_support import local_db_cpu
     from backend.services.api.search_execution import global_ranking_io
     from backend.services.api.main import app
     if ranking_io_concurrency is not None:
@@ -102,6 +103,9 @@ def create_app(output=None, *, capture_plans=False, ranking_io_concurrency=None)
         original = getattr(search, name)
         @wraps(original)
         def operation(*args, **kwargs):
+            connection = args[0]
+            cpu = local_db_cpu(connection)
+            started_at = time.time()
             start = time.perf_counter()
             packets = []
             branches = args[1] if name == '_rank_global_search' else None
@@ -118,7 +122,10 @@ def create_app(output=None, *, capture_plans=False, ranking_io_concurrency=None)
                                   if leaf.sources and len(leaf.sources) == 1 else None)
                     digest = hashlib.sha256(json.dumps(packet, sort_keys=True).encode()).hexdigest()
                     recorded.setdefault(digest, packet)
+                end_cpu = local_db_cpu(connection)
                 stages.append({
+                    'pid': connection.info.backend_pid, 'time': started_at,
+                    'database_cpu_ms': None if cpu is None or end_cpu is None else (end_cpu - cpu) * 1000,
                     'operation': name, 'seconds': time.perf_counter() - start,
                     'finished_at': time.time()})
         return operation

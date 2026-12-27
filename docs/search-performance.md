@@ -23,6 +23,49 @@ explain the causes, successful changes, failed approaches and diagnostic method.
 Read them before changing search/filter SQL; retain this contract's correctness
 and measurement requirements when applying a lesson to another endpoint.
 
+## Controlled search and packing checks
+
+See the [measured results](verification/search-and-packing-2026-12-27.md).
+Run the standard checks first. Keep each report. Use the same host, data
+sizes and settings for a comparison. Stop other test runs. Record other host
+activity. A single client does not prove that the host was idle.
+
+Run each command separately from the project root. The runner creates and
+removes a different database for each command. It waits 60 seconds after
+setup. Do not discard the first call.
+
+```sh
+export PYTHONPATH=.
+P=backend/services/api/.venv/bin/python
+"$P" tools/check_search_performance.py --repeats 3 --settle-seconds 60
+"$P" tools/check_large_text_search_performance.py --output ".runtime/large-text-$(date +%s)" --repeats 3 --settle-seconds 60 --capture-ranking-plans --sample-waits-and-io
+"$P" tools/check_search_performance.py --controlled --repeats 3 --settle-seconds 60
+"$P" tools/check_search_performance.py --controlled --space-tree-only --repeats 3 --settle-seconds 60
+```
+
+Use `controlled.json` for the additional trials. The same database serves
+one user first and then two users with equivalent roles. The two users have
+different logins and start each pair of requests together. The search trial
+submits each broad criterion with a new tab ID. It checks the 100 visible
+results and all 1,000 saved IDs and scores against independent SQL.
+The packing trial uses separate roots and boxes. It alternates destinations
+so that each save changes membership. It checks that the preview changed
+no membership and that the save moved every selected aggregation. Each save
+has a new command ID. The trials do not replace the normal paging checks,
+large-text checks or space release checks. Keep the three-second limit for
+each call. Report each failure and each group separately.
+
+For a broad first page, inspect `diagnostics` and `stages_seconds` in
+`results.json` and the user interface page reports. For packing and the
+controlled trials, inspect `stages`. Each stage gives its start time,
+elapsed milliseconds and local PostgreSQL process ID. Database CPU time
+excludes other processes. An unavailable counter does not mean zero.
+Nested intervals overlap. Do not add them. Match the process ID and time
+interval to `waits-and-host-io.jsonl`. The 100 ms samples can miss brief
+waits. Available memory, disk counters and load apply to the host. Use the
+separate execution plans to check temporary blocks, index use, loops and
+JIT. Do not attribute all time outside CPU execution to a lock or disk wait.
+
 ## Representative usage, stress tests and shared requirements
 
 The [saved generator counter benchmark](verification/code-generator-saved-counter-performance.md)

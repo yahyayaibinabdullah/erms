@@ -185,8 +185,8 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
                  WHERE acl.source_id=source.source_id AND acl.is_child_default=source.is_child_default{view_grant_filter}
                    AND acl.owning_org_unit_id=resource.owning_org_unit_id)))
 ), authorized_records AS MATERIALIZED (
-    SELECT resource.id,{authorized_record_details}resource.owning_org_unit_id,resource.aggregation_id,
-           resource.disposition_status {record_acl_attribution}{component_projection} FROM live_records resource
+    SELECT resource.id{authorized_record_details}{record_acl_attribution}{component_projection}
+      FROM live_records resource {record_grant_join}
       JOIN security_levels required ON required.id=resource.security_level_id CROSS JOIN authority
      WHERE current_user_id() IS NOT NULL
        AND 'record.view' IN (SELECT code FROM effective_privileges)
@@ -194,17 +194,15 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
             OR resource.type_id IN (SELECT type_id FROM accessible_types WHERE kind='record'))
        AND required.level_number<=authority.clearance
        AND (required.level_number<=authority.governance_clearance OR
-            (CASE WHEN resource.inherit_acl_from_parent THEN resource.aggregation_id ELSE resource.id END,
-             resource.inherit_acl_from_parent,resource.owning_org_unit_id) IN (
-                SELECT source_id,is_child_default,owning_org_unit_id
-                FROM matched_record_acl WHERE can_view_record))
+            {record_grant})
 )
 """
 
 
 def visibility_ctes(
     *, candidate_resource: str | None = None, component_access: bool = False,
-    match_flags: bool = False, page_access: bool = False, ordinary_access: bool = False,
+    metadata_scores: bool = False, hit_scores: bool = False, ranking: bool = False,
+    page_access: bool = False, ordinary_access: bool = False,
     acl_attribution: bool = False, shared_authority: bool = False, component_list: bool = False,
     record_destinations: bool = False, request_items: bool = False, fulfil_items: bool = False,
     restrict_grant_sources: bool = False, movement_items: bool = False,
@@ -228,16 +226,28 @@ def visibility_ctes(
             candidates = "disposition_status <> 10"
         aggregation_scope = candidates if candidate_resource == "aggregations" else "false"
         record_scope = candidates if candidate_resource == "records" else "false"
+    # Each matched source, inheritance flag and unit has one row. Use it
+    # for both permissions when the search needs record and file access.
+    grant_join = ""
+    source_match = """(CASE WHEN resource.inherit_acl_from_parent THEN resource.aggregation_id ELSE resource.id END,
+             resource.inherit_acl_from_parent,resource.owning_org_unit_id) IN (
+                SELECT source_id,is_child_default,owning_org_unit_id FROM matched_record_acl WHERE {})"""
+    record_grant = source_match.format("can_view_record")
+    component_grant = source_match.format("can_view_component")
+    if ranking and component_access:
+        grant_join = """LEFT JOIN matched_record_acl grants
+          ON grants.source_id=CASE WHEN resource.inherit_acl_from_parent
+                       THEN resource.aggregation_id ELSE resource.id END
+         AND grants.is_child_default=resource.inherit_acl_from_parent
+         AND grants.owning_org_unit_id=resource.owning_org_unit_id"""
+        record_grant = "grants.can_view_record"
+        component_grant = "grants.can_view_component"
     component_projection = ""
     if component_access:
-        component_projection = """,
+        component_projection = f""",
             'record.component.view' IN (SELECT code FROM effective_privileges)
             AND (COALESCE(required.level_number <= authority.governance_clearance, false)
-                 OR COALESCE(
-                     (CASE WHEN resource.inherit_acl_from_parent THEN resource.aggregation_id ELSE resource.id END,
-                      resource.inherit_acl_from_parent,resource.owning_org_unit_id) IN (
-                         SELECT source_id,is_child_default,owning_org_unit_id
-                         FROM matched_record_acl WHERE can_view_component), false)) AS can_view_component"""
+                 OR COALESCE({component_grant}, false)) AS can_view_component"""
     if page_access or component_list:
         component_projection += """,
             COALESCE(required.level_number <= authority.governance_clearance, false)
@@ -328,10 +338,15 @@ def visibility_ctes(
         record_candidates="JOIN page_record_ids USING (id)" if page_access else "JOIN candidate_ids USING (id)" if candidate_resource == "records" else "",
         aggregation_details="aggregation_number,title,medium,is_vital,date_closed,date_of_next_review,classification_id," if candidate_resource is None and not page_access else "",
         record_details=("record_number,title,medium,is_vital,date_of_next_review," if candidate_resource is None and not page_access else "")
-            + ("metadata_match,component_match," if match_flags else ""),
+            + ("metadata_score," if metadata_scores else "hit_score," if hit_scores else ""),
         authorized_aggregation_details="resource.aggregation_number,resource.title,resource.medium,resource.is_vital,resource.date_closed,resource.date_of_next_review,resource.classification_id," if candidate_resource is None and not page_access else "",
-        authorized_record_details=("resource.record_number,resource.title,resource.medium,resource.is_vital,resource.date_of_next_review," if candidate_resource is None and not page_access else "")
-            + ("resource.metadata_match,resource.component_match," if match_flags else ""),
+        authorized_record_details=(
+            (",resource.record_number,resource.title,resource.medium,resource.is_vital,resource.date_of_next_review"
+             if candidate_resource is None and not page_access else "")
+            + (",resource.metadata_score" if metadata_scores else ",resource.hit_score" if hit_scores else "")
+            + ("" if ranking else ",resource.owning_org_unit_id,resource.aggregation_id,resource.disposition_status")
+        ),
+        record_grant_join=grant_join, record_grant=record_grant,
         record_permissions=", ".join(permissions),
         component_projection=component_projection,
         aggregation_acl_attribution="""EXISTS (

@@ -1,5 +1,15 @@
 # Physical space implementation record
 
+## Revision 1.52
+
+For SPM-04 and SPM-13, [the packing operation](../backend/services/api/physical_packing.py)
+checks a set of movement permissions and distinct sources. It repeats
+the checks after it takes the locks. It processes a selected child before
+its parent. The [placement code](../backend/services/api/physical_placement.py)
+calculates inherited changes once per movement. The preview and the save
+each use new data. No database change is necessary. See the
+[checks and timings](verification/search-and-packing-2026-12-27.md).
+
 ## Revision 1.51
 
 For SPM-09 and SPM-10, [migration 167](../database/migrations/167_physical_notification_batches.sql)
