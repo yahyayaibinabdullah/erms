@@ -16,8 +16,8 @@
       "revision": "1.27"
     },
     "specs/destruction-process.md": {
-      "sha256": "648d809403e28f8fedc2c619c6caa032b71c5c81760af221db325f80dde541ad",
-      "revision": "1.26"
+      "sha256": "431fe74285e3583c4931d20072af35f5c1ca544fd085cb9690561d13b5be541b",
+      "revision": "1.27"
     }
   },
   "requirements": [
@@ -31647,8 +31647,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "1. Purpose and authority",
-        "start_line": 91,
-        "end_line": 126,
+        "start_line": 92,
+        "end_line": 127,
         "sha256": "f8487121f104d2cb065c657db1cb236af0cc06f478b14c674e244e4c5f1ef553"
       },
       "phases": [
@@ -31810,8 +31810,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2. People and terms",
-        "start_line": 127,
-        "end_line": 128,
+        "start_line": 128,
+        "end_line": 129,
         "sha256": "9ee82fdd400d3bdaa0ed9a4f49b9f861e2c30ffe7eb88e4188c90b2cb0a77353"
       },
       "phases": [
@@ -31893,8 +31893,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.1 Records Officer",
-        "start_line": 129,
-        "end_line": 144,
+        "start_line": 130,
+        "end_line": 145,
         "sha256": "f760057be91c0ea2e2efa11053c64a9b28c17ce5a64d5b07f7f555b2707755c6"
       },
       "phases": [
@@ -31976,8 +31976,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.2 File Administrator",
-        "start_line": 145,
-        "end_line": 166,
+        "start_line": 146,
+        "end_line": 167,
         "sha256": "4a37f1930f554a61a89c70bd16db8bd94b89fe89fe994efabe55ed8bf58e8197"
       },
       "phases": [
@@ -32059,8 +32059,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.3 Unit Manager",
-        "start_line": 167,
-        "end_line": 172,
+        "start_line": 168,
+        "end_line": 173,
         "sha256": "f81cf6339780d5260edf8438d4e43206e8065a45a12d9151abe07a3faf36a401"
       },
       "phases": [
@@ -32142,8 +32142,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.4 Records Manager",
-        "start_line": 173,
-        "end_line": 178,
+        "start_line": 174,
+        "end_line": 179,
         "sha256": "5713a892aac933eebc1e6bb57d1c77bda9ff61f88c48d9cc75a9e6b7ecf40a29"
       },
       "phases": [
@@ -32225,8 +32225,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.5 External archival authority",
-        "start_line": 179,
-        "end_line": 184,
+        "start_line": 180,
+        "end_line": 185,
         "sha256": "2141879dd4db8cb65bdd155dfc7ff5e4c8842f700705384c5e43b825a7f8a0e0"
       },
       "phases": [
@@ -32312,8 +32312,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "2.6 Lifecycle state and workflow stage",
-        "start_line": 185,
-        "end_line": 191,
+        "start_line": 186,
+        "end_line": 192,
         "sha256": "0738a6282d05193fdc26e3bf36e0a1c90c6029937749cfdb245d5bf95863bccf"
       },
       "phases": [
@@ -32437,8 +32437,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "3. Destruction-eligibility reminder",
-        "start_line": 192,
-        "end_line": 230,
+        "start_line": 193,
+        "end_line": 231,
         "sha256": "19c63eed5e7f384cd5097ef74096ef3f293a414670cd4cf2cc7ebd6320df2796"
       },
       "phases": [
@@ -32565,8 +32565,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "4. Eligible-destruction listing",
-        "start_line": 231,
-        "end_line": 236,
+        "start_line": 232,
+        "end_line": 237,
         "sha256": "e91a74a0b8b23d50e21472e4fb719fc2ac4057d1272b16a106c789a0020133bf"
       },
       "phases": [
@@ -32699,8 +32699,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5. Creating and filling a destruction job",
-        "start_line": 237,
-        "end_line": 238,
+        "start_line": 238,
+        "end_line": 239,
         "sha256": "0ef2d87ebe7a3fb8d3ca6103ad8552fe545678499fe1efd3a6d58e8d7daa92f4"
       },
       "phases": [
@@ -32822,8 +32822,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.1 Owning organizational unit",
-        "start_line": 239,
-        "end_line": 291,
+        "start_line": 240,
+        "end_line": 292,
         "sha256": "92a2c1db32d0f578edbad09246609c8d1289520213c285d658b765e385bce83e"
       },
       "phases": [
@@ -32984,8 +32984,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.2 Addition and initial stage",
-        "start_line": 292,
-        "end_line": 361,
+        "start_line": 293,
+        "end_line": 362,
         "sha256": "507c6a4f059e73d1cc6c1a0cb9357deabd8f896371a2735d878faa4a1bd53766"
       },
       "phases": [
@@ -33209,8 +33209,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.3 Review proposals",
-        "start_line": 362,
-        "end_line": 548,
+        "start_line": 363,
+        "end_line": 549,
         "sha256": "b422e7c742657657697afc91d3aea65adf346ed1921860b63fdd0e7f55444cc7"
       },
       "phases": [
@@ -33366,8 +33366,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.4 Organization-wide review route",
-        "start_line": 549,
-        "end_line": 589,
+        "start_line": 550,
+        "end_line": 590,
         "sha256": "293face8e3cb9fd13796c866c14f5af3d3ce2a744570c647e5f95dcb99b785de"
       },
       "phases": [
@@ -33545,8 +33545,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.5 Records Manager Only route",
-        "start_line": 590,
-        "end_line": 631,
+        "start_line": 591,
+        "end_line": 632,
         "sha256": "cb748795bf073afde60e81f0e059d06ee60102b092c95a067a78cf13f3faa197"
       },
       "phases": [
@@ -33863,8 +33863,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6. Task inbox and destruction-job workspace",
-        "start_line": 632,
-        "end_line": 633,
+        "start_line": 633,
+        "end_line": 634,
         "sha256": "7eb19b0b69e05ef9224107b6092189834aa732bb40d242fd7bcaef8679821fc5"
       },
       "phases": [
@@ -33936,8 +33936,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.1 Disposition navigation",
-        "start_line": 634,
-        "end_line": 667,
+        "start_line": 635,
+        "end_line": 668,
         "sha256": "d58910d1838a90a029df1ffefc45177f049fc7167e6ebd8c9c9b654338a90481"
       },
       "phases": [
@@ -34088,8 +34088,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.2 My tasks",
-        "start_line": 668,
-        "end_line": 737,
+        "start_line": 669,
+        "end_line": 738,
         "sha256": "e2b13ae3200c905a72fbac72af8bbc2d6a0130bd80683bdd1136fbed54d9e496"
       },
       "phases": [
@@ -34238,8 +34238,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.3 Direct assignments, role queues, and claiming",
-        "start_line": 738,
-        "end_line": 864,
+        "start_line": 739,
+        "end_line": 865,
         "sha256": "1bedcbaad6c9ec96ff8b5ae6afaca194343f5438807d3cd089ba0744c43c94ce"
       },
       "phases": [
@@ -34433,8 +34433,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.4 Common destruction-job workspace",
-        "start_line": 865,
-        "end_line": 952,
+        "start_line": 866,
+        "end_line": 953,
         "sha256": "95e93184d5c636e02f8570af62fe9493d496c2caaa87b5dfa822d72174a55b23"
       },
       "phases": [
@@ -34506,8 +34506,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.4.1 Evidence preview and corrective re-uploads",
-        "start_line": 953,
-        "end_line": 982,
+        "start_line": 954,
+        "end_line": 983,
         "sha256": "0b38e9008eb79a6de3cf2f48043b41866a3e6f0ccba6b325fdc0656631abca42"
       },
       "phases": [
@@ -34633,8 +34633,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.5 Review-proposal presentation",
-        "start_line": 983,
-        "end_line": 1039,
+        "start_line": 984,
+        "end_line": 1040,
         "sha256": "95e7454e1882e93d32ae290608b16e27cc3c4d1ace66d3ae2a3f38c39965c4de"
       },
       "phases": [
@@ -34751,8 +34751,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.6 Review comments and task-specific forms",
-        "start_line": 1095,
-        "end_line": 1168,
+        "start_line": 1096,
+        "end_line": 1169,
         "sha256": "89bcabb45ebe402afd8ad34fec64ee92da5b3456cd2a9f132c70170702f366c0"
       },
       "phases": [
@@ -35144,8 +35144,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.6.1 Immediate proposal persistence and Save work without submitting",
-        "start_line": 1169,
-        "end_line": 1205,
+        "start_line": 1170,
+        "end_line": 1206,
         "sha256": "f2228035b040e9c9a966ecf4ae982ad67b9c6e68dc4c2f54d9d36bcd0864fff4"
       },
       "phases": [
@@ -35307,8 +35307,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.7 Workflow overview",
-        "start_line": 1206,
-        "end_line": 1273,
+        "start_line": 1207,
+        "end_line": 1274,
         "sha256": "b807b3f76ddd0a6ba33a0bb28fb27f5c1401f684ed06bf3228074d921c2d935a"
       },
       "phases": [
@@ -35449,8 +35449,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "7. File Administrator review",
-        "start_line": 1274,
-        "end_line": 1275,
+        "start_line": 1275,
+        "end_line": 1276,
         "sha256": "10c4bbd5de3999849ee26dbf0e6a87e0907f4f142f176e8e11633cd28a6b6073"
       },
       "phases": [
@@ -35532,8 +35532,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "7.1 Routing",
-        "start_line": 1276,
-        "end_line": 1325,
+        "start_line": 1277,
+        "end_line": 1326,
         "sha256": "5808247a97f5316a138079a23d7563755caeebdc58305039399e3da99e363719"
       },
       "phases": [
@@ -35615,8 +35615,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "7.2 Review action",
-        "start_line": 1326,
-        "end_line": 1346,
+        "start_line": 1327,
+        "end_line": 1347,
         "sha256": "de49395ea88751d5f4dd260c97c335e7539856b26555ed9c1ae5dd74b9936baa"
       },
       "phases": [
@@ -35778,8 +35778,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "8. Unit Manager review and rejection",
-        "start_line": 1347,
-        "end_line": 1369,
+        "start_line": 1348,
+        "end_line": 1370,
         "sha256": "45dd26cd645149204a009732141ffd51f27a0df0717da17d14b918a88578b724"
       },
       "phases": [
@@ -35941,8 +35941,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "9. Records Officer correction and resubmission",
-        "start_line": 1370,
-        "end_line": 1387,
+        "start_line": 1371,
+        "end_line": 1388,
         "sha256": "e5f600f607bb74853e0fe6eacad5839239037dddc004fc91b099221b9c7341c7"
       },
       "phases": [
@@ -36104,8 +36104,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "10. Records Manager review",
-        "start_line": 1388,
-        "end_line": 1583,
+        "start_line": 1389,
+        "end_line": 1584,
         "sha256": "177ea9ce3699de31d9b17e4667910da794d271364662d8d665c9e4f5f23e56c3"
       },
       "phases": [
@@ -36412,8 +36412,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "10.1 Executing approved proposals",
-        "start_line": 1584,
-        "end_line": 1713,
+        "start_line": 1585,
+        "end_line": 1714,
         "sha256": "081f6b00a1abb9695d1b55e44fa3aaa53b7e3e9b72ad5d7664a4d17260d4159e"
       },
       "phases": [
@@ -36665,8 +36665,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "11. Request for Destruction Form",
-        "start_line": 1714,
-        "end_line": 1715,
+        "start_line": 1715,
+        "end_line": 1716,
         "sha256": "61cef356c9e2c4420b652edc02bbf77382b1ca453fec7ad0b9e48df5d74f0316"
       },
       "phases": [
@@ -36813,8 +36813,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "11.1 Generation",
-        "start_line": 1716,
-        "end_line": 1733,
+        "start_line": 1717,
+        "end_line": 1734,
         "sha256": "6996ad9f7383d30028ef486c78ec68774bce956411fd712bd4891a4b2a80ce85"
       },
       "phases": [
@@ -36961,8 +36961,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "11.2 Request details and presentation",
-        "start_line": 1734,
-        "end_line": 1767,
+        "start_line": 1735,
+        "end_line": 1768,
         "sha256": "d78ba16e8a314922e705ce1acd135c527fac71e551aa838dccbac2f7ddd8ae75"
       },
       "phases": [
@@ -37109,8 +37109,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "11.3 Aggregation listing on following pages",
-        "start_line": 1768,
-        "end_line": 1783,
+        "start_line": 1769,
+        "end_line": 1784,
         "sha256": "d4277f64fc9e73159ee5eee56b734566c3a6581ba88fb070415192e0dcfae02f"
       },
       "phases": [
@@ -37257,8 +37257,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "11.4 Request delivery and email sending",
-        "start_line": 1784,
-        "end_line": 1863,
+        "start_line": 1785,
+        "end_line": 1864,
         "sha256": "9cd9feb1fbeca5e17494091777b850a52d797b4e11f282f7fb92cab7ef852245"
       },
       "phases": [
@@ -37404,8 +37404,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "12. External decision, corrections, and approval",
-        "start_line": 1864,
-        "end_line": 1865,
+        "start_line": 1865,
+        "end_line": 1866,
         "sha256": "6b20601f91f258083f9ff947a51dae5348a51b175db9098bd66e47a081c9dd82"
       },
       "phases": [
@@ -37491,8 +37491,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "12.1 Rejection with correction notes",
-        "start_line": 1866,
-        "end_line": 1900,
+        "start_line": 1867,
+        "end_line": 1901,
         "sha256": "d5fd5c715e8a9f0f89db7348ad5a35d10bb767b6d5ccf4c513efdfd8f2526a13"
       },
       "phases": [
@@ -37684,8 +37684,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "12.2 Approval letter and destruction number",
-        "start_line": 1901,
-        "end_line": 1922,
+        "start_line": 1902,
+        "end_line": 1923,
         "sha256": "e3f1bb9f40ac3aa2f6eb3ee6aea42efb007930a532ebba7cb05192f00abb2b72"
       },
       "phases": [
@@ -37826,8 +37826,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "13. Selecting physical or digital destruction",
-        "start_line": 1923,
-        "end_line": 1936,
+        "start_line": 1924,
+        "end_line": 1937,
         "sha256": "e48a0a00469090238d1a2a4ec0b43f4f825cba7359b49abc1123d6bafe135306"
       },
       "phases": [
@@ -37950,8 +37950,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "14. Physical destruction",
-        "start_line": 1937,
-        "end_line": 1938,
+        "start_line": 1938,
+        "end_line": 1939,
         "sha256": "d43bd4cd4204d278e450bc602da11ed50d085b1f45521b5830c59a51cf65fe3d"
       },
       "phases": [
@@ -38041,9 +38041,9 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "14.1 Physical-destruction preparation report",
-        "start_line": 1939,
-        "end_line": 1996,
-        "sha256": "cbef80a973a8b1a413de632e866de88ea22a9c3a694f7750b3e2ac33066355ac"
+        "start_line": 1940,
+        "end_line": 2016,
+        "sha256": "fd562cbcb7bcc72cc781498e3a05091de14d1ccaa86f447ca2f2a7d377297d6c"
       },
       "phases": [
         11,
@@ -38127,6 +38127,20 @@
             "backend/services/api/disposition/physical.py",
             "templates/disposition/destruction/physical-preparation-report.default.v2.docx",
             "tools/build_physical_report_v2.py"
+          ],
+          "details": "docs/verification/physical-preparation-template.md"
+        },
+        {
+          "phase": 19,
+          "scope": "The version 3 preparation report groups aggregations by current address and box. It shows different assigned details and checks the box codes before storage.",
+          "locations": [
+            "backend/services/api/disposition/document_snapshots.py",
+            "backend/services/api/disposition/template_contract.py",
+            "backend/services/api/disposition/template_engine.py",
+            "backend/services/api/disposition/physical.py",
+            "backend/services/api/disposition/documents.py",
+            "templates/disposition/destruction/physical-preparation-report.default.v3.docx",
+            "tools/build_physical_report_v3.py"
           ],
           "details": "docs/verification/physical-preparation-template.md"
         }
@@ -38253,6 +38267,17 @@
             "backend/services/api/tests/test_disposition_templates.py"
           ],
           "scope": "81-test physical/template regression plus final 11-test presentation run; unique canonical disposable databases created/dropped. English and Arabic-first one-page specimens and every page of a five-page specimen inspected; embedded Changa, repeated headers, serial alignment, distinct owner identity and frozen retry verified."
+        },
+        {
+          "phase": 19,
+          "result": "passed",
+          "run": "physical-preparation-template-20261228",
+          "tests": [
+            "backend/services/api/tests/test_disposition_physical_presentation.py",
+            "backend/services/api/tests/test_disposition_physical.py",
+            "backend/services/api/tests/test_disposition_templates.py"
+          ],
+          "scope": "All 93 tests passed. The tests cover grouped box codes, location inheritance, access limits, a box change during generation, the bilingual PDF, earlier templates and saved reports."
         }
       ],
       "baseline_refs": [
@@ -38270,8 +38295,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "14.2 Checks and confirmation",
-        "start_line": 1997,
-        "end_line": 2043,
+        "start_line": 2017,
+        "end_line": 2063,
         "sha256": "7e658c58bbe4dee0fa21a4a54b30513f393fa84d4dc8937bd37df4ff16e3c964"
       },
       "phases": [
@@ -38471,8 +38496,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "15. Digital destruction",
-        "start_line": 2044,
-        "end_line": 2045,
+        "start_line": 2064,
+        "end_line": 2065,
         "sha256": "0dd29d3dfb4db82f2395cb84cae324ebb044c9a9cc306ca704d303d98d38b112"
       },
       "phases": [
@@ -38576,8 +38601,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "15.1 Final confirmation",
-        "start_line": 2046,
-        "end_line": 2061,
+        "start_line": 2066,
+        "end_line": 2081,
         "sha256": "a25dfa25ca54f679e5e9c1b1920fa2e9ccbf33d7e70af4b79da420d352f230ae"
       },
       "phases": [
@@ -38681,8 +38706,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "15.2 Asynchronous execution",
-        "start_line": 2062,
-        "end_line": 2144,
+        "start_line": 2082,
+        "end_line": 2164,
         "sha256": "904fbec18c70331d567bf87247af948fc8defa8be30bdec90098cd6be1866c31"
       },
       "phases": [
@@ -39011,8 +39036,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "16. Certificate of Destruction (Digital)",
-        "start_line": 2145,
-        "end_line": 2332,
+        "start_line": 2165,
+        "end_line": 2352,
         "sha256": "009039b6e0d2cafdcb7e6e7d0fc5ed1509689315a3884102dd5dab24d66f2934"
       },
       "phases": [
@@ -39300,8 +39325,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17. Resolved policy and supporting requirements",
-        "start_line": 2333,
-        "end_line": 2334,
+        "start_line": 2353,
+        "end_line": 2354,
         "sha256": "aaac291612b101aa2d621a12d19f48795e567c57268163158ab6ffbb914e8418"
       },
       "phases": [
@@ -39383,8 +39408,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17.1 Unit Manager role identification — resolved",
-        "start_line": 2335,
-        "end_line": 2351,
+        "start_line": 2355,
+        "end_line": 2371,
         "sha256": "131968f866eed84623284a7f533145a904342abf052bf2667107e5887b645621"
       },
       "phases": [
@@ -39466,8 +39491,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17.2 Evidence and report destinations",
-        "start_line": 2352,
-        "end_line": 2415,
+        "start_line": 2372,
+        "end_line": 2435,
         "sha256": "e7b951cc5f15a4a69bdf259b147a7b18471357de659b3f04d79c4fb3e3432a55"
       },
       "phases": [
@@ -39615,8 +39640,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17.3 Physical-only jobs — resolved",
-        "start_line": 2416,
-        "end_line": 2428,
+        "start_line": 2436,
+        "end_line": 2448,
         "sha256": "7c6d9fe1541e59820cfd9db9fefe3f425702921597cbb26c421c5ec9b9817c21"
       },
       "phases": [
@@ -39807,9 +39832,9 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17.4 Controlled Word templates — resolved",
-        "start_line": 2429,
-        "end_line": 2493,
-        "sha256": "1cd15a25e94da5d6fddaf997100e76bc9c9c2231c28ba5aed2e11fbd7f187b53"
+        "start_line": 2449,
+        "end_line": 2515,
+        "sha256": "5e95f9e2da405d1c2144e012be8f112a58687979e0e0dea1140917f9516f1bf3"
       },
       "phases": [
         12
@@ -39846,6 +39871,20 @@
             "frontend/webui/disposition/screens.py"
           ],
           "details": "docs/disposition-phase-12.md"
+        },
+        {
+          "phase": 19,
+          "scope": "The version 3 preparation report groups aggregations by current address and box. It shows different assigned details and checks the box codes before storage.",
+          "locations": [
+            "backend/services/api/disposition/document_snapshots.py",
+            "backend/services/api/disposition/template_contract.py",
+            "backend/services/api/disposition/template_engine.py",
+            "backend/services/api/disposition/physical.py",
+            "backend/services/api/disposition/documents.py",
+            "templates/disposition/destruction/physical-preparation-report.default.v3.docx",
+            "tools/build_physical_report_v3.py"
+          ],
+          "details": "docs/verification/physical-preparation-template.md"
         }
       ],
       "verification": [
@@ -39888,6 +39927,17 @@
             "phase12-cleanup-20261015"
           ],
           "scope": "Phase 12 controlled bilingual DOCX defaults, validation, organization-wide immutable revisions and current-role authorization; private snapshot PDF rendering with embedded Changa, exact provenance, governed storage, retries/rollback; standard guarded template UI. Action-specific approval/execution/routing/finalization triggers retain later owners."
+        },
+        {
+          "phase": 19,
+          "result": "passed",
+          "run": "physical-preparation-template-20261228",
+          "tests": [
+            "backend/services/api/tests/test_disposition_physical_presentation.py",
+            "backend/services/api/tests/test_disposition_physical.py",
+            "backend/services/api/tests/test_disposition_templates.py"
+          ],
+          "scope": "All 93 tests passed. The tests cover grouped box codes, location inheritance, access limits, a box change during generation, the bilingual PDF, earlier templates and saved reports."
         }
       ],
       "baseline_refs": []
@@ -39899,8 +39949,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "17.5 File Administrator and Unit Manager task authority",
-        "start_line": 2494,
-        "end_line": 2513,
+        "start_line": 2516,
+        "end_line": 2535,
         "sha256": "75dc31007263ff320b0ddb9116ce61025c8ad28568b99d20147cbc29c13fad43"
       },
       "phases": [
@@ -40103,8 +40153,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18. Destruction-specific logical data model",
-        "start_line": 2514,
-        "end_line": 2515,
+        "start_line": 2536,
+        "end_line": 2537,
         "sha256": "5f566a843e85071ad51b57a6e8ed4a027dabfb6a6f99bb550aa6c5cf0ea98a26"
       },
       "phases": [
@@ -40228,8 +40278,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.1 Relationship to the common model",
-        "start_line": 2516,
-        "end_line": 2528,
+        "start_line": 2538,
+        "end_line": 2550,
         "sha256": "95ec43d14ebf13c61c263bfe5a4a7409cdde88ba27e020aba888157ae15dc8ef"
       },
       "phases": [
@@ -40304,8 +40354,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.2 Existing-table additions",
-        "start_line": 2529,
-        "end_line": 2554,
+        "start_line": 2551,
+        "end_line": 2576,
         "sha256": "3b4112ca7f4d40f3e29f65c05c371eff7ab063e943c89037d7edf28dbfbb5571"
       },
       "phases": [
@@ -40387,8 +40437,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.3 `disposition_review_proposals`",
-        "start_line": 2555,
-        "end_line": 2599,
+        "start_line": 2577,
+        "end_line": 2621,
         "sha256": "bc42ce3d1503e90bd3f51fb3467603ef96f8ab805ac07f9888e82eec69f90acb"
       },
       "phases": [
@@ -40462,8 +40512,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.4 `disposition_proposal_holds`",
-        "start_line": 2600,
-        "end_line": 2607,
+        "start_line": 2622,
+        "end_line": 2629,
         "sha256": "53219ca53fb8045e43609bb513857408e475fb1a9b43daac317e252efa0bf88b"
       },
       "phases": [
@@ -40579,8 +40629,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.5 `disposition_proposal_effects`",
-        "start_line": 2608,
-        "end_line": 2618,
+        "start_line": 2630,
+        "end_line": 2640,
         "sha256": "f408580235ee375c6668fec8ec3fa3097c83042c16b8baa90ea72ce6647c85ab"
       },
       "phases": [
@@ -40660,8 +40710,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.6 `disposition_external_approvals`",
-        "start_line": 2619,
-        "end_line": 2644,
+        "start_line": 2641,
+        "end_line": 2666,
         "sha256": "5f57a4494583dd02ebe2508b9d31d64dcf5fa9a90aa1ce9072a9fce4d3f4d1aa"
       },
       "phases": [
@@ -40802,8 +40852,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.7 `disposition_physical_confirmations`",
-        "start_line": 2645,
-        "end_line": 2657,
+        "start_line": 2667,
+        "end_line": 2679,
         "sha256": "bddf86be10b4769c66295a8bc12f123bfd745c4d41d0f7a97710c345c48c33aa"
       },
       "phases": [
@@ -40946,8 +40996,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.8 `disposition_destruction_runs`",
-        "start_line": 2658,
-        "end_line": 2673,
+        "start_line": 2680,
+        "end_line": 2695,
         "sha256": "8ced6d62c3a3b388a60070ed0a59b73fd02a73ecd636ba52f5c0951c0c14a7cf"
       },
       "phases": [
@@ -41051,8 +41101,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.9 `disposition_destruction_run_units`",
-        "start_line": 2674,
-        "end_line": 2680,
+        "start_line": 2696,
+        "end_line": 2702,
         "sha256": "5ea90aff7a9c3c893ef3c4719811d2ea2a2867f41ab56c5e1ff79a0a45643108"
       },
       "phases": [
@@ -41156,8 +41206,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.10 `disposition_destruction_manifest_items`",
-        "start_line": 2681,
-        "end_line": 2693,
+        "start_line": 2703,
+        "end_line": 2715,
         "sha256": "ce8b1e5d073fc6f0e4ef9665ea43217b8f20ff30752f5c683ad088bc5d070908"
       },
       "phases": [
@@ -41264,8 +41314,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.11 Destruction reminder checkpoint",
-        "start_line": 2694,
-        "end_line": 2706,
+        "start_line": 2716,
+        "end_line": 2728,
         "sha256": "7bd32eaea6183e97956074831305ab585f6531734a92570107f8709f8d28d162"
       },
       "phases": [
@@ -41351,8 +41401,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.12 Evidence and report destination configuration",
-        "start_line": 2707,
-        "end_line": 2724,
+        "start_line": 2729,
+        "end_line": 2746,
         "sha256": "3dedab5862ddad88613abf12cdcd23992ebb22f5f7befe68c497f565aa296d18"
       },
       "phases": [
@@ -41500,8 +41550,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.13 Protected destruction operations",
-        "start_line": 2725,
-        "end_line": 2751,
+        "start_line": 2747,
+        "end_line": 2773,
         "sha256": "f2aed1d594520000b080451ee1b767626f248bc57cbe8dc581506b7ece43dad8"
       },
       "phases": [
@@ -42035,8 +42085,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "18.14 Canonical SQL ownership",
-        "start_line": 2752,
-        "end_line": 2760,
+        "start_line": 2774,
+        "end_line": 2782,
         "sha256": "2e60758a914868638ad8a26e0c9398ff60ae96c3b8c79bfd46cea0345be7a488"
       },
       "phases": [
@@ -42176,9 +42226,9 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "19. Verification and traceability",
-        "start_line": 2761,
-        "end_line": 2860,
-        "sha256": "62607796178e66e535dcbc9f2c3b13e2caa9558bd2f18b08926ad383e61a1f79"
+        "start_line": 2783,
+        "end_line": 2882,
+        "sha256": "1b624d2106a6bcd5cddc2644682aa26f16755f1ad422f6215d5bc538b9bd4f85"
       },
       "phases": [
         23
@@ -42237,7 +42287,7 @@
       "summary": "Verify Records Manager Only across creation, assignment, eligibility,\nimmediate preparation membership removal, combined approval, empty results,\nexternal request sending and decisions, correction rounds, evidence, destruction,\ntermination and recovery. No Officer/Administrator/Unit Manager role or task is\nrequired. Verify actual actor/role history, all underlying authorization checks,\nroute immutability, owning-unit locking, and both other routes unchanged.",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2763
+        "start_line": 2785
       },
       "phases": [
         2,
@@ -42684,7 +42734,7 @@
       "summary": "Verify Save for each of the four participant types in every applicable\npreparation/review/correction task and all three routes. Test save, navigation\naway, later login and restoration, partial overall reason, proposal/history\npreservation, own-note restrictions, concurrent edits, unauthorized saves and\nfailure feedback. Assert no proposal execution, approval, next task, membership\nremoval, or stage advance on Save. Verify LTR/RTL labels and actual persistence.",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2770
+        "start_line": 2792
       },
       "phases": [
         14,
@@ -42879,7 +42929,7 @@
       "summary": "Six-month configurable reminders go only to active people with a currently effective information-governance role using `INFO_GOV_OFFICER` or `INFO_GOV_MGR` and supplying `disposition.jobs.manage`, when status-2 work exists, and do not duplicate per person and interval even when a person qualifies through both profiles",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2782
+        "start_line": 2804
       },
       "phases": [
         18
@@ -42964,7 +43014,7 @@
       "summary": "Every destruction job has one owning unit and accepts roots owned by that unit or any descendant, preserving resource ownership, retention rules, ACLs, and common admission conditions; combined review is routed by the job's owning unit, whose managing role approves the whole batch; the owning unit may change only while the job is active, empty, and has never been sent to File Administrator or Unit Manager review",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2783
+        "start_line": 2805
       },
       "phases": [
         13,
@@ -43084,7 +43134,7 @@
       "summary": "File Administrator review shows all earlier proposals with their proposers and the overall submission reason, and records new proposed-removal marks with optional reasons or governance proposals with optional reasons without changing resources or membership",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2784
+        "start_line": 2806
       },
       "phases": [
         14,
@@ -43198,7 +43248,7 @@
       "summary": "Unit Manager review shows every proposal and its proposer, permits additional proposals, makes approval impossible while any item is marked for removal, and returns a rejected job to its assigned Records Officer",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2785
+        "start_line": 2807
       },
       "phases": [
         14,
@@ -43312,7 +43362,7 @@
       "summary": "The assigned Records Officer removes job membership immediately during an open preparation or correction task, with the common eligibility-status restoration and history; membership changes are forbidden while reviewers hold the job except eligible additions by the claimed Simplified Records Manager under Section 10; proposed-removal marks do not themselves remove units, and relationship removal remains a proposal until Records Manager approval; every resubmission follows the job's saved route without losing prior rounds",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2786
+        "start_line": 2808
       },
       "phases": [
         14,
@@ -43426,7 +43476,7 @@
       "summary": "The organization-wide Destruction review route defaults to Standard or may be set to Simplified through Administration Settings; each new job stores an immutable route used throughout internal correction and external-rejection cycles; Simplified bypasses File Administrator and Unit Manager only, with all other safeguards unchanged",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2787
+        "start_line": 2809
       },
       "phases": [
         2,
@@ -43637,7 +43687,7 @@
       "summary": "Earlier uploaded evidence is previewable in subsequent tasks subject to access rules; only the assigned Records Officer or an authorized Records Manager may correct uploads, preserving all evidence versions, governed-record links, and attributed job history without changing decisions or confirmations",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2788
+        "start_line": 2810
       },
       "phases": [
         3,
@@ -43948,7 +43998,7 @@
       "summary": "Records Manager rejection repeats the applicable review loop; approval snapshots the exact reviewed membership, versions, and complete active proposal set; Simplified permits the working Manager to add eligible units without changing original submission history; correction tasks display the actual recorded return",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2789
+        "start_line": 2811
       },
       "phases": [
         15,
@@ -44066,7 +44116,7 @@
       "summary": "The external request uses only post-proposal remaining membership and lists governing roots only, including each root’s descendant-inclusive record years/count and assigned physical/mixed location; it never lists records or sub-aggregations separately",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2790
+        "start_line": 2812
       },
       "phases": [
         17
@@ -44151,7 +44201,7 @@
       "summary": "External approval requires a unique never-reused destruction number and approval letter, and saving the letter creates exactly one linked governed record",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2791
+        "start_line": 2813
       },
       "phases": [
         17
@@ -44236,7 +44286,7 @@
       "summary": "External rejection requires correction notes and a rejection-letter upload saved as a linked governed record in the latest open aggregation under the configured evidence classification; it returns the active job to its assigned Records Officer; resubmission starts a new applicable internal review cycle and new Records Manager approval generates a new request, preserving earlier requests, decisions, evidence, notes, and applied proposal history",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2792
+        "start_line": 2814
       },
       "phases": [
         17
@@ -44321,7 +44371,7 @@
       "summary": "Any physical or mixed item requires physical destruction before digital destruction; a fully digital job skips physical destruction",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2793
+        "start_line": 2815
       },
       "phases": [
         19
@@ -44410,7 +44460,7 @@
       "summary": "Physical confirmation requires the checkbox, certificate, and unique reference, and creates exactly one linked governed record",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2794
+        "start_line": 2816
       },
       "phases": [
         19
@@ -44499,7 +44549,7 @@
       "summary": "Digital destruction requires explicit confirmation and a final current-state recheck",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2795
+        "start_line": 2817
       },
       "phases": [
         21
@@ -44602,7 +44652,7 @@
       "summary": "Asynchronous destruction is durable, idempotent, resumable, accurately reports progress, and never marks partial work complete",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2796
+        "start_line": 2818
       },
       "phases": [
         21
@@ -44705,7 +44755,7 @@
       "summary": "Mixed material reaches status 10 only after physical and digital destruction, and termination after physical destruction follows status 13",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2797
+        "start_line": 2819
       },
       "phases": [
         20,
@@ -44863,7 +44913,7 @@
       "summary": "Jobs requiring digital destruction generate and store exactly one linked digital certificate as evidence in the latest open root aggregation under Uploaded evidence classification before creating the final Records Manager certificate queue task initially claimed by the destruction Manager; authorized handover/release and claimant-only completion preserve certificate/proof and atomically complete the job; physical-only jobs skip digital destruction and its certificate/tasks and complete using the uploaded physical certificate",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2798
+        "start_line": 2820
       },
       "phases": [
         11,
@@ -45105,7 +45155,7 @@
       "summary": "Request forms show the configured authority name, default Sharjah Archives; an authorized Records Manager or the assigned Records Officer can repeatedly email the exact generated form to the configured authority address through SMTP, with truthful per-attempt status and permanent attributed history",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2800
+        "start_line": 2822
       },
       "phases": [
         18,
@@ -45244,7 +45294,7 @@
       "summary": "An authorized Records Manager can repeatedly email the exact saved digital destruction certificate from Current Task and Evidence and documents, including after job completion, with recipient/latest-attempt summary and full history, shared retry/busy state, optional-send guidance and no evidence/outcome changes",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2801
+        "start_line": 2823
       },
       "phases": [
         18,
@@ -45383,10 +45433,10 @@
     {
       "id": "DEST-37",
       "kind": "source_requirement_id",
-      "summary": "Physical destruction generates a previewable/downloadable collection preparation report listing all physical/mixed aggregations, grouped by effective current location, with serials, concise identity/classification/medium, differing assigned locations, explicit unknown locations and unique totals; save it as a linked governed record under Generated reports classification",
+      "summary": "Generate a preparation report for preview and download. List each eligible physical or mixed aggregation once with its serial, identity, classification and medium. Group by current address and box. Show different assigned details, missing locations and unique totals. Save the linked governed record under Generated reports classification.",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2802
+        "start_line": 2824
       },
       "phases": [
         19
@@ -45397,7 +45447,7 @@
       "planned_checks": [
         {
           "name": "acceptance::dest_37",
-          "cases": "Root/descendant and digital-parent coverage, location grouping/inheritance/unknowns, differing assigned locations, common/multiple owners, organization and Arabic/English values, unique totals, repeated headers/top-aligned serials/multipage layout, configured destination, retained internal counts/checksums, version history and retry deduplication",
+          "cases": "Roots and descendants, digital parents, shared boxes with unrelated contents, independent inheritance, restricted and missing locations, loose and unplaced items, different boxes at one address, stale reports, common and multiple owners, organization and Arabic/English values, unique totals, repeated headers, serial alignment, page breaks, configured destination, saved counts and checksums, earlier versions, uploaded templates and exact retries",
           "phase_plans": [
             "phase_19"
           ],
@@ -45434,6 +45484,20 @@
             "backend/services/api/disposition/physical.py",
             "templates/disposition/destruction/physical-preparation-report.default.v2.docx",
             "tools/build_physical_report_v2.py"
+          ],
+          "details": "docs/verification/physical-preparation-template.md"
+        },
+        {
+          "phase": 19,
+          "scope": "The version 3 preparation report groups aggregations by current address and box. It shows different assigned details and checks the box codes before storage.",
+          "locations": [
+            "backend/services/api/disposition/document_snapshots.py",
+            "backend/services/api/disposition/template_contract.py",
+            "backend/services/api/disposition/template_engine.py",
+            "backend/services/api/disposition/physical.py",
+            "backend/services/api/disposition/documents.py",
+            "templates/disposition/destruction/physical-preparation-report.default.v3.docx",
+            "tools/build_physical_report_v3.py"
           ],
           "details": "docs/verification/physical-preparation-template.md"
         }
@@ -45482,6 +45546,17 @@
             "backend/services/api/tests/test_disposition_templates.py"
           ],
           "scope": "81-test physical/template regression plus final 11-test presentation run; unique canonical disposable databases created/dropped. English and Arabic-first one-page specimens and every page of a five-page specimen inspected; embedded Changa, repeated headers, serial alignment, distinct owner identity and frozen retry verified."
+        },
+        {
+          "phase": 19,
+          "result": "passed",
+          "run": "physical-preparation-template-20261228",
+          "tests": [
+            "backend/services/api/tests/test_disposition_physical_presentation.py",
+            "backend/services/api/tests/test_disposition_physical.py",
+            "backend/services/api/tests/test_disposition_templates.py"
+          ],
+          "scope": "All 93 tests passed. The tests cover grouped box codes, location inheritance, access limits, a box change during generation, the bilingual PDF, earlier templates and saved reports."
         }
       ],
       "baseline_refs": [
@@ -45491,7 +45566,7 @@
         "medium-vital",
         "concurrency-closure-storage"
       ],
-      "minimum_verification": "Root/descendant and digital-parent coverage, location grouping/inheritance/unknowns, differing assigned locations, common/multiple owners, organization and Arabic/English values, unique totals, repeated headers/top-aligned serials/multipage layout, configured destination, retained internal counts/checksums, version history and retry deduplication"
+      "minimum_verification": "Roots and descendants, digital parents, shared boxes with unrelated contents, independent inheritance, restricted and missing locations, loose and unplaced items, different boxes at one address, stale reports, common and multiple owners, organization and Arabic/English values, unique totals, repeated headers, serial alignment, page breaks, configured destination, saved counts and checksums, earlier versions, uploaded templates and exact retries"
     },
     {
       "id": "DEST-39",
@@ -45499,7 +45574,7 @@
       "summary": "Request and digital certificate use bilingual Arabic-first Changa RTL Word templates stored at the documented repository paths; Records Officers and Records Managers can download and re-upload valid revisions, preserving all versions and artifact provenance, without signatures",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2803
+        "start_line": 2825
       },
       "phases": [
         12,
@@ -45679,7 +45754,7 @@
       "summary": "Destination selection uses the most recently opened still-open root under the configured classification; absence of a suitable root blocks the relevant task and produces warnings on that task and Governance Custody until resolved",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2804
+        "start_line": 2826
       },
       "phases": [
         3,
@@ -45964,7 +46039,7 @@
       "summary": "Each successful proposal execution produces a governed proposal execution report record under Generated reports classification in the latest open root aggregation, linked to the job, review round, and every execution result without overwriting earlier reports",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2805
+        "start_line": 2827
       },
       "phases": [
         15,
@@ -46085,7 +46160,7 @@
       "summary": "Uploaded evidence and generated destruction-job reports are saved as records in the latest open root aggregation under their respective administrator-selected classifications; both classifications belong to the configured scheme and are stored as validated IDs without hardcoded numbers",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2806
+        "start_line": 2828
       },
       "phases": [
         3,
@@ -46370,7 +46445,7 @@
       "summary": "Generated evidence records are outside the destroyed disposition units and survive their destruction",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2809
+        "start_line": 2831
       },
       "phases": [
         11,
@@ -46561,7 +46636,7 @@
       "summary": "Every workflow action and generated artifact is permanently traceable to actor, time, job, review round, membership, reason, and evidence",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2810
+        "start_line": 2832
       },
       "phases": [
         7,
@@ -47584,7 +47659,7 @@
       "summary": "Relationships permit job admission but outside-job aggregation and record links block physical and digital destruction until authorized removal; review-stage removal is only a proposal with an optional individual reason, and execution checks disposition.jobs.manage, relationships.link, and endpoint view access against the approving Records Manager; links within one unit or the same job do not block or require removal; executed removal from either endpoint clears the relationship blocker for both units",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2811
+        "start_line": 2833
       },
       "phases": [
         8,
@@ -47857,7 +47932,7 @@
       "summary": "All four participants may revise or withdraw one another's active proposals in the current review round only during their own open task, preserving the original proposer and every change; proposals make no resource change before final approval, which applies every current active proposal and cannot ignore conflicts or invalid proposals",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2812
+        "start_line": 2834
       },
       "phases": [
         14,
@@ -47973,7 +48048,7 @@
       "summary": "Records Officer preparation/correction and File Administrator, Unit Manager, and Records Manager review forms provide one Review comments field, optional on draft save and routine review, mandatory only on rejection/return for correction; comments are attributed and retained with submissions/decisions; legacy notes and reasons remain readable",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2817
+        "start_line": 2839
       },
       "phases": [
         14,
@@ -48089,7 +48164,7 @@
       "summary": "Final Records Manager approval validates and executes the complete proposal set using every underlying operation's current authorization; execution records the approving Records Manager as actor with actor_type = 'user' while preserving proposers and all proposal changes in history; any validation or execution failure leaves proposals, resources, membership, statuses, and approval unchanged",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2818
+        "start_line": 2840
       },
       "phases": [
         15,
@@ -48242,7 +48317,7 @@
       "summary": "Proposal execution removes every directly or transitively proposal-blocked or non-matching unit before form generation, preserves applied proposals and correct post-removal statuses, and returns an empty resulting job to the Records Officer",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2819
+        "start_line": 2841
       },
       "phases": [
         15,
@@ -48363,7 +48438,7 @@
       "summary": "My tasks is server-paginated, shows only own direct assignments, own claims and actually available unclaimed queue work for every role, labels available queues Unclaimed in the existing Task state column, retains authorized job-based reassignment, uses one Required action column, hides Priority pending its definition, keeps final-execution blocker reasons in job details, opens the correct authorized form, and does not expose protected job or proposal details",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2820
+        "start_line": 2842
       },
       "phases": [
         13,
@@ -48633,7 +48708,7 @@
       "summary": "One eligible person atomically claims a shared role task; loss of eligibility returns it to the queue; release and reassignment preserve work and permanently identify every claimant and actor",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2821
+        "start_line": 2843
       },
       "phases": [
         13,
@@ -48832,7 +48907,7 @@
       "summary": "The common workspace presents current job facts, workflow progress, paginated aggregations with distinct assigned classification, effective-rule source and local-override indicator, attributed proposals, task-specific actions, evidence, and history; asynchronous work remains visible after navigation and notifies only on completion, failure, or required action",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2822
+        "start_line": 2844
       },
       "phases": [
         13,
@@ -49072,7 +49147,7 @@
       "summary": "Destruction proposal tables enforce proposal-type payloads, target scope, optional governance-proposal reasons, optional proposed-removal reasons, proposer attribution, hold membership, withdrawal, execution, and immutable effects, including creation and removal of named aggregation relationships; optional submission comments are retained by review round",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2823
+        "start_line": 2845
       },
       "phases": [
         14,
@@ -49186,7 +49261,7 @@
       "summary": "External decisions retain separate historical rows per request/review round; physical confirmation retains one immutable row per job; both preserve required evidence, actor/time, never-reused applicable identifiers, and atomic governed-record creation",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2824
+        "start_line": 2846
       },
       "phases": [
         17,
@@ -49331,7 +49406,7 @@
       "summary": "Destruction runs, unit progress, and manifests support idempotent bounded work, one running execution per job, irreversible successful units, approved proof fields, and no retained content or prohibited derivatives",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2825
+        "start_line": 2847
       },
       "phases": [
         21
@@ -49434,7 +49509,7 @@
       "summary": "Reminder checkpoints prevent duplicates independently of message retention, and reminder interval and evidence destination use validated existing configuration rather than ungoverned job text",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2826
+        "start_line": 2848
       },
       "phases": [
         18
@@ -49519,7 +49594,7 @@
       "summary": "New Standard destruction jobs require a nearest effective File Administrator role and the owning unit's own managing role, each currently assigned to an active person; creation is disabled and rejected otherwise. For existing jobs, Wathiq uses the nearest configured `org_units.file_administrator_role_id` from the owning unit and its ancestors without changing job ownership; no configured role means the stage is visibly skipped, while a configured but unusable role blocks routing; role inheritance never grants access to the job's records",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2827
+        "start_line": 2849
       },
       "phases": [
         13,
@@ -87266,8 +87341,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "6.5.1 Bulk proposal and membership actions (approved 4 November 2026)",
-        "start_line": 1040,
-        "end_line": 1094,
+        "start_line": 1041,
+        "end_line": 1095,
         "sha256": "d6d8e301021d385c587512d9c3ea854b54e80d5261c5555354b4ebf1f8e95a22"
       },
       "phases": [
@@ -87388,7 +87463,7 @@
       "summary": "Bulk disposition actions under destruction-process.md section 6.5.1",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 3083
+        "start_line": 3105
       },
       "phases": [
         9,
@@ -87740,8 +87815,8 @@
       "source": {
         "path": "specs/destruction-process.md",
         "heading": "5.1.1 Suggested owner when creating from selected roots",
-        "start_line": 2872,
-        "end_line": 2995,
+        "start_line": 2894,
+        "end_line": 3017,
         "sha256": "c669acd52e62229e584d61d46e7970bd000ee653a7eb12ed69c83152d1ab6fb3"
       },
       "phases": [
@@ -88218,7 +88293,7 @@
       "summary": "File Administrator and Unit Manager completion permits redacted related resources without executing or endorsing hidden proposal effects; current claim, role, root access, version and stage checks remain mandatory, and final Records Manager approval validates the complete active set with current access and execution authority",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2813
+        "start_line": 2835
       },
       "phases": [
         13,
@@ -88298,7 +88373,7 @@
       "summary": "Every completed stage identifies the actual next task recipient or shared queue in the user's language; automatic work and final completion are distinguished, queued/failed work never falsely reports completion, and abandoned pages do not notify",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2814
+        "start_line": 2836
       },
       "phases": [
         13,
@@ -88424,7 +88499,7 @@
       "summary": "Completing a task returns to My Tasks after the localized handoff confirmation, except Records Manager approval document verification, digital progress and final completion/certificate views; failures and draft saves stay put, committed approval with pending documents opens document recovery without reexecution, and job overviews retain their context",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2815
+        "start_line": 2837
       },
       "phases": [
         15,
@@ -88518,7 +88593,7 @@
       "summary": "Final approval confirmation shows complete saved active counts by type, no expandable list, explicit apply button and no-destruction explanation, plus accurate or conditional next steps; Cancel is read-only and final validation remains atomic",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2816
+        "start_line": 2838
       },
       "phases": [
         15,
@@ -88587,7 +88662,7 @@
       "summary": "Request v2 uses configurable organization/Records Unit contacts and approving-Manager language policy, omits internal fields, shows whole-job record-originated year bounds and an root-aggregation-per-row section with subtree years/counts, classification and assigned physical/mixed location; issued documents and v1 defaults remain unchanged",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2799
+        "start_line": 2821
       },
       "phases": [
         12,
@@ -88655,7 +88730,7 @@
       "summary": "Concise bilingual certificate shows the prominent organization, approval statement with job/destruction numbers and actual digital completion date, participating Officer/reviewers/Manager and their organizational units, and generation date; omit aggregation listing and repeated request details; retain permanent proof and request linkage internally; issued PDFs remain unchanged",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2807
+        "start_line": 2829
       },
       "phases": [
         12,
@@ -88722,7 +88797,7 @@
       "summary": "Preserve destroyed aggregation/record numbers and titles in their original read-only rows; authorized governance users search terminal disposition statuses through ordinary status filters, with current access and clearance enforced; other users receive no terminal results or counts, including forged/saved filters; destroyed results open retained metadata only",
       "source": {
         "path": "specs/destruction-process.md",
-        "start_line": 2808
+        "start_line": 2830
       },
       "phases": [
         10,
@@ -99506,6 +99581,19 @@
       ],
       "details": "docs/database-collation.md",
       "scope": "Verified archive locale preservation and rejection of missing metadata on November 25. The linked provisioning guide records the earlier libc and ICU measurements."
+    },
+    "physical-preparation-template-20261228": {
+      "result": "passed",
+      "date": "2026-12-28",
+      "scope": "All 93 tests passed. The tests cover grouped box codes, location inheritance, access limits, a box change during generation, the bilingual PDF, earlier templates and saved reports.",
+      "tests": [
+        "backend/services/api/tests/test_disposition_physical_presentation.py",
+        "backend/services/api/tests/test_disposition_physical.py",
+        "backend/services/api/tests/test_disposition_templates.py"
+      ],
+      "evidence": "docs/verification/physical-preparation-template.md",
+      "database_cleanup": "The runner created a unique disposable database for each run and dropped it after use.",
+      "template_sha256": "16b7f9fde2f18ae1ad9f2f80380a74b7a64741a4ded83380ac33dcc3fc9a827c"
     }
   },
   "removed_setting": {

@@ -52,6 +52,8 @@ PHYSICAL_PRESENTATION_FIELDS = {
 PHYSICAL_PRESENTATION_ROWS = {
     'aggregation.serial_number': ('تسلسل', 'No.'),
     'aggregation.collection_group': ('موقع الجمع', 'Collection location'),
+    'aggregation.current_box': ('الصندوق الحالي', 'Current box'),
+    'aggregation.assigned_box': ('الصندوق المعيّن', 'Assigned box'),
     'aggregation.medium': ('الوسيط', 'Medium'),
     'aggregation.assigned_note': ('الموقع المعيّن المختلف', 'Different assigned location'),
     'aggregation.owner_note': ('الوحدة التنظيمية المالكة', 'Owning organizational unit'),
@@ -120,7 +122,7 @@ CONTRACTS = {
             'aggregation.assigned_location': ('الموقع المعيّن', 'Assigned location'),
         }),)),
     'physical_preparation_report': Contract(
-        'physical-preparation-report.default.v2.docx', 'تقرير التحضير للإتلاف المادي', 'Physical destruction preparation report',
+        'physical-preparation-report.default.v3.docx', 'تقرير التحضير للإتلاف المادي', 'Physical destruction preparation report',
         {**JOB, **PHYSICAL_PRESENTATION_FIELDS, 'report.version': ('إصدار التقرير', 'Report version'),
          'membership.checksum': ('بصمة العضوية', 'Membership checksum'),
          'classification.totals': ('إجماليات مجموعات التصنيف دون تكرار', 'Classification group totals without double counting'),

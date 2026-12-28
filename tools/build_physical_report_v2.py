@@ -82,11 +82,12 @@ def main():
         paragraph_object.paragraph_format.space_before=Pt(0)
         paragraph_object.paragraph_format.line_spacing=Pt(max(sizes or [10])*1.4)
     package=BytesIO();doc.save(package)
-    with ZipFile(package) as source,ZipFile(directory/c.filename,'w',ZIP_DEFLATED) as out:
+    target=directory/'physical-preparation-report.default.v2.docx'
+    with ZipFile(package) as source,ZipFile(target,'w',ZIP_DEFLATED) as out:
         for name in source.namelist():
             info=ZipInfo(name,date_time=(1980,1,1,0,0,0));info.compress_type=ZIP_DEFLATED
             out.writestr(info,source.read(name))
-    print(directory/c.filename)
+    print(target)
 
 
 if __name__=='__main__':main()

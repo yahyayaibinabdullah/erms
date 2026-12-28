@@ -6,9 +6,13 @@ as required by the implementation plan. Recovery, digital execution and final
 completion retain Phases 20–22 as their owners. No persistent database was
 changed and no commit was created.
 
-The collection-report presentation was subsequently revised by user approval
-on 2 November 2026. Current location grouping, concise rows and printed totals
-are defined in destruction §14.1 and documented in
+The version 3 preparation report groups the listed aggregations by current
+address and then by box code. Read the bold box code under the current
+address. Smaller text gives the assigned details if they differ. Collect
+only the listed aggregations. Leave the other contents in the box.
+The authorization check before physical destruction still applies.
+See [destruction §14.1](../specs/destruction-process.md#141-physical-destruction-preparation-report)
+and
 [the updated template verification](verification/physical-preparation-template.md).
 The original phase evidence below remains a historical acceptance record.
 

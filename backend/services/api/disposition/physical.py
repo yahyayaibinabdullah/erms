@@ -27,7 +27,7 @@ def generate_report(c,*,job_id,expected_version,command_id,acting_role_id,settin
         snapshot=document_snapshots.preparation_snapshot(c,job_id,report_version=version,generated_at=at,settings=settings)
     def recheck(x):
         x.execute('SELECT disposition_private.lock_request_facts(%s)',(job_id,))
-        if document_snapshots.capture(x,job_id)!=snapshot['source']:invalid('disposition_physical_report_stale')
+        if document_snapshots.capture(x,job_id,include_boxes=True)!=snapshot['source']:invalid('disposition_physical_report_stale')
         if x.execute('SELECT 1 FROM disposition_physical_confirmations WHERE job_id=%s',(job_id,)).fetchone():invalid('disposition_physical_stage_invalid')
     return documents.generate(c,job_id=job_id,expected_version=expected_version,kind='physical_preparation_report',snapshot=snapshot,command_id=command_id,acting_role_id=acting_role_id,
       reason='Store physical destruction preparation report',preview=preview or (prior['payload']['preview'] if prior else artifacts.destination(c,job_id,'physical_preparation_report')),

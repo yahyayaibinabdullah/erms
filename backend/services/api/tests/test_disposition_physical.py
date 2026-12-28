@@ -202,17 +202,70 @@ def test_concurrent_relationship_commit_is_seen_before_authorizing_work(client):
         assert future.result(timeout=10)=='disposition_physical_blocked'
 
 
-def test_location_change_during_render_rejects_stale_report_without_record(client,monkeypatch):
+def collection_boxes(c,root):
+    from .physical_storage_fixture import shelves
+    (shelf,address),=shelves(c,'SH01')
+    site=c.execute('SELECT site_id FROM spaces WHERE id=%s',(shelf,)).fetchone()['site_id']
+    boxes=[c.execute('INSERT INTO physical_boxes(site_id) VALUES(%s) RETURNING id,code',(site,)).fetchone()
+           for _ in range(2)]
+    c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Collection test',true)")
+    c.execute('UPDATE physical_boxes SET current_space_id=%s,assigned_space_id=%s WHERE site_id=%s',(shelf,shelf,site))
+    c.execute('''UPDATE aggregations SET current_space_id=%s,assigned_space_id=%s,current_box_id=%s,assigned_box_id=%s
+                 WHERE id=%s''',(shelf,shelf,boxes[0]['id'],boxes[0]['id'],root))
+    return site,shelf,address,boxes
+
+
+def test_report_uses_each_location_source_and_hides_restricted_boxes(client):
+    from .test_phase7_mutation_authorization import _grant_principal
+    from backend.services.api.disposition.document_snapshots import capture
+    _,admin=_grant_principal({'spaces.administer'})
+    with db() as c:
+        job,root,mgr,_=approved(c)
+        site,shelf,address,(home,other)=collection_boxes(c,root)
+        child=c.execute('SELECT id FROM aggregations WHERE parent_aggregation_id=%s',(root,)).fetchone()['id']
+        c.execute('UPDATE aggregations SET current_space_id=%s,current_box_id=%s WHERE id=%s',(shelf,other['id'],child))
+        c.commit();actor(c)
+        saved=report(c,job,mgr)
+        snapshot=artifacts.document(c,job['id'],saved['id'])['provenance']['snapshot']
+        rows=snapshot['aggregations']
+        assert len(rows)==3 and all(r['aggregation.current_location']==address for r in rows)
+        assert all(r['aggregation.assigned_box']==home['code'] for r in rows)
+        assert [r['aggregation.current_box'] for r in rows]==[home['code'],other['code'],other['code']]
+        assert rows[0]['aggregation.assigned_note']=='—'
+        assert all(address in r['aggregation.assigned_note'] for r in rows[1:])
+        c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Unpack',true)")
+        c.execute('UPDATE aggregations SET current_box_id=NULL WHERE id=%s',(child,))
+        items=capture(c,job['id'],include_boxes=True)['aggregations']
+        assert all(a['current_box'] is None and a['assigned_box']==home['code'] for a in items if a['id']!=root)
+        pending=c.execute('INSERT INTO physical_boxes(site_id) VALUES(%s) RETURNING id,code',(site,)).fetchone()
+        c.execute('UPDATE aggregations SET current_space_id=NULL,current_box_id=%s WHERE id=%s',(pending['id'],child))
+        items=capture(c,job['id'],include_boxes=True)['aggregations']
+        assert all(a['current_location']=='Awaiting box placement' and a['current_box']==pending['code']
+                   and a['assigned_box']==home['code'] for a in items if a['id']!=root)
+        assert artifacts.document(c,job['id'],saved['id'])['provenance']['snapshot']==snapshot
+        c.execute("INSERT INTO space_site_grants(site_id,role_id,permission_code) VALUES(%s,%s,'spaces.administer')",(site,admin))
+        c.execute('DELETE FROM space_site_grants WHERE site_id=%s AND role_id=1',(site,))
+        items=capture(c,job['id'],include_boxes=True)['aggregations']
+        assert all(a[k] is None for a in items for k in ('current_box','assigned_box','current_location','assigned_location'))
+
+
+@pytest.mark.parametrize('change',['address','box'])
+def test_location_change_during_render_rejects_stale_report_without_record(client,monkeypatch,change):
     from tools.preview_disposition import preview_pdf
     with db() as c:
         job,root,mgr,_=approved(c)
+        if change=='box':
+            _,_,_,(_,other_box)=collection_boxes(c,root)
         before=c.execute('SELECT count(*) n FROM records').fetchone()['n'];c.commit();actor(c)
         def render(*args):
             with db() as other:
                 actor(other);other.execute("SELECT set_config('app.location_change_authorized','authorized',true)")
                 from .physical_storage_fixture import shelves
-                (shelf,_),=shelves(other,"SH02")
-                other.execute("UPDATE aggregations SET assigned_space_id=%s WHERE id=%s",(shelf,root))
+                if change=='box':
+                    other.execute("UPDATE aggregations SET current_box_id=%s WHERE id=%s",(other_box['id'],root))
+                else:
+                    (shelf,_),=shelves(other,"SH02")
+                    other.execute("UPDATE aggregations SET assigned_space_id=%s WHERE id=%s",(shelf,root))
             return preview_pdf(),{}
         monkeypatch.setattr(documents.engine,'render',render)
         with pytest.raises(HTTPException) as error,c.transaction():report(c,job,mgr)
@@ -365,7 +418,12 @@ def test_confirmation_releases_only_the_destroyed_box_members(client,terminate):
         if not terminate:
             ok(handle_loan(client,line,"dispatch",taken_to="Protected delivery address"))
         c.commit();actor(c)
-        report(c,job,mgr);claim(c,job);c.commit();actor(c)
+        saved=report(c,job,mgr)
+        snapshot=artifacts.document(c,job['id'],saved['id'])['provenance']['snapshot']
+        assert len(snapshot['aggregations'])==3
+        assert all(item['id']!=other for item in snapshot['source']['aggregations'])
+        assert all(row['aggregation.assigned_box']==box['code'] for row in snapshot['aggregations'])
+        claim(c,job);c.commit();actor(c)
         key=uuid4()
         confirmation(c,job,mgr,key);c.commit();actor(c)
         assert not client.get(requests+"/selectors/items",params={"selected":root}).json()["items"]

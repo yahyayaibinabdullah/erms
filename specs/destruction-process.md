@@ -4,13 +4,14 @@
 **Approved:** 12 October 2026
 **Prepared:** 7 October 2026
 **Project:** ERMS / Wathiq
-**Revision:** 1.26
-**Amendment approved:** 9 November 2026
+**Revision:** 1.27
+**Amendment approved:** 28 December 2026
 
 ## Revision history
 
 | Revision | Date | Summary |
 | --- | --- | --- |
+| 1.27 | 28 December 2026 | Show the box code below the current address in the version 3 preparation report. Keep items in the same box together. Show a different assigned address or box as secondary information. |
 | 1.26 | 9 November 2026 | Make final certificate completion a Records Manager queue task initially claimed by the destruction Manager, with authorized handover/release and claimant-only completion |
 | 1.25 | 9 November 2026 | Show digital progress only after an execution request, remove duplicate My Tasks controls from progress cards and use stage-specific digital claim guidance |
 | 1.24 | 9 November 2026 | Make My Tasks personal: own direct assignments, own claims and available unclaimed queues only; retain job-based task management and use a plain Unclaimed state label |
@@ -1940,15 +1941,33 @@ and digital certificate generation and completes using the physical certificate.
 
 On entering the physical destruction step, Wathiq generates a
 **Physical destruction preparation report** to support collecting and preparing
-the physical material. It lists every physical or mixed aggregation in the
-job's current disposition units, including descendant aggregations. The approved
-collection layout groups rows by their effective **current collection location**.
-Locations are existing free-text values: do not infer a room/shelf hierarchy.
-Missing current locations form a final **Locations to verify** group and say
-**Current location not recorded**. An assigned location is shown as secondary
-information only when recorded and different from the current location; it must
-never stand in for a missing current location. Existing location inheritance
-rules continue to apply.
+the physical material. List each physical or mixed aggregation that still needs
+physical handling in the current disposition units. Include descendants.
+Print one row per aggregation. Tell staff in Arabic and English to collect
+only the listed aggregations for destruction. Leave other contents in the box.
+The report does not replace the authorization check in Section 14.2.
+
+In the version 3 default, apply these rules.
+
+1. Get the effective current and assigned locations independently. For each
+   location, get the box from the same source aggregation. A direct location
+   without a box stops box inheritance for that location. Apply the existing
+   access rules to both the address and the box code.
+2. Group the rows by the full current address. At each address, keep the
+   rows for each current box together in box code order. Put loose items last
+   at that address. Within each group, sort by classification code and then
+   by aggregation number. Keep the serial numbers continuous.
+3. Print the current box code in bold below the current address. Omit the
+   line if there is no visible box. Use the printed code, such as
+   `BX000004`, and the full space address. Never print internal IDs.
+   For a visible box that awaits placement, show **Awaiting box placement**
+   and its code. Put missing current locations in the final **Locations to
+   verify** group. Show **Current location not recorded** for each such row.
+4. If the assigned address or box differs, show the available assigned
+   address and box code in smaller type. This includes a different box
+   at the same address. Omit the assigned block when the two pairs match
+   or no assigned location is visible. Never use the assigned location or
+   box to fill a missing current value.
 
 Show the organization prominently using the Disposition organization override
 or localized root-unit fallback and the same values-language setting as the
@@ -1956,8 +1975,8 @@ destruction request. The compact header contains the human job number, report
 generation time in the configured working timezone and report version. Show a
 common owning unit once; where units differ, show the owner on each aggregation.
 The three-column list contains a running serial number, aggregation number and
-title with smaller classification code/medium, and the current location with
-any differing assigned location. Use the established Arabic medium terminology
+title with smaller classification code/medium, and the location and box
+details specified above. Use the established Arabic medium terminology
 مادي and هجين. Do not add manual collection checkboxes.
 
 Print one concise totals line with the number of physical/mixed aggregations to
@@ -1985,12 +2004,13 @@ The report is also automatically saved as a governed
 record in the latest open root aggregation under the configured **Generated
 reports classification**, with links to the job and report version under
 Section 17.2. It is a generated report, not uploaded destruction evidence.
-Generation and storage retain the membership and location/count snapshot used
-for that version in job history. Retries must not create duplicate report
-records for the same generation.
+Keep the membership, full addresses, box codes and counts for each version
+in the saved snapshot. Check these values again before storage. If an item
+changes boxes during generation, reject the stale report even if its address
+did not change. An exact retry returns the saved report.
 
 Before collecting the material, the Records Manager may regenerate the
-preparation report using current membership, locations, and counts. Each
+preparation report using current membership, locations, box codes and counts. Each
 regeneration is a new PDF report version saved under Generated reports
 classification; earlier versions and their snapshots remain in job history.
 
@@ -2434,12 +2454,14 @@ Microsoft Word `.docx` templates:
 - `templates/disposition/destruction/request-for-destruction.default.v2.docx` (current working draft; consolidate as v1 and remove superseded request drafts when approved by the owner);
 - `templates/disposition/destruction/digital-destruction-certificate.default.v1.docx`.
 - `templates/disposition/destruction/proposal-execution-report.default.v1.docx`;
-- `templates/disposition/destruction/physical-preparation-report.default.v1.docx`.
+- `templates/disposition/destruction/physical-preparation-report.default.v3.docx`.
 
-An adjacent README must define the placeholders and repeating summary row.
-These are planned repository defaults, not a folder for runtime user uploads.
-This specification does not authorize creating the files or implementing
-template generation or upload controls yet.
+The adjacent README defines the placeholders and the repeating rows.
+Keep uploads separate from repository files. The preparation row accepts
+`{{aggregation.current_box}}` and `{{aggregation.assigned_box}}` as optional
+code fields. Use the version 3 default for new reports when no uploaded
+revision applies. Retain versions 1 and 2, earlier snapshots and issued PDFs.
+Do not replace an organization's uploaded template.
 
 All four templates are bilingual Arabic and English, with Arabic-first layout,
 right-to-left Arabic paragraphs and tables, left-to-right English paragraphs
@@ -2799,7 +2821,7 @@ Verify server-paged count freshness and English/LTR and Arabic/RTL guidance.
 | DEST-46 | Request v2 uses configurable organization/Records Unit contacts and approving-Manager language policy, omits internal fields, shows whole-job record-originated year bounds and an root-aggregation-per-row section with subtree years/counts, classification and assigned physical/mixed location; issued documents and v1 defaults remain unchanged | Presentation/settings, language, inheritance, date timezone/empty scope, concurrent-change rejection, retained-default download and real multipage PDF/layout verification |
 | DEST-35 | Request forms show the configured authority name, default Sharjah Archives; an authorized Records Manager or the assigned Records Officer can repeatedly email the exact generated form to the configured authority address through SMTP, with truthful per-attempt status and permanent attributed history | Default/configured authority form rendering, recipient display and validation, task authorization, exact attachment/version, deliberate resend, same-submission retry deduplication, missing configuration, SMTP success/failure/unknown outcomes, no unsupported inbox-delivery claim, secret-safe errors, navigation/status persistence, settings-change history isolation, and no workflow advancement tests |
 | DEST-36 | An authorized Records Manager can repeatedly email the exact saved digital destruction certificate from Current Task and Evidence and documents, including after job completion, with recipient/latest-attempt summary and full history, shared retry/busy state, optional-send guidance and no evidence/outcome changes | Current authority, same exact saved attachment and SMTP configuration, cross-tab uncertain retry deduplication, deliberate resends, missing configuration, status/recipient freshness, lazy bounded history, visible pending polling/abandonment, localization/RTL, no automatic send or completion dependency, and secret-safe attributed audit |
-| DEST-37 | Physical destruction generates a previewable/downloadable collection preparation report listing all physical/mixed aggregations, grouped by effective current location, with serials, concise identity/classification/medium, differing assigned locations, explicit unknown locations and unique totals; save it as a linked governed record under Generated reports classification | Root/descendant and digital-parent coverage, location grouping/inheritance/unknowns, differing assigned locations, common/multiple owners, organization and Arabic/English values, unique totals, repeated headers/top-aligned serials/multipage layout, configured destination, retained internal counts/checksums, version history and retry deduplication |
+| DEST-37 | Generate a preparation report for preview and download. List each eligible physical or mixed aggregation once with its serial, identity, classification and medium. Group by current address and box. Show different assigned details, missing locations and unique totals. Save the linked governed record under Generated reports classification. | Roots and descendants, digital parents, shared boxes with unrelated contents, independent inheritance, restricted and missing locations, loose and unplaced items, different boxes at one address, stale reports, common and multiple owners, organization and Arabic/English values, unique totals, repeated headers, serial alignment, page breaks, configured destination, saved counts and checksums, earlier versions, uploaded templates and exact retries |
 | DEST-39 | Request and digital certificate use bilingual Arabic-first Changa RTL Word templates stored at the documented repository paths; Records Officers and Records Managers can download and re-upload valid revisions, preserving all versions and artifact provenance, without signatures | Default-file existence, required placeholders and repeat-row coverage, DOCX validity, complete bilingual generation, multi-page RTL/LTR render and Changa checks, no signature blocks, both-role authorization and other-role denial, invalid-upload rejection, revision retention/download, user audit attribution, and generated-artifact template-version linkage tests |
 | DEST-38 | Destination selection uses the most recently opened still-open root under the configured classification; absence of a suitable root blocks the relevant task and produces warnings on that task and Governance Custody until resolved | Opening-date ordering, closed/child/wrong-classification exclusion, both destination types, upload/corrective-upload/report/digital-certificate task blocking, no fallback or false completion, task and custody warnings, and destination recheck/warning clearance tests |
 | DEST-34 | Each successful proposal execution produces a governed proposal execution report record under Generated reports classification in the latest open root aggregation, linked to the job, review round, and every execution result without overwriting earlier reports | Complete proposal-result coverage, configured report destination, governed-record and job/round linkage, execution actor and proposer attribution, change-history references, per-round report retention, and retry deduplication tests |

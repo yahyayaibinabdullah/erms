@@ -1,9 +1,60 @@
-# Physical preparation collection report — 2 November 2026
+# Physical preparation collection report
+
+## Version 3 — 28 December 2026
+
+[Destruction §14.1 and DEST-37](../../specs/destruction-process.md#141-physical-destruction-preparation-report)
+specify how to collect items from a box. See the
+[editable Word template](../../templates/disposition/destruction/physical-preparation-report.default.v3.docx),
+[instructions for custom templates](../../templates/disposition/destruction/README.md#physical-destruction-preparation-report)
+and [bilingual example PDF](physical-preparation-template/box-locations-v3.pdf).
+
+The example uses test data. Rows 1 and 2 are in **BX000004**. Row 3 is in
+**BX000005** at the same address. Its assigned box is **BX000002**. Row 4
+has no box. Row 5 has an assigned box but no recorded current location.
+Staff must verify its location before collection.
+
+| Requirement | Implementation | Regression check |
+| --- | --- | --- |
+| Use full addresses and visible box codes | `document_snapshots.capture` uses the source of each effective location. It checks access to each location before it includes a code. | `test_report_uses_each_location_source_and_hides_restricted_boxes` covers inherited, separate, loose, unplaced and restricted items. |
+| Collect only the listed items | `collection_rows` sorts the job members by current address, box, classification and aggregation number. The report never adds the other contents of a box. | `test_confirmation_releases_only_the_destroyed_box_members` checks that an unrelated aggregation in the same box stays out of the report. |
+| Show the current box in bold. Show different assigned details in smaller type. | `template_contract` defines both codes. `template_engine.collection_heading` removes unused lines. | `test_v3_groups_boxes_and_prints_only_different_homes` checks English, Arabic and bilingual rows. `test_real_multipage_pdf_repeats_headers_and_preserves_every_aggregation_once` checks the PDF. |
+| Reject changes during generation | `physical.generate_report` checks the saved source again before storage. | `test_location_change_during_render_rejects_stale_report_without_record` covers an address change and a move between boxes at one address. |
+| Keep earlier templates and issued reports | `documents` checks the default file against the manifest and keeps the latest upload active. | `test_preparation_template_rebuild_and_earlier_organization_revision` checks the build and downloads. The presentation tests also fill earlier layouts and check exact retries. |
+
+`tools/build_physical_report_v3.py` changes only the main document part of
+the version 2 package. The version 3 SHA-256 is
+`16b7f9fde2f18ae1ad9f2f80380a74b7a64741a4ded83380ac33dcc3fc9a827c`.
+LibreOffice Writer produced the one-page example and a four-page test with
+20 long bilingual titles. Visual checks covered all pages, the box codes,
+intact rows, repeated headers, continuous serials and totals. The PDF check
+verified the embedded Changa fonts.
+
+The final run passed all 93 tests in 329.20 seconds. The test client gave
+two deprecation warnings. The first run included a test that expected the
+bilingual missing-location message on one line. The test now checks both
+language lines before the assigned details. The runner created and removed
+a separate PostgreSQL database for each run.
+
+To repeat the checks, run this command from the repository root.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/run_disposable_acl_tests.py \
+  backend/services/api/tests/test_disposition_physical_presentation.py \
+  backend/services/api/tests/test_disposition_physical.py \
+  backend/services/api/tests/test_disposition_templates.py
+```
+
+The project baseline check still reports 226 findings outside the destruction
+specification. The list of findings is the same as before this revision.
+The separate evidence check still lists six findings for DISP-43 and
+DISP-S11.1. The changed destruction requirements pass both checks.
+
+## Version 2 evidence — 2 November 2026
 
 The user approved the **By collection location** mockup. Destruction §14.1 /
 DEST-37 now specifies this layout. No manual collection checkboxes were selected.
 
-## Requirement and implementation
+### Requirement and implementation
 
 | Approved behavior | Implementation and verification |
 | --- | --- |
@@ -20,7 +71,7 @@ matches `defaults.json` exactly. The v2 checksum is
 Retained v1 remains
 `8afe1ebaa45c87ee05993a64fec8aa4d358101ecc8aa5fe2d5199c9d11d06354`.
 
-## Render evidence
+### Render evidence
 
 All page PNGs were inspected after the final layout changes using the bundled
 LibreOffice and Documents renderer. Five sample rows fit on one A4 page in
@@ -40,7 +91,7 @@ The renderer was the bundled `LibreOfficeDev.app/Contents/MacOS/soffice`.
 repository's static Changa font to that bundled renderer. No font installation
 or persistent environment change was required.
 
-## Verification and local deployment
+### Verification and local deployment
 
 The focused physical presentation, physical workflow and controlled-template
 regression run passed **81 tests** in a freshly created canonical disposable

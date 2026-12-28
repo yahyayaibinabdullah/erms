@@ -188,10 +188,18 @@ def collection_heading(template_row,clone,data,previous_group):
     aggregation; normal repeating column headers continue across page breaks.
     """
     marker='{{aggregation.collection_group}}'
+    optional={'aggregation.assigned_note','aggregation.owner_note','aggregation.current_box','aggregation.assigned_box'}
     for p in paragraphs(clone):
         text=paragraph_text(p).strip()
-        if text in ('{{aggregation.assigned_note}}','{{aggregation.owner_note}}') and data.get(TOKEN.findall(text)[0])=='—':
-            p.getparent().remove(p)
+        token=TOKEN.fullmatch(text)
+        if token and token[1] in optional:
+            key=token[1]
+            if data.get(key)=='—' or (key=='aggregation.assigned_box' and data.get('aggregation.assigned_note')=='—'):
+                parent=p.getparent()
+                if parent.tag==W+'tc' and len(parent.findall('w:p',NS))==1:
+                    _replace(p,{key:''})
+                else:
+                    parent.remove(p)
         elif text==marker:
             p.getparent().remove(p)
             value=data.get('aggregation.collection_group')

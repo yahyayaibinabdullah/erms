@@ -70,11 +70,15 @@ def test_different_owning_units_with_identical_names_are_not_collapsed():
     assert owner is None and all(r['aggregation.owner_note']=='Owning organizational unit: Records Unit' for r in rows)
 
 
-def test_v2_group_headers_repeat_columns_and_top_align_data_preserving_v1():
+@pytest.mark.parametrize('version',['v2','v3'])
+def test_group_headers_repeat_columns_and_top_align_data_preserving_v1(version):
     snapshot=sample('physical_preparation_report')
     rows,_,_,_=s.collection_rows(collection_source(),'en')
+    if version=='v2':
+        for row in rows:
+            del row['aggregation.current_box'],row['aggregation.assigned_box']
     snapshot['aggregations']=rows
-    filled=e.fill(documents.default('physical_preparation_report')['content'],'physical_preparation_report',snapshot,MAXIMUM)
+    filled=e.fill(documents.default('physical_preparation_report',version)['content'],'physical_preparation_report',snapshot,MAXIMUM)
     with ZipFile(BytesIO(filled)) as archive:tree=etree.fromstring(archive.read('word/document.xml'))
     # Location headings span all three columns, appear once, and stay with their first row.
     heads=tree.xpath('//w:tc[w:tcPr/w:gridSpan]',namespaces=e.NS)
@@ -92,7 +96,61 @@ def test_v2_group_headers_repeat_columns_and_top_align_data_preserving_v1():
     retained=documents.default('physical_preparation_report','v1')
     assert retained['reference'].startswith('default.v1:')
     e.fill(retained['content'],'physical_preparation_report',legacy,MAXIMUM)
-    assert documents.default('physical_preparation_report')['reference'].startswith('default.v2:')
+    assert documents.default('physical_preparation_report')['reference'].startswith('default.v3:')
+
+
+@pytest.mark.parametrize('language',['en','ar','bilingual'])
+def test_v3_groups_boxes_and_prints_only_different_homes(language):
+    source=collection_source()
+    _,first,second,third,loose,missing=source['aggregations']
+    first.update(current_box='BX000002',assigned_box='BX000002')
+    second.update(current_box='BX000001',assigned_box='BX000003')
+    third.update(current_location='Store A',current_box='BX000002',assigned_location='Store A',assigned_box='BX000004')
+    loose.update(current_location='Store A',assigned_location='Store A')
+    missing.update(assigned_location='Store B',assigned_box='BX000005')
+    rows,_,_,_=s.collection_rows(source,language)
+    assert [r['aggregation.identifier'] for r in rows]==['A/003','A/002','A/004','A/005','A/006']
+    assert [r['aggregation.serial_number'] for r in rows]==[1,2,3,4,5]
+    assert rows[1]['aggregation.assigned_box']=='BX000002'
+    kind='physical_preparation_report'
+    snapshot=sample(kind)
+    snapshot['fields']['report.language']=language
+    snapshot['aggregations']=rows
+    content=e.fill(documents.default(kind)['content'],kind,snapshot,MAXIMUM)
+    with ZipFile(BytesIO(content)) as archive:
+        tree=etree.fromstring(archive.read('word/document.xml'))
+    text=e.paragraph_text(tree)
+    assert 'Collect only the listed aggregations' in text and 'اجمع الملفات المدرجة فقط' in text
+    cells=tree.xpath('//w:tbl[last()]/w:tr[count(w:tc)=3 and not(w:trPr/w:tblHeader)]/w:tc[last()]',namespaces=e.NS)
+    lines=[[e.paragraph_text(p) for p in e.paragraphs(cell)] for cell in cells]
+    assert lines[0][:2]==['Store A','BX000001'] and lines[0][-1]=='BX000003'
+    assert 'Store B' in lines[0][2]
+    assert lines[1]==['Store A','BX000002']
+    assert lines[2][:2]==lines[1] and 'Store A' in lines[2][2] and lines[2][-1]=='BX000004'
+    assert lines[3]==['Store A']
+    unknown=s.wording('الموقع الحالي غير مسجّل / Current location not recorded',language).split(' / ')
+    assert lines[4][:len(unknown)]==unknown
+    assert 'Store B' in lines[4][-2] and lines[4][-1]=='BX000005'
+    assert '—' not in text and '{{' not in text
+    assert cells[0].find('w:p[2]/w:r/w:rPr/w:b',e.NS) is not None
+    assert cells[0].find('w:p[last()]/w:r/w:rPr/w:b',e.NS) is None
+
+
+def test_preparation_template_rebuild_and_earlier_organization_revision():
+    from tools.build_physical_report_v3 import build
+    from .test_disposition_templates import setup,revise
+    kind='physical_preparation_report'
+    current=documents.default(kind)
+    assert e.parts(build(),MAXIMUM)==e.parts(current['content'],MAXIMUM)
+    with db() as c:
+        job=setup(c)
+        old=documents.default(kind,'v2')
+        uploaded=revise(c,job,kind,content=old['content'])
+        assert documents.current(c,kind)['reference']==uploaded['reference']
+        for version in ('v1','v2','v3'):
+            default=documents.default(kind,version)
+            assert documents.download(c,job['id'],kind,default['reference'])['content']==default['content']
+        assert documents.current(c,kind)['content']==old['content']
 
 
 @pytest.mark.parametrize('language,direction',[('en','0'),('ar','1'),('bilingual','1')])
@@ -110,6 +168,7 @@ def test_real_multipage_pdf_repeats_headers_and_preserves_every_aggregation_once
     rows.sort(key=lambda row:row['aggregation.collection_group'])
     for i,row in enumerate(rows,1):
         row.update({'aggregation.serial_number':i,'aggregation.identifier':f'FILE-{i:03}',
+          'aggregation.current_box':f'BX{i:06}',
           'aggregation.title':'ملفات اجتماعات متابعة المشاريع والبرامج والخدمات / Follow-up meetings for projects programmes and services'})
     snapshot['aggregations']=rows;snapshot['fields']['report.language']='bilingual'
     pdf,metadata=e.render(documents.default('physical_preparation_report')['content'],
@@ -118,6 +177,7 @@ def test_real_multipage_pdf_repeats_headers_and_preserves_every_aggregation_once
     texts=[p.extract_text() for p in reader.pages];text='\n'.join(texts)
     assert all('Current location' in t and 'Aggregation' in t and 'DEST-2026-001' in t for t in texts)
     assert all(text.count(f'FILE-{i:03}')==1 for i in range(1,21))
+    assert all(text.count(f'BX{i:06}')==1 for i in range(1,21))
     assert e.verify_pdf(pdf)==len(reader.pages)
 
 
@@ -143,7 +203,7 @@ def test_actual_report_settings_inherited_locations_and_frozen_retry(monkeypatch
         from uuid import uuid4
         key=uuid4();saved=report(c,job,mgr,key)
         before=artifacts.document(c,job['id'],saved['id'])
-        assert before['template_version'].startswith('default.v2:')
+        assert before['template_version'].startswith('default.v3:')
         settings(c,{'DISPOSITION_ORGANIZATION_NAME':'Future organization'})
         c.execute("SELECT set_config('app.location_change_authorized','authorized',true),set_config('app.change_reason','Disposable location revision',true)")
         c.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s",(later,root))

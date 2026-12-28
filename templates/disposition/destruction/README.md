@@ -179,18 +179,26 @@ unchanged. Authoring source: `tools/build_proposal_report_v2.py`.
 
 ### Physical destruction preparation report
 
-Working file: `physical-preparation-report.default.v2.docx`. Type: `physical_preparation_report`.
-Authoring source: `tools/build_physical_report_v2.py`. Retain v1 for previous
-downloads and issued documents. The following legacy snapshot values remain
-available to custom layouts; v2 deliberately omits internal IDs, checksums,
-classification totals and repeated descendant counts from the printed page.
+The default for `physical_preparation_report` is
+[`physical-preparation-report.default.v3.docx`](physical-preparation-report.default.v3.docx).
+`tools/build_physical_report_v3.py` builds it from the verified version 2 file.
+Keep versions 1 and 2 for earlier reports. The latest uploaded revision still
+applies to new reports. To use the new layout with a custom template, edit a
+copy of that template and upload a new revision.
 
-The v2 layout groups by the complete effective current location (existing free
-text, without inferred room/shelf structure). Unknown current locations form a
-final **مواقع تحتاج إلى التحقق / Locations to verify** group. Each aggregation
-gets a serial, number/title, smaller classification code/medium and its current
-location. The assigned location appears only when different. A common owner is
-shown once, otherwise owners appear per row. The organization and values use
+Collect only the listed aggregations. Leave the other contents in each box.
+Each heading gives the full current address. At that address, collect the
+items in each box together. The bold code under the address identifies the
+current box. Loose items follow the boxes. A box that awaits placement shows
+its code below **Awaiting box placement**. Check the final **مواقع تحتاج إلى
+التحقق / Locations to verify** group for items with no visible current location.
+The smaller assigned details show a different address or box. They do not
+identify where to collect the item.
+
+Each aggregation has a serial, number, title, classification code and medium.
+The default omits internal IDs, checksums, classification totals and repeated
+descendant counts. It shows a common owner once or different owners per row.
+The organization and values use
 the same Disposition settings and localized root-unit fallback as the request.
 The header shows job number, local generation time and version. One unique
 totals line replaces repeated count blocks. The footer includes job/version and
@@ -210,6 +218,22 @@ paragraphs are omitted when their value is `—`. These keys are additive and
 optional for retained v1 snapshots/templates; other snapshot validation remains
 strict. Do not embed the group token in ordinary prose when requesting this
 heading treatment.
+
+To add the version 3 box codes to the repeating row, put these four
+placeholders in separate paragraphs in the location cell, in this order.
+
+1. `{{aggregation.current_location}}`
+2. **`{{aggregation.current_box}}`**
+3. `{{aggregation.assigned_note}}`
+4. `{{aggregation.assigned_box}}`
+
+Keep the two assigned paragraphs in smaller type. Wathiq omits the current
+box paragraph if the aggregation has no visible current box. It omits the
+two assigned paragraphs if the address and box match the current pair.
+If the assigned address differs but has no box, only the assigned note
+appears. A different box at the same address also shows the assigned note.
+With other text in the same paragraph, a box placeholder gives its code or
+`—` for an unavailable box. Both box placeholders are optional.
 
 | Scalar placeholder | Meaning |
 | --- | --- |
@@ -239,8 +263,10 @@ Repeating row: `{{#aggregations}}` … `{{/aggregations}}`.
 | `{{aggregation.identifier}}` | Aggregation identifier |
 | `{{aggregation.title}}` | Aggregation title |
 | `{{aggregation.owner}}` | Owning organizational unit |
-| `{{aggregation.assigned_location}}` | Assigned location |
-| `{{aggregation.current_location}}` | Current location |
+| `{{aggregation.assigned_location}}` | Full assigned address |
+| `{{aggregation.assigned_box}}` | Assigned box code |
+| `{{aggregation.current_location}}` | Full current address or location status |
+| `{{aggregation.current_box}}` | Current box code, for example `BX000004` |
 | `{{aggregation.descendants.physical_aggregations}}` | Physical aggregations |
 | `{{aggregation.descendants.mixed_aggregations}}` | Mixed aggregations |
 | `{{aggregation.descendants.physical_records}}` | Physical records |
@@ -250,7 +276,14 @@ Repeating row: `{{#aggregations}}` … `{{/aggregations}}`.
 
 Request rows list governing roots only. Iterative subtree accumulation includes descendant records in each root’s count and year bounds without listing descendants. Whole-job counts include each record once. The effective assigned location follows existing inheritance, and rendering rechecks the data under workflow/resource locks before saving.
 
-Preparation rows list every physical/mixed aggregation still requiring physical handling, including descendants below digital parents, ordered by current collection location, classification code and aggregation number, with missing current locations last. Legacy row descendant counts remain in the snapshot: they exclude that aggregation itself, include descendant records, and may overlap other rows. Classification and whole-report totals count each aggregation/record once instead of adding overlapping row summaries. Assigned/current locations follow existing inheritance rules. The full membership/location/count source snapshot is retained with each generated version.
+Preparation rows include each physical or mixed aggregation that still needs
+physical handling, including descendants of digital parents. Within each
+address and box, Wathiq sorts by classification code and aggregation number.
+For each location, Wathiq uses the box of the aggregation that supplies the
+address. A separate shelf placement stops box inheritance for that location.
+Each report version retains the membership, locations, box codes and counts.
+The descendant counts exclude the aggregation itself and can overlap.
+Classification and report totals count each aggregation and record once.
 
 Execution rows retain each proposal result, original proposer, executing Manager and acting role, applied reason/source, removed complete units and preserved change-history references. Certificate fields use the real approved external destruction number and completed-job integrity value; no external number is minted here.
 

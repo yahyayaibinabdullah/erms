@@ -15,18 +15,33 @@ from .template_contract import PHYSICAL_COUNTS
 NOT_SPECIFIED='غير محدد / Not specified'
 
 
-def capture(c,job_id):
+def capture(c,job_id,*,include_boxes=False):
     documents.require_access(c,job_id)
+    locations = '''aggregation_effective_assigned_location(a.id) AS assigned_location,
+                   aggregation_effective_current_location(a.id) AS current_location'''
+    joins = ''
+    if include_boxes:
+        # Use the source of each effective location. A direct shelf stops box inheritance.
+        locations = '''place.assigned_location,place.current_location,
+            CASE WHEN place.current_location IS NOT NULL THEN actual.code END AS current_box,
+            CASE WHEN place.assigned_location IS NOT NULL THEN home.code END AS assigned_box'''
+        joins = '''CROSS JOIN LATERAL physical_location_ids(a.id) loc
+          LEFT JOIN aggregations present ON present.id=loc.current_source
+          LEFT JOIN aggregations assigned ON assigned.id=loc.assigned_source
+          CROSS JOIN LATERAL (SELECT physical_current_address(loc.current_id,present.current_box_id) AS current_location,
+                                     physical_visible_address(loc.assigned_id) AS assigned_location) place
+          LEFT JOIN physical_boxes actual ON actual.id=present.current_box_id
+          LEFT JOIN physical_boxes home ON home.id=assigned.assigned_box_id'''
     roots=c.execute('''SELECT m.root_aggregation_id AS id,e.rule_snapshot FROM disposition_job_memberships m
       CROSS JOIN LATERAL disposition_private.eligibility(m.root_aggregation_id) e
       WHERE m.job_id=%s AND m.membership_state='active' ORDER BY m.root_aggregation_id''',(job_id,)).fetchall()
-    aggregations=c.execute('''SELECT a.id,a.parent_aggregation_id,a.aggregation_number,a.title,a.medium,disposition_private.physical_item_remaining('aggregations',a.id) AS physical_remaining,
+    aggregations=c.execute(f'''SELECT a.id,a.parent_aggregation_id,a.aggregation_number,a.title,a.medium,disposition_private.physical_item_remaining('aggregations',a.id) AS physical_remaining,
       root.id AS root_id,cl.id AS classification_id,cl.code AS classification_code,cl.title AS classification_title,
-      o.name AS owner,aggregation_effective_assigned_location(a.id) AS assigned_location,
-      aggregation_effective_current_location(a.id) AS current_location,current_user_can_view_aggregation(a.id) AS visible
+      o.name AS owner,{locations},current_user_can_view_aggregation(a.id) AS visible
       FROM disposition_job_memberships m CROSS JOIN LATERAL disposition_private.unit_ids(m.root_aggregation_id) unit(id)
       JOIN aggregations a ON a.id=unit.id JOIN aggregations root ON root.id=m.root_aggregation_id
       JOIN classifications cl ON cl.id=root.classification_id JOIN org_units o ON o.id=a.owning_org_unit_id
+      {joins}
       WHERE m.job_id=%s AND m.membership_state='active' ORDER BY a.id''',(job_id,)).fetchall()
     records=c.execute('''SELECT r.id,r.aggregation_id,r.medium,disposition_private.physical_item_remaining('records',r.id) AS physical_remaining,current_user_can_view_record(r.id) AS visible
       FROM disposition_job_memberships m CROSS JOIN LATERAL disposition_private.unit_ids(m.root_aggregation_id) unit(id)
@@ -217,24 +232,27 @@ def collection_note(label,value,language):
 
 
 def collection_rows(source,language='bilingual',localized=None):
-    """Collection order and concise presentation; keep legacy audit counts intact.
-
-    Locations are free text, not a room/shelf hierarchy. Group by the complete
-    effective current value; never infer a current location from an assigned one.
-    """
+    """Group by current address and box. Keep the original audit counts."""
     rows,totals,classes=physical_rows(source)
     metadata=localized or {}
     by_number={a['aggregation_number']:a for a in source['aggregations']}
     owners={(metadata.get(a['id'],{}).get('owner_id',a['owner']),metadata.get(a['id'],{}).get('owner',a['owner'])) for a in source['aggregations']
             if a['medium'] in ('physical','mixed') and a.get('physical_remaining',True)}
     common_owner=next(iter(owners))[1] if len(owners)==1 else None
-    rows.sort(key=lambda row:(not bool(by_number[row['aggregation.identifier']]['current_location']),
-      (by_number[row['aggregation.identifier']]['current_location'] or '').casefold(),
-      by_number[row['aggregation.identifier']]['current_location'] or '',
-      row['aggregation.classification_code'],row['aggregation.identifier']))
+    def collection_order(row):
+        item=by_number[row['aggregation.identifier']]
+        address=item['current_location'] or ''
+        box=item.get('current_box') or ''
+        return (not address,address.casefold(),address,not box,box,
+                row['aggregation.classification_code'],row['aggregation.identifier'])
+
+    rows.sort(key=collection_order)
     for serial,row in enumerate(rows,1):
         a=by_number[row['aggregation.identifier']];translated=metadata.get(a['id'],{})
         current=a['current_location'];assigned=a['assigned_location']
+        box=a.get('current_box')
+        home=a.get('assigned_box')
+        different_home=assigned and (assigned,home)!=(current,box)
         owner=translated.get('owner',a['owner'])
         row.update({
           'aggregation.serial_number':serial,
@@ -242,8 +260,10 @@ def collection_rows(source,language='bilingual',localized=None):
           'aggregation.owner':owner,
           'aggregation.collection_group':current or wording('مواقع تحتاج إلى التحقق / Locations to verify',language),
           'aggregation.current_location':current or wording('الموقع الحالي غير مسجّل / Current location not recorded',language),
+          'aggregation.current_box':box or '—',
+          'aggregation.assigned_box':home or '—',
           'aggregation.medium':wording('مادي / Physical' if a['medium']=='physical' else 'هجين / Mixed',language),
-          'aggregation.assigned_note':collection_note('الموقع المعيّن / Assigned location',assigned,language) if assigned and assigned!=current else '—',
+          'aggregation.assigned_note':collection_note('الموقع المعيّن / Assigned location',assigned,language) if different_home else '—',
           'aggregation.owner_note':collection_note('الوحدة التنظيمية المالكة / Owning organizational unit',owner,language) if not common_owner else '—',
         })
     return rows,totals,classes,common_owner
@@ -254,7 +274,7 @@ def preparation_snapshot(c,job_id,*,report_version,generated_at,settings=None):
         from ..application_settings import load_snapshot
         settings=load_snapshot(c)
     language=request_language(c,settings)
-    source=capture(c,job_id)
+    source=capture(c,job_id,include_boxes=True)
     # One bounded query over the authorized membership already captured above.
     localized={a['id']:{'title':a['title'],'owner_id':a['owner_id'],
       'owner':bilingual({'name':a['owner'],'translations':a['owner_translations']},language=language)}

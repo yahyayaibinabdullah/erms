@@ -53,7 +53,7 @@ def _default_bytes(kind,version=None):
     if kind not in CONTRACTS:engine.invalid('disposition_document_type_invalid')
     name=CONTRACTS[kind].filename
     if version is not None:
-        if version not in ('v1','v2'):engine.invalid('disposition_template_unavailable',404)
+        if version not in ('v1','v2','v3'):engine.invalid('disposition_template_unavailable',404)
         name=name.split('.default.')[0]+'.default.'+version+'.docx'
     if not (DEFAULTS/name).is_file():engine.invalid('disposition_template_unavailable',404)
     content=(DEFAULTS/name).read_bytes();digest=sha256(content).hexdigest()
