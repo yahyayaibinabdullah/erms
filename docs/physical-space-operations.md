@@ -99,7 +99,10 @@ For an upgrade, use the following procedure.
 22. Apply [migration 168](../database/migrations/168_physical_extension_managers.sql)
     after 167. Check **Manage physical requests** at each Site. See
     [Find an extension request](#find-an-extension-request).
-23. Use the matching API and WebUI. On an upgrade, use the
+23. Stop the API and its workers. Apply [migration 169](../database/migrations/169_physical_notice_events.sql)
+    after 168. Check the [event and delivery queues](deployment.md#physical-request-notification-events).
+    Start the matching API and its workers.
+24. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -747,9 +750,20 @@ view. Use **Open request** to see the grouped request and its item pages.
 For one item, use the item link. Use **Back to Inbox** to return.
 If you lose access to all affected items, the link disappears.
 
-Each action sends one message to each eligible person. A receipt tells
-you the Site has the items. A reshelving notice tells you which batch
-staff put away. If all visible items are on the shelves, the message
+For each request, each eligible person gets one message of each applicable
+type for the action. For example, if staff receive 100 items together
+and two people must know, each person gets one receipt message.
+Wathiq saves the event with your action. The worker then prepares and
+sends the messages. You can continue after Wathiq confirms the action.
+If a message is late, check the request history before you take other
+action. Do not receive or reshelve the same items again.
+
+Only people who qualified at the time of the event can get a message.
+Wathiq checks each item again before delivery and when you open the
+message. A new permission does not add items to an earlier event.
+
+A receipt tells you the Site has the items. A reshelving notice tells
+you which batch staff put away. If all visible items are on the shelves, the message
 confirms this. A later batch has a separate message. The same rule
 applies to reminders at different times. Check the date range when
 items have different deadlines.

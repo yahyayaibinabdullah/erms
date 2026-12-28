@@ -52,10 +52,9 @@ def test_receipt_and_notice_delivery(client, aggregation, monkeypatch, worker_ti
     batches = []
     deliver = notices.deliver_pending
 
-    def record_batch(c, limit):
-        assert limit <= 5
+    def record_batch(c):
         batches.append(c.execute("SELECT txid_current() AS id").fetchone()["id"])
-        return deliver(c, limit)
+        return deliver(c)
 
     def tick():
         try:
@@ -65,7 +64,7 @@ def test_receipt_and_notice_delivery(client, aggregation, monkeypatch, worker_ti
         if order == "recipient_first":
             assert processed == 0 and len(batches) == 1
         else:
-            assert processed > 5 and len(batches) > 1
+            assert processed >= 4 and len(batches) == processed + 1
         assert len(set(batches)) == len(batches)
 
     def interleave(c, key, lines, lock=False):
@@ -80,16 +79,30 @@ def test_receipt_and_notice_delivery(client, aggregation, monkeypatch, worker_ti
 
     monkeypatch.setattr(notices, "deliver_pending", record_batch)
     monkeypatch.setattr(groups, "checked", interleave)
+    # PostgreSQL can serialize the overlap without cancelling the recipient.
+    attempt = transactions._attempt
+    conflicts = []
+
+    def record_attempt(*args):
+        try:
+            return attempt(*args)
+        except transactions.CONFLICTS as error:
+            conflicts.append(error.sqlstate)
+            raise
+
+    monkeypatch.setattr(transactions, "_attempt", record_attempt)
     delays = []
     monkeypatch.setattr(transactions, "sleep", delays.append)
     if order == "serial":
         tick()
     result = ok(client.post(path, json=payload))
-    assert batches and delays == ([0.025] if order == "worker_first" else [])
+    assert batches and len(conflicts) <= int(order == "worker_first")
+    assert delays == [0.025] * len(conflicts)
+    retries = len(conflicts)
     assert ok(client.post(path, json=payload)) == result
     stale = client.post(path, json=dict(payload, command_id=str(uuid4())))
     assert stale.status_code == 412 and stale.json()["detail"]["code"] == "request_changed"
-    assert len(delays) == int(order == "worker_first")
+    assert len(delays) == len(conflicts) == retries
     for row in payload["lines"]:
         item = detail(client, row["id"])
         assert item["version"] == row["version"] + 1
@@ -148,6 +161,7 @@ def test_finalization_conflict_rolls_back_all_items(client, aggregation, monkeyp
         assert not c.execute(
             "SELECT 1 FROM space_command_receipts WHERE command_id=%s", (payload["command_id"],)
         ).fetchone()
+        assert not c.execute("SELECT 1 FROM physical_notice_events WHERE kind='non_receipt'").fetchone()
         assert not c.execute("SELECT 1 FROM physical_request_notices WHERE kind='non_receipt'").fetchone()
     monkeypatch.setattr(transactions, "consistent_transaction", real)
     ok(client.post(path, json=payload))
@@ -162,6 +176,7 @@ def test_worker_retries_only_the_failed_batch(monkeypatch, worker_tick):
 
     def batch(operation, limit):
         actions.append(operation)
+        assert limit == (1 if operation in (notices.prepare_pending, notices.deliver_pending) else 5)
         if operation is notices.deliver_pending and actions.count(operation) == 2:
             raise SerializationFailure("Test rollback of the second batch")
         return limit if operation is notices.deliver_pending else 0
@@ -169,5 +184,5 @@ def test_worker_retries_only_the_failed_batch(monkeypatch, worker_tick):
     monkeypatch.setattr(notices, "_batch", batch)
     monkeypatch.setattr(transactions, "sleep", delays.append)
     assert worker_tick() == 50
-    assert actions == [notices._schedule_alarms, notices._schedule_reviews] + [notices.deliver_pending] * 11
+    assert actions == [notices._schedule_alarms, notices._schedule_reviews, notices.prepare_pending] + [notices.deliver_pending] * 51
     assert delays == [0.025]

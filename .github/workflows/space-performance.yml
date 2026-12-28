@@ -14,6 +14,8 @@ on:
       - 'docs/verification/space-three-reference-2026-12-18.json'
       - 'tools/check_search_performance.py'
       - 'tools/initialize_database.py'
+      - 'tools/isolated_postgres.py'
+      - 'tools/search_benchmark_support.py'
       - 'tools/configure_hold_notifications.py'
       - 'tools/configure_notifications.py'
       - 'tools/tests/test_fresh_database_install.py'
@@ -70,22 +72,28 @@ jobs:
           # The earlier driver had a fixed macOS path. Use the same Chrome launcher for both runs.
           cp candidate/tools/check_webui_browser.py reference/tools/check_webui_browser.py
           # Use the same data preparation, request counts and timing probes for both APIs.
-          cp candidate/tools/{check_search_performance,physical_space_performance,physical_movement_performance,physical_space_measurements,physical_extension_performance,advance_booking_performance}.py reference/tools/
+          cp candidate/tools/{check_search_performance,search_benchmark_support,physical_space_performance,physical_movement_performance,physical_space_measurements,physical_extension_performance,advance_booking_performance}.py reference/tools/
       - name: Test the comparison rules
         working-directory: candidate
         run: python -m pytest -q tools/tests/test_check_space_performance.py
       - name: Measure the reference revision
         id: reference
-        run: python candidate/tools/check_space_performance.py --reference --root reference --output results/reference
+        run: python candidate/tools/check_space_performance.py --isolated-service --reference --root reference --output results/reference
       - name: Compare the change on the same runner
         if: ${{ !cancelled() && (steps.reference.outcome == 'success' || steps.reference.outcome == 'failure') }}
-        run: python candidate/tools/check_space_performance.py --baseline results/reference/summary.json --output results/candidate
+        run: python candidate/tools/check_space_performance.py --isolated-service --baseline results/reference/summary.json --output results/candidate
+      - name: Check the three notification audiences after the browser checks
+        if: ${{ !cancelled() && (steps.reference.outcome == 'success' || steps.reference.outcome == 'failure') }}
+        working-directory: candidate
+        run: python tools/physical_notice_performance.py --isolated-service --output ../results/notifications
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: physical-space-performance
           path: |
             results/*/summary.json
+            results/notifications/tests.log
+            results/notifications/trials/*/receipt.json
             results/*/api/*.json
             results/*/api/waits-and-host-io.jsonl
             results/*/tabs-*/*-environment.json

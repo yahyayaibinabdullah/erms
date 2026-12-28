@@ -153,3 +153,15 @@ def test_component_ranking_reuses_only_equivalent_scores(client, record):
             })
             assert result.status_code == 200, result.text
             assert [(r["record"]["id"], r["score"]) for r in result.json()["items"]] == [(record["id"], score)], term
+            # Check both sources with a second file and different dictionaries.
+            combined = c.execute("""SELECT (ts_rank_cd(search_vector,
+                websearch_to_tsquery(text_search_config,%s)) + %s::real)::float8
+                FROM record_search_documents WHERE record_id=%s""",
+                (term, score, record["id"])).fetchone()[0]
+            response = client.post("/api/v1/full-text-search", json={
+                "record_where": {"full_text": {"query": term}}, "result_types": ["records"],
+            })
+            assert response.status_code == 200, response.text
+            assert [(r["record"]["id"], r["score"]) for r in response.json()["items"]] == [
+                (record["id"], combined)
+            ], term

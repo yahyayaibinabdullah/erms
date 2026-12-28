@@ -1,5 +1,11 @@
 # Search performance benchmarks and acceptance — 14 November 2026
 
+## Combined search and location filters, 28 December 2026
+
+See the [verification record](verification/bounded-reads-2026-12-28.md)
+for the first tests, the revised query and the separate read load.
+The record retains the failed samples. The three-second limit still applies.
+
 ## Global Search and packing, 27 December 2026
 
 See the [revision 0.48 report](verification/search-and-packing-2026-12-27.md).

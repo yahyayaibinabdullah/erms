@@ -1,5 +1,6 @@
 """Measure delivery and loan decision summaries and five-item inspection pages."""
 
+from contextlib import nullcontext
 from datetime import datetime, timedelta, timezone
 from math import ceil
 from time import perf_counter
@@ -8,7 +9,8 @@ from uuid import uuid4
 
 import psycopg
 
-from tools.advance_booking_performance import measure_pages, statistics_control
+from tools.advance_booking_performance import connect, measure_pages, statistics_control
+from tools.physical_space_measurements import explain, timed_request
 
 
 def prepare(db, login, reader, requester, shelves):
@@ -95,6 +97,18 @@ def exercise(
     client, db, login, reader, requester, shelves, repeats, samples, plans, expectations,
     *, advance_workers=None,
 ):
+    # The diagnostic run keeps the estimates that precede the new loan.
+    with connect(db) if advance_workers else nullcontext() as guard:
+        if guard:
+            guard.execute("ANALYZE physical_request_lines, physical_custody")
+            guard.commit()
+            guard.execute("LOCK TABLE physical_request_lines, physical_custody IN SHARE UPDATE EXCLUSIVE MODE")
+        _exercise(client, db, login, reader, requester, shelves, repeats, samples, plans,
+                  expectations, advance_workers, guard)
+
+
+def _exercise(client, db, login, reader, requester, shelves, repeats, samples, plans,
+              expectations, advance_workers, receipt_guard):
     from backend.services.api import physical_loans as loans
     from backend.services.api import physical_request_groups as groups
 
@@ -191,35 +205,14 @@ def exercise(
                 path = endpoint.rsplit("/", 1)[0]
                 params = dict(scope=scope, limit=5, review_offset=0)
                 query = f"physical requests {op} selection"
-                expectations[f"reader/{query}"] = dict(filter=params, ids=ids[:5], selection=ids)
-                for rep in range(repeats):
-                    start = perf_counter()
-                    response = client.get(path, params=params)
-                    samples.append(dict(identity="reader", query=query, page=0, repeat=rep,
-                                        seconds=perf_counter() - start))
-                    assert response.status_code == 200, response.text
-                    rows = response.json()
-                    assert [i["id"] for i in rows["items"]] == ids[:5]
-                    assert [i["id"] for i in rows["receipt_selection"]] == ids
-                    assert all(i["version"] == version and i["selection_total"] == len(ids)
-                               for i in rows["receipt_selection"])
-                # Get the selection plan outside the timed requests.
-                statements = []
-                execute = psycopg.Connection.execute
-
-                def capture(conn, sql, params=None, **kwargs):
-                    if isinstance(sql, str) and "visible_lines AS MATERIALIZED" in sql:
-                        statements.append((sql, params))
-                    return execute(conn, sql, params, **kwargs)
-
-                with patch.object(psycopg.Connection, "execute", capture):
-                    assert client.get(path, params=params).status_code == 200
-                assert len(statements) == 1
-                plans[f"reader/{query}"] = [
-                    db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql, args)
-                    .fetchone()["QUERY PLAN"]
-                    for sql, args in statements
-                ]
+                controlled = receipt_guard is not None and op == "non_receipt"
+                for phase in (("new", "analyzed") if controlled else ("standard",)):
+                    if phase == "analyzed":
+                        receipt_guard.execute("ANALYZE physical_request_lines, physical_custody")
+                        receipt_guard.commit()
+                    label = f"physical requests {op} {phase} selection" if controlled else query
+                    receipt_selection(client, db, path, params, ids, version, label, repeats,
+                                      samples, plans, expectations, controlled)
                 for preview in previews:
                     inspect_pages(client, db, login, path + "/handover-items", preview,
                                   preview, ids, later, repeats, samples, plans, expectations)
@@ -276,18 +269,13 @@ def exercise(
         expectations[f"reader/{query}"] = dict(
             filter=params, ids=ids[:5], selection=ids
         )
+        statements = {}
         for rep in range(repeats):
-            start = perf_counter()
-            response = client.get(endpoint.rsplit("/", 1)[0], params=params)
-            samples.append(
-                dict(
-                    identity="reader",
-                    query=query,
-                    page=0,
-                    repeat=rep,
-                    seconds=perf_counter() - start,
-                )
+            response = timed_request(
+                lambda: client.get(endpoint.rsplit("/", 1)[0], params=params),
+                query, rep, samples, statements,
             )
+            assert {"membership", "details"} <= samples[-1]["components_ms"].keys()
             assert response.status_code == 200, response.text
             members = response.json()
             assert [r["id"] for r in members["items"]] == ids[:5]
@@ -296,6 +284,7 @@ def exercise(
                 r["version"] == version and r["selection_total"] == 100
                 for r in members["return_selection"]
             )
+        explain(db, statements, plans)
         inspect_pages(
             client,
             db,
@@ -545,3 +534,77 @@ def inspect_pages(
             ]
             for q, args in queries
         ]
+
+
+def receipt_selection(client, db, path, params, ids, version, query, repeats,
+                      samples, plans, expectations, controlled):
+    """Check the visible page and the full receipt selection before the action."""
+    key = f"reader/{query}"
+    expected = expectations[key] = dict(filter=params, ids=ids[:5], selection=ids)
+    statements = {}
+    for rep in range(repeats):
+        response = timed_request(lambda: client.get(path, params=params), query, rep,
+                                 samples, statements)
+        assert response.status_code == 200, response.text
+        rows = response.json()
+        assert [i["id"] for i in rows["items"]] == ids[:5]
+        assert [i["id"] for i in rows["receipt_selection"]] == ids
+        assert all(i["version"] == version and i["selection_total"] == len(ids)
+                   for i in rows["receipt_selection"])
+        assert all(not i["awaiting_reshelving"] and not i["can_book_ahead"] for i in rows["items"])
+        assert {"membership", "details"} <= samples[-1]["components_ms"].keys()
+    if controlled:
+        expected["estimates"] = db.execute("""SELECT relname,reltuples::bigint AS estimate
+            FROM pg_class WHERE oid IN ('physical_request_lines'::regclass,'physical_custody'::regclass)
+            ORDER BY relname""").fetchall()
+        expected["connections"] = replay_selection(db, query, statements, ids, repeats)
+    explain(db, statements, plans)
+    details = [plan[0]["Plan"] for name, plan in plans.items()
+               if name.startswith(key + "/") and name.endswith("/details")]
+    assert details, key
+    for plan in details:
+        check_booking_plan(plan)
+
+
+def check_booking_plan(plan):
+    """An item that awaits receipt must not start an earlier loan lookup."""
+    def nodes(root):
+        yield root
+        for child in root.get("Plans", []):
+            yield from nodes(child)
+
+    loans = [node for node in nodes(plan) if node.get("Subplan Name") == "CTE earlier_loans"]
+    assert len(loans) == 1
+    lookup = loans[0]
+    assert lookup["Actual Rows"] == 0
+    assert all(child["Actual Loops"] == 0 for child in nodes(lookup)
+               if child.get("Relation Name") in {"physical_custody", "physical_request_lines"}
+               or child.get("Function Name") == "physical_request_outstanding")
+
+
+def replay_selection(db, query, statements, ids, repeats):
+    """Time the two reads on new connections and on the same connections again."""
+    from tools.search_benchmark_support import local_db_cpu
+
+    actor = db.execute("SELECT current_user_id() AS id").fetchone()["id"]
+    rows = []
+    for cycle in range(repeats):
+        with connect(db) as c:
+            c.execute("SET TRANSACTION READ ONLY")
+            c.execute("SELECT set_config('app.user_id',%s,true)", (str(actor),))
+            for phase in ("first", "reuse"):
+                for name in ("membership", "details"):
+                    sql, args = statements["reader", query, "first", 0, name]
+                    cpu = local_db_cpu(c)
+                    start = perf_counter()
+                    result = c.execute(sql, args, prepare=False).fetchall()
+                    elapsed = perf_counter() - start
+                    end = local_db_cpu(c)
+                    rows.append(dict(cycle=cycle, phase=phase, component=name, seconds=elapsed,
+                                     cpu_ms=None if cpu is None or end is None else (end-cpu)*1000))
+                    if name == "membership":
+                        assert result[0]["ids"] == ids[:5]
+                        assert [r["id"] for r in result[0]["receipt_selection"]] == ids
+                    else:
+                        assert [r["id"] for r in result] == ids[:5]
+    return rows

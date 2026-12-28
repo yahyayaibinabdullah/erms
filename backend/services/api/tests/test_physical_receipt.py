@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 
 from .test_application_settings import items as settings, save
 from .test_physical_request_groups import GROUP, body, items
+from .test_physical_requests import prepare_notices
 from .test_physical_requests import db, detail, login, ok
 from .test_physical_loans import ready
 from ..physical_request_notifications import schedule
@@ -29,6 +30,7 @@ def test_partial_receipt_and_investigation(client, aggregation):
     assert handling(ids, "extend").status_code == 409
     assert handling(ids, "receive", condition="Intact").status_code == 409
     with db() as conn:
+        prepare_notices(conn)
         assert {row["custodian_id"] for row in conn.execute(
             "SELECT custodian_id FROM physical_custody WHERE line_id=ANY(%s)", (ids,)
         )} == {worker}
@@ -50,9 +52,11 @@ def test_partial_receipt_and_investigation(client, aggregation):
     assert c.post(path + "/recipient", json=body(c, ids[1:], "acknowledge")).status_code == 409
     assert [detail(c, i)["state"] for i in ids] == ["on_loan", "delivery_disputed", "delivery_disputed"]
     with db() as conn:
+        prepare_notices(conn)
         assert conn.execute("SELECT 1 FROM physical_loan_alarms WHERE line_id=ANY(%s) AND kind LIKE 'ack_%%'", (ids,)).fetchone() is None
         assert conn.execute("SELECT 1 FROM physical_request_notices WHERE line_id=%s AND kind='non_receipt' AND user_id=%s", (ids[1], worker)).fetchone()
         conn.execute("SELECT notify_physical_loan(%s,'overdue',now())", (ids[1],))
+        prepare_notices(conn)
         assert conn.execute("SELECT 1 FROM physical_request_notices WHERE line_id=%s AND kind='overdue' AND user_id=%s", (ids[1], me)).fetchone() is None
     login(c, "second@test.invalid")
     assert ok(preview(ids[1:], "resend_ack"))["total"] == 2
@@ -107,6 +111,7 @@ def test_receipt_calendar_and_notices(client, aggregation):
         c.execute("""UPDATE physical_loan_alarms SET scheduled_at=now()-interval '1 minute'
                   WHERE kind LIKE 'ack_%%' AND line_id=%s""", (key,))
         assert schedule(c) == 3 and schedule(c) == 0
+        prepare_notices(c)
         recipients = {(r["kind"], r["user_id"]) for r in c.execute(
             "SELECT kind,user_id FROM physical_request_notices WHERE line_id=%s", (key,))}
         assert {("ack_reminder", me), ("ack_admin", worker)} <= recipients

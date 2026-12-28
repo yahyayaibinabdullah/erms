@@ -319,7 +319,9 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
                             with search_sql_execution(c), io:
                                 statement = sql.SQL('EXPLAIN (ANALYZE, BUFFERS, SETTINGS, FORMAT JSON) ') + stmt
                                 plan = c.execute(statement, args, prepare=False).fetchone()['QUERY PLAN']
+                            from tools.search_benchmark_support import plan_work
                             (output/f'{label}-{stage}-plan.json').write_text(json.dumps(plan))
+                            (output/f'{label}-{stage}-work.json').write_text(json.dumps(plan_work(plan)))
                     for resource,expression in [('records',parsed.record_where),('aggregations',parsed.aggregation_where)]:
                         if expression is None:continue
                         stmt,args=search._global_ranking_statement(c,resource,expression,1001)
@@ -369,6 +371,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'.runtime'/'search-performance'/uuid4().hex)
     parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--read-contention', action='store_true',
+                        help='Compare search or box recommendations with zero and four competing readers')
     parser.add_argument('--controlled', action='store_true',
                         help='Run separate one-user and two-user search or packing trials')
     parser.add_argument('--vector-storage', choices=('current', 'uncompressed'), default='current',
@@ -395,11 +399,17 @@ def main():
                         help='Measure Audit Trail paging and redaction on the large document fixture')
     parser.add_argument('--space-tree-only', action='store_true',
                         help='Measure Site, space, and Site grant pages on the large document fixture')
+    parser.add_argument('--retain-test-approvers', action='store_true',
+                        help='Keep all 110 approver grants to repeat the earlier analyzed-v2 space load')
     parser.add_argument('--advance-booking-workers', type=int, choices=range(1, 9),
                         help='Run the separate statistics and load checks with this many background readers')
     parser.add_argument('--role-profiles-only', action='store_true',
                         help='Measure the Profile selector on the large document fixture')
     args=parser.parse_args()
+    if args.controlled and args.read_contention:
+        parser.error('Select one controlled workload')
+    if args.retain_test_approvers and (not args.space_tree_only or args.advance_booking_workers or args.controlled or args.read_contention):
+        parser.error('--retain-test-approvers requires the standard --space-tree-only check')
     if args.advance_booking_workers and not args.space_tree_only:
         parser.error('--advance-booking-workers requires --space-tree-only')
     if args.role_profiles_only and any(value for key, value in vars(args).items()
@@ -432,18 +442,18 @@ def main():
         parser.error('--code-generators cannot be combined with a different isolated workload')
     if args.type_visibility_only or args.typed_search_only:
         args.resource_types=True
-    if args.controlled and any((args.counter_pages_only, args.classification_tree_only, args.audit_only,
+    if (args.controlled or args.read_contention) and any((args.counter_pages_only, args.classification_tree_only, args.audit_only,
             args.mailbox_only, args.type_ui, args.type_text, args.typed_search_only, args.type_visibility_only,
             args.resource_types, args.classification_schemes_only, args.code_generators, args.role_profiles_only,
             args.advance_booking_workers is not None)):
-        parser.error('--controlled supports only the standard search or --space-tree-only fixture')
+        parser.error('A controlled workload supports only the standard search or --space-tree-only fixture')
     if args.repeats<1:parser.error('repeats must be positive')
     if not 0<=args.settle_seconds<=300:parser.error('settle-seconds must be between 0 and 300')
     if not 1 <= args.mailbox_page_size <= 50:
         parser.error('mailbox-page-size must be between 1 and 50')
     args.output.mkdir(parents=True,exist_ok=False)
     source_hashes = {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in (
-        'tools/controlled_performance.py',
+        'tools/controlled_performance.py', 'tools/read_performance.py',
         'tools/check_search_performance.py', 'tools/audit_search_performance.py', 'backend/services/api/search.py',
         'backend/services/api/type_search.py', 'backend/services/api/saved_searches.py',
         'backend/services/api/code_ordering.py', 'backend/services/api/code_generation_store.py',
@@ -465,10 +475,11 @@ def main():
           if args.role_profiles_only else []),
         *(['tools/physical_space_performance.py', 'tools/physical_space_measurements.py', 'tools/physical_movement_performance.py', 'tools/site_transfer_performance.py', 'backend/services/api/site_transfer.py', 'backend/services/api/site_transfer_format.py', 'backend/services/api/physical_spaces.py', 'backend/services/api/physical_placement.py',
             'backend/services/api/physical_scanning.py', 'backend/services/api/physical_inventory.py',
-            'backend/services/api/physical_packing.py', 'backend/services/api/physical_bulk.py',
+            'backend/services/api/physical_packing.py', 'backend/services/api/physical_bulk.py', 'backend/services/api/physical_runs.py',
             'backend/services/api/physical_holdings.py', 'backend/services/api/physical_request_groups.py',
             'backend/services/api/physical_requests.py', 'backend/services/api/physical_loan_scans.py',
             'backend/services/api/physical_loans.py', 'tools/physical_extension_performance.py',
+            'backend/services/api/physical_request_notifications.py',
             'tools/advance_booking_performance.py']
           if args.space_tree_only else []),
         *(['tools/code_generation_ordering_performance.py'] if args.code_generators else []),
@@ -540,13 +551,15 @@ def main():
                 'counter_pages':args.counter_pages_only,
                 'classification_tree':args.classification_tree_only,
                 'advance_booking_workers':args.advance_booking_workers,
-                'test_profile':('controlled_packing' if args.controlled and args.space_tree_only else
+                'test_profile':('box_read_contention' if args.read_contention and args.space_tree_only else
+                                'search_read_contention' if args.read_contention else
+                                'controlled_packing' if args.controlled and args.space_tree_only else
                                 'controlled_search' if args.controlled else
                                 'advance_booking_diagnostic' if args.advance_booking_workers else
                                 'role_profile_selector' if args.role_profiles_only else
                                 'representative_space_tree' if args.space_tree_only else
                                 'representative_classification_tree' if args.classification_tree_only else 'existing_workload'),
-                'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else [4,5,6,24,25,50] if args.space_tree_only else 50 if args.classification_tree_only else args.mailbox_page_size if args.mailbox_only else
+                'threshold_seconds':3,'page_size':(25 if args.role_profiles_only else [25,50,100] if args.counter_pages_only else [4,5,6,10,24,25,50] if args.space_tree_only else 50 if args.classification_tree_only else args.mailbox_page_size if args.mailbox_only else
                                                 50 if args.classification_schemes_only or args.audit_only else 100),
                 'result_cap':None if args.counter_pages_only or args.mailbox_only or args.classification_schemes_only or args.classification_tree_only or args.space_tree_only or args.role_profiles_only else 1000,
                 'classification_scheme_browse':args.classification_schemes_only,
@@ -573,7 +586,12 @@ def main():
             time.sleep(args.settle_seconds)
         buffered = BufferedOutput(args.output)
         try:
-            if args.controlled:
+            if args.read_contention:
+                from tools.read_performance import exercise_reads
+                from tools.search_benchmark_support import sample_waits_and_io
+                with sample_waits_and_io(buffered, url):
+                    exercise_reads(url, buffered, args.repeats, boxes=args.space_tree_only)
+            elif args.controlled:
                 from tools.controlled_performance import exercise_controlled
                 from tools.search_benchmark_support import sample_waits_and_io
                 with sample_waits_and_io(buffered, url):
@@ -584,8 +602,9 @@ def main():
             elif args.space_tree_only:
                 from tools.physical_space_performance import exercise as exercise_spaces
                 from tools.search_benchmark_support import sample_waits_and_io
-                with sample_waits_and_io(buffered, url):
-                    exercise_spaces(url, buffered, args.repeats, advance_workers=args.advance_booking_workers)
+                with sample_waits_and_io(buffered, url, predicate_locks=True):
+                    exercise_spaces(url, buffered, args.repeats, advance_workers=args.advance_booking_workers,
+                                    retain_approvers=args.retain_test_approvers)
             elif args.counter_pages_only:
                 from tools.code_generator_counter_performance import exercise as exercise_counter_pages
                 exercise_counter_pages(url, buffered, args.repeats)

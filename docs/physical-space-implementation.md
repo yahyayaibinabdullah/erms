@@ -1,5 +1,58 @@
 # Physical space implementation record
 
+## Revision 1.56
+
+For SPM-09, SPM-10, MSG-011 and MSG-018, [migration 169](../database/migrations/169_physical_notice_events.sql)
+and the [fresh schema](../database/schema.sql) save an event, item facts
+and Site authority with the action. The [worker](../backend/services/api/physical_request_notifications.py)
+prepares references in batches after commit for all 28 types. It checks
+current access before delivery. A late grant cannot add an item. The
+worker waits for the entire group. It excludes routine copies for the
+person who did the action.
+
+The [event tests](../backend/services/api/tests/test_physical_notice_events.py)
+check all types, grant changes, incomplete groups, rollback and upgrade.
+The [worker tests](../backend/services/api/tests/test_physical_notice_worker.py)
+check contention, time limits, repeated commands and a sudden increase
+in work. The [group tests](../backend/services/api/tests/test_physical_notice_batches.py)
+check delivery, separate actions and protected links. See the
+[performance checks](physical-space-release.md#notification-audience-checks)
+and [results](verification/physical-notice-events-2026-12-28.md).
+
+## Revision 1.55
+
+For SPM-09, SPM-10 and MSG-018, the [notification benchmark](../tools/physical_notice_performance.py)
+uses three [audiences](../specs/physical-records-and-space-management.md#notification-test-profiles).
+The [API test](../backend/services/api/tests/physical_notice_performance.py)
+uses a request for 100 items and one worker who receives them together.
+It checks the recipient of each message and the items that the message
+covers. It repeats the command and checks for duplicates. The [comparison
+tests](../tools/tests/test_check_space_performance.py) check the trial
+counts and report data.
+
+The [space test](../tools/physical_space_performance.py) keeps the 110
+approvers for the selector. New reference runs keep only two people in
+the Site team for subsequent actions. The historical comparison can
+still use all 111 people. See the [verification report](verification/physical-notice-profiles-2026-12-28.md).
+This change applies only to test data and tools.
+
+## Revision 1.54
+
+For SPM-09, SPM-10 and MSG-018, the [notification worker](../backend/services/api/physical_request_notifications.py)
+uses the pending time index and the group index from migration 167.
+It plans both lookups for the current queue. A due item identifies
+a group. The worker locks all available members and compares the count
+with the complete group. If a member is busy or delayed, the worker
+rolls back the savepoint and skips that group for this transaction.
+The first permitted item in identifier order still supplies the source
+identifier. The Inbox delivery and all item updates commit together.
+
+The [worker tests](../backend/services/api/tests/test_physical_notice_worker.py)
+cover queue growth, concurrent users, locked items and timeouts. The
+[conflict tests](../backend/services/api/tests/test_physical_request_conflicts.py)
+check transaction boundaries and retries. See the
+[measurements](verification/physical-notice-worker-2026-12-28.md).
+
 ## Revision 1.53
 
 SPM-09 and SPM-10 use the current Site grant for extension decisions.
@@ -1021,6 +1074,24 @@ items you requested or expect to receive. Use **Staff queue** for the Sites at
 which you manage, approve, fulfil or inspect requests. Each row is a request.
 Search and paging apply only to items the signed-in user can view.
 
+### Request page access, 28 December 2026
+
+Revision 1.57 covers SPM-09 and SPM-13. The
+[request details query](../backend/services/api/physical_requests.py)
+uses the [batch access rules](../backend/services/api/dashboard_visibility.py)
+for the items and physical units on a page. It checks the requester and
+recipient against their own permissions. It shares Site and address
+checks for that page. A receipt selection still returns all selected IDs
+and versions. Only the visible items need full details.
+
+The query selects possible advance bookings before it looks up earlier
+loans. A delivered item cannot start this lookup. The
+[group tests](../backend/services/api/tests/test_physical_request_groups.py)
+compare the page decisions with individual checks. The
+[booking tests](../backend/services/api/tests/test_physical_advance_booking.py)
+check the earlier loan, its protected link and the upgrade with active custody.
+See the [release checks](physical-space-release.md#advance-booking-performance).
+
 ### Approval by the requester, 23 December 2026
 
 Revision 1.36 changes rule 7 for SPM-09, SPM-10 and SPM-11.
@@ -1645,3 +1716,20 @@ the result, audit events and notification request in the same transaction as the
   cover repeat submissions, expired files, authorization, the upload setting and notices.
   The [large Site check](../backend/services/api/tests/space_wizard_volume.py)
   verifies the full address, unique events and one transaction per completed tree.
+
+## Box recommendations and location filters, 28 December 2026
+
+Revision 1.58 uses one set of box and member IDs for recommendations.
+The API checks movement rights for the selected items. It follows the
+current location and assigned location separately. It checks access to
+the affected contents before it returns a destination. The API checks
+the selected run again at confirmation. The transaction and lock rules
+for confirmation stay in effect.
+
+Advanced Search revision 1.5 uses the visible location of an aggregation
+for an empty location test on its records. An explicit hidden location
+stops inheritance. The current location of a visible box that awaits
+placement has a value. This state does not give the box a space ID.
+
+See the [verification record](verification/bounded-reads-2026-12-28.md)
+for the test cases, execution plans and timing results.

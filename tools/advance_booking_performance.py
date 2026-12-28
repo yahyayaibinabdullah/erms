@@ -202,8 +202,10 @@ def report(samples, plans, expectations):
 
     groups = {}
     for sample in samples:
-        if sample["identity"] != "reader" or "membership" not in sample.get(
-            "components_ms", {}
+        if (
+            sample["identity"] != "reader"
+            or not sample["query"].startswith("physical requests advance ")
+            or "membership" not in sample.get("components_ms", {})
         ):
             continue
         name = sample["query"]

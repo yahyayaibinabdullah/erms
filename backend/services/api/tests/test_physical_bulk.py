@@ -267,3 +267,38 @@ def test_recommendations_include_box_members_but_do_not_repack_absent_items(clie
     result=ok(client.post(f"{BASE}/nodes/{site['id']}/recommendations",json=p))
     assert [r["targets"] for r in result["items"]]==[[places[1]],[places[2]]]
     assert all(r["mappings"][0]["required"]==1 for r in result["items"])
+
+
+def test_recommendations_check_all_selected_boxes_and_members(client, aggregation):
+    """A hidden member must prevent a partial recommendation."""
+    created = client.post("/api/v1/aggregations", json=dict(
+        title="Second member", classification_id=1, aggregation_number="MOVE-2"))
+    assert created.status_code == 201, created.text
+    child = created.json()
+    site, role, places = setup_storage(client, count=4)
+    path = f"{BASE}/nodes/{site['id']}/recommendations"
+    boxes = [register(client, site) for _ in range(2)]
+    for unit, box in zip((aggregation, child), boxes):
+        k = unit["id"]
+        _set_aggregation_acl(k, role, {"aggregation.view", "aggregation.location.change"})
+        url = f"/api/v1/aggregations/{k}"
+        ok(client.post(url + "/location", json={"current_box_id": box["id"], "reason": "Pack"},
+                       headers={"If-Match": str(ok(client.get(url))["version"])}))
+    request = {"mode": "relocate", "items": [{"kind": "box", "id": b["id"]} for b in boxes]}
+    page = ok(client.post(path, params={"limit": 1}, json=request))
+    assert page["has_more"] and page["items"][0]["targets"] == places[:2]
+    assert [r["id"] for r in page["items"][0]["mappings"]] == [b["id"] for b in boxes]
+    # The child inherits its parent's movement. It has its own access rules.
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        nested = db.execute("""INSERT INTO aggregations
+            (aggregation_number,title,parent_aggregation_id,medium,owning_org_unit_id)
+            SELECT 'MOVE-3','Nested member',id,medium,owning_org_unit_id FROM aggregations
+            WHERE id=%s RETURNING id""", (child["id"],)).fetchone()[0]
+    _set_aggregation_acl(nested, role, set())
+    assert client.post(path, json=request).status_code == 403
+    _set_aggregation_acl(nested, role, {"aggregation.view"})
+    assert ok(client.post(path, json=request))["items"][0]["targets"] == places[:2]
+    _set_aggregation_acl(child["id"], role, {"aggregation.view"})
+    assert client.post(path, json=request).status_code == 403
+    _set_aggregation_acl(child["id"], role, set())
+    assert client.post(path, json=request).status_code == 404

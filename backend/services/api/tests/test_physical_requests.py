@@ -31,6 +31,13 @@ def db():
     return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
 
+def prepare_notices(c):
+    from ..physical_request_notifications import prepare_pending
+
+    while prepare_pending(c):
+        pass
+
+
 def ok(response):
     assert response.status_code in (200, 201), response.text
     return response.json()
@@ -207,12 +214,13 @@ def test_requests_partial_referral_acceptance_and_reapproval(client, aggregation
     ok(act(client, b, "cancel", reason=None))
     assert detail(client,b)["reason"] is None
     with db() as conn:
+        prepare_notices(conn)
         assert (
             conn.execute(
-                "SELECT count(*) AS n FROM physical_request_notices WHERE line_id=%s AND kind='decision' AND version=%s",
+                "SELECT user_id FROM physical_request_notices WHERE line_id=%s AND kind='decision' AND version=%s",
                 (a, detail(client, a)["version"]),
-            ).fetchone()["n"]
-            == 2
+            ).fetchall()
+            == [{"user_id": me}]
         )
         assert conn.execute(
             "SELECT current_space_id=assigned_space_id AS home FROM aggregations WHERE id=%s",
@@ -345,7 +353,7 @@ def test_notification_deployment_preserves_drafts_and_disabled_versions(client):
 
 def test_durable_notices_and_retry(client, aggregation):
     from tools.configure_hold_notifications import configure
-    from backend.services.api.physical_request_notifications import deliver_pending
+    from backend.services.api.physical_request_notifications import _process, deliver_pending, prepare_pending
 
     item = aggregation["id"]
     me, other, _, _ = prepare(client, [item])
@@ -366,9 +374,9 @@ def test_durable_notices_and_retry(client, aggregation):
             == 28
         )
     key = ok(submit(client, [item], me))["line_ids"][0]
+    _process(prepare_pending)
+    _process(deliver_pending)
     with db() as conn:
-        conn.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-        deliver_pending(conn)
         notices = conn.execute(
             "SELECT * FROM physical_request_notices WHERE line_id=%s", (key,)
         ).fetchall()
@@ -383,7 +391,9 @@ def test_durable_notices_and_retry(client, aggregation):
         conn.execute(
             "UPDATE physical_request_notices SET sent_at=NULL WHERE line_id=%s", (key,)
         )
-        deliver_pending(conn)
+    _process(prepare_pending)
+    _process(deliver_pending)
+    with db() as conn:
         assert (
             conn.execute(
                 """SELECT count(*) AS n FROM message_request_receipts WHERE
@@ -674,12 +684,13 @@ def test_referral_pages_and_single_decision(client, aggregation):
     assert [len(p["referral"]["people"]) for p in pages] == [25, 1]
     assert [r["id"] for p in pages for r in p["referral"]["people"]] == expected
     with db() as c:
+        prepare_notices(c)
         notices = c.execute(
             """SELECT user_id FROM physical_request_notices
             WHERE line_id=%s AND kind='referred'""",
             (line,),
         ).fetchall()
-    assert sorted(r["user_id"] for r in notices) == sorted([me, *expected])
+    assert sorted(r["user_id"] for r in notices) == sorted(expected)
     login(client, "second@test.invalid")
     ok(act(client, line, "approve"))
     assert act(client, line, "reject", version=pages[0]["version"]).status_code == 412
@@ -687,7 +698,7 @@ def test_referral_pages_and_single_decision(client, aggregation):
 
 
 def test_referral_choice_and_live_message(client, aggregation):
-    from backend.services.api.physical_request_notifications import deliver_pending
+    from backend.services.api.physical_request_notifications import _process, deliver_pending, prepare_pending
     from tools.configure_hold_notifications import configure
 
     item = aggregation["id"]
@@ -738,9 +749,9 @@ def test_referral_choice_and_live_message(client, aggregation):
     data = detail(client, line)
     assert data["referral_count"] == 1 and data["referral"]["people"][0]["id"] == third
     assert data["referred_by"] and data["referral"]["at"]
+    _process(prepare_pending)
+    _process(deliver_pending)
     with db() as c:
-        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-        deliver_pending(c)
         delivery = c.execute(
             """SELECT d.id FROM message_deliveries d JOIN message_envelopes e ON e.id=d.envelope_id
             WHERE d.recipient_user_id=%s AND e.system_producer_code='physical_requests.referred'""",

@@ -23,6 +23,39 @@ explain the causes, successful changes, failed approaches and diagnostic method.
 Read them before changing search/filter SQL; retain this contract's correctness
 and measurement requirements when applying a lesson to another endpoint.
 
+## Competing database reads
+
+Use a new output directory for each command. Run the checks separately.
+The standard gates still apply. Use the same revision, fixture, host and
+settling time for each comparison. The commands below use private PostgreSQL
+servers. Each runner creates and removes its own disposable database.
+
+```sh
+export PYTHONPATH=.
+P=backend/services/api/.venv/bin/python
+"$P" tools/isolated_postgres.py .runtime/search-read.log tools/check_search_performance.py --read-contention --output .runtime/search-read
+"$P" tools/isolated_postgres.py .runtime/box-read.log tools/check_search_performance.py --read-contention --space-tree-only --output .runtime/box-read
+```
+
+One API session submits the same requests with zero and four additional
+readers. The order changes on each repetition. Each reader sums the
+aggregation IDs in a separate read-only session. This is a stress test.
+It does not simulate four staff members. The zero-reader condition can
+include other host activity. Keep the original one-user and two-user checks.
+
+Check `read-cases.json` for inputs and expected IDs and scores. Check
+`reads.json` for each response, stage, CPU sample, scan count and timing
+failure. Each first page has a new tab. The search test checks the full
+saved list. The box test checks the order of ten sets of destinations.
+The time limit is three seconds per call under both conditions.
+
+The standard runs also write `*-work.json` beside the execution plans.
+These files identify the rows, loops, time and temporary blocks for each
+stage. Parent times include child times. Do not add them. The plan runs
+after the timed requests. Use the process CPU and wait samples to check
+host activity. Read the [verification record](verification/bounded-reads-2026-12-28.md)
+for the measured conditions and exceptions.
+
 ## Controlled search and packing checks
 
 See the [measured results](verification/search-and-packing-2026-12-27.md).
@@ -158,7 +191,13 @@ they cannot distort the candidate joins' cardinality estimates.
 For chunk scoring, use the actual permitted component count to choose retrieval.
 The threshold is the greater of 1,000 components or 5% of the component table
 estimate. At or below this threshold, use one indexed lookup with the array
-of permitted file IDs. Above it, check one bulk scan against the file IDs.
+of permitted file IDs. Above it, compare the number of eligible files with
+the number of file documents in the same statement. Each document has one
+key and one record. Each chunk must refer to a document. The permitted
+file set contains each eligible document once. Equal counts prove that
+each chunk belongs to an eligible file. For unequal counts, check the
+bulk scan against the permitted file IDs. Both paths keep the file ID
+and the numeric score. Keep vectors out of the join to record IDs.
 Join the numeric scores to the records after scoring. For combined searches,
 use the eligible record IDs and metadata scores together for the final ranking.
 Only the chosen path executes. This internal scan threshold does not cap results
@@ -474,6 +513,17 @@ and separate `*-tab-cache-results.json` files accompany the Global Search eviden
 Every valid Next request must retain the same list ID; the gate fails if it
 unexpectedly rebuilds the search. Record and aggregation filters have identical
 cache-reuse rules.
+
+For [location comparisons](../specs/advanced-search.md#45-physical-space-conditions),
+also run the space comparison. Inspect the assigned location `not_within`
+plan for the restricted caller. With no readable assignments, the recursive
+step must produce no inherited rows. Compare the accessible and restricted results
+for both records and aggregations. The
+[location tests](../backend/services/api/tests/test_tab_search_cache.py)
+cover inherited values, overrides, unplaced boxes and nested conditions.
+Keep address sorting and empty-value checks separate from ID comparisons.
+See the [revision 1.4 search results](verification/request-read-performance-2026-12-28.md#search)
+for the location checks and all responses above three seconds.
 
 For a Linux PostgreSQL comparison using an existing local PostgreSQL 18 image:
 

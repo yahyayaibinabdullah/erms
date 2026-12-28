@@ -304,6 +304,11 @@ def _wildcard_like(value: str) -> str:
 def _space_comparison(expression):
     """Match visible space IDs. An unplaced box has a state but no space ID."""
     current = expression.field == "effective_current_location"
+    if expression.operator in {"is_null", "is_not_null"}:
+        # An unplaced visible box has a display value. A hidden place has none.
+        present = (sql.SQL("(space_match.current IS NOT NULL OR space_match.awaiting IS TRUE)")
+                   if current else sql.SQL("(space_match.assigned IS NOT NULL)"))
+        return (sql.SQL("NOT {}").format(present) if expression.operator == "is_null" else present), []
     if expression.operator in {"within", "not_within"}:
         value = expression.value
         if type(value) is not int or not 0 < value <= 2**63 - 1:
@@ -350,7 +355,7 @@ def _compile_comparison(
         raise _invalid(f"field '{field_name}' is not searchable")
 
     field = fields[field_name]
-    if field_name in SPACE_FIELDS and operator not in {"is_null", "is_not_null"}:
+    if field_name in SPACE_FIELDS:
         if operator not in SPACE_OPERATORS:
             raise _invalid(f"operator '{operator}' is not supported for '{field_name}'")
         return _space_comparison(expression)
@@ -1492,42 +1497,48 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                 -- ACL selectivity is not available in table statistics. Use
                 -- the actual permitted set to choose indexed or bulk retrieval.
                 -- This is a scan decision, never a limit on candidates/results.
-                SELECT count(*) > greatest(1000, (
+                -- The document key is unique. Each eligible file comes from
+                -- one authorized record. The chunk foreign key excludes orphans.
+                -- Only an exact count can prove that all files qualify.
+                SELECT CASE WHEN count(*) <= greatest(1000, (
                     SELECT greatest(reltuples,0) * 0.05 FROM pg_class
                     WHERE oid='digital_components'::regclass
-                )) AS bulk FROM eligible_components
+                )) THEN 'indexed'
+                WHEN count(*) = (SELECT count(*) FROM digital_component_search_documents)
+                    THEN 'complete'
+                ELSE 'partial' END AS mode FROM eligible_components
             ),
-            -- Retain only IDs and numeric scores, never text/search vectors.
-            -- This is also an execution boundary: a selective AND/phrase can
-            -- be estimated as one candidate although hundreds actually match.
-            -- Inlining this batch then lets a nested-loop join fetch and score
-            -- the WHOLE batch once per file (1,200 x 1,200 in the regression
-            -- corpus). Compute each chunk score once regardless of join choice.
+            -- Keep vectors out of the join to record IDs. A two-batch hash
+            -- of the file map can spill half of the vectors to disk.
+            -- Materialize the scores once. A selective phrase can otherwise
+            -- repeat the entire score calculation for every matching file.
             scored_component_chunks AS MATERIALIZED (
-                SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {}) AS score
+                SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {query}) AS score
                 FROM digital_component_search_chunks chunk
-                WHERE NOT (SELECT bulk FROM component_scan_strategy)
+                WHERE (SELECT mode FROM component_scan_strategy) = 'indexed'
                   AND chunk.digital_component_id = ANY (ARRAY(
                       SELECT digital_component_id FROM eligible_components))
                 UNION ALL
-                SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {}) AS score
+                SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {query}) AS score
+                FROM digital_component_search_chunks chunk
+                WHERE (SELECT mode FROM component_scan_strategy) = 'complete'
+                UNION ALL
+                SELECT chunk.digital_component_id, ts_rank_cd(chunk.search_vector, {query}) AS score
                 FROM (
                     SELECT digital_component_id,search_vector,text_search_config
                     FROM digital_component_search_chunks OFFSET 0
                 ) chunk
-                WHERE (SELECT bulk FROM component_scan_strategy)
+                WHERE (SELECT mode FROM component_scan_strategy) = 'partial'
                   AND chunk.digital_component_id IN (
                       SELECT digital_component_id FROM eligible_components)
                 OFFSET 0
             ), component_scores AS MATERIALIZED (
-                -- Reuse the completed per-record aggregate too. Otherwise a
-                -- misestimated final LEFT JOIN can replay aggregation per hit.
-                SELECT candidate.id, max(chunk.score) AS score
-                FROM eligible_components candidate
+                SELECT file.id, max(chunk.score) AS score
+                FROM eligible_components file
                 JOIN scored_component_chunks chunk USING (digital_component_id)
-                GROUP BY candidate.id
+                GROUP BY file.id
             ),
-        """).format(_parsed_query("chunk"), _parsed_query("chunk"),
+        """).format(query=_parsed_query("chunk"),
             current_content=sql.SQL('component.active_content_set_id = document.content_set_id' if protect_component_scores else 'true'),
             component_join=sql.SQL('JOIN digital_components component ON component.id=document.digital_component_id' if protect_component_scores else ''),
             rescore=sql.SQL("AND NOT (SELECT ok FROM single_term)" if score_hits else ""),
@@ -1541,17 +1552,17 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
             # A nonmatching metadata document can still add to the score
             # for a query with an exclusion. Keep that calculation for files.
             ctes += sql.SQL("""metadata_scores AS MATERIALIZED (
-                SELECT id, metadata_score AS score FROM authorized_records
-                WHERE metadata_score IS NOT NULL
-                UNION ALL
                 SELECT candidate.id, ts_rank_cd(metadata.search_vector, {}) AS score
                 FROM (SELECT id FROM authorized_records
                       WHERE metadata_score IS NULL AND can_view_component OFFSET 0) candidate
                 LEFT JOIN record_search_documents metadata ON metadata.record_id=candidate.id
                 OFFSET 0
             ), """).format(_parsed_query("metadata"))
-            ranking_source = "metadata_scores"
-            scores.append(sql.SQL("coalesce(candidate.score, 0)"))
+            # Keep the score from the matching document on its authorized row.
+            # Only the remaining file matches need a separate score.
+            joins.append(sql.SQL("LEFT JOIN metadata_scores extra USING (id)"))
+            match = sql.SQL("(candidate.metadata_score IS NOT NULL OR candidate.can_view_component)")
+            scores.append(sql.SQL("coalesce(candidate.metadata_score, extra.score, 0)"))
         else:
             joins.append(sql.SQL("LEFT JOIN {} metadata ON metadata.{} = candidate.id").format(
                 sql.Identifier(f"{kind}_search_documents"), sql.Identifier(f"{kind}_id"),

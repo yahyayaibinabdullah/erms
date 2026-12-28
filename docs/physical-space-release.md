@@ -191,7 +191,7 @@ search timing run, let it finish before starting another database check.
 ```sh
 backend/services/api/.venv/bin/python tools/check_physical_space_release.py
 backend/services/api/.venv/bin/python tools/check_search_performance.py
-backend/services/api/.venv/bin/python tools/check_search_performance.py --space-tree-only
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/isolated_postgres.py .runtime/space-check/postgres.log tools/check_search_performance.py --space-tree-only
 backend/services/api/.venv/bin/python tools/run_webui_integration.py --fixed-fixture --browser chrome --browser-scope physical-release
 ```
 
@@ -611,7 +611,104 @@ method, a retry or an invalid PDF. Keep each
 time above three seconds as a failure. See the
 [binding comparison](verification/physical-picklist-bindings-2026-12-26.md).
 
+## Notification worker checks
+
+Run the [worker tests](../backend/services/api/tests/test_physical_notice_worker.py)
+with the [delivery](../backend/services/api/tests/test_physical_notice_batches.py)
+and [conflict](../backend/services/api/tests/test_physical_request_conflicts.py)
+tests on a separate PostgreSQL 18 server. Use a new output directory for
+each run. The test runner creates and removes a disposable database.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/isolated_postgres.py \
+  .runtime/notice-check/postgres.log tools/run_disposable_acl_tests.py \
+  backend/services/api/tests/test_physical_notice_events.py \
+  backend/services/api/tests/test_physical_notice_worker.py \
+  backend/services/api/tests/test_physical_notice_batches.py \
+  backend/services/api/tests/test_physical_request_conflicts.py -s
+```
+
+Check capture for all 28 types. Test grants after capture, access loss,
+a locked item, a rollback during preparation, and a worker restart.
+Verify the groups and links after an upgrade with pending and sent items.
+Check four separate sessions, three rounds of simultaneous submissions
+and two Site managers. Count first attempts and user retries separately.
+Check each message and each item reference. The separate queue stress
+test uses 111 recipients to produce 99,900 pending references. Keep
+the plans and times before and after the statistics update. Check the
+worker time limits and the recovery of interrupted deliveries. See the
+[verification record](verification/physical-notice-worker-2026-12-28.md).
+
+## Notification audience checks
+
+For revision 1.56, run the [three notification profiles](../specs/physical-records-and-space-management.md#notification-test-profiles)
+after the browser checks. Do not run another performance test at the
+same time. Use the current API and schema. Keep both earlier reference runs.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/physical_notice_performance.py
+```
+
+The runner uses a private PostgreSQL server and a new disposable database.
+It writes the results under `.runtime/physical-notices/`. Use `--output`
+to specify a new directory. Use `--profile representative`,
+`--profile large_repository` or `--profile extreme_stress` to repeat one
+profile. Only a complete run covers all three profiles. The CI job
+uses `--isolated-service` with its own PostgreSQL service.
+
+Each of three rounds tests 1, 3, 5, 10, 15, 20 and 111 recipients.
+Each trial starts with a new request for 100 items. A single client
+uses the requester and worker accounts in sequence. The test confirms
+delivery, acknowledges receipt and starts the return. It processes the
+earlier notices before it adds the staff for the receipt test.
+
+Check the following values for each recipient count in `summary.json`.
+
+1. Check the recipient and item counts. The requester and other eligible
+   staff each receive one message. The worker who receives the items
+   does not get a routine reference or a message. Check one event and
+   100 item entries before preparation. Check one group per recipient.
+2. Check selection, **Receive return** and opening the requester's
+   message. Each call has a three-second target. Check
+   every entry in `over_target`. The test repeats the receipt command
+   outside the measurement and checks that no additional message exists.
+3. Check the item membership and detail queries, database CPU time,
+   available memory and swap activity for selection. The large space
+   test also saves the selection plans. The receipt measurement includes
+   the request, event capture, commit and response. The test subtracts
+   capture time from the command time to show the other work.
+   Check worker preparation and delivery separately. Each cycle processes
+   up to 50 preparation batches and 50 delivery groups. The test starts
+   the next cycle immediately.
+   The total excludes polling delays. This is a throughput measurement.
+   Keep the worker limits for each statement and transaction. Report
+   the total separately from the interactive calls.
+4. Check the three samples, median, p95 and maximum for each operation
+   at each recipient count. Check the host load, `tests.log`, failures
+   and database removal. Keep the [verification record](verification/physical-notice-profiles-2026-12-28.md)
+   and the separate queue test with 99,900 pending references. Compare
+   with the [event results](verification/physical-notice-events-2026-12-28.md).
+
 ## Space performance check after each change
+
+Keep the 40-box case with 56 members in one box. Measure the box lookup,
+membership, movement permissions, storage requirements and placement.
+Check the statement counts and database CPU time in `space-tree.json`.
+Compare `reader-box-work.json` with the actual plans. Check for repeated
+permission work and large temporary writes. Use the separate
+[competing read test](search-performance.md#competing-database-reads)
+to measure host contention. Keep the original release comparison.
+See the [verification record](verification/bounded-reads-2026-12-28.md).
+
+For revision 1.57, deploy the API. The schema and catalogue stay the same.
+Run the regular comparison, the [advance booking check](#advance-booking-performance)
+and the [search check](search-performance.md). Keep the original combined
+group result for comparison. Use `request_pages` in `summary.json` to compare
+the first, later and partial pages separately. The 56-item request has
+five-item and ten-item interface pages and a 50-item API stress profile.
+Each group shows the complete response time and the times for selection
+and details. Do not add the separate medians.
+See the [revision 1.57 measurements and timing failures](verification/request-read-performance-2026-12-28.md).
 
 For a change to packing, also run the [controlled packing checks](search-performance.md#controlled-search-and-packing-checks).
 Keep the four-item preview and save in the normal comparison. Record
@@ -752,8 +849,14 @@ PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_space_performance
 ```
 
 The [runner](../tools/check_space_performance.py) makes a new directory under
-`.runtime/space-performance/`. It runs each test in a separate disposable
-database. Check the three cleanup records in `summary.json`. Keep the report
+`.runtime/space-performance/`. The [private server](../tools/isolated_postgres.py)
+requires PostgreSQL 18 tools on the path or in the directory from
+`pg_config --bindir`. It accepts local socket connections only. It stops
+after the three disposable database runs. Use `--isolated-service` only
+when the CI job supplies a separate PostgreSQL service. A separate
+database on a shared server still uses the same predicate lock memory.
+Check the `predicate_locks` samples in `api/waits-and-host-io.jsonl`.
+Check the three cleanup records in `summary.json`. Keep the report
 and the data in its directory. Do not change a baseline to clear a failure.
 
 1. The API check uses 105 Sites, 100 rooms per Site, 51,003 aggregations,
@@ -848,7 +951,16 @@ and the data in its directory. Do not change a baseline to clear a failure.
    three seconds fails the check, regardless of the median. Keep each such
    sample. Report correctness failures separately from timing failures.
 
-The default comparison for `analyzed-v2` uses the
+The approver selector checks all 110 contacts in pages of 25. A new
+`--reference` run uses `analyzed-v3`. It removes the temporary grants
+after the selector checks. Only the reader and one reviewer keep
+the Site role. Check `post_selector_staff` in the report. The CI job
+uses the same setup for the reference and the change.
+
+For an `analyzed-v2` baseline the runner keeps the former load of 111
+Site staff. It passes `--retain-test-approvers` to the API benchmark.
+Do not use this historical load to estimate a normal audience. The
+default comparison for `analyzed-v2` uses the
 [unchanged API and browser measurements](verification/space-three-reference-2026-12-18.json).
 Keep the [original compact grid reference](verification/space-compact-grid-2026-12-16.json)
 and all earlier comparisons. The earlier test used different statistics
@@ -886,7 +998,8 @@ For a change to request access or paging, also run the following diagnostic
 on a local test host. Use a new output directory for each run.
 
 ```sh
-PYTHONPATH=. backend/services/api/.venv/bin/python tools/check_search_performance.py \
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/isolated_postgres.py \
+  .runtime/space-performance/advance-server.log tools/check_search_performance.py \
   --space-tree-only --advance-booking-workers 8 --repeats 3 \
   --output .runtime/space-performance/advance-check
 ```
@@ -897,6 +1010,16 @@ transit on an earlier loan. It updates the table statistics before insertion.
 A test connection then prevents automatic analysis of that table until
 the first two measurements finish. This lock permits reads and inserts.
 The application does not take this lock.
+
+The diagnostic also opens the non-receipt selection for a separate loan
+of 100 items. Check all references and versions and the first five details.
+Inspect the membership and detail plans in `space-tree.json`. The earlier
+loan lookup must do no work. Compare the table estimates before and after
+analysis. For each condition, the connection samples in the expected results
+measure the two statements on a new connection and then on that same
+connection. These samples exclude connection setup. Keep them separate from
+the API response times. The eight background readers apply to the loaded
+advance booking tests only.
 
 1. Read the request with the old statistics. Read all 20 pages three times.
    Request the full review selection only on the first page.

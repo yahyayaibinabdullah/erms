@@ -170,6 +170,11 @@ Apply [168](migrations/168_physical_extension_managers.sql) after 167.
 It uses current Site management authority for loan extension decisions
 and notices. It preserves all original referrals and pending proposals.
 Deploy the matching API and WebUI. Synchronize the catalogue.
+Apply [169](migrations/169_physical_notice_events.sql) after 168. Stop the
+API and workers first. Deploy the matching API and restart the workers.
+This migration adds the event, item and authority tables. It keeps pending
+groups, sent references, message links and all 28 configurations. See the
+[upgrade checks](../docs/deployment.md#physical-request-notification-events).
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.
 

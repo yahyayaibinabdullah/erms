@@ -4,7 +4,7 @@
 **Approved:** 2 October 2026
 **Project:** ERMS / Wathiq  
 **Prepared:** 30 September 2026  
-**Revision:** 1.24 — Physical loan extension decisions, 28 December 2026
+**Revision:** 1.25 — Physical request notification events, 28 December 2026
 
 ## 1. Purpose
 
@@ -898,6 +898,13 @@ IDs are globally unique. The final provenance component uses
 `message-capture-provenance-<capture-uuid>.pdf`.
 
 ### MSG-018 — Production of system notifications
+
+For all 28 physical request types, save the event with its action.
+Use the [physical request worker](physical-records-and-space-management.md#grouped-physical-request-notifications)
+to prepare recipient references after commit. A later grant must not
+add a recipient or item. Recheck current access before delivery and
+on each read. Use the same delivery ID for each retry. Never create
+a separate Inbox message for each item in a group.
 
 A system message may be created only by registered backend notification
 producer logic. There is no public or frontend API that accepts

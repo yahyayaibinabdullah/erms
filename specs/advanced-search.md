@@ -3,7 +3,7 @@
 **Status:** Approved  
 **Project:** ERMS / Wathiq  
 **Prepared:** 25 September 2026  
-**Revision:** 1.3 — physical space selection for location conditions
+**Revision:** 1.5 — empty location conditions, 28 December 2026
 
 **Approved extension:** [Effective retention filters](advanced-search-effective-retention-extension.md)
 — 28 October 2026; one implementation phase, including Arabic translations.
@@ -342,6 +342,20 @@ Current location only, permit **Outside registered spaces** (`-3`) and
 the existing state `Awaiting box placement`. These states cannot be
 hierarchy roots. An unplaced box stops current location inheritance.
 An inaccessible location cannot satisfy a positive or negative space comparison.
+
+For ID, hierarchy and empty location comparisons, check which explicit locations
+the caller can see. Pass only visible values to children. A child with
+its own value stops inheritance for that field even if the caller cannot
+see the value. Do not expand an empty set of visible locations. Keep a row
+without a visible location if a different condition makes the full expression
+true. Apply the same rules to direct, saved and cached searches.
+
+Test for an empty location with the visible state of the aggregation.
+Do not build the address for each record to do this test. A visible unplaced
+box counts as a current location. A hidden location has no visible value.
+For one empty or nonempty condition in ID order, reuse the permitted candidate
+IDs for the first page. Apply the result limit after the access checks.
+Recheck visibility and the condition on each saved page.
 
 Save IDs and explicit states in the query. Resolve the current display
 addresses under the viewer's permissions when the query opens. A change

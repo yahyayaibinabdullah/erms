@@ -1,6 +1,7 @@
 """Check space management after a change. Use only the disposable test runners."""
 import argparse
 from collections import Counter, defaultdict
+from contextlib import nullcontext
 from math import ceil, isfinite
 import json
 from pathlib import Path
@@ -10,6 +11,9 @@ import sys
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from tools.isolated_postgres import private_server
+
 DEFAULT_BASELINE = ROOT / "docs/verification/space-three-reference-2026-12-18.json"
 LOCATIONS = ("Site", "Room", "Small Site")
 TABS = ("properties", "holdings", "history")
@@ -55,6 +59,21 @@ def measure(clicks, requests):
     return {k: stats(v) for k, v in sorted(times.items())}, slow
 
 
+def request_pages(samples):
+    """Keep each page size, first selection and partial page separate."""
+    groups = defaultdict(list)
+    for row in samples:
+        if row["identity"] != "reader" or not row["query"].startswith("physical requests groups items"):
+            continue
+        phase = "first" if not row["page"] else "later"
+        key = f"{row['usage']}/{row['limit']}/{phase}/{row['rows']}"
+        groups[key].append(row)
+    return {key: dict(api_ms=stats([r["seconds"]*1000 for r in rows]),
+                      **{name + "_ms": stats([r["components_ms"][name] for r in rows])
+                         for name in ("membership", "details")})
+            for key, rows in sorted(groups.items())}
+
+
 def compare(previous, current):
     """Check like groups. Keep isolated slow samples in the report."""
     changes, failures = {}, []
@@ -88,10 +107,13 @@ def collect(folder):
     if (env["test_profile"], env["aggregations"], env["records"], api["sites"], api["rooms_per_site"]) != (
             "representative_space_tree", 51003, 153009, 105, 100):
         raise ValueError("The space performance fixture changed. Check the comparison profile.")
+    if api["approver_contacts"] != 110 or api["post_selector_staff"] not in (2, 111):
+        raise ValueError("Check the approver count and the Site staff after the selector test.")
     profile = dict(host=env["platform"], cpu_count=env["cpu_count"], postgres=env["postgres"].split()[1],
                    jit=env["jit_available"], clients=1, spaces=78524, slots=76800, language="en",
                    aggregations=env["aggregations"], records=env["records"], sites=api["sites"],
-                   api_profile="analyzed-v2", repeats=env["repeats"])
+                   api_profile="analyzed-v2" if api["post_selector_staff"] == 111 else "analyzed-v3",
+                   repeats=env["repeats"])
     clicks, cleanup = [], [read(folder / "api/cleanup.json")]
     for source in (folder / "tabs-1", folder / "tabs-2"):
         run = read(source / "lifecycle.json")
@@ -106,7 +128,9 @@ def collect(folder):
         raise ValueError("Check the creation and removal of all three disposable databases.")
     results, slow = measure(clicks, api["samples"])
     return dict(profile=profile, unit="ms", metrics=results, over_target=slow, cleanup=cleanup,
+                post_selector_staff=api["post_selector_staff"],
                 clicks=clicks, phases=phases(api["samples"]), maintenance=api["maintenance"],
+                request_pages=request_pages(api["samples"]),
                 api_samples=api["sample_count"], api_overall=stats(
                     [1000 * r["seconds"] for r in api["samples"]]))
 
@@ -124,21 +148,34 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=ROOT / ".runtime/space-performance" / uuid4().hex)
     parser.add_argument("--root", type=Path, default=ROOT, help="Source checkout to test")
+    parser.add_argument("--isolated-service", action="store_true",
+                        help="Use the dedicated PostgreSQL service supplied by the CI job.")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE, help="Use a previous summary from an equivalent run.")
     mode.add_argument("--reference", action="store_true", help="Measure the unchanged source for comparison.")
     args = parser.parse_args()
+    try:
+        historical = not args.reference and read(args.baseline)["profile"]["api_profile"] == "analyzed-v2"
+    except (KeyError, TypeError, ValueError, OSError) as error:
+        parser.error(f"Cannot read the space comparison profile from {args.baseline}: {error}")
     output, root = args.output.resolve(), args.root.resolve()
     output.mkdir(parents=True, exist_ok=False)
     print("Space performance evidence", output, flush=True)
     checks = [("api", ["tools/check_search_performance.py", "--space-tree-only"])]
+    # Keep earlier measurements reproducible. New reference runs use the small Site team.
+    if historical:
+        print("Historical comparison with 111 Site staff after the selector test.", flush=True)
+        checks[0][1].append("--retain-test-approvers")
     checks.extend((f"tabs-{i}", ["tools/run_webui_integration.py", "--browser", "chrome",
                                 "--browser-scope", "physical-tabs"]) for i in (1, 2))
     failed = []
-    for name, command in checks:
-        result = subprocess.run([sys.executable, *command, "--output", str(output / name)], cwd=root)
-        if result.returncode:
-            failed.append(name)
+    server = nullcontext() if args.isolated_service else private_server(output / "postgres.log")
+    with server as env:
+        for name, command in checks:
+            result = subprocess.run([sys.executable, *command, "--output", str(output / name)],
+                                    cwd=root, env=env)
+            if result.returncode:
+                failed.append(name)
     report = {}
     try:
         report = collect(output)

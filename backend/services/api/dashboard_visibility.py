@@ -290,7 +290,7 @@ def visibility_ctes(
                  SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
                   WHERE code='aggregation.physical_request.create')) AS can_request"""
     if fulfil_items:
-        destination_flag = """, 'physical_requests.fulfil' IN (SELECT code FROM effective_privileges)
+        destination_flag += """, 'physical_requests.fulfil' IN (SELECT code FROM effective_privileges)
             AND (resource.type_id IS NULL OR required.level_number<=authority.governance_clearance
                  OR resource.type_id IN (SELECT type_id FROM accessible_types WHERE kind='aggregation' AND can_use))
             AND (required.level_number<=authority.governance_clearance OR
@@ -306,11 +306,15 @@ def visibility_ctes(
                  SELECT source_id,is_child_default,owning_org_unit_id FROM matched_aggregation_acl
                   WHERE code='aggregation.location.change')) AS can_move"""
     separate_grants = record_destinations or request_items or fulfil_items or movement_items
-    extra_permission = (
-        "aggregation.location.change" if movement_items else
-        "aggregation.physical_request.fulfil" if fulfil_items else
-        "aggregation.physical_request.create" if request_items else "aggregation.add_record"
-    )
+    permissions_for_aggregations = ["'aggregation.view'"]
+    if record_destinations:
+        permissions_for_aggregations.append("'aggregation.add_record'")
+    if request_items:
+        permissions_for_aggregations.append("'aggregation.physical_request.create'")
+    if fulfil_items:
+        permissions_for_aggregations.append("'aggregation.physical_request.fulfil'")
+    if movement_items:
+        permissions_for_aggregations.append("'aggregation.location.change'")
 
     def source_filter(kind, defaults):
         # Use the resolved sources for pages and inventories. A second target
@@ -329,7 +333,7 @@ def visibility_ctes(
         record_defaults=source_filter("record", True),
         aggregation_grant_code=",permission.code" if separate_grants else "",
         aggregation_match_code=",grant_row.code" if separate_grants else "",
-        aggregation_permissions=f"'aggregation.view','{extra_permission}'" if separate_grants else "'aggregation.view'",
+        aggregation_permissions=",".join(permissions_for_aggregations),
         view_grant_filter=" AND acl.code='aggregation.view'" if separate_grants else "",
         destination_flag=destination_flag,
         destination_source_join="JOIN resolved_aggregation_sources dest ON dest.id=resource.id" if separate_grants else "",

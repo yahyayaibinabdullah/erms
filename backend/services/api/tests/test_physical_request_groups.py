@@ -5,6 +5,7 @@ from psycopg.errors import CheckViolation
 from uuid import uuid4
 from datetime import datetime, timedelta, timezone
 
+from .test_physical_requests import prepare_notices
 from .test_physical_requests import (
     BASE,
     db,
@@ -602,6 +603,7 @@ def test_start_and_decide_only_the_selected_items(client, aggregation, action):
         assert row["reason"] == payload.get("reason")
     assert ok(c.get(path + "/history", params={"scope": "staff"}))["total"] == 7
     with db() as conn:
+        prepare_notices(conn)
         assert conn.execute(
             """SELECT count(*) AS n FROM physical_request_notices
                WHERE line_id=ANY(%s) AND version=2 AND kind='changed'""", (ids[1:],)
@@ -687,6 +689,7 @@ def test_worker_dates_require_review_agreement_and_reapproval(client, aggregatio
     assert row["action"] == "propose" and row["manager_id"] == worker
     assert row["version"] == before["version"] + 2
     with db() as conn:
+        prepare_notices(conn)
         notices = conn.execute(
             """SELECT version FROM physical_request_notices
                WHERE line_id=%s AND version>%s AND user_id=%s AND kind='changed'""",
@@ -1233,3 +1236,40 @@ def test_one_recipient_badge_for_two_items(client, aggregation):
         )
         for i in sorted(ids)
     ]
+
+
+def test_page_permissions_match_individual_decisions(client, aggregation):
+    from .test_physical_requests import ACL
+
+    units = items(client, aggregation)
+    requester, recipient, role, _ = prepare(client, units)
+    request = ok(submit(client, units, recipient))
+    path = f"{GROUP}/{request['id']}"
+    _set_aggregation_acl(units[1], role, {"aggregation.view"})
+    _set_aggregation_acl(units[2], role, ACL | {"aggregation.physical_request.fulfil"})
+    for actor, email in ((requester, "phase7@test.invalid"), (recipient, "second@test.invalid")):
+        login(client, email)
+        page = ok(client.get(path, params=dict(scope="mine", limit=5)))
+        with db() as c:
+            c.execute("SELECT set_config('app.user_id',%s,true)", (str(actor),))
+            expected = c.execute("""
+                SELECT l.id,
+                    physical_request_people_allowed(h.requester_id,l.recipient_id,l.aggregation_id) AS participants_eligible,
+                    physical_loan_worker(current_user_id(),l.site_id,l.aggregation_id) AND
+                    physical_loan_worker(current_user_id(),l.site_id,l.unit_id) AS can_fulfil,
+                    space_site_access(l.site_id,'physical_requests.manage') AS manage,
+                    space_site_access(l.site_id,'physical_requests.approve') AS decide,
+                    user_has_governance_clearance(current_user_id(),a.security_level_id) AS governance,
+                    physical_visible_address(loc.assigned_id) AS home_address,
+                    physical_visible_address(loc.current_id) AS pick_address,
+                    physical_readable_space(loc.assigned_id) AS home_id,
+                    CASE WHEN user_can_view_aggregation(current_user_id(),u.id)
+                         THEN u.aggregation_number END AS unit_code
+                FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
+                JOIN aggregations a ON a.id=l.aggregation_id JOIN aggregations u ON u.id=l.unit_id
+                CROSS JOIN LATERAL physical_location_ids(l.unit_id) loc
+                WHERE l.request_id=%s ORDER BY l.id""", (request["id"],)).fetchall()
+        assert len(expected) == len(page["items"]) == 3
+        for row, reference in zip(page["items"], expected):
+            assert {k: row[k] for k in reference} == reference
+        assert [r["participants_eligible"] for r in page["items"]] == [True, False, True]

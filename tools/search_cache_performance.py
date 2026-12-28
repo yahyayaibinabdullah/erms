@@ -1,4 +1,5 @@
 """Additional large-fixture gates for the shared tab cache's actual endpoints."""
+from contextlib import nullcontext
 import json
 import time
 from uuid import uuid4
@@ -236,9 +237,15 @@ def exercise(client, connection, output, repeats, identity, oracle):
                            if label.startswith('saved_') else dict(payload))
                 received = []
                 while True:
-                    started = time.perf_counter()
-                    response = client.post(endpoint, json=request, params=params)
-                    elapsed = time.perf_counter() - started
+                    from backend.services.api import search_cache
+                    from tools.search_benchmark_support import trace_operations, trace_request
+                    details = {}
+                    trace = label == 'location_null'
+                    with (trace_request(details) if trace else nullcontext(),
+                          trace_operations(search_cache, ('cached_search_rows',)) if trace else nullcontext()):
+                        started = time.perf_counter()
+                        response = client.post(endpoint, json=request, params=params)
+                        elapsed = time.perf_counter() - started
                     assert response.status_code == 200, (identity, resource, label, response.text)
                     body = response.json()
                     if request.get('search_id'):
@@ -253,7 +260,7 @@ def exercise(client, connection, output, repeats, identity, oracle):
                             ids = range(count, count-1000, -1) if label == 'filtered_descending' else range(1, 1001)
                             expected = [{'id': i, 'score': 0.0} for i in ids]
                         (output / f'{identity}-{resource}-{label}-expected.json').write_text(json.dumps(expected, indent=2))
-                    sample = {'repeat': repeat, 'offset': request.get('offset', 0), 'seconds': round(elapsed, 4)}
+                    sample = {'repeat': repeat, 'offset': request.get('offset', 0), 'seconds': round(elapsed, 4), **details}
                     samples.append(sample)
                     if elapsed > 3:
                         failures.append({'identity': identity, 'resource': resource, 'case': label, **sample})
@@ -282,6 +289,9 @@ def exercise(client, connection, output, repeats, identity, oracle):
                 with search_sql_execution(connection):
                     plan = connection.execute(sql.SQL('EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ') + statement, values).fetchone()['QUERY PLAN']
                 (output / f'tab-cache-{resource}-{label}-plan.json').write_text(json.dumps(plan, indent=2))
+                if label == 'location_null':
+                    from tools.search_benchmark_support import plan_work
+                    (output / f'tab-cache-{resource}-{label}-work.json').write_text(json.dumps(plan_work(plan)))
                 if label == 'rare':
                     def indexes(node):
                         found = {node['Index Name']} if 'Index Name' in node else set()

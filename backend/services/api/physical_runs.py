@@ -4,7 +4,10 @@ from psycopg.types.json import Jsonb
 
 from .dashboard_visibility import visibility_ctes
 from .operation_policy import operation_policy
-from .physical_bulk import Group, conflict, inventory, owners, scope
+from .physical_bulk import (
+    LIMIT, Group, bounded, check_grouping, check_sources, conflict, movement_inventory,
+    owners, scope, selection,
+)
 from .physical_spaces import Database
 
 router = APIRouter(prefix="/api/v1/physical-spaces", tags=["physical spaces"])
@@ -68,42 +71,111 @@ RUNS = """WITH RECURSIVE tree AS (
     FROM page p CROSS JOIN demand_order d GROUP BY p.id,p.seq ORDER BY p.seq"""
 
 
-def demand_rows(c,p,boxes,units,owner):
-    carriers = sorted(set(owner.values()) | {("box",k) for k in boxes})
-    supplied = Jsonb([{"id":k,"side":s} for k,s in owner])
+def recommendation_inventory(c, group):
+    """Read the selected boxes and their members before the placement calculation."""
+    keys = selection(c, group)
+    box_ids = sorted(k for kind, k in keys if kind == "box")
+    ids = {k for kind, k in keys if kind == "aggregation"}
+    boxes = {}
+    if box_ids:
+        rows = c.execute("""WITH selected_boxes AS MATERIALIZED (
+                SELECT id,code,current_space_id,assigned_space_id,site_id
+                FROM physical_boxes WHERE id=ANY(%s) AND replaced_by_id IS NULL
+                  AND (site_id IS NOT NULL OR physical_box_role_access(
+                       registering_role_id,'aggregation.location.change'))
+            ), required_places AS (
+                SELECT coalesce(current_space_id,site_id) AS place FROM selected_boxes
+                UNION SELECT assigned_space_id FROM selected_boxes
+            ), denied AS (
+                SELECT FROM required_places p LEFT JOIN spaces s ON s.id=p.place
+                WHERE p.place IS NOT NULL AND (s.id IS NULL
+                   OR space_site_access(s.site_id,'aggregation.location.change') IS NOT TRUE)
+            )
+            SELECT id,code,NOT EXISTS(SELECT FROM denied) AS allowed FROM selected_boxes""",
+            (box_ids,)).fetchall()
+        if len(rows) != len(box_ids):
+            raise HTTPException(404, detail="Box not found")
+        if not rows[0]["allowed"]:
+            raise HTTPException(404, detail="Box or space not found")
+        boxes = {row["id"]: row for row in rows}
+        members = c.execute("""SELECT id FROM aggregations
+            WHERE current_box_id=ANY(%s) OR assigned_box_id=ANY(%s)
+            ORDER BY id LIMIT %s""", (box_ids, box_ids, LIMIT + 1)).fetchall()
+        ids.update(row["id"] for row in members)
+    bounded(len(boxes) + len(ids))
+    units = movement_inventory(c, sorted(ids), audit=True) if ids else {}
+    check_sources(c, units, locked=False)
+    check_grouping(group, keys, boxes)
+    return keys, boxes, units
+
+
+# An explicit selection replaces inheritance on that side only. Keep the
+# carrier until we count distinct physical units for each destination.
+DEMAND = """WITH RECURSIVE supplied AS MATERIALIZED (
+    SELECT * FROM jsonb_to_recordset(%s) AS d(ord int,id bigint,side text)
+), moving(ord,id,side) AS (
+    SELECT ord,id,side FROM supplied
+    UNION
+    SELECT m.ord,a.id,m.side FROM moving m JOIN aggregations a ON a.parent_aggregation_id=m.id
+    WHERE CASE m.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL
+                      ELSE a.assigned_space_id IS NULL END
+      AND NOT EXISTS(SELECT FROM supplied d WHERE d.id=a.id AND d.side=m.side)
+), items AS MATERIALIZED (
+    SELECT a.id,a.security_level_id,a.medium,a.current_space_id,a.assigned_space_id,a.current_box_id
+    FROM aggregations a WHERE a.id=ANY(ARRAY(SELECT DISTINCT id FROM moving))
+      AND disposition_private.physical_item_remaining('aggregations',a.id)
+), contents AS MATERIALIZED (
+    SELECT id,aggregation_id,security_level_id,medium FROM records
+    WHERE aggregation_id=ANY(ARRAY(SELECT id FROM items))
+), page_aggregation_ids AS (SELECT id FROM items),
+page_record_ids AS (SELECT id FROM contents),
+""" + visibility_ctes(page_access=True, restrict_grant_sources=True) + """,
+visible AS (
+    SELECT NOT EXISTS(SELECT id FROM page_record_ids EXCEPT SELECT id FROM authorized_records)
+       AND NOT EXISTS(SELECT id FROM page_aggregation_ids EXCEPT SELECT id FROM authorized_aggregations) AS ok
+), levels AS (
+    SELECT id,security_level_id FROM items WHERE medium<>'digital'
+    UNION ALL
+    SELECT aggregation_id,security_level_id FROM contents
+    WHERE medium<>'digital' AND disposition_private.physical_item_remaining('records',id)
+), ceilings AS (
+    SELECT l.id,max(sl.level_number) AS ceiling FROM levels l
+    JOIN security_levels sl ON sl.id=l.security_level_id GROUP BY l.id
+), distinct_items AS (
+    SELECT DISTINCT ord,id FROM moving
+)
+SELECT m.ord,(SELECT ok FROM visible) AS visible,
+    count(a.id) FILTER (WHERE a.medium<>'digital' AND
+        (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL
+         OR EXISTS(SELECT FROM supplied s WHERE s.ord=m.ord AND s.id=m.id))) AS load,
+    coalesce(max(c.ceiling),0) AS ceiling
+FROM distinct_items m LEFT JOIN items a ON a.id=m.id LEFT JOIN ceilings c ON c.id=m.id
+GROUP BY m.ord"""
+
+
+def demand_rows(c, p, boxes, units, owner):
+    carriers = sorted(set(owner.values()) | {("box", k) for k in boxes})
+    order = {key: i for i, key in enumerate(carriers)}
+    supplied = [{"ord": order[key], "id": k, "side": side} for (k, side), key in owner.items()]
+    requirements = {}
+    if supplied:
+        for row in c.execute(DEMAND, (Jsonb(supplied),)).fetchall():
+            if not row["visible"]:
+                raise HTTPException(403, detail="The movement affects protected contents")
+            requirements[row["ord"]] = row
+    members = {key: set() for key in carriers}
+    for k, unit in units.items():
+        for field in ("current_box_id", "assigned_box_id"):
+            if unit[field] in boxes:
+                members["box", unit[field]].add(k)
+    for (k, side), key in owner.items():
+        members[key].add(k)
     rows = []
-    for i,(kind,k) in enumerate(carriers):
-        matching = [{"id":u,"side":side} for (u,side),v in owner.items() if v==(kind,k)]
-        if not matching:
-            rows.append(dict(ord=i,kind=kind,id=k,code=boxes[k]["code"],members=sum(
-                1 for a in units.values() if k in (a["current_box_id"],a["assigned_box_id"])),load=0,ceiling=0))
-            continue
-        values = c.execute("""WITH RECURSIVE supplied AS (
-            SELECT * FROM jsonb_to_recordset(%s) AS d(id bigint,side text)
-        ), moving(id,side) AS (
-            SELECT id,side FROM jsonb_to_recordset(%s) AS d(id bigint,side text)
-            UNION SELECT a.id,m.side FROM moving m JOIN aggregations a ON a.parent_aggregation_id=m.id
-            WHERE CASE m.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
-              AND NOT EXISTS(SELECT FROM supplied d WHERE d.id=a.id AND d.side=m.side)
-        ), items AS (SELECT DISTINCT a.* FROM moving m JOIN aggregations a ON a.id=m.id
-            WHERE disposition_private.physical_item_remaining('aggregations',a.id)),
-        levels AS (SELECT a.security_level_id FROM items a WHERE a.medium<>'digital'
-            UNION SELECT r.security_level_id FROM items a JOIN records r ON r.aggregation_id=a.id
-            WHERE r.medium<>'digital' AND disposition_private.physical_item_remaining('records',r.id)),
-        page_aggregation_ids AS (SELECT id FROM items),
-        page_record_ids AS (SELECT r.id FROM records r JOIN items a ON r.aggregation_id=a.id),
-        """+visibility_ctes(page_access=True)+"""
-        SELECT NOT EXISTS(SELECT id FROM page_record_ids EXCEPT SELECT id FROM authorized_records)
-            AND NOT EXISTS(SELECT id FROM page_aggregation_ids EXCEPT SELECT id FROM authorized_aggregations) AS visible, (SELECT count(*) FROM items a WHERE a.medium<>'digital' AND
-            (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL OR a.id=ANY(%s))) AS load,
-            coalesce((SELECT max(sl.level_number) FROM levels l JOIN security_levels sl ON sl.id=l.security_level_id),0) AS ceiling""",
-                           (supplied,Jsonb(matching),[m["id"] for m in matching])).fetchone()
-        if not values.pop("visible"):
-            raise HTTPException(403,detail="The movement affects protected contents")
-        members = {u for u,a in units.items() if kind=="box" and (a["current_box_id"]==k or a["assigned_box_id"]==k)}
-        members.update(m["id"] for m in matching)
-        code = boxes[k]["code"] if kind=="box" else units[k]["aggregation_number"]
-        rows.append(dict(ord=i,kind=kind,id=k,code=code,members=len(members),**values))
+    for i, (kind, k) in enumerate(carriers):
+        values = requirements.get(i, {"load": 0, "ceiling": 0})
+        code = boxes[k]["code"] if kind == "box" else units[k]["aggregation_number"]
+        rows.append(dict(ord=i, kind=kind, id=k, code=code, members=len(members[kind, k]),
+                         load=values["load"], ceiling=values["ceiling"]))
     return rows
 
 
@@ -130,7 +202,7 @@ def check_run(c,p,boxes,units,owner,targets):
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
 def recommendations(scope_id:int,p:Group,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(10,ge=1,le=50)):
     scope(connection,scope_id)
-    keys,boxes,units = inventory(connection,p)
+    keys,boxes,units = recommendation_inventory(connection,p)
     owner = owners(p,keys,boxes,units)
     demand = demand_rows(connection,p,boxes,units,owner)
     rows = runs(connection,scope_id,demand,None,limit+1,offset)

@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.53, 28 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.58, 28 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,20 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.58 adds [batch checks for recommendations](#61-contiguous-empty-space-recommendations--spm-18).
+
+Revision 1.57 extends [request page checks](#access-checks-for-request-pages)
+to item details and receipt selections.
+
+Revision 1.56 separates event capture from preparation and delivery for
+[all 28 physical request types](#grouped-physical-request-notifications).
+
+Revision 1.55 defines three [notification test profiles](#notification-test-profiles).
+The rules for the recipients of each message stay the same.
+
+Revision 1.54 limits the work in each
+[physical request notification transaction](#grouped-physical-request-notifications).
 
 Revision 1.53 specifies [loan extension decisions](#loan-extension-decisions).
 The original referral applies only to the initial request decision.
@@ -1017,6 +1031,15 @@ reservation.
 - Apply the Site's Box usage rule. Require an explicit grouping when items need boxes. A
   recommendation cannot create boxes or repack items.
 
+Read the selected boxes and their current and assigned members as sets.
+Apply the transaction limit to the distinct selection. Check movement access,
+the source Sites and the registration roles of unplaced boxes. Keep the
+current and assigned branches separate. An explicit child selection stops
+inheritance on that side. Find the distinct affected IDs before reading
+their physical state and security levels. Check access to all affected records
+and aggregations together. Count an inherited unit only once per destination
+box or loose aggregation. Reject the whole recommendation if access fails.
+
 Show full addresses, the item-to-space mapping, and required and available capacity. Page
 results. When no run fits the whole group, say so. Do not substitute a partial or scattered
 allocation.
@@ -1359,6 +1382,19 @@ or changes the page in **Request details**.
    statistics update. Measure the first page and later pages separately,
    with and without concurrent database work. Keep the
    [performance evidence](../docs/physical-space-release.md#advance-booking-performance).
+5. For the item details on one page, check each person's access as a set.
+   Keep the caller, requester and recipient decisions separate. Check each
+   distinct Site, security level, physical unit and address once for the
+   applicable decision. Do not reuse a decision on a subsequent request.
+6. Check for an earlier loan only before dispatch and only if the current
+   unit is outside registered spaces. Keep the advance booking checks.
+   Do not search for an earlier loan to acknowledge delivery, report
+   non-receipt or investigate a dispute.
+7. Check all selected IDs and versions and the visible page separately.
+   Report five-item and ten-item pages separately from the 50-item API
+   stress test. Identify partial pages. For non-receipt, measure the selection
+   and the details with old and updated statistics. Test new and reused
+   database connections. Keep the complete response time for the limit.
 
 #### Concurrent physical request changes
 
@@ -1931,13 +1967,83 @@ item. Reading a message does not change the workflow. Use the existing
 transactional queue. Keep pending work after a delivery failure. A retry
 must not repeat a message or a move. Email requires separate approval.
 
-Process due alarms, reviews and notice deliveries in separate transactions.
-Process up to five alarm or review entries or five delivery groups per
-transaction. Process up to 50 units of each operation per worker cycle.
-Wait for all members of the same scheduled occurrence or review.
-If a user or another worker has locked an item or its notice, defer the
-whole delivery group. Check the audience and state again on the next cycle.
-Do not split a message at a worker limit. Keep the same retry limits.
+Save each notification event in the transaction that records the action,
+custody changes and history. Roll back all these changes together.
+For a scheduled event, save the event when the worker processes the
+alarm or access review. Use the same rules for all 28 types.
+
+1. Group the event by request, action or occurrence, type and Site.
+   Save the item identifiers, versions, participants and access conditions.
+   Save Site authority once for the event. Share the checks for people
+   with the same effective roles. Do not create a reference for each
+   combination of item and recipient in the action transaction.
+2. After commit, let the worker use the saved facts to prepare the
+   eligible item references in batches. Exclude routine copies for the
+   person who did the action before insertion. Keep the exceptions in
+   rule 2 above. Do not add recipients or items because of later grants.
+3. Commit the references and the removal of the corresponding work
+   together. Wait for all parts of the delivery group across Sites.
+   A busy item must not cause an incomplete message. Check current access
+   and obligations before delivery. A failure in preparation or delivery
+   must not undo the action. Resume pending work after a restart.
+
+Keep the item references for access checks, changes to obligations and
+the live summary. Each reference belongs to a delivery group. Send one
+message for the permitted items in that group. Use the same delivery
+identifier for all those items.
+
+Apply these limits to the physical request notification worker.
+
+1. Use separate serializable transactions for alarms, reviews, preparation
+   and delivery. Process up to five alarm or review entries in a transaction.
+   Prepare up to 100 items from one event per transaction. Reduce this
+   number to keep the product of items and possible recipients at or
+   below 1,000. Always allow one item, even for a larger audience.
+   Deliver one group per transaction. Limit each operation to 50 units
+   per cycle. Count each preparation batch as one unit.
+2. Plan the queue lookup on each call. Use the pending notice index to
+   find the next due notice in time and identifier order. Use its group
+   key to find the members. Do not compare each notice with earlier notices.
+3. Wait for all members of the same scheduled occurrence or review.
+   If a member is busy or its retry time is in the future, release the
+   group. Continue with other groups. Never split a message. Check
+   current access and obligations again before delivery.
+4. Limit each lock wait to 250 milliseconds, each statement to two seconds
+   and each worker transaction to five seconds. On timeout, roll back the
+   transaction. Leave pending work for a later cycle. Keep completed
+   groups and the existing conflict retry limits. Do not apply these
+   time limits to user actions.
+5. Test a rapid increase from an empty queue before and after a statistics
+   update. Check concurrent submissions, read locks, rollback, recovery and
+   duplicate prevention. Use a separate PostgreSQL server for load tests.
+
+#### Notification test profiles
+
+For SPM-09, SPM-10 and MSG-018, measure three audiences separately.
+Count the different people who receive the same type of message for
+one action on one request. The counts apply only to tests. They do
+not limit the number of people who can receive a message.
+
+| Profile | Eligible recipients | Test counts |
+| --- | ---: | --- |
+| Representative use | 1 to 5 | 1, 3, 5 |
+| Large repository | 10 to 20 | 10, 15, 20 |
+| Extreme stress | 111 | 111 |
+
+Use the same operation and item count at each test count. Record a
+single receipt of 100 returned items. Verify the people who receive
+the messages. Each eligible person must get one Inbox message for all
+100 items. A repeat of the same command must not send another message.
+Do not count the item references as messages.
+
+Measure selection, the full receipt call, worker preparation, delivery
+and Inbox opening separately. Within the receipt call, record action
+time and event capture time separately. Check that one receipt creates
+one event and 100 item entries before preparation. Separate the selection
+queries from other response time. Keep the plans and host measurements. Identify the number of simultaneous users separately from
+the number of recipients. Keep all trials, errors and slow samples.
+Do not use the size of the approver selector to set the audience for
+these tests. See the [release checks](../docs/physical-space-release.md#notification-audience-checks).
 
 #### Installation of physical request notifications
 
@@ -2439,7 +2545,7 @@ the phase that owns each requirement.
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |
 | SPM-09 Requests | Test one, two, ten, 50 and 100 items. Check one recipient per dispatch, badge and manual checks, separate dispatches and a search across all 20 pages. Check page selection, cancellation, atomic decisions and retry. Overlap acknowledgement and non-receipt with notification delivery. Verify one result and event per item. Test both languages, unpublished Sites, both browsers, disabled matches, recipient defaults, amendments, and changes of access. Test conflicting allocations, referral, access denial, qualified self-approval, required renewed approval, extensions, recall, failed delivery, and partial returns through reshelving. Check accepted dates, adjacent bookings, restricted links and the block on handling before reshelving. Recheck physical existence before request and dispatch. |
-| SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check authorized recipients, restart, batch recovery and protected information. Check the shared calendar and the separate delivery intervals. Check 28 inactive types on installation and 56 published templates after activation. Test rollback and repeat deployment. |
+| SPM-10 Deadlines and notifications | Compare the two queues and the details in both languages. Test proposals, both approval options, date order across pages, four days from each actual dispatch, approved deadline precedence, changed Site defaults, time zones, extensions, seven-day escalation, and receipt. Check event capture for all 28 types. Test new and revoked grants, partial preparation, restart, retry, protected details and the upgrade of pending and sent groups. Check the shared calendar and the separate delivery intervals. Check 28 inactive types on installation and 56 published templates after activation. Test rollback and repeat deployment. |
 | SPM-11 Authorization | Test creator grants, delegation, last-administrator protection, global and Site privileges, ACLs, clearance, type See/Use, cross-Site scope, and loss of access. Verify both location route declarations and allowed and denied API requests. |
 | SPM-12 History | Trace setup, publication, deletion, membership-only changes, custody, inherited impacts, and bulk movement in all applicable histories. Test audit rollback and direct writes. After final destruction, compare retained evidence and protected details across linked events for allowed and denied users. |
 | SPM-13 Integration | Compare fresh and upgraded schemas. Test reviewed and ambiguous legacy values, generators, closure and hold guards, destruction report grouping, and old snapshots. Exercise the approved screens in English and Arabic. Check search, pagination, and translation artifacts. Check the compact grid, action panel, and placement indicators. Repeat the [space benchmark](../docs/physical-space-release.md#space-performance-check-after-each-change) after each space management change. |

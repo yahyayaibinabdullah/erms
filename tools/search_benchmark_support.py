@@ -50,7 +50,7 @@ def route_setup_time(sample):
 
 
 @contextmanager
-def sample_waits_and_io(output, url):
+def sample_waits_and_io(output, url, *, predicate_locks=False):
     """Sample the owned database and host disk totals without logging SQL text."""
     stop = threading.Event()
     samples = []
@@ -71,6 +71,12 @@ def sample_waits_and_io(output, url):
                                 "available_bytes": psutil.virtual_memory().available,
                                 "load": os.getloadavg()[0],
                                 "host_read_bytes": disk.read_bytes, "host_write_bytes": disk.write_bytes})
+                if predicate_locks:
+                    samples[-1]["predicate_locks"] = observer.execute("""
+                        SELECT count(*) AS entries, count(DISTINCT virtualtransaction) AS transactions
+                        FROM pg_locks WHERE mode='SIReadLock'
+                        AND database=(SELECT oid FROM pg_database WHERE datname=current_database())
+                    """).fetchone()
                 stop.wait(0.1)
 
     with ThreadPoolExecutor(max_workers=1) as pool:
@@ -189,3 +195,23 @@ def trace_operations(module, names):
         for name in names:
             stack.enter_context(patch.object(module, name, wrap(getattr(module, name))))
         yield
+
+
+def plan_work(plan):
+    """Report cumulative work at each boundary. Parent times include child times."""
+    root = plan[0]
+
+    def nodes(n):
+        yield n
+        for child in n.get("Plans", []):
+            yield from nodes(child)
+
+    def describe(n):
+        return dict(name=n.get("Subplan Name", n["Node Type"]), rows=n["Actual Rows"],
+                    loops=n["Actual Loops"], width=n["Plan Width"],
+                    elapsed_ms=n["Actual Total Time"] * n["Actual Loops"],
+                    temp_read=n.get("Temp Read Blocks", 0), temp_written=n.get("Temp Written Blocks", 0))
+
+    return dict(statement=describe(root["Plan"]), execution_ms=root["Execution Time"],
+                jit_ms=root.get("JIT", {}).get("Timing", {}).get("Total", 0),
+                stages=[describe(n) for n in nodes(root["Plan"]) if n.get("Subplan Name", "").startswith("CTE ")])

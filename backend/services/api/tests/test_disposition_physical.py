@@ -451,6 +451,7 @@ def test_confirmation_releases_only_the_destroyed_box_members(client,terminate):
         assert c.execute("SELECT retired_at IS NOT NULL AS retired FROM physical_scan_labels WHERE identifier=%s",(issued,)).fetchone()["retired"]
         assert not c.execute("SELECT FROM physical_request_lines WHERE id=%s",(line,)).fetchall()
         assert not c.execute("SELECT FROM physical_request_notices WHERE line_id=%s",(line,)).fetchall()
+        assert not c.execute("SELECT FROM physical_notice_items WHERE line_id=%s",(line,)).fetchall()
         assert c.execute("SELECT FROM event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='PHYSICAL_LOAN_OUTSTANDING_AT_DESTRUCTION'",(root,)).fetchone() is not None
         dispatch_event=c.execute("SELECT after_state,metadata FROM authorized_event_history WHERE entity_type='aggregation' AND entity_id=%s AND operation='PHYSICAL_REQUEST_DISPATCH'",(root,)).fetchone()
         assert dispatch_event and "Protected delivery address" not in str(dispatch_event)

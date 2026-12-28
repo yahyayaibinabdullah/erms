@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
+from .test_physical_requests import prepare_notices
 from .test_physical_requests import (
     ACL,
     BASE,
@@ -314,7 +315,7 @@ def test_scanned_round_trip_and_recovery(client, aggregation):
 def test_alarms_retry_and_access_loss(client, aggregation):
     from pathlib import Path
     from tools.configure_hold_notifications import configure
-    from ..physical_request_notifications import deliver_pending
+    from ..physical_request_notifications import _process, deliver_pending
     from ..physical_request_notifications import schedule
 
     item = aggregation["id"]
@@ -348,6 +349,7 @@ def test_alarms_retry_and_access_loss(client, aggregation):
         )
         assert schedule(c) == 3
         assert schedule(c) == 0
+        prepare_notices(c)
         assert (
             c.execute(
                 "SELECT count(*) AS n FROM physical_request_notices WHERE line_id=%s AND kind='overdue'",
@@ -355,7 +357,9 @@ def test_alarms_retry_and_access_loss(client, aggregation):
             ).fetchone()["n"]
             == 2
         )
-        deliver_pending(c)
+    _process(deliver_pending)
+    with db() as c:
+        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
         delivered = c.execute(
             """SELECT count(*) AS n FROM physical_request_notices n JOIN message_request_receipts r
             ON r.source_event_id=n.id::text AND r.producer_code='physical_requests.overdue'
@@ -465,6 +469,7 @@ def test_partial_dispatch_terms_home_change_and_failed_batch(
         )
     )
     with db() as c:
+        prepare_notices(c)
         assert c.execute(
             "SELECT 1 FROM physical_request_notices WHERE line_id=%s AND kind='home_changed'",
             (a,),

@@ -96,7 +96,7 @@ def seed(connection):
     connection.commit()
 
 
-def exercise(url, output, repeats, *, advance_workers=None):
+def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=False):
     from backend.services.api.main import app
     from backend.services.api.schemas import SearchRequest
     from backend.services.api.search import canonicalize_search_request
@@ -410,9 +410,8 @@ def exercise(url, output, repeats, *, advance_workers=None):
                         assert data["has_more"]==((page+1)*10<len(expected))
             packed_group={"mode":"relocate","items":[{"kind":"box","id":k} for k in placed[:40]]}
             for repeat in range(repeats):
-                started=perf_counter()
-                response=client.post(endpoint,json=packed_group,params={"limit":10})
-                samples.append(dict(identity=identity,query="recommend 40 boxes with 56 members",page=0,repeat=repeat,seconds=perf_counter()-started))
+                response=timed_request(lambda: client.post(endpoint,json=packed_group,params={"limit":10}),
+                                       "recommend 40 boxes with 56 members",repeat,samples,statements,identity=identity)
                 assert response.status_code==(200 if identity=="reader" else 404),response.text
                 if identity=="reader":
                     result=response.json()
@@ -441,8 +440,14 @@ def exercise(url, output, repeats, *, advance_workers=None):
                 with search_sql_execution(db):
                     plan = db.execute(psycopg.sql.SQL("EXPLAIN (ANALYZE,BUFFERS,FORMAT JSON) ") + statement, values)
                     plans[identity+"/"+label] = plan.fetchone()["QUERY PLAN"]
+                    if identity == "denied" and label == "Location assigned not_within":
+                        check_restricted_locations(plans[identity+"/"+label][0]["Plan"])
             assert statements
             explain(db,statements,plans)
+            from tools.search_benchmark_support import plan_work
+            work = {key: plan_work(plan) for key, plan in plans.items()
+                    if key.startswith(identity + "/recommend 40 boxes with 56 members/")}
+            (output / f"{identity}-box-work.json").write_text(json.dumps(work, indent=2))
             queries = []
             execute = psycopg.Connection.execute
 
@@ -539,7 +544,7 @@ def exercise(url, output, repeats, *, advance_workers=None):
         observations["after_preview"]=maintenance(db)
         badge_pages(client, db, PASSWORD, repeats, samples, plans, expectations)
         repacking_pages(client, db, PASSWORD, staged, box_ids, repeats, samples, plans, expectations)
-        check_referrals(advance_workers)
+        staff = check_referrals(advance_workers, retain_approvers)
     from tools.advance_booking_performance import report as booking_report
     booking = booking_report(samples, plans, expectations)
     (output/"advance-booking.json").write_text(json.dumps(booking, indent=2))
@@ -547,8 +552,9 @@ def exercise(url, output, repeats, *, advance_workers=None):
     failures=[s for s in samples if s["seconds"]>3]
     (output/"space-tree.json").write_text(json.dumps(dict(
         profile=("Advance booking diagnostic with separate load samples" if advance_workers else
-                 "Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 6 per location selector, 24 per grid, 50 per tree, history or member page, 25 per legacy selector or search page"),
+                 "Representative, one client, 4 rows per child or packing selector, 5 per Holdings group, 6 per location selector, 24 per grid, 50 per tree or history page, 5 or 10 per request page, 50 for request stress, 25 per legacy selector or search page"),
         sites=len(sites),rooms_per_site=100,boxes_at_test_site=len(box_ids),
+        approver_contacts=110,post_selector_staff=staff,
         expected_results=expectations,samples=samples,sample_count=len(values),median_seconds=median(values),
         p95_seconds=values[ceil(.95*len(values))-1],maximum_seconds=values[-1],over_target=failures,
         maintenance=observations,plans=plans),indent=2))
@@ -561,6 +567,18 @@ def exercise(url, output, repeats, *, advance_workers=None):
                 assert plan["actual"] == 100
                 assert not any(s["method"] == "Seq Scan" and s["loops"] > 1
                                for s in plan["scans"]), "Repeated grant scan. See advance-booking.json."
+
+
+def check_restricted_locations(plan):
+    """The restricted account has no readable location in this fixture."""
+    pending = [plan]
+    produced = []
+    while pending:
+        node = pending.pop()
+        if node.get("Subplan Name") == "CTE inherited_places":
+            produced.append(node["Actual Rows"])
+        pending.extend(node.get("Plans", []))
+    assert produced == [0], produced
 
 
 def packing_branch(db, staged, waiting, prefix="REPACK-"):
@@ -867,6 +885,8 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
             ("groups review five",f"/groups/{group}",{"scope":"staff","review_offset":0},sorted(lines) if visible else [],200 if visible else 403),
             ("groups review ten",f"/groups/{group}",{"scope":"staff"},sorted(lines) if visible else [],200 if visible else 403),
             ("groups items",f"/groups/{group}",{"scope":"mine"},sorted(lines) if visible else [],200 if visible else 404),
+            ("groups items five",f"/groups/{group}",{"scope":"mine","review_offset":0},sorted(lines) if visible else [],200 if visible else 404),
+            ("groups items ten",f"/groups/{group}",{"scope":"mine"},sorted(lines) if visible else [],200 if visible else 404),
             ("mine","",{"scope":"mine"},lines if visible else [],200),
             ("mine return dates","",{"scope":"mine","sort":"due_at","descending":False},sorted(lines) if visible else [],200),
             ("staff return dates","",{"scope":"staff","sort":"due_at","descending":True},sorted(lines) if visible else [],200 if visible else 403),
@@ -877,16 +897,28 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                 expected,status=[],403
             key=who+"/physical requests/"+label
             expectations[key]=expected
-            size=10 if label=="groups review ten" else 50 if label in ("picker branch","picker roots","groups items") else 5 if label in (
-                "picker media","picker eligible","picker blocked recipients","groups review five") else 25
+            size=10 if label in ("groups review ten","groups items ten") else 50 if label in ("picker branch","picker roots","groups items") else 5 if label in (
+                "picker media","picker eligible","picker blocked recipients","groups review five","groups items five") else 25
+            detail_statements = {}
             for page in range(max(1,ceil(len(expected)/size))):
                 params=dict(**criteria,offset=page*size,limit=size)
-                if label=="groups review five" and page:
+                if label in ("groups review five","groups items five") and page:
                     params.pop("review_offset")
                 for rep in range(repeats):
-                    start=perf_counter()
-                    response=client.get(path+endpoint,params=params)
-                    samples.append(dict(identity=who,query="physical requests "+label,page=page,repeat=rep,seconds=perf_counter()-start))
+                    if label.startswith("groups items"):
+                        response = timed_request(
+                            lambda: client.get(path+endpoint,params=params),
+                            "physical requests "+label, rep, samples, detail_statements,
+                            page=page, identity=who,
+                        )
+                        samples[-1].update(limit=size, rows=len(expected[page*size:(page+1)*size]),
+                                           usage="stress" if size==50 else "representative")
+                        if status==200:
+                            assert {"membership","details"} <= samples[-1]["components_ms"].keys()
+                    else:
+                        start=perf_counter()
+                        response=client.get(path+endpoint,params=params)
+                        samples.append(dict(identity=who,query="physical requests "+label,page=page,repeat=rep,seconds=perf_counter()-start))
                     assert response.status_code==status,(key,response.text)
                     if status==200:
                         data=response.json()
@@ -912,6 +944,9 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                                 assert row["return_at"].startswith("2030-01-04T09:00")
                                 assert row["approved_days"] is None and row["approved_deadline"] is None
                                 assert row["due_at"] is None and not row["overdue"]
+            if detail_statements:
+                explain(db, detail_statements, plans)
+                continue
             queries=[]
             execute=psycopg.Connection.execute
             def capture(conn,query,params=None,**kwargs):
@@ -922,7 +957,7 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                 client.get(path+endpoint,params=dict(**criteria,limit=size))
             plans[key]=[db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) "+q,args).fetchone()["QUERY PLAN"] for q,args in queries]
 
-    def check_referrals(advance_workers):
+    def check_referrals(advance_workers, retain_approvers):
         # Keep the standard queues and contacts unchanged until their last measurement.
         login("reader")
         line=lines[0]
@@ -965,16 +1000,24 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
                             for q,args in queries]
         check_approvers("denied","approvers",[],404)
         check_approvers("reader","no other approver",[],200)
+        assert len(people) == 110
+        batch=[dict(id=i,version=1) for i in lines[1:4]]
+
+        def start_review():
+            result=client.post(path+f"/groups/{group}/decisions",json=dict(action="review",
+                command_id=str(uuid4()),lines=batch))
+            assert result.status_code==200,result.text
+
+        if not retain_approvers:
+            start_review()
         db.execute("SELECT set_config('app.event_source','seeding',true)")
         db.execute("""INSERT INTO user_role_assignments(user_id,role_id)
             SELECT uid,r.id FROM unnest(%s::bigint[]) uid CROSS JOIN roles r
             WHERE r.code IN ('PERF','SPACE-BENCH')""",(people,))
         db.commit()
         check_approvers("reader","approvers",people,200)
-        batch=[dict(id=i,version=1) for i in lines[1:4]]
-        result=client.post(path+f"/groups/{group}/decisions",json=dict(action="review",
-            command_id=str(uuid4()),lines=batch))
-        assert result.status_code==200,result.text
+        if retain_approvers:
+            start_review()
         selection=[dict(id=i["id"],version=2) for i in batch]
         check_approvers("reader","groups approvers",people,200,selection)
         check_approvers("denied","groups approvers",[],404,selection)
@@ -984,6 +1027,15 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
         reviewer=people[0]
         db.execute("SELECT set_config('app.user_id',%s,true)",(str(reviewer),))
         db.execute("SELECT set_config('app.event_source','seeding',true)")
+        # Only the selector needs 110 approvers. Keep the reader and the selected reviewer.
+        if not retain_approvers:
+            db.execute("""DELETE FROM user_role_assignments a USING roles r
+                WHERE a.role_id=r.id AND r.code IN ('PERF','SPACE-BENCH')
+                AND a.user_id=ANY(%s)""", (people[1:],))
+        staff = {r["user_id"] for r in db.execute("""SELECT a.user_id
+            FROM user_role_assignments a JOIN roles r ON r.id=a.role_id
+            WHERE r.code='SPACE-BENCH'""")}
+        assert staff == ({reader, *people} if retain_approvers else {reader, reviewer})
         keys=sorted(lines)[:50]
         for action in ("review","approve"):
             for row in requests.detail_rows(db,keys):
@@ -1031,5 +1083,6 @@ def request_pages(client,db,password,items,repeats,samples,plans,expectations):
         from tools.physical_extension_performance import exercise as extension_pages
         extension_pages(client, db, login, reader, reviewer, shelves, repeats, samples, plans, expectations,
                         advance_workers=advance_workers)
+        return len(staff)
 
     return check_referrals

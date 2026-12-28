@@ -1492,6 +1492,51 @@ with access to the applicable aggregations. Use the
 [Staff queue](physical-space-operations.md#find-an-extension-request)
 to find proposals that were pending before the upgrade.
 
+### Physical request notification events
+
+For revision 1.56, stop the API and its workers. Check that migration
+168 is present. Record the pending and sent counts for
+`physical_request_notices`. Apply [migration 169](../database/migrations/169_physical_notice_events.sql)
+once. Check the counts again before you start the matching API.
+Do not run an earlier worker with the new triggers. If the lock wait
+exceeds five seconds, check for active writers and retry the complete
+migration after the transaction rolls back.
+
+The migration keeps the existing delivery IDs and all 28 configurations.
+It does not resend messages or copy earlier actions into the event queue.
+No catalogue, template or server setting change is necessary. A new
+installation uses the current schema and baseline.
+
+After restart, check the new work and the old queue separately.
+
+```sql
+SELECT (SELECT count(*) FROM physical_notice_events) AS pending_events,
+       (SELECT count(*) FROM physical_notice_items) AS pending_items,
+       (SELECT count(*) FROM physical_notice_authority) AS authority_rows,
+       count(DISTINCT batch_key) FILTER (WHERE sent_at IS NULL) AS pending_groups,
+       count(*) FILTER (WHERE sent_at IS NOT NULL) AS sent_references
+FROM physical_request_notices;
+```
+
+The worker prepares item references in batches. It removes each event
+and its authority rows when no items remain to prepare. It processes
+existing pending groups without a new event. Compare counts over several
+cycles. A pending group can wait for preparation, an alarm, a locked
+item or its next attempt. Check `prepare_pending` and `deliver_pending`
+separately if work accumulates. Do not repeat a completed user action.
+
+### Physical request notification worker, revision 1.54
+
+The transaction limits from revision 1.54 also apply to preparation.
+The worker commits one delivery group at a time. Check the log for
+`Physical request worker deferred` and the operation name. A lock
+wait has a 250 ms limit. A statement has a two-second limit.
+PostgreSQL closes the worker connection at the five-second transaction
+limit. The pool replaces the connection. Check that a later cycle
+processes the pending group. If deferrals continue, check the queue,
+the duration of active transactions and the `SIReadLock` count in
+`pg_locks`. Do not resend or delete individual notices.
+
 ### Physical request notification groups
 
 Stop the API and notification workers. Apply

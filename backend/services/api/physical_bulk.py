@@ -17,6 +17,7 @@ from .physical_placement import (
     prepare_unit, unit_change, unit_preview, write_box_locations,
 )
 from .physical_spaces import Database
+from .resource_authorization import audit_resource_bypass
 from .schemas import ApiModel, NonBlankString
 from .space_commands import SpaceCommand
 
@@ -173,6 +174,71 @@ def members(c, box):
         WHERE current_box_id=%s OR assigned_box_id=%s ORDER BY id LIMIT %s""", (box,box,LIMIT+1)).fetchall()
 
 
+def movement_inventory(c, ids, *, audit=False):
+    """Load the selected movement fields. Resolve permissions for the full set."""
+    access = visibility_ctes(
+        candidate_resource="aggregations", ordinary_access=True, movement_items=True,
+        restrict_grant_sources=True,
+    )
+    rows = c.execute(f"""WITH RECURSIVE candidate_ids AS MATERIALIZED (
+            SELECT unnest(%s::bigint[]) AS id
+        ), {access}
+        SELECT a.id, a.aggregation_number, a.version, a.medium, a.security_level_id, a.type_id, v.can_move,
+            EXISTS (SELECT FROM authority JOIN security_levels required
+                ON required.level_number <= authority.governance_clearance
+                WHERE required.id=a.security_level_id) AS governance,
+            a.current_space_id, a.current_box_id, a.assigned_space_id, a.assigned_box_id,
+            disposition_private.physical_item_remaining('aggregations',a.id) AS live,
+            EXISTS (SELECT FROM physical_custody WHERE aggregation_id=a.id AND received_at IS NULL) AS custody,
+            EXISTS (SELECT FROM aggregations WHERE parent_aggregation_id=a.id)
+                OR EXISTS (SELECT FROM records WHERE aggregation_id=a.id) AS has_contents,
+            md5('') AS empty_digest,
+            to_jsonb(loc) || jsonb_build_object('pending_box',
+                CASE WHEN loc.current_id IS NULL THEN source.current_box_id END) AS effective
+        FROM authorized_aggregations v JOIN aggregations a ON a.id=v.id
+        CROSS JOIN LATERAL physical_location_ids(a.id) loc
+        LEFT JOIN aggregations source ON source.id=loc.current_source
+        ORDER BY a.id""", (ids,)).fetchall()
+    if len(rows) != len(ids):
+        raise HTTPException(404, detail="aggregation not found")
+    if not all(row["can_move"] for row in rows):
+        raise HTTPException(403, detail={"code": "insufficient_resource_permission"})
+    if any(row["medium"] == "digital" or not row["live"] for row in rows):
+        conflict("An aggregation has no physical unit")
+    if audit:
+        # Preserve the individual governance events from authorize_unit.
+        for row in rows:
+            if row["governance"]:
+                audit_resource_bypass(c, "aggregation", row, "aggregation.location.change", "aggregation.location.change")
+    return {row["id"]: row for row in rows}
+
+
+def check_sources(c, units, *, locked):
+    """Check each distinct source space and each box that awaits placement."""
+    spaces = set()
+    pending = set()
+    for unit in units.values():
+        old = unit["effective"]
+        spaces.update(n for n in (old["current_id"], old["assigned_id"]) if n and n > 0)
+        if old["pending_box"]:
+            pending.add(old["pending_box"])
+    if spaces:
+        allowed = c.execute("""SELECT count(*) AS n FROM spaces
+            WHERE id=ANY(%s) AND space_site_access(site_id,'aggregation.location.change')""",
+            (sorted(spaces),)).fetchone()
+        if allowed["n"] != len(spaces):
+            raise HTTPException(404, detail="Space not found")
+    if pending:
+        rows = c.execute("""SELECT site_id FROM physical_boxes WHERE id=ANY(%s)
+            AND (space_site_access(site_id,'aggregation.location.change') OR (site_id IS NULL
+                 AND physical_box_role_access(registering_role_id,'aggregation.location.change')))""",
+            (sorted(pending),)).fetchall()
+        if len(rows) != len(pending):
+            raise HTTPException(404, detail="Box unavailable for this location")
+        if locked:
+            c.execute("SELECT check_placement_sites(%s)", ([r["site_id"] for r in rows],))
+
+
 def inventory(c, group):
     keys = selection(c, group)
     boxes, units = {}, {}
@@ -191,10 +257,14 @@ def inventory(c, group):
         ).fetchone()["live"]:
             conflict("An aggregation has no physical unit")
         units[k] = {**a,"effective":old}
+    check_grouping(group, keys, boxes)
+    return keys,boxes,units
+
+
+def check_grouping(group, keys, boxes):
     for unit,box in group.grouping.items():
         if ("aggregation",unit) not in keys or box not in boxes:
             conflict("Select the aggregation and its box before grouping them")
-    return keys,boxes,units
 
 
 def owners(group, keys, boxes, units):

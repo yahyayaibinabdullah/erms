@@ -231,6 +231,76 @@ def test_inherited_hold_and_location_criteria_keep_canonical_values(client, reco
     assert post(client, execute, {'tab_id': str(uuid4())})['total'] == 0
     assert post(client, path, {'where': where})['total'] == 0
 
+    for options in ({}, {"tab_id": str(uuid4())}):
+        for field in ("effective_assigned_location", "effective_current_location"):
+            for operator, expected in (("is_null", 1), ("is_not_null", 0)):
+                leaf = dict(field=field, operator=operator)
+                assert post(client, path, dict(options, where={"and": [leaf]}))["total"] == expected
+
+    # Hidden locations cannot satisfy a negative location test. A separate
+    # condition can still select the resource without revealing its location.
+    outside = {'field': 'effective_assigned_location', 'operator': 'not_within', 'value': second}
+    for options in ({}, {'tab_id': str(uuid4())}):
+        assert post(client, path, dict(options, where=outside))['total'] == 0
+        either = {'or': [outside, {'field': 'id', 'operator': 'gt', 'value': 0}]}
+        assert post(client, path, dict(options, where=either))['total'] == 1
+
+
+def test_location_paths_stop_at_overrides_and_keep_unplaced_rows(client, aggregation):
+    from .test_phase7_mutation_authorization import _grant_principal
+    from .physical_storage_fixture import shelves
+    from psycopg.rows import dict_row
+
+    parent = aggregation["id"]
+
+    def create(**fields):
+        response = client.post("/api/v1/aggregations", json=fields)
+        assert response.status_code == 201, response.text
+        return response.json()["id"]
+
+    child = create(parent_aggregation_id=parent, aggregation_number="LOC-2", title="Child")
+    other = create(classification_id=1, aggregation_number="LOC-3", title="Without a location")
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as c:
+        c.execute("""SELECT set_config('app.user_id','1',true),
+                   set_config('app.change_reason','Set storage',true),
+                   set_config('app.location_change_authorized','authorized',true)""")
+        with c.cursor() as cur:
+            (first, _), (second, _) = shelves(cur, "SH1", "SH2")
+        c.execute("UPDATE aggregations SET assigned_space_id=%s,current_space_id=%s WHERE id=%s",
+                  (first, second, parent))
+        c.execute("UPDATE aggregations SET current_space_id=%s WHERE id=%s", (first, child))
+    home = dict(field="effective_assigned_location", operator="not_within", value=second)
+    current = dict(field="effective_current_location", operator="eq", value=first)
+    missing = dict(field="effective_assigned_location", operator="is_null")
+    for options in ({}, {"tab_id": str(uuid4())}):
+        for where, expected in ((home, [parent, child]), (current, [child]),
+                                ({"and": [home, current]}, [child]),
+                                ({"or": [current, missing]}, [child, other])):
+            result = post(client, "aggregations/advanced-search", dict(options, where=where))
+            assert [row["id"] for row in result["items"]] == sorted(expected)
+
+    # A hidden override must not let the child inherit the parent's visible space.
+    _, other_role = _grant_principal({"spaces.administer"})
+    with psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row) as c:
+        c.execute("""SELECT set_config('app.user_id','1',true),
+                   set_config('app.change_reason','Move to a second Site',true),
+                   set_config('app.location_change_authorized','authorized',true)""")
+        with c.cursor() as cur:
+            (hidden, _), = shelves(cur, "SH3")
+        site = c.execute("SELECT site_id FROM spaces WHERE id=%s", (hidden,)).fetchone()["site_id"]
+        c.execute("UPDATE aggregations SET assigned_space_id=%s WHERE id=%s", (hidden, child))
+        c.execute("INSERT INTO space_site_grants(site_id,role_id,permission_code) VALUES(%s,%s,'spaces.administer')",
+                  (site, other_role))
+        c.execute("DELETE FROM space_site_grants WHERE site_id=%s AND role_id=1", (site,))
+    outside = dict(home, operator="not_within", value=second)
+    for options in ({}, {"tab_id": str(uuid4())}):
+        for where, expected in ((home, [parent]), (outside, [parent]),
+                                (missing, [child, other]), (dict(missing, operator="is_not_null"), [parent]),
+                                ({"or": [outside, current]}, [parent, child]),
+                                ({"not": home}, [])):
+            result = post(client, "aggregations/advanced-search", dict(options, where=where))
+            assert [row["id"] for row in result["items"]] == sorted(expected)
+
 
 def test_space_operators_are_specific_to_the_two_effective_locations(client):
     for resource in ('records','aggregations'):
@@ -321,3 +391,24 @@ def test_shared_ranker_preserves_advanced_score_formula_without_exposing_file_ev
     # Global has always protected component-score contributions; reusing the
     # SQL must preserve the existing difference as well as visible results.
     assert global_result['items'][0]['score'] < cached['items'][0]['_search']['relevance']
+
+def test_empty_location_rechecks_pending_box_on_cached_page(client, record):
+    from .test_physical_placement import setup_storage, register, _set_aggregation_acl
+    site, role, _ = setup_storage(client, role=1)
+    parent = record["aggregation_id"]
+    _set_aggregation_acl(parent, role, {"aggregation.view", "aggregation.location.change"})
+    box = register(client, site)
+    where = dict(field="effective_current_location", operator="is_null")
+    query = dict(tab_id=str(uuid4()), where=where)
+    endpoint = "records/advanced-search"
+    empty = post(client, endpoint, query)
+    assert [r["id"] for r in empty["items"]] == [record["id"]]
+    url = f"/api/v1/aggregations/{parent}"
+    response = client.post(url + "/location", json={"current_box_id": box["id"], "reason": "Pack"},
+                           headers={"If-Match": str(client.get(url).json()["version"])})
+    assert response.status_code == 200, response.text
+    cached = post(client, endpoint, dict(query, search_id=empty["search_id"]))
+    assert cached["items"] == []
+    for options in ({}, {"tab_id": str(uuid4())}):
+        for op, total in (("is_null", 0), ("is_not_null", 1)):
+            assert post(client, endpoint, dict(options, where=dict(where, operator=op)))["total"] == total

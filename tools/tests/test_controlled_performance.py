@@ -47,3 +47,30 @@ def test_overlapping_requests_do_not_share_traces():
         row, = details["stages"]
         assert row["pid"] == expected and row["stage"] == "stage"
         assert row["elapsed_ms"] >= 0 and row["database_cpu_ms"] is None
+
+
+def test_plan_work_keeps_cumulative_work_and_jit_separate():
+    from tools.search_benchmark_support import plan_work
+
+    def node(kind, loops, duration, **attrs):
+        return {"Node Type": kind, "Actual Total Time": duration, "Actual Loops": loops,
+                "Actual Rows": 5, "Plan Width": 12, **attrs}
+
+    part = node("Result", 2, 6, **{"Subplan Name": "CTE items", "Temp Read Blocks": 2})
+    report = plan_work([{"Execution Time": 18, "JIT": {"Timing": {"Total": 1.5}},
+                         "Plan": node("Join", 1, 15, Plans=[part], **{"Temp Written Blocks": 3})}])
+    assert report["statement"]["temp_written"] == 3
+    assert report["stages"][0]["elapsed_ms"] == 12
+    assert report["stages"][0]["temp_read"] == 2
+    assert report["jit_ms"] == 1.5 and report["execution_ms"] == 18
+
+
+def test_read_check_rejects_incorrect_hidden_page():
+    import pytest
+    from tools.read_performance import check_result
+
+    db = SimpleNamespace(execute=lambda *args: SimpleNamespace(
+        fetchone=lambda: {"hits": [{"id": 1, "score": 0}, {"id": 3, "score": 0}]}))
+    with pytest.raises(AssertionError):
+        check_result(db, "empty location", 1, {"search_id": "test", "items": [{"id": 1}]},
+                     [{"id": 1, "score": 0}, {"id": 2, "score": 0}])

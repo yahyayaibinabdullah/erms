@@ -17,6 +17,8 @@ from .physical_bulk import (
     digest,
     lock_group,
     movement_order,
+    movement_inventory,
+    check_sources,
     set_reason,
     review,
 )
@@ -171,61 +173,7 @@ def packing_item(
 
 
 def packing_inventory(c, items):
-    """Load the selected movement fields. Resolve permissions for the full set."""
-    ids = sorted(item.id for item in items)
-    access = visibility_ctes(
-        candidate_resource="aggregations", ordinary_access=True, movement_items=True,
-        restrict_grant_sources=True,
-    )
-    rows = c.execute(f"""WITH RECURSIVE candidate_ids AS MATERIALIZED (
-            SELECT unnest(%s::bigint[]) AS id
-        ), {access}
-        SELECT a.id, a.version, a.medium, a.security_level_id, a.type_id, v.can_move,
-            a.current_space_id, a.current_box_id, a.assigned_space_id, a.assigned_box_id,
-            disposition_private.physical_item_remaining('aggregations',a.id) AS live,
-            EXISTS (SELECT FROM physical_custody WHERE aggregation_id=a.id AND received_at IS NULL) AS custody,
-            EXISTS (SELECT FROM aggregations WHERE parent_aggregation_id=a.id)
-                OR EXISTS (SELECT FROM records WHERE aggregation_id=a.id) AS has_contents,
-            md5('') AS empty_digest,
-            to_jsonb(loc) || jsonb_build_object('pending_box',
-                CASE WHEN loc.current_id IS NULL THEN source.current_box_id END) AS effective
-        FROM authorized_aggregations v JOIN aggregations a ON a.id=v.id
-        CROSS JOIN LATERAL physical_location_ids(a.id) loc
-        LEFT JOIN aggregations source ON source.id=loc.current_source
-        ORDER BY a.id""", (ids,)).fetchall()
-    if len(rows) != len(ids):
-        raise HTTPException(404, detail="aggregation not found")
-    if not all(row["can_move"] for row in rows):
-        raise HTTPException(403, detail={"code": "insufficient_resource_permission"})
-    if any(row["medium"] == "digital" or not row["live"] for row in rows):
-        conflict("An aggregation has no physical unit")
-    return {row["id"]: row for row in rows}
-
-
-def check_sources(c, units, *, locked):
-    """Check each distinct source space and each box that awaits placement."""
-    spaces = set()
-    pending = set()
-    for unit in units.values():
-        old = unit["effective"]
-        spaces.update(n for n in (old["current_id"], old["assigned_id"]) if n and n > 0)
-        if old["pending_box"]:
-            pending.add(old["pending_box"])
-    if spaces:
-        allowed = c.execute("""SELECT count(*) AS n FROM spaces
-            WHERE id=ANY(%s) AND space_site_access(site_id,'aggregation.location.change')""",
-            (sorted(spaces),)).fetchone()
-        if allowed["n"] != len(spaces):
-            raise HTTPException(404, detail="Space not found")
-    if pending:
-        rows = c.execute("""SELECT site_id FROM physical_boxes WHERE id=ANY(%s)
-            AND (space_site_access(site_id,'aggregation.location.change') OR (site_id IS NULL
-                 AND physical_box_role_access(registering_role_id,'aggregation.location.change')))""",
-            (sorted(pending),)).fetchall()
-        if len(rows) != len(pending):
-            raise HTTPException(404, detail="Box unavailable for this location")
-        if locked:
-            c.execute("SELECT check_placement_sites(%s)", ([r["site_id"] for r in rows],))
+    return movement_inventory(c, sorted(item.id for item in items))
 
 
 def move_packed_units(c, units, box, fields, reason, evidence):

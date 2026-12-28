@@ -3,12 +3,13 @@
 **Status:** Approved
 **Project:** ERMS / Wathiq  
 **Prepared:** 24 September 2026  
-**Revision:** 0.48 — Global Search ranking and measurement
+**Revision:** 0.49 — Combined ranking and load checks
 
 ### Revision history
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.49 | 28 December 2026 | Reduce the data for combined ranking. Measure the effect of competing reads. |
 | 0.48 | 27 December 2026 | Reuse access decisions and permitted scores during Global Search. Measure single and concurrent requests. |
 | 0.47 | 18 December 2026 | Let Text Indexers administrators inspect waiting and blocking jobs in Health. Apply the existing access rules to each file and record. |
 | 0.46 | 19 November 2026 | Index each resource’s populated type-specific text with its descriptive metadata and refresh it in the resource write transaction |
@@ -1567,6 +1568,19 @@ join must not cause the whole scoring batch to execute once per matching file.
 Retain compact IDs and
 scores at reuse boundaries, rather than materializing extracted text/vectors.
 
+
+For combined Global Search, carry the metadata score on the permitted
+record. Calculate a separate metadata score only for file matches without
+a metadata hit. Keep only the file ID and the score for each eligible
+chunk. Join these scores to the permitted active files. Retain the highest
+chunk score for each record. A full scan can omit the file membership
+test only if the permitted set contains every file document. Prove this
+condition with exact counts and the file keys. Include the scores of eligible nonmatching chunks when the
+formula requires them. Keep the existing Advanced Search scoring rules.
+Check the exact order and scores for the full saved list. Record the time
+and temporary blocks of each ranking stage in a separate plan. Use the
+[controlled read checks](../docs/search-performance.md#competing-database-reads)
+to compare equal workloads.
 
 ### 10.2 Combining structured and full-text criteria
 

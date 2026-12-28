@@ -551,10 +551,79 @@ def outstanding_links(c, ids):
     }
 
 
+# The database supplies each account ID. Check each person only against the
+# items on this page. Keep the caller, requester and recipient independent.
+_PAGE_ACCESS = visibility_ctes(
+    candidate_resource="aggregations", ordinary_access=True, shared_authority=True,
+    request_items=True, fulfil_items=True, restrict_grant_sources=True,
+).replace("current_user_id()", "role_group.member_id")
+
+# Filter the lines before the lateral lookup. A state test on the outer
+# join alone can leave a scan of all active loans for each delivered item.
+_DETAIL_SCOPE = f"""WITH request_page AS MATERIALIZED (
+    SELECT l.id,l.aggregation_id,l.unit_id,l.site_id,l.state,l.starts_at,
+           h.requester_id,l.recipient_id,cs.last_space_id
+    FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
+    LEFT JOIN physical_custody cs ON cs.line_id=l.id
+    WHERE l.id=ANY(%(keys)s::bigint[])
+), bindings AS MATERIALIZED (
+    SELECT k.aggregation_id,b.unit_id,b.current_id,b.site_id
+    FROM (SELECT DISTINCT aggregation_id FROM request_page) k
+    CROSS JOIN LATERAL physical_request_binding(k.aggregation_id) b
+), booking_lines AS MATERIALIZED (
+    SELECT p.id,b.unit_id,b.current_id,p.starts_at
+    FROM request_page p JOIN bindings b USING(aggregation_id)
+    WHERE p.state IN ('submitted','under_review','awaiting_approval','approved','preparing')
+      AND b.current_id=-3
+), earlier_loans AS MATERIALIZED (
+    SELECT p.id,loan.line_id,loan.can_book
+    FROM booking_lines p CROSS JOIN LATERAL (
+        SELECT * FROM physical_request_outstanding(p.unit_id,p.current_id,p.starts_at) OFFSET 0
+    ) loan
+), page_people AS MATERIALIZED (
+    SELECT requester_id AS member_id,aggregation_id AS id FROM request_page
+    UNION SELECT recipient_id,aggregation_id FROM request_page
+    UNION SELECT current_user_id(),aggregation_id FROM request_page
+    UNION SELECT current_user_id(),unit_id FROM request_page
+), page_grants AS MATERIALIZED (
+    SELECT role_group.member_id,v.*
+    FROM (SELECT DISTINCT member_id FROM page_people) role_group
+    CROSS JOIN LATERAL (
+        WITH RECURSIVE candidate_ids AS MATERIALIZED (
+            SELECT id FROM page_people WHERE member_id=role_group.member_id
+        ), {RECIPIENT_AUTHORITY_CTES}, {_PAGE_ACCESS}
+        SELECT id,can_request,can_fulfil FROM authorized_aggregations
+    ) v
+), page_sites AS MATERIALIZED (
+    SELECT site_id,space_site_access(site_id,'physical_requests.manage') AS manage,
+           space_site_access(site_id,'physical_requests.approve') AS approve,
+           space_site_access(site_id,'physical_requests.fulfil') AS fulfil
+    FROM (SELECT DISTINCT site_id FROM request_page) s
+), page_levels AS MATERIALIZED (
+    SELECT security_level_id,user_has_governance_clearance(current_user_id(),security_level_id) AS governance
+    FROM (SELECT DISTINCT a.security_level_id FROM request_page p JOIN aggregations a ON a.id=p.aggregation_id) levels
+), unit_locations AS MATERIALIZED (
+    SELECT k.unit_id,loc.* FROM (SELECT DISTINCT unit_id FROM request_page) k
+    CROSS JOIN LATERAL physical_location_ids(k.unit_id) loc
+), page_places AS MATERIALIZED (
+    SELECT assigned_id AS id FROM unit_locations UNION SELECT current_id FROM unit_locations
+    UNION SELECT last_space_id FROM request_page
+), readable_sites AS MATERIALIZED (
+    SELECT id FROM space_sites WHERE id IN (
+        SELECT site_id FROM spaces WHERE id IN (SELECT id FROM page_places)
+    ) AND physical_site_readable(id)
+), page_addresses AS MATERIALIZED (
+    SELECT s.id,physical_location_address(s.id) AS address FROM spaces s
+    JOIN page_places p ON p.id=s.id
+    WHERE s.id IN (-2,-3) OR s.site_id IN (SELECT id FROM readable_sites)
+)
+"""
+
+
 def detail_rows(c, keys, referral_offset=0):
     """Read one page. The caller must first check access to all these lines."""
     rows = c.execute(
-        """SELECT l.id,l.request_id,l.aggregation_id,l.unit_id,l.site_id,l.recipient_id,
+        _DETAIL_SCOPE + """SELECT l.id,l.request_id,l.aggregation_id,l.unit_id,l.site_id,l.recipient_id,
         l.manager_id,l.approver_id,l.worker_id,l.purpose,l.instructions,l.starts_at,l.ends_at,l.return_at,
         l.proposed_start,l.proposed_end,l.proposed_return,l.approved_days,l.approved_deadline,l.allocation_end,
         l.referred,l.referred_to_id,l.referral-'people' AS referral,l.decision_by_id,l.self_approval,
@@ -568,46 +637,51 @@ def detail_rows(c, keys, referral_offset=0):
             SELECT person FROM jsonb_array_elements(l.referral->'people') WITH ORDINALITY AS members(person,n)
             ORDER BY n LIMIT 25 OFFSET %(referral_offset)s) page),'[]') AS referral_page,
         requester.name AS requester,recipient.name AS recipient,manager.name AS manager,approver.name AS approver,
-        physical_request_people_allowed(h.requester_id,l.recipient_id,l.aggregation_id) AS participants_eligible,
+        requester.status='active' AND requester.account_type='person'
+            AND recipient.status='active' AND recipient.account_type='person'
+            AND coalesce(origin.can_request,false) AND destination.id IS NOT NULL AS participants_eligible,
         st.loan_days,live.unit_id IS NOT NULL AS eligible,live.current_id>0 AS in_storage,
         coalesce(prior.can_book,false) AS can_book_ahead,prior.line_id AS outstanding_id,
         live.site_id IS DISTINCT FROM l.site_id AS site_changed,"""
         + OVERLAP
         + """ AS competing,
-        current_user_id()=h.requester_id AS own,space_site_access(l.site_id,'physical_requests.manage') AS manage,
-        space_site_access(l.site_id,'physical_requests.approve') AND
+        current_user_id()=h.requester_id AS own,rights.manage,
+        rights.approve AND
             (l.referral IS NULL OR l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id()))) AS decide,
-        user_has_governance_clearance(current_user_id(),a.security_level_id) AS governance,
-        current_user_id()=l.recipient_id AS is_recipient,
-        physical_loan_worker(current_user_id(),l.site_id,l.aggregation_id)
-            AND physical_loan_worker(current_user_id(),l.site_id,l.unit_id) AS can_fulfil,
-            l.due_at<now() AND l.received_at IS NULL AS overdue, CASE WHEN cs.received_at IS NULL THEN cust.name END AS custodian,
-            CASE WHEN cs.received_at IS NULL THEN cs.taken_to END AS taken_to,
-            physical_visible_address(cs.last_space_id) AS last_address,
-            physical_visible_address(loc.assigned_id) AS home_address,
-            CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN loc.assigned_id END AS home_id,
-            CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN b.id END AS home_box_id,
-            CASE WHEN physical_readable_space(loc.assigned_id) IS NOT NULL THEN b.code END AS home_box,
-            CASE WHEN user_can_view_aggregation(current_user_id(),unit.id) THEN unit.aggregation_number END AS unit_code,
-        physical_visible_address(loc.current_id) AS pick_address,
-        CASE WHEN physical_readable_space(loc.current_id) IS NOT NULL THEN pack.code END AS pick_box
-        FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
+        levels.governance,current_user_id()=l.recipient_id AS is_recipient,
+        rights.fulfil AND coalesce(item_access.can_fulfil AND unit_access.can_fulfil,false) AS can_fulfil,
+        l.due_at<now() AND l.received_at IS NULL AS overdue, CASE WHEN cs.received_at IS NULL THEN cust.name END AS custodian,
+        CASE WHEN cs.received_at IS NULL THEN cs.taken_to END AS taken_to,
+        last_place.address AS last_address,home.address AS home_address,home.id AS home_id,
+        CASE WHEN home.id IS NOT NULL THEN b.id END AS home_box_id,
+        CASE WHEN home.id IS NOT NULL THEN b.code END AS home_box,
+        CASE WHEN unit_access.id IS NOT NULL THEN unit.aggregation_number END AS unit_code,
+        pick.address AS pick_address,CASE WHEN pick.id IS NOT NULL THEN pack.code END AS pick_box
+        FROM request_page h JOIN physical_request_lines l ON l.id=h.id
+        JOIN page_sites rights ON rights.site_id=l.site_id
+        LEFT JOIN page_grants origin ON origin.member_id=h.requester_id AND origin.id=l.aggregation_id
+        LEFT JOIN page_grants destination ON destination.member_id=l.recipient_id AND destination.id=l.aggregation_id
+        LEFT JOIN page_grants item_access ON item_access.member_id=current_user_id() AND item_access.id=l.aggregation_id
+        LEFT JOIN page_grants unit_access ON unit_access.member_id=current_user_id() AND unit_access.id=l.unit_id
         JOIN aggregations a ON a.id=l.aggregation_id JOIN space_sites st ON st.id=l.site_id
         JOIN spaces site ON site.id=l.site_id
         LEFT JOIN users decision ON decision.id=l.decision_by_id
         LEFT JOIN users referrer ON referrer.id=(l.referral->>'by_id')::bigint
         JOIN users requester ON requester.id=h.requester_id JOIN users recipient ON recipient.id=l.recipient_id
         LEFT JOIN users manager ON manager.id=l.manager_id LEFT JOIN users approver ON approver.id=l.approver_id
-        LEFT JOIN LATERAL physical_request_binding(l.aggregation_id) live ON true
-        LEFT JOIN LATERAL physical_request_outstanding(live.unit_id,live.current_id,l.starts_at) prior
-            ON l.state IN ('submitted','under_review','awaiting_approval','approved','preparing')
+        JOIN page_levels levels ON levels.security_level_id=a.security_level_id
+        LEFT JOIN bindings live ON live.aggregation_id=l.aggregation_id
+        LEFT JOIN earlier_loans prior ON prior.id=l.id
         JOIN aggregations unit ON unit.id=l.unit_id
-            LEFT JOIN physical_custody cs ON cs.line_id=l.id LEFT JOIN users cust ON cust.id=cs.custodian_id
-            CROSS JOIN LATERAL physical_location_ids(l.unit_id) loc LEFT JOIN aggregations src ON src.id=loc.assigned_source
-            LEFT JOIN physical_boxes b ON b.id=src.assigned_box_id
+        LEFT JOIN physical_custody cs ON cs.line_id=l.id LEFT JOIN users cust ON cust.id=cs.custodian_id
+        JOIN unit_locations loc ON loc.unit_id=l.unit_id
+        LEFT JOIN page_addresses last_place ON last_place.id=cs.last_space_id
+        LEFT JOIN page_addresses home ON home.id=loc.assigned_id
+        LEFT JOIN page_addresses pick ON pick.id=loc.current_id
+        LEFT JOIN aggregations src ON src.id=loc.assigned_source
+        LEFT JOIN physical_boxes b ON b.id=src.assigned_box_id
         LEFT JOIN aggregations current_unit ON current_unit.id=loc.current_source
         LEFT JOIN physical_boxes pack ON pack.id=current_unit.current_box_id
-        WHERE l.id=ANY(%(keys)s::bigint[])
         ORDER BY array_position(%(keys)s::bigint[],l.id)""",
         dict(referral_offset=referral_offset, keys=keys),
     ).fetchall()

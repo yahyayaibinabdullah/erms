@@ -602,3 +602,25 @@ attempts, the exact synthetic broad criterion, reproducible command, environment
 source hashes and cleanup. A cap of 1,000 is an output limit after authorization
 and ranking, not permission to stop examining candidates before the correct top
 1,000 are known.
+
+## Keep large vectors out of the join to record IDs
+
+On 28 December 2026, a combined search used a hash table with the file ID
+and the record ID. The earlier membership test used only the file ID.
+The extra eight bytes per row made the hash use two batches on the
+large-text fixture. PostgreSQL wrote some of the input vectors to disk.
+The first ranking plan wrote 53,104 temporary blocks. The first API
+response took 3,783.43 ms. One standard response also exceeded the limit.
+
+Calculate the numeric score before the join to record IDs. Retain the
+materialized scores. For a bulk scan, compare the exact eligible file
+count with the document count in the same statement. This check depends
+on a unique row per permitted record, a unique document per file and
+a foreign key from each chunk to its document. Do not use a table
+estimate to prove coverage. Keep the membership test for partial access
+and join only to the permitted file map. Test a selective phrase and
+an exclusion. A chunk that does not match can still affect the score.
+
+See the [measurements](verification/bounded-reads-2026-12-28.md).
+The plans, temporary blocks and CPU samples help explain differences.
+A reduction in temporary work alone does not meet the response limit.

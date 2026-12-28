@@ -274,6 +274,16 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
         upgrade = folder / "168_physical_extension_managers.sql"
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute(transaction_body(upgrade), prepare=False)
+        assert snapshot() == before
+        assert conn.execute(
+            "SELECT 1 FROM schema_migrations WHERE version=%s", (upgrade.stem,)
+        ).fetchone()
+        upgrade = folder / "169_physical_notice_events.sql"
+        conn.execute("DROP FUNCTION capture_physical_notice(bigint,text,timestamptz,bigint[])")
+        conn.execute("DROP FUNCTION capture_physical_authority(physical_notice_events,bigint[],boolean)")
+        conn.execute("DROP TABLE physical_notice_authority, physical_notice_items, physical_notice_events")
+        conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
+        conn.execute(transaction_body(upgrade), prepare=False)
         assert functions() == canonical and snapshot() == before
         assert conn.execute(
             "SELECT 1 FROM schema_migrations WHERE version=%s", (upgrade.stem,)

@@ -5,16 +5,60 @@ import json
 import pytest
 
 from tools import check_space_performance as gate
+from tools import physical_notice_performance as notices
 
 
 def clicks():
     return gate.read(gate.DEFAULT_BASELINE)["clicks"]
 
 
+def test_group_pages_keep_size_and_partial_pages_separate():
+    rows = [
+        dict(identity="reader", query="physical requests groups items", page=page,
+             limit=size, rows=count, seconds=count / 1000, usage=usage,
+             components_ms=dict(membership=2, details=count / 2))
+        for usage, size, page, count in [
+            ("representative", 5, 0, 5), ("representative", 5, 1, 5),
+            ("representative", 10, 5, 6), ("stress", 50, 0, 50), ("stress", 50, 1, 6)]
+    ]
+    groups = gate.request_pages(rows + [dict(rows[0], identity="denied")])
+    assert len(groups) == 5
+    assert groups["stress/50/first/50"]["details_ms"]["median"] == 25
+    assert groups["representative/5/first/5"]["api_ms"]["count"] == 1
+    assert groups["representative/10/later/6"]["membership_ms"]["maximum"] == 2
+
+
+def test_receipt_plan_rejects_loan_scans_even_if_they_return_no_rows():
+    from tools.physical_extension_performance import check_booking_plan
+
+    scan = {"Relation Name": "physical_custody", "Actual Loops": 0}
+    plan = {"Plans": [{"Subplan Name": "CTE earlier_loans", "Actual Rows": 0,
+                       "Plans": [{"Plans": [scan]}]}]}
+    check_booking_plan(plan)
+    scan["Actual Loops"] = 5
+    with pytest.raises(AssertionError):
+        check_booking_plan(plan)
+    with pytest.raises(AssertionError):
+        check_booking_plan({})
+
+
+def test_hidden_locations_do_not_expand_the_aggregation_tree():
+    from tools.physical_space_performance import check_restricted_locations
+
+    tree = {"Subplan Name": "CTE inherited_places", "Actual Rows": 0}
+    check_restricted_locations({"Plans": [tree]})
+    tree["Actual Rows"] = 51059
+    with pytest.raises(AssertionError):
+        check_restricted_locations({"Plans": [tree]})
+
+
 def test_advance_booking_keeps_first_later_and_load_samples_separate():
     from tools.advance_booking_performance import report
 
-    rows, plans, expected = [], {}, {}
+    rows = [dict(identity="reader", query=f"physical requests {action} selection",
+                 page=0, seconds=0.05, components_ms={"membership": 9, "details": 8})
+            for action in ("receive", "reshelve")]
+    plans, expected = {}, {}
     for count in (0, 4):
         query = "physical requests advance new" + (" loaded" if count else "")
         key = "reader/" + query
@@ -123,24 +167,76 @@ def test_saved_reference_requires_each_sample_group():
         assert gate.compare(previous, current)[1] == [f"Missing or changed sample group {key}"]
 
 
-def test_command_fails_and_keeps_evidence_for_a_regression(tmp_path, monkeypatch):
+def receipt_samples():
+    return [
+        dict(profile=name, recipients=n, repeat=i, messages=n, items=100, references=n * 100,
+             selection_ms=i, action_ms=6*i, capture_ms=2*i, prepare_ms=n*5, delivery_ms=n*35,
+             receive_ms=10 * i, worker_ms=n * 40, inbox_ms=i)
+        for name, sizes in notices.PROFILES.items() for n in sizes for i in range(1, 4)
+    ]
+
+
+def test_distinct_notification_audiences_and_times():
+    samples = receipt_samples()
+    report = notices.summarize(samples, notices.PROFILES)
+    assert len(samples) == 21
+    assert {name: list(group) for name, group in report.items()} == {
+        "representative": ["1", "3", "5"],
+        "large_repository": ["10", "15", "20"],
+        "extreme_stress": ["111"],
+    }
+    assert report["representative"]["1"]["receive_ms"] == dict(count=3, median=20, p95=30, maximum=30)
+    assert report["extreme_stress"]["111"]["worker_ms"]["median"] == 4440
+    assert report["large_repository"]["20"]["worker_ms"]["median"] == 800
+
+
+@pytest.mark.parametrize("change", [
+    {"profile": "large_repository"}, {"recipients": 2}, {"repeat": 2}, {"messages": 100},
+    {"items": 99}, {"references": 99}, {"inbox_ms": float("nan")}, {"worker_ms": -1},
+    {"capture_ms": -1}, {"prepare_ms": float("inf")}, {"selection_ms": -1},
+])
+def test_invalid_receipt_evidence(change):
+    samples = receipt_samples()
+    samples[0].update(change)
+    with pytest.raises(ValueError):
+        notices.summarize(samples, notices.PROFILES)
+
+
+def test_a_single_profile_still_requires_all_its_trials():
+    samples = [s for s in receipt_samples() if s["profile"] == "representative"]
+    assert list(notices.summarize(samples, ["representative"])) == ["representative"]
+    for group in (samples[:-1], samples + samples[:1]):
+        with pytest.raises(ValueError):
+            notices.summarize(group, ["representative"])
+
+
+@pytest.mark.parametrize("version", ["analyzed-v2", "analyzed-v3"])
+def test_command_fails_and_keeps_evidence_for_a_regression(tmp_path, monkeypatch, version):
     from subprocess import CompletedProcess
 
     calls = []
     report = gate.read(gate.DEFAULT_BASELINE)
+    report["profile"]["api_profile"] = version
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(json.dumps(report))
     report["metrics"]["Site/holdings/complete"]["median"] += 100
     output = tmp_path / "evidence"
 
-    def run(command, cwd):
+    from contextlib import nullcontext
+
+    def run(command, cwd, env):
+        assert env["DATABASE_URL"] == "private"
         calls.append(command)
         return CompletedProcess(command, 0)
 
+    monkeypatch.setattr(gate, "private_server", lambda log: nullcontext({"DATABASE_URL": "private"}))
     monkeypatch.setattr(gate.subprocess, "run", run)
     monkeypatch.setattr(gate, "collect", lambda path: report)
-    monkeypatch.setattr(gate.sys, "argv", ["benchmark", "--output", str(output)])
+    monkeypatch.setattr(gate.sys, "argv", ["benchmark", "--baseline", str(baseline), "--output", str(output)])
     assert gate.main() == 1
     assert len(calls) == 3
     assert "--space-tree-only" in calls[0]
+    assert ("--retain-test-approvers" in calls[0]) == (version == "analyzed-v2")
     assert all("physical-tabs" in c for c in calls[1:])
     saved = gate.read(output / "summary.json")
     assert saved["failures"] == ["Site/holdings/complete median increased by 100.0 ms"]

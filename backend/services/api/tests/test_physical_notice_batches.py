@@ -52,9 +52,8 @@ def read(client, entry):
 
 
 def drain():
-    with db() as c:
-        c.execute("SET TRANSACTION ISOLATION LEVEL SERIALIZABLE")
-        return notices.deliver_pending(c)
+    notices._process(notices.prepare_pending)
+    return notices._process(notices.deliver_pending)
 
 
 def test_lock_retry_and_live_access(client, aggregation):
@@ -93,7 +92,7 @@ def test_lock_retry_and_live_access(client, aggregation):
     assert read(client, entry) == {"available": False}
 
 
-def test_return_of_one_hundred(client, aggregation):
+def handover_one_hundred(client, aggregation):
     original = aggregation["id"]
     me, worker, role, _ = prepare(client, [original])
     _set_aggregation_acl(original, role, ACL | {"aggregation.physical_request.fulfil"})
@@ -162,6 +161,11 @@ def test_return_of_one_hundred(client, aggregation):
     apply("decisions", "approve", 2)
     apply("handling", "dispatch", 3)
     apply("handling", "handover", 4, recipient_id=me)
+    return me, role, path, ids, apply
+
+
+def test_return_of_one_hundred(client, aggregation):
+    me, _, _, ids, apply = handover_one_hundred(client, aggregation)
     with db() as c:
         assert (
             c.execute(
@@ -251,6 +255,7 @@ def test_every_producer_and_distinct_occurrences(client, aggregation):
     assert len(set(notices.KINDS)) == 28
     with db() as c:
         activate(c)
+        c.execute("DELETE FROM physical_notice_events")
         c.execute("DELETE FROM physical_request_notices")
         c.execute(
             """WITH manager AS (
@@ -303,7 +308,10 @@ def test_upgrade_preserves_old_links_and_pending_work(client, aggregation):
     migration = Path("database/migrations/167_physical_notification_batches.sql")
     with db() as c:
         activate(c)
+        while notices.prepare_pending(c):
+            pass
         # Restore the old queue layout with one delivered and two pending items.
+        original = c.execute("SELECT pg_get_functiondef('set_physical_notice_batch()'::regprocedure) AS sql").fetchone()["sql"]
         c.execute("DROP TRIGGER set_physical_notice_batch ON physical_request_notices")
         c.execute("DROP FUNCTION set_physical_notice_batch()")
         c.execute(
@@ -316,6 +324,7 @@ def test_upgrade_preserves_old_links_and_pending_work(client, aggregation):
             (request["line_ids"][0], worker),
         ).fetchone()["id"]
         c.execute(transaction_body(migration), prepare=False)
+        c.execute(original, prepare=False)
         c.execute("SELECT set_config('app.user_id',%s,true)", (str(worker),))
         legacy = notices.request_card(
             c,

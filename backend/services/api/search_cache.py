@@ -276,6 +276,20 @@ def _statement(resource, request, canonical, display_filter, hits, cap, fields=N
                   sql.Identifier(f'authorized_{resource}'), sql.Identifier(f'{kind}_id'))
     prefix = [*projection_ctes(resource, request), candidates, permission_sets, documents, *match_ctes]
     parameters.extend(match_parameters)
+    # For a single empty-location filter, candidate_ids already contains
+    # the complete predicate. Reuse the permitted IDs for the default order.
+    # Saved pages must still check the current location and permissions.
+    if (hits is None and not display_filter and sole_expression is not None
+            and sole_expression.field in engine.SPACE_FIELDS
+            and sole_expression.operator in {"is_null", "is_not_null"}
+            and len(canonical["sort"]) == 1 and canonical["sort"][0]["field"] == "id"):
+        direction = sql.SQL(canonical["sort"][0]["direction"].upper())
+        prefix.append(sql.SQL("""ranked AS MATERIALIZED (
+            SELECT id,0.0::double precision AS score,row_number() OVER (ORDER BY id {order}) AS ordinal
+            FROM {allowed} ORDER BY id {order} LIMIT %s
+        )""").format(order=direction, allowed=sql.Identifier(f"authorized_{resource}")))
+        parameters.append(cap + 1)
+        return _project_page(resource, request, prefix, parameters, cap)
     access = sql.SQL('page_access.id IS NOT NULL')
     if engine._filters_disposition(request.where):
         access = sql.SQL("(page_access.id IS NOT NULL OR (resource.disposition_status=10 AND disposition_private.retained_access({},resource.id,false)))").format(sql.Literal(resource[:-1]))
