@@ -166,6 +166,9 @@ Keep existing loans. Register the six additional notification types.
 Apply [167](migrations/167_physical_notification_batches.sql) after 166.
 Stop the API and workers first. Allow time and space to update the notice
 queue and build its indexes. Keep old delivery IDs and all 28 configurations.
+Apply [168](migrations/168_physical_extension_managers.sql) after 167.
+It uses current Site management authority for loan extension decisions
+and notices. It preserves all original referrals and pending proposals.
 Deploy the matching API and WebUI. Synchronize the catalogue.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.

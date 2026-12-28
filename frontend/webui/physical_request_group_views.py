@@ -22,6 +22,7 @@ from .physical_request_views import (
     arrow,
     booking_status,
     date_guidance,
+    extension_summary,
     steps,
     tr,
 )
@@ -966,6 +967,12 @@ def group_dialog(
                     if row["state"] == "delivery_disputed" and row.get("reason"):
                         ui.label(row["reason"]).props("dir=auto").classes(MUTED + " break-words")
                     booking_status(page, row, compact=True)
+                    if row["state"] in ("on_loan", "in_transit") and row.get("requested_extension"):
+                        if data.get("extension_count") != total or not data.get("extension_deadline"):
+                            label = tr("extension_pending")
+                            if not data.get("extension_deadline"):
+                                label += " · " + page.format_time(row["requested_extension"])
+                            ui.label(label).classes("text-xs font-semibold text-amber-900")
                     if (
                         row["state"] == "in_transit"
                         and not common_dispatch
@@ -978,7 +985,6 @@ def group_dialog(
                         ).classes(MUTED).props("data-item-dispatch")
                     for field, label in (
                         ("proposed_start", "offer"),
-                        ("requested_extension", "requested_extension"),
                         ("recalled_at", "loan_recalled"),
                     ):
                         if row[field]:
@@ -1048,6 +1054,8 @@ def group_dialog(
         with head:
             timing = DeliveryTiming(page)
             draw_header(active, timing)
+            if data.get("extension_count"):
+                extension_summary(page, data["extension_count"], data["extension_deadline"])
             if states == {"awaiting_acknowledgement"}:
                 ui.label(tr("receipt_pending")).classes(MUTED)
             if feedback:

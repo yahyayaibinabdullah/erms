@@ -54,6 +54,7 @@ def groups(
     connection: req.Database,
     scope: Scope = "mine",
     state: req.State | None = None,
+    extension_pending: bool = False,
     q: str = "",
     offset: int = Query(0, ge=0),
     limit: int = Query(25, ge=1, le=100),
@@ -70,13 +71,16 @@ def groups(
     }.get(sort, "request_id")
     order += (" DESC" if descending else " ASC") + " NULLS LAST,request_id"
     # A matching line must pass the same scope test as each sibling in its summary.
-    match = """SELECT l.id,l.request_id FROM physical_request_lines l
+    match = f"""SELECT l.id,l.request_id FROM physical_request_lines l
         JOIN aggregations a ON a.id=l.aggregation_id JOIN users u ON u.id=l.recipient_id
         WHERE (%(state)s::text IS NULL OR l.state=%(state)s)
+        AND (NOT %(extension_pending)s OR ({req.EXTENSION_PENDING}))
         AND (a.title ILIKE %(q)s OR a.aggregation_number ILIKE %(q)s OR u.name ILIKE %(q)s
              OR l.purpose ILIKE %(q)s OR l.request_id::text=%(number)s)"""
     if not q.strip() and not state:
-        match = "SELECT id,request_id FROM physical_request_lines"
+        match = "SELECT l.id,l.request_id FROM physical_request_lines l"
+        if extension_pending:
+            match += " WHERE " + req.EXTENSION_PENDING
     sql = visible(
         c,
         scope,
@@ -99,6 +103,7 @@ def groups(
        JOIN physical_request_lines l ON l.id=s.id JOIN users u ON u.id=l.recipient_id WHERE s.{scope}
     ), summary AS (
        SELECT l.request_id AS id,l.request_id,min(l.purpose) AS purpose,min(l.state) AS state,
+            count(*) FILTER (WHERE {req.EXTENSION_PENDING}) AS extension_count,
             count(*) AS item_count,count(DISTINCT l.purpose)>1 AS multiple_purposes,min(l.recipient) AS recipient,
             bool_or(l.state='approved' AND EXISTS (
                 SELECT FROM physical_custody c WHERE c.aggregation_id=l.unit_id AND c.received_at IS NULL
@@ -129,6 +134,7 @@ def groups(
             q=req.pattern(q),
             number=q.strip().removeprefix("#"),
             state=state,
+            extension_pending=extension_pending,
             offset=offset,
             limit=limit,
         ),
@@ -219,13 +225,17 @@ def members(
         SELECT l.id,l.aggregation_id,l.unit_id,l.version,l.site_id,l.state,h.requester_id,l.recipient_id,
             l.purpose,l.instructions,l.starts_at,l.ends_at,l.return_at,l.action,l.proposed_start,l.proposed_end,l.proposed_return,l.referred,
             l.approved_days,l.approved_deadline,l.due_at,l.dispatched_at,
+            CASE WHEN {req.EXTENSION_PENDING} THEN l.requested_extension END AS extension_deadline,
             l.state IN ('submitted','under_review') AND EXISTS (
               SELECT FROM staff_sites g WHERE g.site_id=l.site_id AND g.permission_code='physical_requests.manage'
             ) AS reviewable
         FROM scoped s JOIN physical_request_lines l ON l.id=s.id
         JOIN physical_requests h ON h.id=l.request_id WHERE s.{scope})
         SELECT count(*) AS total,
-          ARRAY(SELECT id FROM visible_lines ORDER BY id LIMIT %(limit)s OFFSET %(offset)s) AS ids,
+          count(extension_deadline) AS extension_count,
+          CASE WHEN min(extension_deadline)=max(extension_deadline) THEN min(extension_deadline) END AS extension_deadline,
+          ARRAY(SELECT id FROM visible_lines ORDER BY (extension_deadline IS NOT NULL) DESC,id
+                LIMIT %(limit)s OFFSET %(offset)s) AS ids,
           array_agg(DISTINCT state) AS states,
           count(DISTINCT purpose)>1 AS different_purposes,
           count(DISTINCT site_id)>1 AS different_sites,
@@ -802,11 +812,7 @@ def extension_items(key: int, p: ExtensionPage, connection: req.Transaction):
           WHERE s.staff AND (%(action)s <> 'approve_extension' OR h.requester_id<>current_user_id()
                    OR sl.level_number<=authority.governance_clearance)
           AND EXISTS (SELECT FROM staff_sites g WHERE g.site_id=l.site_id
-            AND g.permission_code=CASE WHEN l.referred AND %(action)s <> 'recall'
-                                      THEN 'physical_requests.approve'
-                                      ELSE 'physical_requests.manage' END)
-          AND (%(action)s='recall' OR NOT l.referred OR l.referral IS NULL OR
-               l.referral->'people' @> jsonb_build_array(jsonb_build_object('id',current_user_id())))
+            AND g.permission_code='physical_requests.manage')
         ), deadlines AS (
           SELECT due_at,requested_extension,count(*) AS n FROM extension_lines
           GROUP BY due_at,requested_extension

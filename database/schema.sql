@@ -16496,12 +16496,13 @@ RETURNS void LANGUAGE sql AS $$
     WITH line AS (SELECT l.*,h.requester_id FROM public.physical_request_lines l JOIN public.physical_requests h ON h.id=l.request_id
         WHERE l.id=p_line), people AS (
         SELECT unnest(ARRAY[l.requester_id,l.recipient_id,l.manager_id,l.approver_id,l.sender_id,l.handed_to_id,l.received_by_id,l.worker_id,c.custodian_id]) AS id
-        FROM line l LEFT JOIN public.physical_custody c ON c.line_id=l.id WHERE p_kind NOT IN ('escalation','review_required','ack_required','ack_reminder','ack_admin','ack_escalation','non_receipt')
+        FROM line l LEFT JOIN public.physical_custody c ON c.line_id=l.id WHERE p_kind NOT IN ('extend','escalation','review_required','ack_required','ack_reminder','ack_admin','ack_escalation','non_receipt')
         UNION SELECT recipient_id FROM line WHERE p_kind IN ('ack_required','ack_reminder')
         UNION SELECT unnest(ARRAY[sender_id,worker_id,manager_id]) FROM line WHERE p_kind='non_receipt'
         UNION SELECT manager_id FROM line WHERE p_kind='ack_admin'
         UNION SELECT a.user_id FROM line l JOIN public.space_site_grants g ON g.site_id=l.site_id
         JOIN public.user_role_assignments a ON a.role_id=g.role_id WHERE g.permission_code IN ('physical_requests.manage','spaces.administer')
+            AND (p_kind<>'extend' OR g.permission_code='physical_requests.manage')
             AND p_kind NOT IN ('escalation','ack_required','ack_reminder','ack_escalation') AND public.physical_request_staff(a.user_id,l.site_id,g.permission_code)
         UNION SELECT a.user_id FROM line l JOIN public.roles r ON r.is_information_governance
         JOIN public.user_role_assignments a ON a.role_id=r.id WHERE p_kind IN ('escalation','non_receipt','ack_escalation') AND public.physical_escalation_manager(a.user_id,l.aggregation_id,l.site_id)
@@ -16565,11 +16566,8 @@ BEGIN
             AND (to_jsonb(next)-ARRAY['state','version','action','updated_at','reason','next_action'])
               = (to_jsonb(prior)-ARRAY['state','version','action','updated_at','reason','next_action']);
     ELSIF next.action IN ('recall','extend','approve_extension','reject_extension') THEN
-        allowed:=public.physical_request_staff(who,next.site_id,CASE WHEN prior.referred AND next.action IN ('approve_extension','reject_extension')
-               THEN 'physical_requests.approve' ELSE 'physical_requests.manage' END)
-               AND public.user_can_view_aggregation(who,next.aggregation_id)
-               AND (next.action NOT IN ('approve_extension','reject_extension') OR NOT prior.referred
-                    OR prior.referral IS NULL OR prior.referral->'people' @> jsonb_build_array(jsonb_build_object('id',who)));
+        allowed:=public.physical_request_staff(who,next.site_id,'physical_requests.manage')
+               AND public.user_can_view_aggregation(who,next.aggregation_id);
     ELSE
         allowed:=public.physical_loan_worker(who,next.site_id,next.aggregation_id) AND public.physical_loan_worker(who,next.site_id,next.unit_id)
             AND next.worker_id=who;

@@ -114,9 +114,7 @@ def allowed(row):
         if state == "on_loan":
             actions.append("recall")
         actions.append("extend")
-    if row["requested_extension"] and (
-        row["decide"] if row["referred"] else row["manage"]
-    ):
+    if row["requested_extension"] and row["manage"]:
         if not row["own"] or row["governance"]:
             actions.append("approve_extension")
         actions.append("reject_extension")

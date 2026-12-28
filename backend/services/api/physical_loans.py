@@ -14,7 +14,6 @@ from .operation_policy import operation_policy
 from .physical_request_transactions import execute_command
 from .physical_placement import unit_change
 from .physical_requests import (
-    APPROVE,
     MANAGE,
     Database,
     NonBlank,
@@ -116,11 +115,7 @@ def load(c, key, *, lock=False):
 
 def authorize(c, line, action):
     if action in MANAGEMENT:
-        referred = line["referred"] and action in (
-            "approve_extension",
-            "reject_extension",
-        )
-        staff(c, line["site_id"], APPROVE if referred else MANAGE)
+        staff(c, line["site_id"], MANAGE)
         return
     staff(c, line["site_id"], FULFIL)
     for item in sorted({line["aggregation_id"], line["unit_id"]}):
@@ -178,13 +173,6 @@ def movement(c, line, space, box, action):
 def handle(c, line, selection, p, worker, now, observed):
     action = p.action
     authorize(c, line, action)
-    if (
-        action in ("approve_extension", "reject_extension")
-        and line["referred"]
-        and line["referral"] is not None
-        and not any(person["id"] == worker for person in line["referral"]["people"])
-    ):
-        fail(403, "request_access")
     if line["version"] != selection.version:
         fail(412, "request_changed")
     if line["state"] not in STATES[action]:

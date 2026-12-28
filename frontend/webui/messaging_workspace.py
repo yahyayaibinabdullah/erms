@@ -911,7 +911,7 @@ async def messaging_workspace(
                                 action = item.get("effective_action", {})
                                 if action_status := item.get("action_status"):
                                     mailbox_badge(state_label(action_status), action_tone(action_status))
-                                elif action.get("action_required"):
+                                elif action.get("action_required") or item.get("extension_action_required"):
                                     mailbox_badge(text("field.action_required"), "info")
                                 if due := action.get("due_date"):
                                     ui.label(text("field.due_date") + ": " + due).classes("text-slate-600")
@@ -1218,6 +1218,8 @@ async def messaging_workspace(
                                 ui.button(text("action.amend"), color=None, on_click=lambda: amendment_form(message)).props(
                                     "flat dense no-caps"
                                 ).classes("font-semibold")
+                    elif message.get("extension_action_required"):
+                        mailbox_badge(text("field.action_required"), "info")
                     elif is_to_recipient and message.get("action_status"):
                         mailbox_badge(state_label(message["action_status"]), action_tone(message["action_status"]))
                     render_body(message, lambda: detail_current(revision))

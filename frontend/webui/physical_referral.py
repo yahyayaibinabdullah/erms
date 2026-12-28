@@ -381,12 +381,13 @@ def mail_panel(message, format_time, open_item, active):
         return
 
     grouped = card["affected_count"] > 1
+    extension = card.get("extension_count", 0)
 
     async def follow():
         if active():
             target = card["id"]
-            if grouped:
-                scope = "staff" if card["review"] or not card["own"] else "mine"
+            if extension or grouped:
+                scope = "staff" if extension or card["review"] or not card["own"] else "mine"
                 target = (card["request_id"], scope)
             await open_item(target, message["id"])
 
@@ -423,7 +424,9 @@ def mail_panel(message, format_time, open_item, active):
                     format_time(card["starts_at"]) + " – " + format_time(card["ends_at"]),
                     True,
                 )
-            if card["referral_count"]:
+            if extension:
+                field(tr("requested_extension"), format_time(card["extension_deadline"]), True)
+            elif card["referral_count"]:
                 names = " · ".join(v for v in (card["first"], card["second"]) if v)
                 field(
                     tr("route_to"),
@@ -443,7 +446,8 @@ def mail_panel(message, format_time, open_item, active):
         with ui.row().classes(FOOT):
             ui.label(tr("heading") + " · #" + str(card["request_id"])).classes(MUTED)
             ui.button(
-                tr("mail_group" if grouped else "mail_review_item" if card["review"] else "mail_open"),
+                tr("extension_review" if extension else "mail_group" if grouped
+                   else "mail_review_item" if card["review"] else "mail_open"),
                 icon="open_in_new",
                 on_click=follow,
             ).props("unelevated no-caps data-request-link")

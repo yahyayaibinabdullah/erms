@@ -241,12 +241,12 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
 
         def functions():
             return conn.execute(
-                "SELECT proname,prosrc FROM pg_proc WHERE proname IN ('guard_physical_request_line','record_physical_request_line','guard_physical_loan_change','physical_request_outstanding') ORDER BY proname"
+                "SELECT proname,prosrc FROM pg_proc WHERE proname IN ('guard_physical_request_line','record_physical_request_line','guard_physical_loan_change','physical_request_outstanding','notify_physical_loan') ORDER BY proname"
             ).fetchall()
 
         before = snapshot()
         canonical = functions()
-        assert len(canonical) == 4 and before[1]
+        assert len(canonical) == 5 and before[1]
         for version in ("159", "160"):
             sql = next(folder.glob(version + "_*.sql")).read_text()
             conn.execute(
@@ -266,6 +266,13 @@ def test_advance_booking_upgrade_preserves_active_custody(client, aggregation):
         conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute("DROP FUNCTION public.schedule_physical_acknowledgement(public.physical_request_lines)")
         conn.execute("DROP FUNCTION public.physical_working_deadline(timestamptz,integer,integer[],integer,integer,text)")
+        conn.execute(transaction_body(upgrade), prepare=False)
+        assert snapshot() == before
+        assert conn.execute(
+            "SELECT 1 FROM schema_migrations WHERE version=%s", (upgrade.stem,)
+        ).fetchone()
+        upgrade = folder / "168_physical_extension_managers.sql"
+        conn.execute("DELETE FROM schema_migrations WHERE version=%s", (upgrade.stem,))
         conn.execute(transaction_body(upgrade), prepare=False)
         assert functions() == canonical and snapshot() == before
         assert conn.execute(

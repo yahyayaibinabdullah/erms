@@ -16,7 +16,7 @@ from .test_physical_requests import (
 )
 
 
-def ready(client, items, *, days_before=0, deadline=None):
+def ready(client, items, *, days_before=0, deadline=None, referred=False):
     me, worker, role, site = prepare(client, items)
     for item in items:
         _set_aggregation_acl(item, role, ACL | {"aggregation.physical_request.fulfil"})
@@ -34,6 +34,8 @@ def ready(client, items, *, days_before=0, deadline=None):
     login(client, "second@test.invalid")
     for key in keys:
         ok(act(client, key, "review"))
+        if referred:
+            ok(act(client, key, "refer", referred_to_id=worker))
         ok(
             act(
                 client,

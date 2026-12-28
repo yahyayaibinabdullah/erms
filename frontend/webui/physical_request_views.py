@@ -92,6 +92,19 @@ def tr(key, **values):
     return t("req_" + key, **values)
 
 
+def extension_summary(page, count, deadline):
+    """Keep the proposed date separate from the deadline that is in effect."""
+    with ui.row().classes(
+        "w-full items-center rounded-lg bg-amber-50 px-3 py-2 gap-x-3 gap-y-1 text-sm text-amber-950"
+    ).props("data-extension-summary"):
+        ui.icon("more_time", size="sm")
+        ui.label(tr("extension_pending") + (f" ({count})" if count > 1 else "")).classes("font-bold")
+        ui.label(tr("requested_extension") + " · " + (
+            page.format_time(deadline) if deadline else tr("group_dates")
+        )).classes("font-semibold")
+        ui.label(tr("extension_authority")).classes("text-xs")
+
+
 def date_guidance(row):
     """Identify who must act before approval can continue."""
     if row.get("state") != "under_review" or not row.get("proposed_start"):
@@ -303,7 +316,13 @@ def decorate_table(table, show):
         </div><q-badge v-else rounded :color="props.row.tone+'-1'"
           :text-color="props.row.tone+'-10'" class="q-py-xs q-px-sm text-weight-bold">
           <q-icon :name="props.row.symbol" size="16px"/>&nbsp;{{props.value}}
-        </q-badge></q-td>""",
+        </q-badge>
+        <div v-if="props.row.extension_label" class="q-mt-xs">
+          <q-badge rounded color="amber-1" text-color="amber-10" class="q-py-xs q-px-sm text-weight-bold"
+                   data-extension-pending>
+            <q-icon name="more_time" size="16px"/>&nbsp;{{props.row.extension_label}}
+          </q-badge>
+        </div></q-td>""",
     )
     table.add_slot(
         "body-cell-starts_at",

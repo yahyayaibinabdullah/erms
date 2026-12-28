@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.52, 27 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.53, 28 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,9 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.53 specifies [loan extension decisions](#loan-extension-decisions).
+The original referral applies only to the initial request decision.
 
 Revision 1.52 specifies the transaction and performance checks for
 [packing a batch](#pack-aggregations-from-box-details).
@@ -1248,7 +1251,9 @@ qualifies, explain the required access and keep the item under review.
 Permit an optional referral note. Check the item version, Site and recipients when
 the manager sends the referral. Record the sender, time, any note and recipient
 list. Show these details in **Request details**. Only one decision is necessary.
-Require a listed approver with current access for approval or rejection.
+For the initial decision on a referred request, require a listed approver
+with current access. For a later extension, apply the
+[loan extension rules](#loan-extension-decisions).
 Prevent a second decision on the same version. A referral from before the
 upgrade retains the original Site approval rule. Identify it as an earlier
 referral without named recipients. Do not infer who received it.
@@ -1754,6 +1759,41 @@ Sort the authorized results by the displayed date before page selection. Put ite
 without a date last in both directions. Use the ascending item ID for equal values.
 Do not use a proposed date or an allocation end to start the loan or its reminders.
 
+#### Loan extension decisions
+
+A proposal to change the return deadline needs a separate decision.
+Keep the item **On loan** or **In transit**. Keep the current deadline,
+custody, allocation and reminders until approval. Do not repeat the
+initial review or send a new referral.
+
+* Permit any person with current **Manage physical requests**
+  (`physical_requests.manage`) authority at the item's Site and access
+  to the aggregation to decide. Check this authority for each item on
+  inspection and confirmation. Keep the original referral and approval
+  in the history. Neither the referral list nor `physical_requests.approve`
+  gives or limits extension authority.
+* Apply rule 7 to self-approval. Check the current version, access,
+  availability and allocation conflicts before approval. Require an
+  explanation for rejection. Permit only one decision per proposal.
+* In **My requests** and **Staff queue**, show **Extension awaiting approval**
+  beside the current status if a visible item has a pending proposal.
+  In **Staff queue**, include **Extensions awaiting approval** in the
+  search controls. Apply all criteria to the same visible item before
+  request counts and paging. Include all visible items in each matching
+  request summary.
+* In **Request details**, show the responsible Site role, the number of
+  pending items in a group and the proposed deadline in the working time
+  zone. Show a common proposal once. For different proposals, identify
+  each affected item and its proposed deadline. Show pending items first.
+  Keep the current deadline separate. A return in transit has no pending
+  decision.
+* For an extension request, notify the current Site request managers
+  who have access to the item. Apply the normal rule for the person who
+  made the request. Show **Action required** and **Review extension**
+  in the [original Inbox delivery](notifications-and-messaging.md#msg-011--resource-links).
+  Open the request in **Staff queue**. Check access again. Reading the
+  message does not decide the proposal.
+
 #### Approve extension
 
 Use one dialog for the items from one request that have the same proposed
@@ -1807,9 +1847,8 @@ change no item. A retry of the same successful command must not send
 another notice.
 
 For **Reject extension**, require a pending proposal on an item in transit
-to the recipient or on loan. Check Site management authority for an ordinary
-loan. For a referral, check Site approval authority and the referral list
-if there is one. Keep different proposed deadlines in separate decisions.
+to the recipient or on loan. Check current Site management authority
+for each item. Keep different proposed deadlines in separate decisions.
 Clear only the pending proposal. Keep the current deadline and custody.
 For **Request return**, record the time of the request and notify the
 participants. Keep the item on loan. Keep its deadline and custodian.
@@ -1861,8 +1900,9 @@ Apply these rules to all 28 types in SPM-09 and SPM-10.
    together, send one message. If staff reshelve 60 and then 40, send two.
    Keep receipt and reshelving separate. For a combined review and decision,
    keep both events and send the decision. Do not merge independent actions.
-2. Keep the existing recipients for each item. Include the selected approvers
-   in referral and decision notices. Check account status, access, role,
+2. For an extension request, use the [loan extension rules](#loan-extension-decisions).
+   Keep the existing recipients for other events. Include the selected
+   approvers in the initial referral and decision notices. Check account status, access, role,
    referral and current obligations before delivery. Omit a routine copy to
    the person who performed the action. Keep alerts for conflicts, a required
    acknowledgement, a dispute, a selected approver, a borrower who must
@@ -1929,8 +1969,8 @@ See [MSG-018 and MSG-019](notifications-and-messaging.md#msg-018--production-of-
 | `spaces.administer` | Create, import, configure, publish, or deactivate Sites and spaces. Conduct inventories. Manage Site grants. |
 | `aggregation.location.change` | Preview and perform governed location changes for one item or a group. |
 | `physical_requests.create` | Request aggregations the user can access. |
-| `physical_requests.manage` | Review routine requests, resolve conflicts, coordinate loans, extend, and recall. |
-| `physical_requests.approve` | Decide a referred request. |
+| `physical_requests.manage` | Review routine requests, resolve conflicts, coordinate loans, request or decide extensions, and recall items. |
+| `physical_requests.approve` | Decide the initial referred request. This permission alone does not authorize an extension decision. |
 | `physical_requests.fulfil` | Pick, dispatch, hand over, receive, and reshelve items. |
 | `physical_requests.view_all` | Inspect requests within the user's operational scope. |
 

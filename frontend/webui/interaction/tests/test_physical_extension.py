@@ -79,7 +79,7 @@ def test_return_eligibility_and_hints():
     assert "extend" not in allowed(rows[3]) + allowed(rows[4])
     assert recipient_actions(rows[3]) == ["return_transit"]
     assert "recall" not in allowed(dict(rows[0], manage=False))
-    assert not allowed(dict(rows[4], referred=True, decide=False, can_fulfil=False))
+    assert not allowed(dict(rows[4], referred=True, manage=False, decide=True, can_fulfil=False))
     assert "reject_extension" in allowed(dict(rows[4], own=True, governance=False))
     assert "approve_extension" not in allowed(dict(rows[4], own=True, governance=False))
     assert "reject_extension" not in allowed(dict(rows[4], state="return_in_transit"))
@@ -418,3 +418,108 @@ def test_explanation_for_selected_items():
     now = datetime.fromisoformat(CURRENT).astimezone(timezone.utc)
     assert explanation_key("recall", [row], now) is None
     assert explanation_key("recall", [row, loan(2, OTHER)], now) == "why_early"
+
+
+def test_current_site_manager_decides_after_referral():
+    item = dict(loan(1), referred=True, own=False, decide=False, can_fulfil=False)
+    assert allowed(item) == ["approve_extension", "reject_extension"]
+    assert allowed(dict(item, decide=True, manage=False)) == []
+    assert allowed(dict(item, own=True, governance=False)) == ["reject_extension"]
+    assert allowed(dict(item, state="return_in_transit")) == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_pending_extension_summary(user, language):
+    from frontend.webui.physical_request_group_views import group_dialog
+    from frontend.webui.interaction.tests.test_physical_request_groups import request_language
+
+    rows = [dict(loan(i), referred=True, decide=False, own=False) for i in (1, 2)]
+    page = Mock(inbox_link=None, active=lambda: True, format_time=str)
+    labels = {}
+
+    @ui.page("/extension-summary")
+    def show():
+        request_language(language)
+        for k in ("extension_authority", "extension_pending", "approve_extension", "reject_extension"):
+            labels[k] = tr(k)
+        page.container = ui.column()
+        group_dialog(page, dict(items=rows, total=2, extension_count=2, extension_deadline=PROPOSED),
+                     actions, 0, None, "staff")
+
+    await user.open("/extension-summary")
+    await user.should_see(labels["extension_authority"])
+    await user.should_see(labels["extension_pending"] + " (2)")
+    await user.should_see(PROPOSED)
+    for k in ("approve_extension", "reject_extension"):
+        await user.should_see(labels[k] + " (2)")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+@pytest.mark.parametrize("count", [1, 2])
+async def test_extension_message_opens_staff_decision(user, language, count):
+    from frontend.webui.physical_referral import mail_panel
+    from frontend.webui.interaction.tests.test_physical_request_groups import request_language
+
+    opened = Event()
+    follow = AsyncMock(side_effect=lambda *args: opened.set())
+    card = dict(loan(1), available=True, affected_count=count, review=False, event_action="extend",
+                kind="extend", mixed_state=False, complete=False, mixed_window=False,
+                referral_count=None, fixed_deadline=True, deadline_count=1, earliest_return=CURRENT,
+                extension_count=count, extension_deadline=PROPOSED)
+    labels = {}
+
+    @ui.page("/extension-message")
+    def show():
+        request_language(language)
+        labels["link"] = tr("extension_review")
+        mail_panel(dict(physical_request=card, id=13), str, follow, lambda: True)
+
+    await user.open("/extension-message")
+    await user.should_see(PROPOSED)
+    user.find(kind=ui.button, content=labels["link"]).click()
+    await wait_for(opened.wait(), timeout=3)
+    follow.assert_awaited_once_with((44, "staff"), 13)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("language", ["en", "ar"])
+async def test_staff_extension_filter_uses_submitted_criteria(user, language):
+    from frontend.webui.physical_request_screen import Requests
+    from frontend.webui.interaction.tests.test_physical_request_groups import request_language
+
+    sent = []
+    screens = []
+    loaded = Event()
+
+    async def fetch(method, path, params):
+        assert method == "GET" and path.endswith("/groups")
+        sent.append(params)
+        loaded.set()
+        return dict(items=[], mine_count=0, staff_count=26, total=26)
+
+    @ui.page("/staff-extensions")
+    async def show():
+        request_language(language)
+        screen = Requests(Mock(request=fetch), ui.column(), lambda: True, None, str, str,
+                          {"physical_requests.manage"}, dict(name="Worker"), None, None)
+        screens.append((screen, tr("search")))
+        screen.scope = "staff"
+        await screen.open()
+
+    await user.open("/staff-extensions")
+    screen, search = screens[0]
+    assert screen.extension_filter.visible and not sent[-1].get("extension_pending")
+    screen.extension_filter.set_value(True)
+    loaded.clear()
+    user.find(kind=ui.button, content=search).click()
+    await wait_for(loaded.wait(), timeout=3)
+    assert sent[-1]["extension_pending"] and sent[-1]["offset"] == 0
+    screen.extension_filter.set_value(False)
+    screen.table.page = 2
+    await screen.table.load()
+    assert sent[-1]["extension_pending"] and sent[-1]["offset"] == 25
+    await screen.switch(Mock(value="mine"))
+    assert not screen.extension_filter.visible
+    assert "extension_pending" not in sent[-1] and sent[-1]["offset"] == 0

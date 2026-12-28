@@ -126,6 +126,7 @@ INSERT INTO schema_migrations(version) VALUES
  ('164_physical_movement_reasons'),
  ('165_physical_request_dates_review'),
  ('166_physical_delivery_acknowledgement'),
- ('167_physical_notification_batches');
+ ('167_physical_notification_batches'),
+ ('168_physical_extension_managers');
 DROP TABLE pg_temp.erms_fresh_install;
 COMMIT;

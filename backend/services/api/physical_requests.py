@@ -392,6 +392,8 @@ def check_selection(p: Selection, connection: Database):
     return {"eligible": True}
 
 
+# A proposal can remain in the history after a return starts.
+EXTENSION_PENDING = "l.requested_extension IS NOT NULL AND l.state IN ('on_loan','in_transit')"
 STAFF_SCOPE = """staff_sites AS MATERIALIZED (
     SELECT DISTINCT site_id,permission_code FROM space_site_grants g
     JOIN effective_roles r ON r.id=g.role_id JOIN effective_privileges p ON p.code=g.permission_code

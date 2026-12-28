@@ -96,7 +96,10 @@ For an upgrade, use the following procedure.
 21. Apply [migration 167](../database/migrations/167_physical_notification_batches.sql)
     after 166. Stop the API and workers before the upgrade. Synchronize
     the catalogue and review the four Arabic drafts.
-22. Use the matching API and WebUI. On an upgrade, use the
+22. Apply [migration 168](../database/migrations/168_physical_extension_managers.sql)
+    after 167. Check **Manage physical requests** at each Site. See
+    [Find an extension request](#find-an-extension-request).
+23. Use the matching API and WebUI. On an upgrade, use the
    [deployment utility](../database/seeds/README.md#notification-installation)
    to add missing physical request notification types. Select registration
    only or activate the types that have no saved version. After activation,
@@ -235,8 +238,8 @@ does not give Site access. Use the following keys with the corresponding global 
 | Browse published storage | `spaces.view` |
 | Build, publish, deactivate, inventory, and administer the Site and its grants | `spaces.administer` |
 | Assign or move holdings | `aggregation.location.change` |
-| Review requests and resolve conflicts | `physical_requests.manage` |
-| Approve a referred request | `physical_requests.approve` |
+| Review requests, resolve conflicts and decide loan extensions | `physical_requests.manage` |
+| Decide the initial referred request | `physical_requests.approve` |
 | Dispatch, receive, and reshelve | `physical_requests.fulfil` |
 | View requests across the Site | `physical_requests.view_all` |
 
@@ -653,6 +656,8 @@ visible items. **Mixed status** shows how many items are at each stage.
    that arrived. If delivery fails, staff must record the cause and the next action.
 6. On loan, the recipient can select **Request extension** or **Start return**.
    For an extension, enter the new deadline. You can add a note.
+   Look for **Extension awaiting approval** in **My requests**.
+   The current deadline applies until a manager approves the change.
    Staff select **Receive return** and record
    the condition and discrepancies. Check the assigned home and box for
    each item before you confirm reshelving.
@@ -792,6 +797,34 @@ request changed, open it again and check the current items before you act.
 4. Check the verified count and select **Confirm
    reshelving**. Unchecked items stay in custody until a worker puts
    them back and confirms their placement.
+
+### Find an extension request
+
+When a recipient requests an extension, the item stays **On loan**.
+The current deadline applies until a manager approves the proposal.
+Any request manager with **Manage physical requests** at the item's
+Site and access to the aggregation can decide. An earlier referral
+applies only to the initial request. You can see it in the request history.
+
+For example, one manager can approve a referred request. A different
+manager at the same Site can then decide the extension. The first
+manager can also decide it if that person still has the required access.
+If you made the original request, you also need the information
+governance role and sufficient clearance to approve your own extension.
+
+1. Go to **Physical spaces** → **Physical requests** → **Staff queue**.
+2. Select **Extensions awaiting approval** and then **Search**.
+   To see all pending proposals, clear the search text and status first.
+3. Open the request. Check the current and proposed deadlines in
+   **Request details**. Items with pending proposals appear first.
+   Select only the items for this decision.
+
+You can also open an Inbox message marked **Action required** and select
+**Review extension**. The link opens the same request in **Staff queue**.
+Read the proposal before you decide. Reading the message leaves the
+proposal open. When the last proposal in the message is closed, the
+indicator and the decision link disappear. Check the request history
+to see who made the decision and when.
 
 ### Approve an extension
 

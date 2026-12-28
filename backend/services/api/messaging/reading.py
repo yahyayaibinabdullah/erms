@@ -94,6 +94,9 @@ def links_for(c, rows):
 def present(c, user, rows, *, detail=False, outbox_detail=False):
     from .actions import decorate
 
+    from ..physical_request_notifications import extension_actions
+
+    extension_ids = extension_actions(c, user, rows) if not detail else set()
     action_details = decorate(c, user, rows, detail)
     links = links_for(c, rows)
     ids = [r["id"] for r in rows if r["readable"]]
@@ -275,6 +278,8 @@ def present(c, user, rows, *, detail=False, outbox_detail=False):
                 selectors=headers.get(r["id"], []),
                 resource_links=links.get(r["id"], []),
             )
+        if r["id"] in extension_ids:
+            item["extension_action_required"] = True
         item.update(action_details.get(r["id"], {}))
         output.append(item)
     return output
@@ -379,6 +384,8 @@ def delivery(c, user, identity, mark_read=False):
                     f"<p>Open Physical requests and select request {number} to see the items you can access.</p>",
                     f"<p>افتح الطلبات المادية وحدد الطلب رقم {number} لعرض العناصر التي يمكنك الوصول إليها.</p>",
                 )
+            if card.get("extension_count"):
+                item["extension_action_required"] = True
             item["physical_request"] = card
     return item
 

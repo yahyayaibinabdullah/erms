@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "96aaf5151500f79828ce5c176374b6d40d34b3f05648e9e66d7944f1462c9a8c",
+  "catalogue_sha256": "9d865535d9b4bf5e5cb4d376f7840263bdcacb6399e1698cde81f2221f70db7b",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -38447,6 +38447,66 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_extension_authority",
+      "translated_text": "يمكن لأي مسؤول مخوّل بإدارة طلبات العناصر المادية في موقع العنصر أن يبتّ في الطلب.",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "extension-decisions-v1",
+        "generated_at": "2026-12-28T05:38:39.175050+00:00",
+        "batch_id": "extension-decisions-20261228053839"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_extension_filter",
+      "translated_text": "طلبات التمديد بانتظار الموافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "extension-decisions-v1",
+        "generated_at": "2026-12-28T05:38:39.175050+00:00",
+        "batch_id": "extension-decisions-20261228053839"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_extension_pending",
+      "translated_text": "طلب التمديد بانتظار الموافقة",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "extension-decisions-v1",
+        "generated_at": "2026-12-28T05:38:39.175050+00:00",
+        "batch_id": "extension-decisions-20261228053839"
+      }
+    },
+    {
+      "message_key": "spaces.ui.req_extension_review",
+      "translated_text": "مراجعة طلب التمديد",
+      "quality_flags": [],
+      "provenance": {
+        "kind": "generated_draft",
+        "source_origin": "generated",
+        "source_status": "draft",
+        "generator": "Codex",
+        "model": "GPT-6",
+        "prompt_version": "extension-decisions-v1",
+        "generated_at": "2026-12-28T05:38:39.175050+00:00",
+        "batch_id": "extension-decisions-20261228053839"
       }
     },
     {

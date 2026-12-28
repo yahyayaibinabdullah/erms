@@ -4,7 +4,7 @@
 **Approved:** 2 October 2026
 **Project:** ERMS / Wathiq  
 **Prepared:** 30 September 2026  
-**Revision:** 1.23 — Grouped physical request deliveries, 27 December 2026
+**Revision:** 1.24 — Physical loan extension decisions, 28 December 2026
 
 ## 1. Purpose
 
@@ -504,6 +504,17 @@ Compute counts and dates only for items the reader can see. Hide the
 summary and link when access ends. Do not copy live details or the link
 to stored rich text, replies or forwards. See the
 [grouping rules](physical-records-and-space-management.md#grouped-physical-request-notifications).
+
+For `physical_requests.extend`, apply the
+[loan extension rules](physical-records-and-space-management.md#loan-extension-decisions).
+Show **Action required** in the Inbox and reading pane only while the
+reader can decide at least one proposal from that delivery. Show the
+proposed deadline and **Review extension** in the reading pane. Open
+the applicable request in **Staff queue**. Remove the indication and
+decision link when the last applicable proposal ends or authority ends.
+Do not reuse the indication for a subsequent proposal. Keep the
+system message immutable. The indicator shows the current loan action.
+It does not set the message action flag or permit **Mark complete**.
 
 A body may contain structured links to Wathiq records and aggregations. These
 links reference existing resources; they do not copy files into the message or

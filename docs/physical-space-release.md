@@ -36,6 +36,28 @@ The migration 144 search check passed all 1,566 requests. The median was
 0.1517 seconds, the 95th percentile was 0.3825 seconds, and the maximum was
 2.8878 seconds. See `.runtime/search-performance/all-privs-144/` for the full results.
 
+### Loan extension decisions after migration 168
+
+Use the [extension procedure](physical-space-operations.md#find-an-extension-request)
+for SPM-09, SPM-10 and MSG-011. Check both languages.
+
+1. Refer the initial request to one person. Complete the delivery and
+   receipt. Request an extension for two items. Check that the loan
+   and the original deadline stay in effect.
+2. Check the pending indicator in both queues. Use the filter in the
+   staff queue. Check the proposed deadline and Site authority.
+   Open **Review extension** from the Inbox.
+3. Remove **Manage physical requests** at the Site from the original
+   approver. Keep the initial approval grant. Check that neither
+   extension decision is available to this user.
+4. Use another authorized Site manager outside the referral. Reject
+   one extension. Check that the other item still needs a decision.
+   Approve the other extension. Check both deadlines and the history.
+5. Request another extension. Check that the earlier message does
+   not show **Action required** again.
+
+See the [verification record](verification/physical-extension-decisions-2026-12-28.md).
+
 ## Storage and loan journey
 
 The rehearsal created a Draft Site with one room and four slots, then published

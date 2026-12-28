@@ -42,10 +42,21 @@ KINDS = (
 )
 
 
+def _pending_proposal():
+    from .physical_requests import EXTENSION_PENDING
+
+    # Handover can change the version. An old message must never describe a later proposal.
+    return f"""({EXTENSION_PENDING}) AND (n.version=l.version OR NOT EXISTS (
+        SELECT FROM event_history e WHERE e.entity_type='aggregation' AND e.entity_id=l.aggregation_id
+          AND e.operation='PHYSICAL_REQUEST_EXTEND'
+          AND e.after_state->>'physical_request_line_id'=l.id::text
+          AND (e.after_state->>'version')::bigint>n.version))"""
+
+
 def eligible(c, ids):
     """Check each item for the intended person before the message is made."""
     return c.execute(
-        """SELECT n.id,n.user_id FROM physical_request_notices n JOIN users u ON u.id=n.user_id
+        f"""SELECT n.id,n.user_id FROM physical_request_notices n JOIN users u ON u.id=n.user_id
         JOIN physical_request_lines l ON l.id=n.line_id LEFT JOIN physical_custody cs ON cs.line_id=l.id
         WHERE n.id=ANY(%s) AND u.status='active' AND u.account_type='person'
         AND (n.user_id IS DISTINCT FROM n.actor_id
@@ -61,7 +72,9 @@ def eligible(c, ids):
             OR (l.state='awaiting_acknowledgement' AND n.version=l.version))
         AND NOT (n.kind IN ('advance','due','overdue') AND n.user_id=l.recipient_id
             AND l.state IN ('awaiting_acknowledgement','delivery_disputed'))
-        AND CASE WHEN n.kind IN ('ack_required','ack_reminder') THEN u.id=l.recipient_id
+        AND CASE WHEN n.kind='extend' THEN physical_request_staff(u.id,l.site_id,'physical_requests.manage')
+                AND {_pending_proposal()}
+            WHEN n.kind IN ('ack_required','ack_reminder') THEN u.id=l.recipient_id
             AND physical_request_line_visible(u.id,l.id)
             WHEN n.kind='non_receipt' THEN u.id IN (l.sender_id,l.worker_id)
                 OR physical_request_staff(u.id,l.site_id,'physical_requests.manage')
@@ -281,6 +294,38 @@ def delivery_tick():
     return _process(deliver_pending)
 
 
+def extension_actions(c, user, rows):
+    """Return the message IDs that still need a decision on this Inbox page."""
+    sources = {}
+    for row in rows:
+        if (row["readable"] and "delivery_id" in row and not row.get("is_test")
+                and row.get("system_producer_code") == "physical_requests.extend"):
+            source = row.get("source_event_id") or ""
+            if source.isdecimal() and len(source) <= 19 and int(source) < 2**63:
+                sources[int(source)] = row["id"]
+    if not sources:
+        return set()
+
+    from .physical_requests import STAFF_SCOPE, visibility_ctes
+
+    acl = visibility_ctes(candidate_resource="aggregations", ordinary_access=True,
+                          fulfil_items=True, restrict_grant_sources=True)
+    live = c.execute(
+        f"""WITH RECURSIVE proposals AS MATERIALIZED (
+            SELECT n.delivery_notice_id,l.aggregation_id,l.site_id FROM physical_request_notices n
+            JOIN physical_request_lines l ON l.id=n.line_id
+            WHERE n.delivery_notice_id=ANY(%s::bigint[]) AND n.user_id=%s AND n.kind='extend'
+              AND n.sent_at IS NOT NULL AND n.user_id=current_user_id() AND {_pending_proposal()}
+        ), candidate_ids AS (SELECT DISTINCT aggregation_id AS id FROM proposals),
+        {acl}, {STAFF_SCOPE}
+        SELECT DISTINCT p.delivery_notice_id FROM proposals p
+        JOIN authorized_aggregations v ON v.id=p.aggregation_id
+        JOIN staff_sites g ON g.site_id=p.site_id AND g.permission_code='physical_requests.manage'""",
+        (list(sources), user),
+    ).fetchall()
+    return {sources[r["delivery_notice_id"]] for r in live}
+
+
 def request_card(c, user, envelope):
     """Resolve only the original delivery. Never copy live details into a message."""
     code = envelope.get("system_producer_code") or ""
@@ -306,7 +351,9 @@ def request_card(c, user, envelope):
     )
     row = c.execute(
         f"""WITH RECURSIVE members AS MATERIALIZED (
-            SELECT n.line_id,n.version,l.request_id FROM physical_request_notices n
+            SELECT n.line_id,n.version,l.request_id,
+                CASE WHEN n.kind='extend' AND {_pending_proposal()} THEN l.requested_extension END AS proposal
+            FROM physical_request_notices n
             JOIN physical_request_lines l ON l.id=n.line_id
             WHERE n.delivery_notice_id=%(id)s AND n.kind=%(kind)s AND n.user_id=%(user)s
               AND n.sent_at IS NOT NULL AND current_user_id()=%(user)s
@@ -323,6 +370,9 @@ def request_card(c, user, envelope):
                     WHERE g.site_id=l.site_id AND g.permission_code='physical_requests.approve')
                     AND (l.referral IS NULL OR l.referral->'people' @>
                          jsonb_build_array(jsonb_build_object('id',%(user)s::bigint))) AS review,
+                CASE WHEN m.proposal IS NOT NULL AND EXISTS (SELECT FROM staff_sites g
+                    WHERE g.site_id=l.site_id AND g.permission_code='physical_requests.manage')
+                    THEN m.proposal END AS extension_proposal,
                 m.line_id IS NOT NULL AS affected
             FROM physical_request_lines l JOIN physical_requests h ON h.id=l.request_id
             JOIN authorized_aggregations v ON v.id=l.aggregation_id
@@ -331,9 +381,12 @@ def request_card(c, user, envelope):
               AND (%(user)s IN (h.requester_id,l.recipient_id) OR {STAFF})
         ), summary AS (
             SELECT count(*) AS affected_count, min(id) AS id, bool_and(own) AS own,
+                count(extension_proposal) AS extension_count,
+                min(extension_proposal) AS extension_deadline,
                 bool_or(review) AS review, count(DISTINCT state)>1 AS mixed_state,
                 count(DISTINCT (starts_at,ends_at))>1 AS mixed_window,
-                count(DISTINCT coalesce(referral->'people','[]'::jsonb))>1 AS mixed_referral,
+                %(kind)s IN ('extend','approve_extension','reject_extension') OR
+                    count(DISTINCT coalesce(referral->'people','[]'::jsonb))>1 AS mixed_referral,
                 CASE WHEN count(DISTINCT purpose)=1 THEN min(purpose) END AS purpose,
                 CASE WHEN count(DISTINCT site_id)=1 THEN min(site_id) END AS site_id,
                 CASE WHEN count(event_action)=count(*) AND count(DISTINCT event_action)=1

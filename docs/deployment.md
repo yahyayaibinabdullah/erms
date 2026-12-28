@@ -1478,6 +1478,20 @@ settings are required.
 
 Apply migration `118_converted_preview_renditions.sql` to existing databases before deploying the updated API, WebUI and session-cleanup worker. Restart those services after the migration. Each viewer retains one temporary PDF per visited converted component until close. While the viewer is open and connected, it renews its renditions every 2 minutes. Each successful renewal or authorized read sets the expiry to 10 minutes from that request. If the viewer is abandoned, the cleanup worker removes expired renditions on its next eligible pass (every 60 seconds by default). After a long sleep or disconnection, returning to the component may require a fresh conversion. Viewer-scoped reuse requires no migration beyond 118. The unlogged rendition tables contain temporary document bytes. For logical backups, exclude their data and retain their schema. See [converted preview cleanup and deployment](../specs/optimize-preview-rendering.md#cleanup-and-deployment) for table names, expiry and backup options.
 
+### Loan extension decisions
+
+Stop the API and workers. Apply
+[migration 168](../database/migrations/168_physical_extension_managers.sql)
+after 167. Deploy the matching API, worker and WebUI. Synchronize the
+catalogue. Use the Arabic seed with `--missing-only` and review the four
+new drafts. Use the canonical schema and baseline for a fresh installation.
+
+The upgrade preserves loans, referrals, deadlines and sent messages.
+It does not resend notices. Check that each Site has a request manager
+with access to the applicable aggregations. Use the
+[Staff queue](physical-space-operations.md#find-an-extension-request)
+to find proposals that were pending before the upgrade.
+
 ### Physical request notification groups
 
 Stop the API and notification workers. Apply

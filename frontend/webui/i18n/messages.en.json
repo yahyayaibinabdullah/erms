@@ -45414,6 +45414,62 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.req_extension_authority",
+    "context_group": "spaces.ui",
+    "default_text": "Any authorized request manager at the item’s Site can decide.",
+    "semantic_meaning": "Identify the Site staff responsible for a loan extension decision.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Any authorized request manager at the item’s Site can decide.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_extension_filter",
+    "context_group": "spaces.ui",
+    "default_text": "Extensions awaiting approval",
+    "semantic_meaning": "Filter the Staff queue for pending loan extensions.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Extensions awaiting approval",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_extension_pending",
+    "context_group": "spaces.ui",
+    "default_text": "Extension awaiting approval",
+    "semantic_meaning": "Show a pending loan extension next to the current item status.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Extension awaiting approval",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.req_extension_review",
+    "context_group": "spaces.ui",
+    "default_text": "Review extension",
+    "semantic_meaning": "Open the Staff queue for a decision on a pending loan extension.",
+    "common_locations": [
+      "Physical spaces"
+    ],
+    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review extension",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.req_failed_delivery",
     "context_group": "spaces.ui",
     "default_text": "Report failed delivery",

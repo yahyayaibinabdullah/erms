@@ -100,6 +100,48 @@ def exercise(
 
     key, ids, later = prepare(db, login, reader, requester, shelves)
     endpoint = f"/api/v1/physical-requests/groups/{key}/extension-items"
+    queue = endpoint.rsplit("/", 2)[0]
+    for who, label, criteria, expected in (
+        ("reader", "pending", {}, [key]),
+        ("reader", "item", dict(q="EXT-100", state="in_transit"), [key]),
+        ("reader", "absent", dict(q="absent-extension"), []),
+        ("denied", "pending", {}, []),
+    ):
+        login(who)
+        query = "physical requests extension filter " + label
+        profile = who + "/" + query
+        params = dict(scope="staff", extension_pending=True, limit=25, **criteria)
+        expectations[profile] = dict(ids=expected, filter=params)
+        statements = []
+        execute = psycopg.Connection.execute
+
+        def capture(conn, sql, params=None, **kwargs):
+            if isinstance(sql, str) and "AS extension_count" in sql:
+                statements.append((sql, params))
+            return execute(conn, sql, params, **kwargs)
+
+        for rep in range(repeats):
+            start = perf_counter()
+            response = client.get(queue, params=params)
+            samples.append(dict(identity=who, query=query, page=0, repeat=rep,
+                                seconds=perf_counter() - start))
+            if who == "denied":
+                assert response.status_code == 403
+                continue
+            assert response.status_code == 200, response.text
+            result = response.json()
+            assert result["total"] == len(expected)
+            assert [r["request_id"] for r in result["items"]] == expected
+            if expected:
+                assert result["items"][0]["extension_count"] == len(ids)
+        if who == "reader":
+            with patch.object(psycopg.Connection, "execute", capture):
+                assert client.get(queue, params=params).status_code == 200
+            assert len(statements) == 1
+            plans[profile] = [
+                db.execute("EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON) " + sql, args).fetchone()["QUERY PLAN"]
+                for sql, args in statements
+            ]
     inspect_pages(
         client,
         db,

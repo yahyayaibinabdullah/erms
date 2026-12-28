@@ -1,5 +1,25 @@
 # Physical space implementation record
 
+## Revision 1.53
+
+SPM-09 and SPM-10 use the current Site grant for extension decisions.
+The [preview and queue](../backend/services/api/physical_request_groups.py),
+[handling command](../backend/services/api/physical_loans.py) and
+[database guard](../database/migrations/168_physical_extension_managers.sql)
+check the applicable authority. The queue accepts `extension_pending=true`.
+It counts visible items and puts pending proposals first in the details.
+The [notification service](../backend/services/api/physical_request_notifications.py)
+checks current proposals and Site grants for each Inbox page. MSG-011 uses
+a live indicator. The stored system message has no completion action.
+
+The [API tests](../backend/services/api/tests/test_physical_notice_batches.py)
+check a named referral, loss of authority, self-approval, partial decisions
+and a later proposal. The [interface tests](../frontend/webui/interaction/tests/test_physical_extension.py)
+check both languages and the link to the staff decision. The
+[performance check](../tools/physical_extension_performance.py) includes
+the pending filter for a request with 100 items. See the
+[verification record](verification/physical-extension-decisions-2026-12-28.md).
+
 ## Revision 1.52
 
 For SPM-04 and SPM-13, [the packing operation](../backend/services/api/physical_packing.py)

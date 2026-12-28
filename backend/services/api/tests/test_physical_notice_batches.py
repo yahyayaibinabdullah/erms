@@ -226,10 +226,19 @@ def test_every_producer_and_distinct_occurrences(client, aggregation):
     from .test_physical_request_groups import body
     from .test_physical_requests import detail
 
-    ids, me, worker, role, _ = ready(client, items(client, aggregation))
+    # An extension needs a live proposal. Use separate items for acknowledgement notices.
+    units = items(client, aggregation)
+    for i in range(4, 7):
+        units.append(ok(client.post("/api/v1/aggregations", json=dict(
+            aggregation_number=f"PACK-{i}", title=f"Purchase {i}", classification_id=1,
+        )))["id"])
+    all_ids, me, worker, role, _ = ready(client, units)
+    ids, extended = all_ids[:3], all_ids[3:]
     path = GROUP + "/" + str(detail(client, ids[0])["request_id"]) + "/handling"
-    ok(client.post(path, json=body(client, ids, "dispatch")))
+    ok(client.post(path, json=body(client, all_ids, "dispatch")))
     ok(client.post(path, json=body(client, ids, "handover", recipient_id=me)))
+    deadline = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+    ok(client.post(path, json=body(client, extended, "extend", deadline=deadline)))
     alarms = {
         "advance",
         "due",
@@ -259,7 +268,7 @@ def test_every_producer_and_distinct_occurrences(client, aggregation):
                 """INSERT INTO physical_request_notices(line_id,version,kind,user_id,actor_id,occurrence)
                 SELECT id,version,%s,%s,%s,CASE WHEN %s THEN now() END
                 FROM physical_request_lines WHERE id=ANY(%s)""",
-                (kind, person, actor, kind in alarms, ids),
+                (kind, person, actor, kind in alarms, extended if kind == "extend" else ids),
             )
         c.execute(
             """INSERT INTO physical_request_notices(line_id,version,kind,user_id,occurrence)
@@ -353,3 +362,87 @@ def test_different_deadlines_and_access_before_delivery(client, aggregation):
     assert card["earliest_return"] == card["latest_return"]
     _set_aggregation_acl(units[0], role, ACL)
     assert read(client, entry)["affected_count"] == 1
+
+
+def test_extension_authority_and_live_inbox(client, aggregation):
+    """A named reviewer and a current manager have different duties."""
+    from .test_physical_loans import accept_delivery, ready
+    from .test_physical_request_groups import body
+    from .test_physical_requests import detail
+
+    c = client
+    ids, me, worker, role, site = ready(c, items(c, aggregation), referred=True)
+    target = GROUP + "/" + str(detail(c, ids[0])["request_id"])
+    ok(c.post(target + "/handling", json=body(c, ids, "dispatch")))
+    ok(c.post(target + "/handling", json=body(c, ids, "handover", recipient_id=me)))
+    accept_delivery(c, *ids)
+    with db() as conn:
+        activate(conn)
+    login(c, "phase7@test.invalid")
+    line = detail(c, ids[0])
+    assert line["referred"] and line["approver_id"] == worker and not line["decide"]
+    proposed = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+    filters = dict(scope="staff", extension_pending=True, limit=1)
+    assert ok(c.get(GROUP, params=filters))["total"] == 0
+    ok(c.post(target + "/recipient", json=body(c, ids[1:], "extend", deadline=proposed)))
+    assert detail(c, ids[1])["due_at"] != proposed
+    assert ok(c.get(GROUP, params=dict(filters, q="PACK-2")))["total"] == 1
+    assert ok(c.get(GROUP, params=dict(filters, state="approved")))["total"] == 0
+    for scope in ("mine", "staff"):
+        row = ok(c.get(GROUP, params=dict(scope=scope)))["items"][0]
+        assert row["extension_count"] == 2 and row["item_count"] == 3
+        assert row["state"] == "on_loan"
+    assert ok(c.get(target, params=dict(scope="staff", limit=1)))["items"][0]["id"] == ids[1]
+    drain()
+    with db() as conn:
+        (entry,) = messages(conn, "extend")
+        assert entry["person"] == worker
+    login(c, "second@test.invalid")
+
+    def action_visible():
+        inbox = ok(c.get("/api/v1/messages/inbox"))["items"]
+        message = next(m for m in inbox if m["id"] == str(entry["id"]))
+        assert not message["action_required"]
+        return message.get("extension_action_required", False)
+
+    assert action_visible()
+    card = read(c, entry)
+    assert card["extension_count"] == 2 and not card["referral_count"]
+    assert datetime.fromisoformat(card["extension_deadline"]) == datetime.fromisoformat(proposed)
+    approval = body(c, ids[1:], "approve_extension")
+    preview = target + "/extension-items"
+    with db() as conn:
+        conn.execute(
+            "DELETE FROM space_site_grants WHERE site_id=%s AND role_id=%s AND permission_code='physical_requests.manage'",
+            (site, role),
+        )
+    assert not action_visible() and not read(c, entry)["extension_count"]
+    for action in ("approve_extension", "reject_extension"):
+        payload = body(c, ids[1:], action)
+        assert c.post(target + "/handling", json=payload).status_code == 403
+        assert c.post(preview, json=dict(action=action, lines=payload["lines"])).status_code == 404
+    with db() as conn:
+        conn.execute(
+            "INSERT INTO space_site_grants(site_id,role_id,permission_code) VALUES(%s,%s,'physical_requests.manage')",
+            (site, role),
+        )
+        conn.execute(
+            "DELETE FROM space_site_grants WHERE site_id=%s AND role_id=%s AND permission_code='physical_requests.approve'",
+            (site, role),
+        )
+    login(c, "phase7@test.invalid")
+    assert c.post(target + "/handling", json=approval).status_code == 403
+    with db() as conn:
+        conn.execute("UPDATE roles SET is_information_governance=true WHERE id=%s", (role,))
+    ok(c.post(preview, json=dict(lines=approval["lines"])))
+    ok(c.post(target + "/handling", json=body(c, ids[1:2], "reject_extension")))
+    login(c, "second@test.invalid")
+    assert action_visible() and read(c, entry)["extension_count"] == 1
+    login(c, "phase7@test.invalid")
+    ok(c.post(target + "/handling", json=body(c, ids[2:], "approve_extension")))
+    assert ok(c.get(GROUP, params=filters))["total"] == 0
+    assert datetime.fromisoformat(detail(c, ids[2])["due_at"]) == datetime.fromisoformat(proposed)
+    assert detail(c, ids[2])["approver_id"] == worker
+    ok(c.post(target + "/recipient", json=body(c, ids[1:2], "extend", deadline=proposed)))
+    login(c, "second@test.invalid")
+    assert not action_visible() and not read(c, entry)["extension_count"]

@@ -26,6 +26,7 @@ from .physical_request_views import (
     arrow,
     booking_status,
     date_guidance,
+    extension_summary,
     decorate_table,
     explanation_key,
     self_approval_notice,
@@ -262,8 +263,16 @@ class Requests:
                     .classes("flex-1 min-w-0 sm:flex-none sm:w-48")
                 )
 
+                if staff:
+                    self.extension_filter = ui.checkbox(tr("extension_filter")).props(
+                        "dense data-extension-filter"
+                    ).classes("text-sm")
+                    self.extension_filter.set_visibility(self.scope == "staff")
+
                 async def search():
                     self.criteria = dict(q=query.value or "", state=state.value)
+                    if self.scope == "staff" and self.extension_filter.value:
+                        self.criteria["extension_pending"] = True
                     await self.table.load(reset=True)
 
                 query.on("keydown.enter", search)
@@ -308,6 +317,7 @@ class Requests:
                     mixed = len(row["states"]) > 1
                     row.update(
                         scope=params["scope"],
+                        extension_label=tr("extension_pending") if row.get("extension_count") else "",
                         title=(
                             tr("group_varies")
                             if row["multiple_purposes"]
@@ -385,6 +395,9 @@ class Requests:
         if self.scope == event.value:
             return
         self.scope = event.value
+        self.criteria.pop("extension_pending", None)
+        self.extension_filter.set_value(False)
+        self.extension_filter.set_visibility(self.scope == "staff")
         await self.table.load(reset=True)
 
     async def show_group(
@@ -486,11 +499,15 @@ class Requests:
                     field(tr("route_date"), self.format_time(row["updated_at"]))
                     if row.get("reason"):
                         field(tr("reason"), row["reason"], True)
-            referral_panel(self, row, dialog)
+            pending = row["state"] in ("in_transit", "on_loan") and row.get("requested_extension")
+            if not pending:
+                referral_panel(self, row, dialog)
             booking_status(self, row)
             display = return_date(row, self.format_time)
             if display.label:
                 return_panel(display, row)
+            if pending:
+                extension_summary(self, 1, pending)
             if guidance := date_guidance(row):
                 warning(
                     tr(guidance),
@@ -593,6 +610,8 @@ class Requests:
                 icon="assignment",
                 value=not (row.get("referral") or row["state"] == "under_review"),
             ).classes("w-full border border-slate-200 rounded-lg"):
+                if pending and row.get("referral"):
+                    referral_panel(self, row, dialog)
                 with ui.element("div").classes(GRID + " px-4 pb-3 min-w-0"):
                     field(t("site"), row["site_name"])
                     if display.label and (
@@ -637,7 +656,6 @@ class Requests:
                         "home_address",
                         "home_box",
                         "next_action",
-                        "requested_extension",
                         "recalled_at",
                         "received_at",
                         "condition_on_return",
@@ -662,7 +680,6 @@ class Requests:
                                 "approved_deadline",
                                 "dispatched_at",
                                 "due_at",
-                                "requested_extension",
                                 "recalled_at",
                                 "received_at",
                             )
