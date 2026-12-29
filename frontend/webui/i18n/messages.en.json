@@ -38788,6 +38788,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_area_browse",
+    "context_group": "spaces.ui",
+    "default_text": "Select an area to plan the move, or choose an exact storage location.",
+    "semantic_meaning": "Explain the difference between an area and a final location.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select an area to plan the move, or choose an exact storage location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_area_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "Choose different areas with the same levels, or use available spaces.",
+    "semantic_meaning": "The two branches need matching levels for relative placement.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose different areas with the same levels, or use available spaces.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_assigned",
     "context_group": "spaces.ui",
     "default_text": "Assigned",
@@ -38813,6 +38841,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Assign or move a group",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_available",
+    "context_group": "spaces.ui",
+    "default_text": "Recommend available spaces",
+    "semantic_meaning": "Find suitable storage locations in the selected area.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Recommend available spaces",
     "is_html": false
   },
   {
@@ -39142,6 +39184,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_hint_available",
+    "context_group": "spaces.ui",
+    "default_text": "Find suitable locations in this area. They can be in different rows or on different shelves.",
+    "semantic_meaning": "Allow gaps between suitable locations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Find suitable locations in this area. They can be in different rows or on different shelves.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_hint_box",
     "context_group": "spaces.ui",
     "default_text": "Enter all or part of a box number.",
@@ -39184,6 +39240,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_hint_relative",
+    "context_group": "spaces.ui",
+    "default_text": "Match the storage order at each level. If a position is unavailable, review stops.",
+    "semantic_meaning": "Keep each position and block conflicts.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Match the storage order at each level. If a position is unavailable, review stops.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_hint_relocate",
     "context_group": "spaces.ui",
     "default_text": "Update both the current and assigned locations.",
@@ -39195,6 +39265,20 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Update both the current and assigned locations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_strategy",
+    "context_group": "spaces.ui",
+    "default_text": "Choose how to place the group in this area.",
+    "semantic_meaning": "Ask for the placement method before review.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose how to place the group in this area.",
     "is_html": false
   },
   {
@@ -39438,6 +39522,20 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_no_plan",
+    "context_group": "spaces.ui",
+    "default_text": "No suitable placement was found for the whole group. Check capacity, reservations and security levels, or choose another area.",
+    "semantic_meaning": "The whole group must fit before confirmation.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No suitable placement was found for the whole group. Check capacity, reservations and security levels, or choose another area.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_none",
     "context_group": "spaces.ui",
     "default_text": "No items selected",
@@ -39608,6 +39706,34 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_plan_timeout",
+    "context_group": "spaces.ui",
+    "default_text": "Placement took too long. Choose a smaller area or set a destination for each item.",
+    "semantic_meaning": "Give a safe recovery after the allocator reaches the time limit.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Placement took too long. Choose a smaller area or set a destination for each item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_position_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "A matching position is missing, inactive or ambiguous. Check the storage order or choose available spaces.",
+    "semantic_meaning": "Do not guess a relative position.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "A matching position is missing, inactive or ambiguous. Check the storage order or choose available spaces.",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_range",
     "context_group": "spaces.ui",
     "default_text": "{start}–{end}",
@@ -39622,6 +39748,20 @@
       "end": "text"
     },
     "rendered_example": "1–5",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_relative",
+    "context_group": "spaces.ui",
+    "default_text": "Preserve relative positions",
+    "semantic_meaning": "Use the storage order at each level below the two selected spaces.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Preserve relative positions",
     "is_html": false
   },
   {

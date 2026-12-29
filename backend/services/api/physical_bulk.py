@@ -13,7 +13,7 @@ from .continuity_lock import acquire_continuity_shared_lock
 from .dashboard_visibility import visibility_ctes
 from .operation_policy import operation_policy
 from .physical_placement import (
-    _MOVABLE_SITES, authorize_unit, box_review_token, box_scope, location_snapshot,
+    _LOCATION_CLAIMS, _MOVABLE_SITES, authorize_unit, box_review_token, box_scope, location_snapshot,
     prepare_unit, unit_change, unit_preview, write_box_locations,
 )
 from .physical_spaces import Database
@@ -59,13 +59,28 @@ class Group(ApiModel):
         return self
 
 
+class Placement(ApiModel):
+    destination_id: Positive
+    strategy: Literal["relative", "available"]
+
+
 class Assignment(Group):
+    placement: Placement | None = None
     mappings: list[Mapping] = Field(default_factory=list, max_length=LIMIT)
     branches: list[Branch] = Field(default_factory=list, max_length=LIMIT)
     recommendation_scope: Positive | None = None
     reason: NonBlankString | None = None
     physical_confirmed: bool = False
     review_token: str | None = None
+
+    @model_validator(mode="after")
+    def one_plan(self):
+        if self.placement:
+            if self.mappings or self.branches or self.recommendation_scope:
+                raise ValueError("Use one placement method.")
+            if self.placement.strategy == "relative" and (not self.source_id or self.items):
+                raise ValueError("Select one source for relative placement.")
+        return self
 
 
 class Replacement(ApiModel):
@@ -74,7 +89,12 @@ class Replacement(ApiModel):
     review_token: str | None = None
 
 
-CONFLICT_KEYS = {'A box cannot be packed in another box': 'invalid_mapping',
+CONFLICT_KEYS = {
+ 'The relative position is missing or ambiguous': 'bulk_position_conflict',
+ 'Select compatible source and destination areas': 'bulk_area_conflict',
+ 'Area placement took too long': 'bulk_plan_timeout',
+ 'No complete placement is available': 'bulk_no_plan',
+ 'A box cannot be packed in another box': 'invalid_mapping',
  'An item in custody can only have its home reassigned': 'loan_move',
  'Confirm the location of the missing item before moving it': 'missing_move',
  'Confirm the physical relocation': 'confirm_physical',
@@ -136,16 +156,18 @@ def in_branch(c, location, parent):
 def selection(c, group):
     keys = {(item.kind, item.id) for item in group.items}
     if group.source_id:
-        scope(c, group.source_id)
+        source = scope(c, group.source_id)
         sides = {"current": "present", "assigned": "home", "both": "present AND home"}[group.match]
-        rows = c.execute(f"""WITH RECURSIVE tree(id) AS (
-            SELECT %s::bigint UNION ALL SELECT s.id FROM spaces s JOIN tree t ON s.parent_id=t.id WHERE %s
-        ), claims AS (SELECT x.aggregation_id AS id,bool_or(x.present) AS present,bool_or(x.home) AS home
-            FROM tree t CROSS JOIN LATERAL physical_space_claims(t.id) x GROUP BY x.aggregation_id),
+        rows = c.execute(f"""WITH RECURSIVE subtree(id,space_type) AS (
+            SELECT %s::bigint,%s::text UNION ALL
+            SELECT s.id,s.space_type FROM spaces s JOIN subtree t ON s.parent_id=t.id
+            WHERE %s AND t.space_type<>%s AND s.id>0
+        ), {_LOCATION_CLAIMS}, claims AS (SELECT x.aggregation_id AS id,bool_or(x.present) AS present,bool_or(x.home) AS home
+            FROM by_space x GROUP BY x.aggregation_id),
         items AS (SELECT 'aggregation' AS kind,* FROM claims UNION ALL
-            SELECT 'box',b.id,b.current_space_id IN (SELECT id FROM tree),b.assigned_space_id IN (SELECT id FROM tree)
-            FROM physical_boxes b WHERE b.current_space_id IN (SELECT id FROM tree)
-               OR b.assigned_space_id IN (SELECT id FROM tree))
+            SELECT 'box',b.id,b.current_space_id IN (SELECT id FROM subtree),b.assigned_space_id IN (SELECT id FROM subtree)
+            FROM physical_boxes b WHERE b.current_space_id IN (SELECT id FROM subtree)
+               OR b.assigned_space_id IN (SELECT id FROM subtree))
             , selected AS MATERIALIZED (SELECT kind,id FROM items WHERE {sides}),
             candidate_ids AS MATERIALIZED (SELECT id FROM selected WHERE kind='aggregation'),
             allowed_sites AS MATERIALIZED ({_MOVABLE_SITES}), """+visibility_ctes(candidate_resource="aggregations",ordinary_access=True)+""",
@@ -159,7 +181,7 @@ def selection(c, group):
             ) SELECT kind,id FROM selected WHERE NOT (SELECT restricted FROM protected)
               UNION ALL SELECT 'denied',NULL WHERE (SELECT restricted FROM protected)
               ORDER BY kind,id LIMIT %s""",
-                         (group.source_id, group.subtree, LIMIT+1)).fetchall()
+                         (group.source_id, source["space_type"], group.subtree, source["levels"][-1], LIMIT+1)).fetchall()
         if rows and rows[0]["kind"]=="denied":
             raise HTTPException(403,detail="The movement affects protected contents")
         keys.update((r["kind"], r["id"]) for r in rows)
@@ -401,7 +423,8 @@ def run_assignment(c,p):
     keys,boxes,units = inventory(c,p)
     owner = owners(p,keys,boxes,units)
     carriers = set(owner.values()) | {("box",k) for k in boxes}
-    targets = target_map(c,p,keys,boxes,units,carriers)
+    area = p.placement and scope(c, p.placement.destination_id)
+    targets = {} if area else target_map(c,p,keys,boxes,units,carriers)
     for m in p.mappings:
         key=(m.kind,m.id)
         if key not in carriers:
@@ -411,6 +434,8 @@ def run_assignment(c,p):
         if m.kind=="box" and m.box_id is not None:
             conflict("A box cannot be packed in another box")
     locations = [p.source_id,p.recommendation_scope,*targets.values(),*(v for r in p.branches for v in (r.source_id,r.destination_id))]
+    if area:
+        locations.append(area["id"])
     for b in boxes.values():
         locations.extend((b["site_id"] if not (b["current_space_id"] or b["assigned_space_id"]) else None,b["current_space_id"],b["assigned_space_id"]))
     for a in units.values():
@@ -418,9 +443,19 @@ def run_assignment(c,p):
     lock_group(c,locations,boxes,units)
     # Read the source again after the Site and contents locks are held.
     locked = inventory(c,p)
-    if locked!=(keys,boxes,units) or target_map(c,p,keys,boxes,units,carriers)!=targets:
+    if locked!=(keys,boxes,units) or (not area and target_map(c,p,keys,boxes,units,carriers)!=targets):
         conflict("The group has changed. Review it again.")
-    evidence = [p.model_dump(exclude={"review_token","physical_confirmed"}),sorted(keys)]
+    payload = p.model_dump(exclude={"review_token", "physical_confirmed"})
+    if not area:
+        payload.pop("placement")
+    evidence = [payload, sorted(keys)]
+    if area:
+        from .physical_area import plan_area
+        if area != scope(c, area["id"]):
+            conflict("The group has changed. Review it again.")
+        targets, positions = plan_area(c, p, area, boxes, units, owner)
+        locations.extend(targets.values())
+        evidence.extend([area, positions, sorted(targets.items())])
     if p.recommendation_scope:
         from .physical_runs import check_run
         evidence.append(check_run(c,p,boxes,units,owner,targets))
@@ -509,7 +544,10 @@ def review(c,operation,*args):
 def confirm(c,p,command_id,name,operation,*args):
     if not p.review_token:
         conflict("Review the group before confirmation")
-    command = SpaceCommand(c,command_id,name,{"request":p.model_dump(mode="json"),"identity":list(args[:-1])})
+    request = p.model_dump(mode="json")
+    if request.get("placement") is None:
+        request.pop("placement", None)
+    command = SpaceCommand(c,command_id,name,{"request":request,"identity":list(args[:-1])})
     if command.previous is not None:
         spaces=command.previous["access"]["spaces"]
         visible=c.execute("""SELECT count(*) AS n FROM spaces WHERE id=ANY(%s)

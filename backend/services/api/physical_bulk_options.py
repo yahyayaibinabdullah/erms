@@ -96,6 +96,30 @@ def filters(
     return page(rows, limit)
 
 
+def capacity_ctes(*, planning: bool) -> str:
+    """Share the claims and access checks. Keep the search row unchanged."""
+    columns = "s.id,s.path,s.ceiling" if planning else "s.id,s.active,s.space_type,s.box_usage"
+    return f"""{_LOCATION_CLAIMS},
+    candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM by_space),
+    {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)},
+    claims AS (
+        SELECT x.space_id,count(*) AS used,bool_or(x.home) AS reserved,bool_or(a.id IS NULL) AS restricted
+        FROM by_space x LEFT JOIN authorized_aggregations a ON a.id=x.aggregation_id GROUP BY x.space_id
+    ), boxes AS (
+        SELECT b.current_space_id AS id,b.code FROM physical_boxes b JOIN subtree s ON s.id=b.current_space_id
+        WHERE s.space_type='slot'
+        UNION ALL SELECT b.assigned_space_id,NULL FROM physical_boxes b JOIN subtree s ON s.id=b.assigned_space_id
+        WHERE s.space_type='slot'
+    ), slots AS (SELECT id,max(code) AS code FROM boxes GROUP BY id),
+    capacity AS MATERIALIZED (
+        SELECT {columns},b.code AS slot_box,CASE WHEN c.restricted THEN NULL
+            WHEN s.space_type='slot' THEN (b.id IS NULL AND NOT coalesce(c.reserved,false))::int
+            ELSE s.terminal_limit-coalesce(c.used,0) END AS available
+        FROM subtree s
+        LEFT JOIN claims c ON c.space_id=s.id LEFT JOIN slots b ON b.id=s.id
+    )"""
+
+
 # Make the address and the storage order in the same tree traversal.
 _TREE = f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
     roots AS MATERIALIZED (
@@ -113,25 +137,7 @@ _TREE = f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
     ), subtree AS MATERIALIZED (
         SELECT t.id,s.space_type,t.active,r.box_usage,r.terminal_limit FROM tree t JOIN spaces s USING(id)
         JOIN roots r ON r.id=t.site_id WHERE s.space_type=r.terminal
-    ), {_LOCATION_CLAIMS},
-    candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM by_space),
-    {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)},
-    claims AS (
-        SELECT x.space_id,count(*) AS used,bool_or(x.home) AS reserved,bool_or(a.id IS NULL) AS restricted
-        FROM by_space x LEFT JOIN authorized_aggregations a ON a.id=x.aggregation_id GROUP BY x.space_id
-    ), boxes AS (
-        SELECT b.current_space_id AS id,b.code FROM physical_boxes b JOIN subtree s ON s.id=b.current_space_id
-        WHERE s.space_type='slot'
-        UNION ALL SELECT b.assigned_space_id,NULL FROM physical_boxes b JOIN subtree s ON s.id=b.assigned_space_id
-        WHERE s.space_type='slot'
-    ), slots AS (SELECT id,max(code) AS code FROM boxes GROUP BY id),
-    capacity AS MATERIALIZED (
-        SELECT s.id,s.active,s.space_type,s.box_usage,b.code AS slot_box,CASE WHEN c.restricted THEN NULL
-            WHEN s.space_type='slot' THEN (b.id IS NULL AND NOT coalesce(c.reserved,false))::int
-            ELSE s.terminal_limit-coalesce(c.used,0) END AS available
-        FROM subtree s
-        LEFT JOIN claims c ON c.space_id=s.id LEFT JOIN slots b ON b.id=s.id
-    ), free(id) AS (
+    ), {capacity_ctes(planning=False)}, free(id) AS (
         SELECT c.id FROM capacity c
         WHERE %(destination)s AND c.active AND c.available>0
           AND (NOT %(loose)s OR (c.space_type<>'slot' AND c.box_usage<>'required'))

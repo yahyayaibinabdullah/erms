@@ -91,7 +91,7 @@ including the populated upgrades and the English and Arabic browser journeys.
 | SPM-02 | [Space model](../database/migrations/135_physical_space_foundation.sql) and [setup](../backend/services/api/space_setup.py) | [Setup cases](../backend/services/api/tests/test_space_setup.py) create, edit, and reload each space type. They check skipped levels and full addresses. |
 | SPM-03 | [Capacity, ceilings, and deactivation](../backend/services/api/physical_spaces.py) and [placement](../backend/services/api/physical_placement.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check occupied, reserved, and available capacity, boxes, loose storage, deactivated spaces, and competing placements. [Loan cases](../backend/services/api/tests/test_physical_loans.py) check the return to a retained home. |
 | SPM-04 | [Location references and inheritance](../database/migrations/138_physical_aggregation_locations.sql), [location controls](../frontend/webui/physical_location_controls.py) and [child selection](../frontend/webui/aggregation_child_selector.py) | [Placement cases](../backend/services/api/tests/test_physical_placement.py) check independent inheritance, explicit child locations, Missing, Outside and separate box access. [Unplaced box checks](verification/unplaced-children-2026-12-19.md) cover child selection, access, capacity and rollback. The [single packing review checks](verification/packing-review-2026-12-19.md) cover box selection, reason focus, Back and Save. The [placement browser check](../tools/webui_browser_spaces.py) opens each box from aggregation and record metadata in English and Arabic. [Generator cases](../backend/services/api/tests/test_code_generator_text_sources.py) check the full address and changed source values. |
-| SPM-05 | [Group assignments](../backend/services/api/physical_bulk.py) | [Bulk cases](../backend/services/api/tests/test_physical_bulk.py) check the three move modes, cross-Site permissions, exact mappings, stale reviews, rollback, and retry. |
+| SPM-05 | [Group assignments](../backend/services/api/physical_bulk.py) and [area placement](../backend/services/api/physical_area.py) | [Bulk cases](../backend/services/api/tests/test_physical_bulk.py) check the three move modes, cross-Site permissions, exact mappings, stale reviews, rollback and retry. [Area cases](../backend/services/api/tests/test_physical_area.py) check both methods at each level. [Browser checks](../tools/webui_browser_area.py) select a Bay and verify the saved locations in both languages. |
 | SPM-06 | [Labels and scan sessions](../backend/services/api/physical_scanning.py) and [box registration](../database/migrations/136_physical_box_registration.sql) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check worker identity, reprint, replacement, retired labels, and independent decoding of QR and Code 128. |
 | SPM-07 | [Inventory](../backend/services/api/physical_scanning.py) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check box and member observations separately, hidden items, interrupted sessions, and evidence after confirmation. |
 | SPM-08 | [Scanned movement](../backend/services/api/physical_scanning.py) and [scanned circulation](../backend/services/api/physical_loan_scans.py) | [Scanner cases](../backend/services/api/tests/test_physical_scanning.py) check multiple destinations, duplicate scans, and a race with a manual move. [Loan cases](../backend/services/api/tests/test_physical_loans.py) check return to the assigned box. |
@@ -688,6 +688,35 @@ Check the following values for each recipient count in `summary.json`.
    and database removal. Keep the [verification record](verification/physical-notice-profiles-2026-12-28.md)
    and the separate queue test with 99,900 pending references. Compare
    with the [event results](verification/physical-notice-events-2026-12-28.md).
+
+## Group placement in an area
+
+For revision 1.62, deploy the API and WebUI together. Restart both services.
+No new migration is necessary after 170. Synchronize the catalogue and
+use the missing-only seed for the ten new Arabic drafts. Review the drafts
+before publication.
+
+Run the [group placement cases](../tools/webui_browser_area_matrix.py)
+and the [Bay dialog cases](../tools/webui_browser_area.py) together.
+Use a private server and a new disposable database for each run.
+
+```sh
+out=".runtime/area/placement-$(date +%Y%m%d-%H%M%S)"
+mkdir -p .runtime/area
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/isolated_postgres.py \
+  "$out-pg.log" tools/run_webui_integration.py --fixed-fixture \
+  --browser chrome --browser-scope physical-area --output "$out"
+```
+
+Check both languages. Select each area while its children are visible.
+Test both methods for equal levels. Test the available method between
+levels. Include a Row split across Shelves, individual destinations and
+a Site where the Shelf is the final level. Compare the review with each
+saved box. Check that the assigned locations and other boxes stay in place.
+Also run the [draft checks](../frontend/webui/tests/test_bulk_space_views.py)
+for each pair of levels. A test that selects only the last level cannot
+detect a disabled area.
+See the [verification record](verification/group-area-placement-2026-12-29.md).
 
 ## Space performance check after each change
 

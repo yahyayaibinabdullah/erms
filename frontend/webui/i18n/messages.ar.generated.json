@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "4a7a625eb23792940565665cbe197fa2dbd26c6ce26b59b282545ea5e95ecaa0",
+  "catalogue_sha256": "3413dc0c69f43706c75eee5ff1306b0de3767b8ac90b0c79b5557186ee6c58e6",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -32947,6 +32947,36 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_area_browse",
+      "translated_text": "حدّد مساحة لتخطيط النقل أو اختر موقع تخزين محددًا.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_area_conflict",
+      "translated_text": "اختر مساحتين مختلفتين لهما المستويات نفسها أو استخدم مساحات متاحة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_assigned",
       "translated_text": "المخصص",
       "quality_flags": [],
@@ -32970,6 +33000,21 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_available",
+      "translated_text": "اقتراح مساحات متاحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
       }
     },
     {
@@ -33335,6 +33380,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_hint_available",
+      "translated_text": "البحث عن مواقع مناسبة ضمن هذه المساحة. قد تكون المواقع في صفوف مختلفة أو على رفوف مختلفة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_hint_box",
       "translated_text": "أدخل رقم الصندوق كاملًا أو جزءًا منه.",
       "quality_flags": [],
@@ -33386,6 +33446,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_hint_relative",
+      "translated_text": "مطابقة ترتيب التخزين في كل مستوى. تتوقف المراجعة إذا تعذّر استخدام أحد المواضع.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_hint_relocate",
       "translated_text": "يتغير الموقع الحالي والموقع المخصص معًا.",
       "quality_flags": [],
@@ -33401,6 +33476,21 @@
         "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
         "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
         "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_strategy",
+      "translated_text": "اختر كيفية توزيع المجموعة في هذه المساحة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
       }
     },
     {
@@ -33664,6 +33754,21 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_no_plan",
+      "translated_text": "لم يُعثر على مواقع مناسبة للمجموعة بأكملها. تحقّق من السعة والحجوزات ودرجة السرية أو اختر مساحة أخرى.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_none",
       "translated_text": "لم يتم اختيار أي عناصر",
       "quality_flags": [],
@@ -33859,6 +33964,36 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_plan_timeout",
+      "translated_text": "استغرق تحديد المواقع وقتًا طويلًا. اختر مساحة أصغر أو حدّد موقعًا لكل عنصر.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:38:01Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_position_conflict",
+      "translated_text": "أحد المواضع المطابقة غير موجود أو غير نشط أو غير محدد بوضوح. تحقّق من ترتيب التخزين أو اختر مساحات متاحة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_range",
       "translated_text": "{start}–{end}",
       "quality_flags": [],
@@ -33874,6 +34009,21 @@
         "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
         "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
         "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_relative",
+      "translated_text": "الحفاظ على المواضع النسبية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-area-placement-v1",
+        "batch_id": "area-placement-01",
+        "generated_at": "2026-12-29T18:36:37Z"
       }
     },
     {

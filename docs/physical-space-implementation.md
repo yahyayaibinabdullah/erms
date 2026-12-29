@@ -1,5 +1,30 @@
 # Physical space implementation record
 
+## Revision 1.62
+
+| Requirement | Implementation | Checks |
+| --- | --- | --- |
+| SPM-05. Select an area | The [main selector](../frontend/webui/physical_bulk_picker.py) accepts a branch. The [form](../frontend/webui/physical_bulk_form.py) keeps only the current placement choice. The per-item selector still requires an exact destination. | [Draft tests](../frontend/webui/tests/test_bulk_space_views.py) cover all ordered pairs of area levels. The [browser cases](../tools/webui_browser_area_matrix.py) check both placement methods, different levels, separate Shelves and final locations. The [Bay cases](../tools/webui_browser_area.py) also check Back and confirmation from the selected Bay in both languages. |
+| SPM-05. Resolve each location | The [area planner](../backend/services/api/physical_area.py) uses storage order for relative positions. Available placement shares the destination capacity calculation and the existing box allocator. The [bulk command](../backend/services/api/physical_bulk.py) checks the mapping under lock. | [API cases](../backend/services/api/tests/test_physical_area.py) cover each configured level, reservations, alternative allocations, authority, concurrency and stale proposals. |
+
+Use the existing `/api/v1/physical-spaces/bulk/preview` and
+`/api/v1/physical-spaces/bulk/confirm` operations. For an area, supply
+`placement` with `destination_id` and `strategy` (`relative` or `available`).
+Do not supply manual mappings, branch rules or a contiguous recommendation
+scope with it. The preview token includes the method and resolved destinations.
+An exact location uses the existing request format.
+
+For available placement, process higher security levels and larger loads
+first. For each security level, keep at most one candidate per carrier, in
+order of decreasing free capacity and then physical order. Check the load
+against the free capacity at each clearance. Reject a shortage before
+the allocator tries different arrangements. Use the shorter of the current
+statement limit and five seconds for the allocation query. Restore the
+previous limit. A timeout cancels the proposal. Use a smaller area or manual
+placements. There is no change to database settings or schema.
+
+See the [verification record](verification/group-area-placement-2026-12-29.md).
+
 ## Revision 1.61
 
 | Requirement | Implementation | Checks |
@@ -896,7 +921,9 @@ assignment options** for the complete form. Select a source and its location cri
 individual boxes and aggregations. **Both locations** selects items whose current and assigned locations are both in the source. Choose **Move now**, **Reassign home**, or
 **Relocate permanently**. Permanent relocation requires physical confirmation.
 
-Select a destination for each item or map the source branch to a destination branch.
+Select an area and use **Preserve relative positions** or **Recommend
+available spaces**. You can also select a destination for each item or map
+the source branch to a destination branch.
 For **Recommend contiguous spaces**, select a Site or a branch in that Site. Select one
 of the suggested runs to see the exact addresses, box assignments, and capacity. Review the changes. The preview shows current and assigned locations, affected
 children, box memberships, and the change in occupancy and reservations. Confirmation

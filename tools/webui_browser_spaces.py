@@ -401,6 +401,12 @@ def check_spaces(page):
     def wait_for_selection(address):
         page.wait.until(lambda _:not page.visible(".q-dialog") and any(
             plain(node.text)==address for node in page.visible("[data-space-summary] [dir=ltr]")))
+    if page.args.scope == "physical-area":
+        from tools.webui_browser_area import check_area
+        from tools.webui_browser_area_matrix import check_matrix
+        check_matrix(page, role, level, contact, wording, button, wait_for_selection)
+        check_area(page, role, level, contact, wording, button, wait_for_selection)
+        return
     def review_levels(address, total, levels):
         review = page.one("[data-space-wizard-review]")
         assert page.one("[data-wizard-total]", scope=review).text == f"{total:,}"

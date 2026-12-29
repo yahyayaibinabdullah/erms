@@ -390,9 +390,10 @@ not need to reload the page.
    spaces below the source. **Both locations** requires both to match.
    To choose specific boxes or aggregations, select **Individual items**,
    then follow the steps below.
-3. Under **Destination**, select a storage space. For several destinations,
-   use one of the options below. If you change the operation or source,
-   check the destinations again.
+3. Under **Destination**, select an area or an exact storage location.
+   For example, open the destination Bay and select **Use this space**
+   while its Rows are visible. Choose a placement method below. If you
+   change the operation or source, check the destinations again.
 4. Select **Review movement**. Check each address, the boxes, the items
    that move with them and the effect on reservations and capacity.
    Select **Back** to make a correction. The review does not move items.
@@ -401,9 +402,17 @@ not need to reload the page.
 
 | Option | When to use it |
 | --- | --- |
+| **Preserve relative positions** | Select two different areas of the same type. Use the same storage order below each area. For example, move a box from Row 2, Shelf 4, Slot 3 to the corresponding position in another Bay. A missing, duplicate or unavailable position stops the review. |
+| **Recommend available spaces** | Find suitable locations in the selected area. The locations can have gaps. Use this option if the layout is different or you selected individual items. Check the capacity settings if the system cannot find a complete placement. |
 | **Recommend contiguous spaces** | Start at the Site or change the search area. Choose a proposed run. Check the exact locations before confirmation. |
 | **Set per item** | Choose a specific location for each item or box. Items that move with a box use its location. |
 | **Map branches** | Add a source and a destination for each rule. If the destination has lower levels, use **Set per item** to select the final spaces in that branch. Similar codes do not create a mapping. |
+
+The same steps apply at the Site, Building, Floor, Room, Bay, Row and
+Shelf levels, if those levels have lower levels. For a Slot or any other
+final level, select the exact location directly. If another worker takes
+a location after review, go back and review the group again. Wathiq does
+not substitute another location during confirmation.
 
 #### Find a space
 

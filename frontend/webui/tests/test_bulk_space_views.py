@@ -1,6 +1,7 @@
 """Check SPM-05 proposal boundaries and the immediate contents of a terminal space."""
 
 import asyncio
+from itertools import permutations
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -10,6 +11,7 @@ from frontend.webui.physical_bulk_form import Assignment, target
 from frontend.webui.physical_bulk_picker import BULK, filter_field, picker_params, space_query, unavailable
 from frontend.webui.physical_bulk_items import ItemPicker, Tab, discard, projected, read_page
 from frontend.webui.physical_immediate_contents import grouped_rows, read_contents
+from frontend.webui.physical_space_levels import LEVELS
 
 
 def source():
@@ -224,3 +226,49 @@ def test_timeout_feedback_preserves_other_errors(bilingual_client):
     assert selector_error(browser, ApiError(504, "selector_timeout")) == space_text("bulk_timeout")
     assert selector_error(browser, ApiError(503, "unavailable")) == "unavailable"
 
+
+
+@pytest.mark.parametrize("level", LEVELS[:-1])
+def test_area_requires_a_method_and_never_becomes_a_terminal_mapping(level):
+    d = Assignment(dict(source(), space_type=level))
+    d.set_destination(dict(id=9, space_type=level, is_terminal=False))
+    assert d.can_preserve and not d.strategy and "placement" not in d.proposal()
+    for strategy in ("relative", "available"):
+        d.strategy = strategy
+        data = d.proposal()
+        assert data["placement"] == dict(strategy=strategy, destination_id=9)
+        assert not data["branches"] and not data["mappings"] and not data["recommendation_scope"]
+    d.set_destination(dict(id=7, space_type="slot", is_terminal=True))
+    assert "placement" not in d.proposal() and not d.strategy
+    assert d.proposal()["branches"] == [dict(source_id=3, destination_id=7)]
+    d.clear_targets()
+    assert not d.area and not d.can_preserve
+
+
+@pytest.mark.parametrize("origin,target_level", permutations(LEVELS[:-1], 2))
+def test_cross_level_area_only_uses_available_positions(origin, target_level):
+    d = Assignment(dict(source(), space_type=origin, levels=LEVELS))
+    d.set_destination(dict(id=4, space_type=target_level, is_terminal=False))
+    proposal = d.proposal()
+    assert not d.can_preserve
+    assert proposal["placement"] == dict(strategy="available", destination_id=4)
+    assert not proposal["mappings"] and not proposal["branches"]
+
+
+@pytest.mark.parametrize("origin,target_level", [("row", "shelf"), ("shelf", "shelf"), ("slot", "slot")])
+def test_lowest_configured_level_uses_an_exact_destination(origin, target_level):
+    levels = LEVELS[:LEVELS.index(target_level) + 1]
+    d = Assignment(dict(source(), space_type=origin, levels=levels))
+    d.set_destination(dict(id=4, space_type=target_level, is_terminal=True))
+    assert not d.area and not d.can_preserve
+    assert "placement" not in d.proposal()
+    assert d.proposal()["branches"] == [dict(source_id=3, destination_id=4)]
+
+
+def test_available_positions_without_a_matching_origin():
+    d = Assignment(source())
+    d.method = "items"
+    d.selected = {("box", 7): "BX7"}
+    d.set_destination(dict(id=9, space_type="room", is_terminal=False))
+    assert not d.can_preserve and d.proposal()["placement"] == dict(strategy="available", destination_id=9)
+    assert d.proposal()["items"] == [dict(kind="box", id=7)]

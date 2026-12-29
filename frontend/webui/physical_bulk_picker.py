@@ -211,12 +211,15 @@ async def pick_space(
             return
         path.append((row, page))
         if not terminal:
-            selected = row
+            selected = None if blocked(row) else row
         await load()
 
     async def up(depth):
+        nonlocal selected
         index = path[depth][1] if depth < len(path) else 0
         del path[depth:]
+        if not source and not terminal:
+            selected = path[-1][0] if path and not blocked(path[-1][0]) else None
         await load(index)
 
     async def switch(mode):
@@ -297,7 +300,9 @@ async def pick_space(
         if selected and parent["id"] == selected["id"]:
             ui.badge(t("bulk_selected"), color="teal-1", text_color="teal-10")
         else:
-            ui.button(t("loc_select"), on_click=partial(stage, parent)).props(view.OUTLINE)
+            ui.button(t("loc_select"), on_click=partial(stage, parent)).props(view.OUTLINE).set_enabled(
+                not blocked(parent)
+            )
 
     def paint():
         if result is None:
@@ -471,7 +476,9 @@ async def pick_space(
     ):
         heading(dialog, label, side="from" if source else "to")
         # Get both captions before the tab change removes the button and its client context.
-        browse_hint = t("bulk_source_browse" if source else "bulk_destination_browse")
+        browse_hint = t(
+            "bulk_source_browse" if source else "bulk_destination_browse" if terminal else "bulk_area_browse"
+        )
         search_hint = t("bulk_source_search" if source else "bulk_destination_search")
         subtitle = ui.label(browse_hint).classes(
             "w-full px-4 pt-2 -mb-1 text-sm text-slate-600"
@@ -532,7 +539,12 @@ async def pick_space(
             path.append(({"id": selected["parent_id"]}, 0))
         elif site_id:
             path.append(({"id": site_id}, 0))
-        dialog.on("show", load)
+        async def initial_load():
+            # A user can open Search before the dialog finishes its opening transition.
+            if sequence == 0:
+                await load()
+
+        dialog.on("show", initial_load)
     try:
         return await dialog
     finally:

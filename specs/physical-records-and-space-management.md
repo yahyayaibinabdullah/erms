@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.61, 29 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.62, 29 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,9 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.62 specifies [group placement in an area](#group-placement-in-an-area)
+at each configured level.
 
 Revision 1.58 adds [batch checks for recommendations](#61-contiguous-empty-space-recommendations--spm-18).
 
@@ -1004,8 +1007,8 @@ of the selected operation. Use **Move now**, **Change assigned location** and
 Start with the selected space as the source. Do not preselect a destination.
 Let the user select individual boxes and aggregations instead. Keep explicit
 grouping available. Show changes to the current selection before review.
-Offer a single terminal destination, contiguous recommendations in a selected
-area, explicit destinations per item and branch rules. A recommendation can
+Offer a single terminal destination, placement in an area, contiguous
+recommendations, explicit destinations per item and branch rules. A recommendation can
 start at the Site without a destination. Do not count the capacity of the same
 space twice. Discard obsolete mappings when the group or mode changes.
 Use a separate review. **Back** restores the draft. Require physical confirmation
@@ -1075,6 +1078,43 @@ cannot undo physical handling.
 
 A storage move cannot check an item out or change its custodian. A home change for an item on
 loan changes its planned return destination. Notify the responsible participants.
+
+#### Group placement in an area
+
+In the main **Destination** selector, permit a Site, Building, Floor, Room,
+Bay, Row, Shelf or Slot. Use only the levels in the Site template. A
+terminal space is an exact destination. A space above that level is an
+area. In **Browse spaces**, the worker can select the open area even
+when it has children. In **Search**, the worker can select an eligible
+area directly. Keep **Set per item** limited to terminal destinations.
+
+If the worker selects different source and destination areas of the same
+type, require a choice before **Review movement**. Use these rules for
+all three operations.
+
+| Method | Rule |
+| --- | --- |
+| **Preserve relative positions** | Require the same configured levels from each selected area to its terminal level. Use the selected source location criterion. Match the storage order at each level below the source to that below the destination. Ignore codes, names and the order of the two areas. Require a single position on each side. Stop if a position is missing, ambiguous, inactive or incompatible. Do not substitute another position. |
+| **Recommend available spaces** | Use only active terminal spaces in the selected area with known free capacity. Allow gaps. Check clearance, access, reservations, box rules, membership and actual demand. A Slot takes one box. At other terminal levels, use the remaining aggregation capacity. Try another arrangement if the first arrangement fails. Return a complete proposal or a conflict. |
+
+For individual items or different levels, use **Recommend available spaces**
+for an area. There is no common relative path. If **Both locations** gives
+two different source positions for the same unit, reject relative placement.
+Keep the separate **Recommend contiguous spaces** option in section 6.1.
+
+For example, for a move between Bays, storage orders 2, 4 and 3 below
+the first Bay select Row 2, Shelf 4 and Slot 3 below the second Bay.
+If Slot 3 is reserved for another box, stop the relative placement.
+The worker can then request available spaces or set the locations manually.
+
+Use one placement method per proposal. For an area, send the destination
+ID and strategy with the selection. Show the method, area address and the
+exact terminal address for each affected unit at review. Keep the method
+on **Back**. Clear it when the source, operation or destination changes.
+Do not commit a partial plan. Check the source, permissions, hierarchy,
+limits and reservations again under the Site and contents locks. Reject
+confirmation if the resulting mapping differs from the reviewed mapping.
+A preview creates no reservation.
 
 ### 6.1 Contiguous empty-space recommendations — SPM-18
 
@@ -2619,7 +2659,7 @@ the phase that owns each requirement.
 | SPM-02 Hierarchies | Create Sites with independent levels. Verify that a change at one Site leaves the others unchanged. Omit levels. Reject invalid parents, order, cycles, and unsafe restructuring. Rename a space and verify its references. |
 | SPM-03 Attributes | Check inherited security and deactivation, new placement denial, existing-home return, and outgoing moves. Test box membership, slot occupancy and reservation, loose storage, unknown limits, reduced limits, cross-Site placement, and concurrent last-place claims. Confirm that an empty surviving box still occupies its slot after destruction. |
 | SPM-04 Locations | Test the section 5 value table for both foreign keys. Check independent inheritance, equal-value overrides, clearing one or both fields, omitted fields, and Location not recorded. Verify inherited Missing and Outside, Missing reasons on every write path, active custody, delivery and return locations, and restricted selectors. Check full-address inputs for both generator placeholders, absent inputs, and existing issued values. Check direct and inherited box numbers before and after placement. Test one packing review, reason rules, Back, cancellation and the final Save in English and Arabic. Test different sources, hidden sources, plain text, permitted links and loss of access. |
-| SPM-05 Bulk changes | Test all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
+| SPM-05 Bulk changes | Test the open Bay and final Slot in both UI directions. Test each area level, both placement methods, all three modes and cross-Site mappings. Reject stale, oversized, or incompatible groups before partial effects occur. Retry a confirmed operation. |
 | SPM-06 Labels and boxes | Test concurrent BX numbering, width expansion, reprint, replacement, retirement, and absent assigned members. Test QR and Code 128, keyboard output, Enter, focus, manual input, badge mismatch, duplicates, wrong or retired codes, and recovery. Check worker badge access, masking, first issue, concurrent replacement, pending scans, and paged history. |
 | SPM-07 Inventory | Run direct and subtree inventories. Check manifests, box-only scans, concurrent moves, confirmed destruction, restricted results, incomplete surveys, and correction authority. |
 | SPM-08 Scanned moves | Scan destination, units, and own badge. Deduplicate box contents. Verify several mapped destinations, single-slot rejection, whole-group rollback, and safe retry. |

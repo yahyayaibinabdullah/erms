@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.32, 27 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.33, 29 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -317,6 +317,10 @@ SPM-18.
    moves without changing the actual custody of absent items.
    For permanent relocation, use the packed box for both locations. Test a missing home,
    a different previous home, two selected boxes, and placement at the current address.
+   Accept an area at each configured level in the main destination selector.
+   Resolve the relative positions or recommend available terminal spaces.
+   Keep the exact destinations in the review evidence. Test a Bay in Browse
+   and Search. Verify the saved current and assigned locations in both languages.
 2. Find contiguous empty spaces using physical storage order, actual demand, box grouping,
    authorized candidates, and known capacity. Keep gaps in the order. Show a no-fit result when
    necessary. A preview makes no reservation.

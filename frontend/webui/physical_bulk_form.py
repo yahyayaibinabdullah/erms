@@ -15,6 +15,10 @@ from .physical_space_messages import space_text as t
 
 MODES = (("move", "move", "swap_horiz"), ("home", "bulk_home", "home"), ("relocate", "bulk_relocate", "map"))
 MATCH = {"current": "current_claim", "assigned": "home_claim", "both": "both_claims"}
+STRATEGIES = (
+    ("relative", "bulk_relative", "account_tree"),
+    ("available", "bulk_available", "auto_awesome"),
+)
 SIZE = 5
 
 
@@ -54,9 +58,28 @@ class Assignment:
 
     def clear_targets(self):
         self.destination = None
+        self.strategy = None
         self.branches = []
         self.mappings = {}
         self.scope = None
+
+    @property
+    def area(self):
+        return bool(self.destination and not self.destination.get("is_terminal", True))
+
+    @property
+    def can_preserve(self):
+        return (
+            self.area and self.method == "source" and not self.source["is_terminal"]
+            and self.source["space_type"] == self.destination["space_type"]
+            and self.source["id"] != self.destination["id"]
+        )
+
+    def set_destination(self, row):
+        self.clear_targets()
+        self.destination = row
+        if self.area and not self.can_preserve:
+            self.strategy = "available"
 
     def group(self):
         if self.method == "source":
@@ -80,7 +103,10 @@ class Assignment:
             for row in self.mappings.values()
         ]
         branches = [dict(source_id=a["id"], destination_id=b["id"]) for a, b in self.branches]
-        if self.destination:
+        if self.area:
+            if self.strategy:
+                data["placement"] = dict(destination_id=self.destination["id"], strategy=self.strategy)
+        elif self.destination:
             if self.method == "source":
                 branches.append(dict(source_id=self.source["id"], destination_id=self.destination["id"]))
             else:
@@ -253,10 +279,9 @@ class BulkAssignment:
             await self.change("source", row)
 
     async def choose_target(self):
-        row = await self.choose("destination", self.draft.destination, terminal=True)
+        row = await self.choose("destination", self.draft.destination)
         if row:
-            self.draft.clear_targets()
-            self.draft.destination = row
+            self.draft.set_destination(row)
             self.main()
 
     async def change(self, field, value):
@@ -270,6 +295,27 @@ class BulkAssignment:
             self.draft.note = ""
             self.draft.grouping.clear()
         self.main()
+
+    def placement(self):
+        d = self.draft
+
+        def select(strategy):
+            d.strategy = strategy
+            draw()
+            self.review_button.enable()
+            self.feedback.set_text("")
+
+        def draw():
+            controls.clear()
+            with controls:
+                if d.can_preserve:
+                    choices(STRATEGIES, d.strategy, select)
+                else:
+                    ui.label(t("bulk_available")).classes("font-semibold")
+                ui.label(t("bulk_hint_" + (d.strategy or "strategy"))).classes(view.MUTED)
+
+        controls = ui.column().classes("w-full gap-1").props("data-bulk-strategy")
+        draw()
 
     def main(self):
         d = self.draft
@@ -343,6 +389,8 @@ class BulkAssignment:
                         ).props(view.FLAT)
             else:
                 tile("destination", d.destination, self.choose_target, hint="bulk_target_hint")
+                if d.area:
+                    self.placement()
             with view.action_row().classes(view.LINE + " gap-x-2 gap-y-0 justify-between"):
                 for caption, icon, callback in (
                     ("recommend_run", "view_week", self.recommend),
@@ -358,9 +406,11 @@ class BulkAssignment:
                 ).classes("w-full")
         with self.footer:
             ui.button(t("bulk_cancel"), on_click=self.dialog.close).props(view.FLAT)
-            ui.button(t("review_move"), icon="fact_check", on_click=self.review).props(
+            ready = d.strategy if d.area else d.destination or d.mappings or d.branches
+            self.review_button = ui.button(t("review_move"), icon="fact_check", on_click=self.review).props(
                 view.PRIMARY
-            ).set_enabled(bool(can_plan and (d.destination or d.mappings or d.branches)))
+            )
+            self.review_button.set_enabled(bool(can_plan and ready))
 
     def reset(self):
         self.draft.clear_targets()
@@ -440,7 +490,7 @@ class BulkAssignment:
         self.screen("map_items")
         rows = data["items"]
         edits = {key(r): d.mappings[key(r)] for r in rows if key(r) in d.mappings}
-        if d.destination:
+        if d.destination and not d.area:
             edits = {key(r): target(r, d.destination) for r in rows}
 
         async def edit(row, index):
@@ -473,7 +523,7 @@ class BulkAssignment:
 
         def accept():
             if edits != d.mappings:
-                d.mappings, d.scope, d.destination = edits, None, None
+                d.mappings, d.scope, d.destination, d.strategy = edits, None, None, None
             self.main()
 
         with self.body:
@@ -507,7 +557,7 @@ class BulkAssignment:
 
         def accept():
             if rules != d.branches:
-                d.branches, d.destination = rules, None
+                d.branches, d.destination, d.strategy = rules, None, None
             self.main()
 
         def draw():
@@ -574,6 +624,8 @@ class BulkAssignment:
 
         with self.body:
             view.note(t("bulk_hint_" + proposal["mode"]))
+            if "placement" in proposal:
+                view.fact(t("bulk_" + proposal["placement"]["strategy"]), self.draft.destination["address"], code=True)
             if proposal.get("reason"):
                 ui.label(proposal["reason"]).props("dir=auto")
             show_review(result)
