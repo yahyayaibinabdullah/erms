@@ -106,7 +106,7 @@ class ErmsApiClient:
                 separators=(",", ":"),
             )
             task = self._inflight_reads.get(request_key)
-            if task is None:
+            if task is None or task.cancelling():
                 task = asyncio.create_task(
                     self._perform_request(
                         normalized_method, path, kwargs,
@@ -151,6 +151,8 @@ class ErmsApiClient:
                 raise ApiError(503, "The browser session disconnected from the ERMS API") from error
             raise
         except httpx.HTTPError as error:
+            if isinstance(error, httpx.ReadTimeout) and path.startswith("/api/v1/physical-spaces/bulk/"):
+                raise ApiError(504, "selector_timeout") from error
             raise ApiError(503, "Cannot connect to the ERMS API") from error
         # A completed request from an old account must neither publish its
         # payload nor let its 401 handler revoke the newly signed-in account.

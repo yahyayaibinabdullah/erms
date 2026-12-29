@@ -1,5 +1,6 @@
 """Run a test command on a private PostgreSQL server with a local socket."""
 
+import argparse
 from contextlib import contextmanager
 import os
 from pathlib import Path
@@ -21,8 +22,10 @@ def _binary(name):
 
 
 @contextmanager
-def private_server(log):
-    """Give the existing disposable database runners their own lock memory."""
+def private_server(log, *, work_mem_mb=None):
+    """Use a private server for all connections in one test run."""
+    if work_mem_mb is not None and (type(work_mem_mb) is not int or work_mem_mb < 1):
+        raise ValueError("Specify a positive integer for the working memory in MB.")
     log = Path(log).resolve()
     log.parent.mkdir(parents=True, exist_ok=True)
     # Keep the socket path short on macOS. Only the current account can open the directory.
@@ -43,8 +46,11 @@ def private_server(log):
             stdout=subprocess.DEVNULL,
         )
         control = [_binary("pg_ctl"), "-D", data, "-w"]
+        options = f"-p 5432 -k {directory} -c listen_addresses=''"
+        if work_mem_mb is not None:
+            options += f" -c work_mem={work_mem_mb}MB"
         subprocess.run(
-            [*control, "-l", log, "-o", f"-p 5432 -k {directory} -c listen_addresses=''", "start"],
+            [*control, "-l", log, "-o", options, "start"],
             check=True,
         )
         url = make_conninfo(host=directory, dbname="postgres", user="postgres", port=5432)
@@ -64,7 +70,11 @@ def private_server(log):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 3:
-        raise SystemExit("Usage: isolated_postgres.py SERVER_LOG TEST_SCRIPT [ARG ...]")
-    with private_server(sys.argv[1]) as env:
-        sys.exit(subprocess.run([sys.executable, *sys.argv[2:]], env=env).returncode)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work-mem-mb", type=int, help="Set work_mem in MB for this private server only.")
+    parser.add_argument("server_log")
+    parser.add_argument("test_script")
+    parser.add_argument("arguments", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    with private_server(args.server_log, work_mem_mb=args.work_mem_mb) as env:
+        sys.exit(subprocess.run([sys.executable, args.test_script, *args.arguments], env=env).returncode)

@@ -1,5 +1,52 @@
 # Physical space implementation record
 
+## Revision 1.61
+
+| Requirement | Implementation | Checks |
+| --- | --- | --- |
+| SPM-05. Select available destinations | [Selector queries](../backend/services/api/physical_bulk_options.py) find free terminal spaces and their ancestors. A set of IDs limits the capacity details to the page and the next row. | [API cases](../backend/services/api/tests/test_physical_bulk_options.py) and [large Site cases](../tools/physical_space_performance.py) check access, eligibility, order and paging. |
+| SPM-05. Recover from a slow read | [Selector transaction](../backend/services/api/physical_bulk_options.py) limits the statement and waits for cancellation before connection reuse. The [picker](../frontend/webui/physical_bulk_picker.py) keeps the inputs. | [WebUI cases](../frontend/webui/tests/test_bulk_space_views.py) and [client checks](../frontend/webui/tests/test_api_client.py) cover retry and cancellation. |
+| SPM-07. Freeze the inventory | [Migration 170](../database/migrations/170_physical_claim_children.sql) restricts each child lookup to one parent. The current and assigned paths keep their separate stop conditions. | [Release checks](../tools/check_physical_space_release.py) compare a fresh database with a populated upgrade. The [space benchmark](../tools/check_space_performance.py) checks the manifest. |
+
+See the [verification record](verification/selector-recovery-2026-12-29.md).
+
+## Revision 1.60
+
+The [SPM-05 selectors](../backend/services/api/physical_bulk_options.py)
+use the existing Site grants, movement permissions and location claims.
+The read operations use the prefix `/api/v1/physical-spaces/bulk`.
+They do not change the preview or confirmation operations.
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| SPM-05. Search within the permitted Sites | [Space selector](../frontend/webui/physical_bulk_picker.py) uses `GET /filters` for Site and security level. `GET /spaces` checks the submitted filters and destination capacity before it selects a page. | [API checks](../backend/services/api/tests/test_physical_bulk_options.py) cover empty searches, exact levels, reservations, full slots and page boundaries. The [performance fixture](../tools/physical_space_performance.py) checks permitted and denied requests. |
+| SPM-05. Browse and select items | [Item selector](../frontend/webui/physical_bulk_items.py) uses the existing scheme and classification pages, [scheme illustrations](../frontend/webui/static/physical-spaces/schemes.svg) and `GET /units`. The database resolves access before it selects the page. The API reads locations for that page only. | [Selector cases](../frontend/webui/tests/test_bulk_space_views.py) check branch order, cursors, submitted filters and selection. The [placement journey](../tools/webui_browser_spaces.py) checks English and Arabic. |
+| SPM-05. Keep selection and packing separate | [Group form](../frontend/webui/physical_bulk_form.py) receives explicit links from the local selection. The review and confirmation checks still apply. | The selector cases check removal, projected capacity and draft isolation. [Bulk API cases](../backend/services/api/tests/test_physical_bulk.py) check movement and reservation effects. |
+
+The search summary wraps at word boundaries. On narrow screens, the
+summary uses the small text size. The browser checks that the complete
+box number stays on one line in English and Arabic.
+
+To restore a Site field, use the code from the current form if the
+selected ID matches. If the code is missing or the ID differs, request
+the label for that ID. The form does not share labels between sessions.
+Opening the list or entering a filter still uses the bounded API.
+The server checks access on each request.
+
+See the [selector verification record](verification/bulk-selectors-2026-12-29.md).
+
+## Revision 1.59
+
+| Requirement | Implementation | Verification |
+| --- | --- | --- |
+| SPM-03 and SPM-04. Immediate contents | [Terminal space preview](../frontend/webui/physical_immediate_contents.py) uses the two authorized Holdings pages and the existing details dialogs. | [Membership and page tests](../frontend/webui/tests/test_bulk_space_views.py) distinguish current, assigned, separate and hidden containers. The [placement journey](../tools/webui_browser_spaces.py) opens the aggregation and toggles the box. |
+| SPM-05. Select and review a group | [Group form](../frontend/webui/physical_bulk_form.py) and [movement review](../frontend/webui/physical_bulk_dialogs.py) use the existing preview token and confirmation key. | The proposal tests check all three modes, explicit grouping, branch rules and recommendation scope. The placement journey reviews and confirms a proposed destination. |
+| SPM-05. Select a space | [Bulk selector](../frontend/webui/physical_bulk_picker.py) shares [location cards and navigation](../frontend/webui/physical_location_views.py). | The English and Arabic placement journey checks narrow and wide screens, scrolling, selection and paging with an unsubmitted edit. The [API fixture](../tools/physical_space_performance.py) checks page order, access and totals. |
+
+The change uses the existing movement API, access rules and database schema.
+The browser uses the existing movement, space, box and folder artwork.
+See the [browser and performance results](verification/assignment-contents-2026-12-29.md).
+
 ## Revision 1.56
 
 For SPM-09, SPM-10, MSG-011 and MSG-018, [migration 169](../database/migrations/169_physical_notice_events.sql)

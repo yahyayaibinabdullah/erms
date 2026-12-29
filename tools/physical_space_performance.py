@@ -156,7 +156,19 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
             ("Directory capacity", {"sort":"capacity","descending":True},
              [placed[0], *empty_limited, *reversed(staged)]),
         )
+        terminal = f"/nodes/{shelves[0]}/holdings"
+        terminal_boxes = ids("""SELECT id FROM physical_boxes WHERE current_space_id=%s
+                              OR assigned_space_id=%s ORDER BY code,id""", (shelves[0], shelves[0]))
+        bulk_cases = (
+            ("Bulk space search", {"include_branches":True, "kind":"room"}, rooms),
+            ("Bulk space address", {"include_branches":True, "q":"ST1/RM1/SH", "site_code":"ST1"}, shelves),
+            ("Bulk space empty", {"include_branches":True, "q":"no such address"}, []),
+            ("Bulk browse", {"browse":True, "parent_id":rooms[0]}, shelves),
+            ("Bulk Site", {"include_branches":True, "selected_id":sites[0]}, sites[:1]),
+        )
         group_cases = (
+            ("Immediate boxes", terminal, {"view":"boxes","sort":"code"}, terminal_boxes),
+            ("Immediate aggregations", terminal, {"view":"aggregations","sort":"code"}, packed),
             ("Holdings boxes", site_holdings, {"view":"boxes"}, holdings),
             ("Holdings by location", site_holdings, {"view":"boxes","sort":"current"}, by_address),
             ("Holdings totals", site_holdings, {"view":"counts"}, []),
@@ -178,7 +190,36 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
             ("Packing roots", {"classification_id":classification}, packed[:1]),
             ("Packing children", {"parent_id":packed[0]}, packed[1:]),
         )
+        site = sites[0]
+        criteria = dict(site_id=site, destination=True, ceiling_id=1)
+        picker_cases = (
+            ("Group Sites", "/bulk/filters", {"kind":"site"}, [site]),
+            ("Group security", "/bulk/filters", {"kind":"security"}, [1]),
+            ("Group empty", "/bulk/spaces", {"site_id":site,"destination":True,"q":"  "}, []),
+            ("Group available", "/bulk/spaces", dict(criteria,kind="shelf"), shelves),
+            ("Group level", "/bulk/spaces", criteria, [site,rooms[0],*shelves]),
+            ("Group source", "/bulk/spaces", dict(criteria,destination=False,kind="room"), rooms),
+            ("Group no match", "/bulk/spaces", dict(criteria,ceiling_id=999999), []),
+            ("Group address", "/bulk/spaces", dict(criteria,q="RM1/SH105"), shelves[-1:]),
+            ("Group box search", "/bulk/units", dict(kind="box",site_id=site,q="BX"), sorted(box_ids+placed)),
+            ("Group waiting", "/bulk/units", dict(kind="box",site_id=site,waiting=True), sorted(box_ids)),
+            ("Group locations", "/bulk/units", dict(kind="box",site_id=site,branch_id=site), [0,rooms[0]]),
+            ("Group shelf", "/bulk/units", dict(kind="box",site_id=site,space_id=shelves[0]), placed[:1]),
+            ("Group no query", "/bulk/units", dict(kind="aggregation",site_id=site), []),
+            ("Group title", "/bulk/units", dict(kind="aggregation",site_id=site,q="case file"), packed),
+            ("Group number", "/bulk/units", dict(kind="aggregation",q="ARCHIVE-055"), packed[-1:]),
+            ("Group roots", "/bulk/units", dict(kind="aggregation",site_id=site,classification_id=classification), packed[:1]),
+            ("Group children", "/bulk/units", dict(kind="aggregation",site_id=site,parent_id=packed[0]), packed[1:]),
+        )
         def page_limit(label, endpoint):
+            if label.startswith("Group "):
+                return 25 if endpoint == "/bulk/filters" else 6 if label == "Group locations" else 5
+            if label.startswith(("Immediate ", "Bulk space ")):
+                return 5
+            if label == "Bulk Site":
+                return 1
+            if label == "Bulk browse":
+                return 6
             if label.startswith("Location picker"):
                 return 6
             if label.startswith(("Child selector", "Packing ")):
@@ -218,6 +259,10 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
                 ("last_child", "/nodes", {"parent_id":sites[0],"anchor_id":rooms[-1]}, rooms[50:], 200 if identity=="reader" else 404),
                 ("last_root", "/nodes", {"anchor_id":sites[-1]}, sites[100:], 200 if identity=="reader" else 404),
                 ("leaf", "/nodes", {"parent_id":rooms[1]}, [], 200 if identity=="reader" else 404),
+                *((name, url, params, want if identity=="reader" else [], 200)
+                  for name,url,params,want in picker_cases),
+                *((name, "/placement-options", params, want if identity=="reader" else [], 200)
+                  for name,params,want in bulk_cases),
                 ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf","site_code":"ST1"},shelves if identity=="reader" else [],200),
                 ("place browse","/placement-options",{"browse":True,"parent_id":rooms[0]},shelves if identity=="reader" else [],200),
                 ("place empty","/placement-options",{"q":"no such address"},[],200),
@@ -292,8 +337,15 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
                             elapsed=perf_counter()-started
                             samples.append(dict(identity=identity,query=label,page=page,seconds=elapsed,repeat=repeat))
                         assert response.status_code==status,(identity,label,status,response.status_code,response.text)
+                        if label.startswith("Group "):
+                            samples[-1]["params"] = criteria
                         if status==200:
                             data=response.json()
+                            if label=="Group available":
+                                assert all(x["available"]>0 and x["security_level_id"]==1 for x in data["items"])
+                                assert all(x["slot_box"] is None for x in data["items"])
+                            if label=="Group title":
+                                assert all(x["current"]["box_id"]==placed[0] for x in data["items"])
                             key={"grants":"permission_code","grant roles":"role_id"}.get(label,"id")
                             actual = [r[key] for r in data["items"]]
                             wanted = expected[page*page_size:(page+1)*page_size]
@@ -304,6 +356,10 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
                             if endpoint.endswith(("/history", "/holdings")):
                                 assert data["space"]["id"] == int(endpoint.split("/")[2])
                                 assert "occupied" not in data["space"]
+                            if label.startswith("Immediate "):
+                                assert data["totals"] == {"boxes":len(terminal_boxes), "aggregations":len(packed)}
+                                if label == "Immediate aggregations":
+                                    assert all(item["current"]["box_id"] == placed[0] for item in data["items"])
                             if label in ("Holdings boxes","Holdings by location","Holdings aggregations","Holdings totals"):
                                 assert data["totals"] == {"boxes":52,"aggregations":56}
                                 assert all(r["current"]["address"] for r in data["items"])
@@ -473,6 +529,8 @@ def exercise(url, output, repeats, *, advance_workers=None, retain_approvers=Fal
                 ("scan recovery",f"/sites/{sites[0]}/scan-sessions",{}),
                 ("scan inventory",f"/scan-sessions/{survey}",{}),
                 ("replacement choices","/bulk/box-options",{"unplaced":True}),
+                *((name, url, params) for name,url,params,_ in picker_cases),
+                *((name, "/placement-options", params) for name,params,_ in bulk_cases),
                 ("place search","/placement-options",{"q":"ST1/RM1/SH","kind":"shelf","site_code":"ST1"}),
                 ("place selected","/placement-options",{"selected_id":shelves[-1]}),
                 ("placed boxes","/box-options",{"side":"assigned","q":"ST1/"}),

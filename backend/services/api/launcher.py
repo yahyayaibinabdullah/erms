@@ -34,6 +34,8 @@ def main() -> None:
             port=port,
             workers=workers,
             reload=reload_enabled,
+            reload_excludes=[str(PROJECT_DIR / ".runtime")]
+            if reload_enabled and (PROJECT_DIR / ".runtime").is_dir() else None,
         )
 
 

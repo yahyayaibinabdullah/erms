@@ -169,6 +169,30 @@ def trace_request(details):
 
 
 @contextmanager
+def trace_cache_sql():
+    """Measure generated cache statements. Do not record parameters or search text."""
+    original = psycopg.Connection.execute
+
+    def measure(connection, statement, *args, **options):
+        trace = _current_trace.get()
+        if not trace or not isinstance(statement, psycopg.sql.Composable) or options.get("prepare") is not False:
+            return original(connection, statement, *args, **options)
+        cpu = local_db_cpu(connection)
+        started = time.perf_counter()
+        result = original(connection, statement, *args, **options)
+        elapsed = time.perf_counter() - started
+        end = local_db_cpu(connection)
+        trace.setdefault("cache_sql", []).append(dict(
+            elapsed_ms=elapsed * 1000, rows=result.rowcount, pid=connection.info.backend_pid,
+            database_cpu_ms=None if cpu is None or end is None else (end - cpu) * 1000,
+        ))
+        return result
+
+    with patch.object(psycopg.Connection, "execute", measure):
+        yield
+
+
+@contextmanager
 def trace_operations(module, names):
     """Record elapsed time and local backend CPU. The intervals can overlap."""
     from contextlib import ExitStack

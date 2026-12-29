@@ -112,3 +112,48 @@ def measure_tabs(page, role, level, contact, wording):
                     _measure(page, tab, selection, wording("no_holdings"))
             page.click(wording("back_tree"))
             page.one(summary)
+
+    # Publish only after the last tab measurement. Keep its draft fixture unchanged.
+    with page.check("Check group search on the large published Site"):
+        _measure_group_pages(page, level)
+
+
+def _measure_group_pages(page, level):
+    api = page.api
+    site = next(s for s in api.get(BASE + "/nodes").raise_for_status().json()["items"] if s["code"] == "AW")
+    api.post(f"{BASE}/sites/{site['id']}/publish",
+             headers={"If-Match": str(site["version"])}).raise_for_status()
+    start = "AW/RM01/BY01/RW01/SH01/SL"
+    end = "AW/RM04/BY10/RW02/SH20/SL"
+    first = [start + f"{i:02}" for i in range(1, 6)]
+    last = [end + str(i) for i in range(44, 49)]
+    cases = (
+        ("Large source", dict(destination=False, kind="slot"), first, True),
+        ("Large destination", dict(kind="slot", ceiling_id=level), first, True),
+        ("Large security only", dict(ceiling_id=level),
+         ["AW", "AW/RM01", "AW/RM01/BY01", "AW/RM01/BY01/RW01", start[:-3]], True),
+        ("Large destination without level", dict(kind="slot"), first, True),
+        ("Large last page", dict(kind="slot", offset=76795), last, False),
+        ("Large address", dict(q=last[-1]), last[-1:], False),
+        ("Large no match", dict(q="absent-space"), [], False),
+    )
+    with (page.args.output / "group-pages.jsonl").open("w") as output:
+        for name, filters, expected, more in cases:
+            params = dict(site_id=site["id"], destination=True, limit=5)
+            params.update(filters)
+            started = time.perf_counter()
+            response = api.get(BASE + "/bulk/spaces", params=params, timeout=60)
+            elapsed = time.perf_counter() - started
+            response.raise_for_status()
+            data = response.json()
+            addresses = [item["address"] for item in data["items"]]
+            sample = dict(query=name, params=params, identity="reader", seconds=elapsed,
+                          expected=expected, addresses=addresses, ids=[r["id"] for r in data["items"]],
+                          page=params.get("offset", 0) // 5, has_more=data["has_more"])
+            print(json.dumps(sample), file=output, flush=True)
+            assert addresses == expected and data["has_more"] == more, sample
+            assert all(row["security_level_id"] == level for row in data["items"])
+            if name == "Large security only":
+                assert all(not row["is_terminal"] for row in data["items"])
+            else:
+                assert all(row["available"] == 1 for row in data["items"])

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="plan0" viewBox="0 0 68 54">
+    <ellipse fill="#e4f3ff" cx="33" cy="49" rx="33" ry="4"/>
+    <g stroke="#1768a4" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="#c1e4ff">
+      <path d="M33.5 24v15M12.5 39v-7h42v7" fill="none"/>
+      <rect x="5" y="39" width="15" height="10" rx="2"/>
+      <rect x="26" y="39" width="15" height="10" rx="2"/>
+      <rect x="47" y="39" width="15" height="10" rx="2"/>
+      <path d="M16 22V7q0-2 2-2h11l4 4h16q2 0 2 2v12H16Z"/>
+      <path d="M20 16V9h22v7" fill="white"/>
+      <path d="M24 12h13"/>
+      <path d="M16 24l-2-10h39l-2 10q0 2-2 2H18q-2 0-2-2Z" fill="#398ed0"/>
+      <path d="M29 19h9" stroke="white" stroke-width="2.4"/>
+    </g>
+  </symbol>
+  <symbol id="plan1" viewBox="0 0 68 54">
+    <ellipse fill="#e4f3ff" cx="33" cy="49" rx="33" ry="4"/>
+    <g stroke="#9c580b" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="#ffe2aa">
+      <path d="M33.5 24v15M12.5 39v-7h42v7" fill="none"/>
+      <rect x="5" y="39" width="15" height="10" rx="2"/>
+      <rect x="26" y="39" width="15" height="10" rx="2"/>
+      <rect x="47" y="39" width="15" height="10" rx="2"/>
+      <path d="M16 22V7q0-2 2-2h11l4 4h16q2 0 2 2v12H16Z"/>
+      <path d="M20 16V9h22v7" fill="white"/>
+      <path d="M24 12h13"/>
+      <path d="M16 24l-2-10h39l-2 10q0 2-2 2H18q-2 0-2-2Z" fill="#eda434"/>
+      <path d="M29 19h9" stroke="white" stroke-width="2.4"/>
+    </g>
+  </symbol>
+  <symbol id="plan2" viewBox="0 0 68 54">
+    <ellipse fill="#e4f3ff" cx="33" cy="49" rx="33" ry="4"/>
+    <g stroke="#13746e" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" fill="#bfede3">
+      <path d="M33.5 24v15M12.5 39v-7h42v7" fill="none"/>
+      <rect x="5" y="39" width="15" height="10" rx="2"/>
+      <rect x="26" y="39" width="15" height="10" rx="2"/>
+      <rect x="47" y="39" width="15" height="10" rx="2"/>
+      <path d="M16 22V7q0-2 2-2h11l4 4h16q2 0 2 2v12H16Z"/>
+      <path d="M20 16V9h22v7" fill="white"/>
+      <path d="M24 12h13"/>
+      <path d="M16 24l-2-10h39l-2 10q0 2-2 2H18q-2 0-2-2Z" fill="#32a296"/>
+      <path d="M29 19h9" stroke="white" stroke-width="2.4"/>
+    </g>
+  </symbol>
+</svg>

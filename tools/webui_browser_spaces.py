@@ -112,6 +112,8 @@ def check_site_actions_without_wizard(page, wording):
 
 
 def check_spaces(page):
+    from urllib.parse import parse_qs
+
     from tools.check_webui_browser import plain
     from selenium.webdriver.common.action_chains import ActionChains
     from selenium.webdriver.common.by import By
@@ -220,6 +222,140 @@ def check_spaces(page):
         page.one("button[data-holdings-group=waiting][aria-pressed=true]")
     def dialog():
         return page.one(".q-dialog .q-card")
+    def finish_resize():
+        from tools.webui_browser_shell import record_resize_notifications
+        # Let Chrome deliver the viewport resize events before the next dialog check.
+        page.driver.execute_async_script("""
+            const done = arguments[0];
+            requestAnimationFrame(() => requestAnimationFrame(() => done()));
+        """)
+        record_resize_notifications(page)
+    def check_assignment_options(*, checked=False, narrow=False):
+        start = len(page.events("requests-started.jsonl"))
+        if narrow:
+            button("holdings_menu")
+            button("holdings_bulk", dialog())
+        else:
+            button("holdings_bulk")
+        waiting_dialog = page.one("[data-holdings-bulk]")
+        choice = page.one("[data-waiting-choice]", scope=waiting_dialog)
+        if checked:
+            page.activate(choice)
+            page.wait.until(lambda _: page.button(wording("holdings_review"), waiting_dialog).is_enabled())
+            button("holdings_advanced", waiting_dialog)
+        else:
+            page.click(wording("holdings_advanced"), waiting_dialog)
+        page.wait.until(lambda _: not page.visible("[data-holdings-bulk]"))
+        options = page.one("[data-bulk-assignment]")
+        page.button(wording("recommend_run"), options)
+        if not checked and not narrow:
+            page.capture("holdings-options-"+page.language, target=options)
+        assert len(page.visible("[data-bulk-art]", options)) == (1 if narrow else 2)
+        if not checked:
+            page.one("[data-bulk-open=source]", scope=options).send_keys(Keys.ENTER)
+            picker = page.one("[data-bulk-picker]")
+            page.wait.until(lambda _: page.visible("[data-space-choice]", picker))
+            page.capture("bulk-picker-"+page.language+("-narrow" if narrow else ""), target=picker)
+            page.one("[data-bulk-option=search]", scope=picker).send_keys(Keys.ENTER)
+            page.one("[data-bulk-empty]", scope=picker)
+            assert wording("bulk_source_search") in plain(picker.text)
+            assert not page.visible("[data-bulk-locate]", picker)
+            assert not page.one("[data-bulk-search]", scope=picker).is_enabled()
+            fields = page.visible("[data-bulk-filters] .q-field", picker)
+            assert len(fields) == 4 and all(field.size["width"] >= 92 for field in fields)
+            if not narrow:
+                fields[-1].click()
+                levels = page.wait.until(lambda _: page.visible(".q-menu [role=option]"))
+                levels[0].click()
+                page.wait.until(lambda _: page.one("[data-bulk-search]", scope=picker).is_enabled())
+                assert not page.visible("[data-bulk-locate]", picker)
+            edit = fields[0].find_element(By.CSS_SELECTOR, "input")
+            edit.send_keys("SH", Keys.ENTER)
+            page.wait.until(lambda _: len(page.visible("[data-bulk-locate]", picker)) == 5)
+            page.check_dialog_field_layout(picker)
+            before = fields[0].rect["y"]
+            region = page.one("[data-bulk-scroll] .q-scrollarea__container", scope=picker)
+            distance = page.driver.execute_script(
+                "arguments[0].scrollTop=arguments[0].scrollHeight;return arguments[0].scrollTop", region)
+            assert distance > 0 and fields[0].rect["y"] == before
+            if not narrow:
+                # Paging must use the submitted search. Keep an edit in the input.
+                edit.send_keys(Keys.HOME, Keys.SHIFT, Keys.END, Keys.NULL, "no-such-space")
+                page.one("[data-bulk-next]", scope=picker).send_keys(Keys.ENTER)
+                page.wait.until(lambda _: len(page.visible("[data-bulk-locate]", picker)) == 5 and
+                                any(el.text == "2" for el in page.visible("[aria-current=page]", picker)))
+                assert edit.get_attribute("value") == "no-such-space"
+                edit.send_keys(Keys.ENTER)
+                page.wait.until(lambda _: wording("no_locations") in picker.text)
+                button("finder_clear", picker)
+                page.one("[data-bulk-empty]", scope=picker)
+                assert not page.one("[data-bulk-search]", scope=picker).is_enabled()
+            page.capture("bulk-search-"+page.language+("-narrow" if narrow else ""), target=picker)
+            button("bulk_cancel", picker)
+            page.wait.until(lambda _: not page.visible("[data-bulk-picker]"))
+            page.one("[data-bulk-option=items]", scope=options).send_keys(Keys.ENTER)
+            page.one("[data-unit-empty]", scope=options)
+            assert not page.one("[data-unit-search]", scope=options).is_enabled()
+            page.one("input[data-unit-query],[data-unit-query] input", scope=options).send_keys(placed_code, Keys.ENTER)
+            page.activate(page.one("[data-unit-check]", scope=options))
+            page.wait.until(lambda _: page.one("[data-unit-accept]", scope=options).is_enabled())
+            summary = page.one("[data-unit-filter-summary]", scope=options)
+            # Check the code itself. The heading can wrap on a narrow screen.
+            assert page.driver.execute_script("""
+                const [label, code] = arguments;
+                const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode()) && !node.data.includes(code)) {}
+                if (!node) return false;
+                const start = node.data.indexOf(code);
+                const range = document.createRange();
+                range.setStart(node, start);
+                range.setEnd(node, start + code.length);
+                const lines = Array.from(range.getClientRects());
+                const bounds = label.getBoundingClientRect();
+                return lines.length > 0 && lines.every(rect =>
+                    Math.abs(rect.top - lines[0].top) < 1 &&
+                    rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1);
+            """, summary, placed_code), summary.text
+            page.capture("bulk-boxes-"+page.language+("-narrow" if narrow else ""), target=options)
+            page.one("[data-bulk-option=aggregation]", scope=options).send_keys(Keys.ENTER)
+            page.one("[data-unit-empty]", scope=options)
+            page.one("[data-bulk-option=browse]", scope=options).send_keys(Keys.ENTER)
+            def tree_choice(kind, code):
+                return page.wait.until(lambda _: next((item for item in page.visible(
+                    f"[data-unit-node={kind}]", options) if code in item.text), None))
+            scheme = tree_choice("scheme", "T01")
+            assert len(page.visible("[data-unit-node=scheme]", options)) == 4
+            page.capture("bulk-schemes-"+page.language+("-narrow" if narrow else ""), target=options)
+            scheme.send_keys(Keys.ENTER)
+            tree_choice("classification", "B01").send_keys(Keys.ENTER)
+            tree_choice("leaf", "C01").send_keys(Keys.ENTER)
+            page.one("[data-unit-empty]", scope=options)
+            page.one("[data-unit-summary]", scope=options).send_keys(Keys.ENTER)
+            page.wait.until(lambda _: placed_code in options.text)
+            page.one("[data-unit-accept]", scope=options).send_keys(Keys.ENTER)
+            page.wait.until(lambda _: page.visible("[data-bulk-open=destination]", options))
+        if checked:
+            # A branch opens its children. Only the explicit choice updates the draft.
+            page.one("[data-bulk-open=destination]", scope=options).send_keys(Keys.ENTER)
+            target = page.one("[data-bulk-picker]")
+            rooms = page.wait.until(lambda _: page.visible("[data-space-choice=room]", target))
+            rooms[0].send_keys(Keys.ENTER)
+            shelves = page.wait.until(lambda _: page.visible("[data-space-choice=shelf]", target))
+            destination = shelves[0].get_attribute("aria-label").split(" · ")[0]
+            shelves[0].send_keys(Keys.ENTER)
+            page.wait.until(lambda _: page.button(wording("bulk_use"), target).is_enabled())
+            button("bulk_use", target)
+            page.wait.until(lambda _: not page.visible("[data-bulk-picker]") and destination in options.text)
+            page.one("[data-bulk-option=home]", scope=options).send_keys(Keys.ENTER)
+            page.wait.until(lambda _: wording("bulk_hint_home") in options.text)
+            assert not page.button(wording("review_move"), options).is_enabled()
+            page.check_dialog_field_layout(options)
+        button("bulk_cancel", options)
+        page.wait.until(lambda _: not page.visible(".q-dialog"))
+        lookups = [parse_qs(event["query"]) for event in page.events("requests-started.jsonl")[start:]
+                   if event["path"] == base + "/bulk/filters"]
+        assert not any(q.get("kind") == ["site"] and "selected_id" in q for q in lookups), lookups
     def field(key):
         def find(_):
             for control in page.visible(".q-field",dialog()):
@@ -388,7 +524,6 @@ def check_spaces(page):
                 row.send_keys(Keys.ENTER)
                 button("close", page.one("[data-space-box-details]"))
                 if page.args.browser in {"chrome","edge"}:
-                    from tools.webui_browser_shell import record_resize_notifications
                     page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
                         "width":375, "height":812, "deviceScaleFactor":1, "mobile":False})
                     try:
@@ -401,7 +536,7 @@ def check_spaces(page):
                         page.capture("boxes-narrow-"+language, target=directory)
                     finally:
                         page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
-                        record_resize_notifications(page)
+                        finish_resize()
                 if page.one("[data-box-sort=code]").get_attribute("aria-pressed") != "true":
                     page.activate(page.one("[data-box-sort=code]"))
                 page.activate(page.one("[data-box-sort=code][aria-pressed=true]"))
@@ -721,6 +856,20 @@ def check_spaces(page):
             waiting = holdings_group("waiting")
             page.see(placed_code)
             page.capture("holdings-waiting-"+language, target=waiting)
+            page.errors()
+            check_assignment_options()
+            check_assignment_options(checked=True)
+            if page.args.browser in {"chrome", "edge"}:
+                page.errors()
+                page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                    "width": 375, "height": 812, "deviceScaleFactor": 1, "mobile": False})
+                try:
+                    finish_resize()
+                    check_assignment_options(narrow=True)
+                    page.errors()
+                finally:
+                    page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+                    finish_resize()
             button("holdings_bulk")
             bulk = page.one("[data-holdings-bulk]")
             page.activate(page.one("[data-waiting-choice]", scope=bulk))
@@ -1080,6 +1229,19 @@ def check_spaces(page):
             page.activate(page.one("button[data-space-child=shelf] [dir=ltr]", "SH01", scope=pane))
             wait_for_selection(address)
             page.wait.until(lambda _:all(text in page.one("[data-space-summary]").text for text in (placed_code,"PACK-"+language)))
+            contents = page.one("[data-immediate-list]")
+            page.capture("immediate-contents-"+language, target=contents)
+            page.one("[data-contents-aggregation]", scope=contents).send_keys(Keys.ENTER)
+            detail = page.one("[data-holding-aggregation]")
+            assert "PACK-"+language in detail.text and placed_code in detail.text
+            page.capture("immediate-detail-"+language, target=detail)
+            button("close", detail)
+            page.wait.until(lambda _: not page.visible("[data-holding-aggregation]"))
+            toggle = page.one("[data-contents-toggle]", scope=contents)
+            toggle.send_keys(Keys.ENTER)
+            page.wait.until(lambda _: not page.visible("[data-contents-aggregation]", contents))
+            toggle.send_keys(Keys.ENTER)
+            page.one("[data-contents-aggregation]", scope=contents)
         with page.check(language+" review a contiguous assignment and confirm the exact destination"):
             button("open_details")
             button("holdings")

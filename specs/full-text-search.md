@@ -3,12 +3,14 @@
 **Status:** Approved
 **Project:** ERMS / Wathiq  
 **Prepared:** 24 September 2026  
-**Revision:** 0.49 — Combined ranking and load checks
+**Revision:** 0.51 — PostgreSQL control of search memory
 
 ### Revision history
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 0.51 | 29 December 2026 | Use the PostgreSQL working memory setting for each installation. Test both ranking queries with the same setting. |
+| 0.50 | 29 December 2026 | Reduce temporary ranking data. Reuse the permitted file map. Check query and memory changes separately. |
 | 0.49 | 28 December 2026 | Reduce the data for combined ranking. Measure the effect of competing reads. |
 | 0.48 | 27 December 2026 | Reuse access decisions and permitted scores during Global Search. Measure single and concurrent requests. |
 | 0.47 | 18 December 2026 | Let Text Indexers administrators inspect waiting and blocking jobs in Health. Apply the existing access rules to each file and record. |
@@ -1582,6 +1584,20 @@ and temporary blocks of each ranking stage in a separate plan. Use the
 [controlled read checks](../docs/search-performance.md#competing-database-reads)
 to compare equal workloads.
 
+During ranking, use the disposition status to filter the source rows.
+Omit this column from the next step. Keep the columns for permission
+checks until these checks are complete. An authorized aggregation needs
+only its ID for the metadata score lookup.
+
+For combined Global Search, use one row for each authorized metadata
+match. Keep an authorized file-only match even if its file has no text
+chunks. Calculate the missing metadata score for that match. Use the
+same permitted file IDs for chunk selection and score assignment.
+Combine the numeric contributions by record ID. Add the metadata score
+and the highest eligible chunk score. Use zero for a missing score.
+Keep the original order for equal scores. Apply the result limit after
+this calculation. Preserve the separate Advanced Search score rule.
+
 ### 10.2 Combining structured and full-text criteria
 
 The new leaf may appear anywhere an existing comparison expression may appear,
@@ -2636,6 +2652,17 @@ than 50,000 aggregations and 150,000 records, a 1,000-result cap, exact expected
 counts/ranking/order, and every measured response within 3 seconds.
 
 ### Global Search ranking execution
+
+PostgreSQL controls `work_mem` for all search operations. Wathiq must
+keep the effective value on each connection, including the PostgreSQL
+default. Do not set a value in the application or in a migration.
+Test the default, explicit settings, nested calls, failures and connection reuse.
+Compare both SQL versions with the same memory setting and test data.
+Run the comparison with one session and with two concurrent sessions.
+Check the entire ordered list, the extra row and first-page details.
+See the [execution tests](../backend/services/api/tests/test_search_execution.py)
+and the
+[paired test procedure](../docs/search-performance.md#paired-global-search-ranking-check).
 
 The ranking SELECT on a new Global Search submission runs with transaction-local `effective_io_concurrency = 0` on its executing connection. Restore the caller's exact setting after the SELECT. A failed transaction restores it through rollback. Cached pages and separate enrichment queries use the caller's setting. The [scope, measurements and verification procedure](../docs/search-performance.md#global-search-ranking-io) document this exception.
 

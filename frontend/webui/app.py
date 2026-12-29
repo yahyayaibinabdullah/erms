@@ -4079,7 +4079,7 @@ def index(q: str = "") -> None:
     favourite_button = personal_resources.favourite_button
     load_recent = personal_resources.load_recent
     personal_views = build_personal_resource_views(
-        api, personal, get_configuration=lambda: state["application_configuration"],
+        api, personal, get_configuration=lambda: state.get("application_configuration"),
         render_table=render_table, open_aggregation=open_aggregation,
         show_record_details=show_record_details,
         toggle_favourite=toggle_favourite, error_message=error_message,

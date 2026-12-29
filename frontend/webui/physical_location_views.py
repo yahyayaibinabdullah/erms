@@ -90,7 +90,7 @@ def packing_picture(packed, size="54px"):
     box_picture({"restricted": packed is None, "occupied": packed}, size=size)
 
 
-def hero(row, path=None, up=None, change=None):
+def hero(row, path=None, up=None, change=None, *, action=None):
     with action_row().classes(GROUP + " items-center bg-slate-50 gap-3"):
         picture(row["space_type"], occupied=bool(row.get("slot_box")))
         with ui.column().classes("min-w-[140px] flex-1 gap-1"):
@@ -121,6 +121,8 @@ def hero(row, path=None, up=None, change=None):
                     with action_row().classes("gap-1 items-center"):
                         ui.icon(icon, size="16px").classes("text-primary")
                         ui.label(text)
+        if action:
+            action()
         if change:
             ui.button(t("loc_change"), icon="edit", on_click=change).props(FLAT)
 
@@ -145,7 +147,7 @@ def plural(level):
     return t("shelves" if level == "shelf" else level + "s")
 
 
-def node_card(row, select, *, search=False, blocked=None):
+def node_card(row, select, *, search=False, blocked=None, selected=None):
     level = row["space_type"]
     slot = level == "slot" and not search
     code = row["address"] if search else row["code"]
@@ -156,9 +158,15 @@ def node_card(row, select, *, search=False, blocked=None):
         .classes("w-full h-full min-w-0 p-2 hover:bg-blue-50") as action,
     ):
         action.props["aria-label"] = code + " · " + row["name"]
+        if selected is not None:
+            action.props(f'data-space-choice={level} aria-pressed={str(selected).lower()}')
+            if selected:
+                action.classes("bg-blue-50 border border-primary rounded-lg")
         with action_row().classes(LINE + " flex-nowrap text-start"):
             if not slot:
-                if level == "site":
+                if selected is not None:
+                    picture(level, "44px" if search else "52px", occupied=level!="slot" or bool(row.get("slot_box")))
+                elif level == "site":
                     picture(level, "60px")
                 else:
                     with action_row().classes(TILE + " w-10 h-10"):
@@ -166,14 +174,17 @@ def node_card(row, select, *, search=False, blocked=None):
             with ui.column().classes("flex-1 min-w-0 gap-0"):
                 if slot:
                     with action_row().classes("items-center gap-1"):
-                        ui.icon("inventory_2" if row.get("slot_box") else level_icon("slot"), size="17px")
+                        ui.icon("lock" if blocked else "inventory_2" if row.get("slot_box") else level_icon("slot"), size="17px")
                         technical(code).classes("font-semibold")
                     state = row.get("slot_box") or t(
                         "reserved"
                         if row["available"] == 0
                         else "unknown" if row["available"] is None else "loc_empty"
                     )
-                    ui.label(t(blocked) if blocked else state).classes(MUTED)
+                    if selected is None:
+                        ui.label(t(blocked) if blocked else state).classes(MUTED)
+                    else:
+                        _placement_status(row)
                 else:
                     ui.label(row["name"]).props("dir=auto").classes("font-semibold text-slate-900 break-words")
                     with action_row().classes("items-center gap-1 " + MUTED):
@@ -181,8 +192,31 @@ def node_card(row, select, *, search=False, blocked=None):
                         if not search and row.get("child_type"):
                             child = t(row["child_type"]) if row["child_count"] == 1 else plural(row["child_type"])
                             ui.label("· " + str(row["child_count"]) + " " + child.lower())
-                    if blocked:
+                    if selected is not None and row["is_terminal"]:
+                        _placement_status(row)
+                    if blocked and (selected is None or row.get("available")):
                         ui.label(t(blocked)).classes(MUTED)
-            if not slot:
+            if selected:
+                ui.icon("check_circle_outline", size="17px", color="primary")
+            if not slot and (selected is None or (not search and not row["is_terminal"])):
                 ui.icon("chevron_right", size="20px").classes("rtl:-scale-x-100")
     action.set_enabled(not blocked)
+
+
+def _placement_status(row):
+    from .physical_space_capacity import swatch
+
+    with action_row().classes("items-center gap-1.5 text-xs text-slate-600"):
+        if not row["active"]:
+            ui.label(t("inactive"))
+        elif row.get("slot_box"):
+            swatch("occupied")
+            ui.label(t("occupied"))
+        elif row["available"] is None:
+            ui.label(t("unknown"))
+        elif row["space_type"] == "slot" and not row["available"]:
+            swatch("reserved")
+            ui.label(t("reserved"))
+        else:
+            swatch("available" if row["available"] else "occupied")
+            ui.label(t("available") + " · " + str(row["available"]))

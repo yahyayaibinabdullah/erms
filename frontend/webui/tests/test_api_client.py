@@ -1289,3 +1289,40 @@ def test_file_drop_sends_confirmed_title_and_ordered_multipart_files(title):
                 separate_records=title is None,creator_acl_role_id=20,title=title,submission_key='00000000-0000-4000-8000-000000000001')
         finally: await client.close()
     assert asyncio.run(exercise())==(2 if title is None else 1)
+
+def test_bulk_timeout_cancel_and_immediate_retry():
+    async def run():
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+        attempts = []
+
+        async def handle(request):
+            attempts.append(request.url.path)
+            if len(attempts) == 1:
+                started.set()
+                try:
+                    await asyncio.sleep(30)
+                finally:
+                    cancelled.set()
+            if len(attempts) == 2:
+                raise httpx.ReadTimeout("Read timeout", request=request)
+            return httpx.Response(200, json={"items": [1]})
+
+        api = ErmsApiClient("http://test", transport=httpx.MockTransport(handle))
+        path = "/api/v1/physical-spaces/bulk/spaces"
+        try:
+            task = asyncio.create_task(api.request("GET", path, _cancellable_read=True))
+            await asyncio.wait_for(started.wait(), 2)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+            assert cancelled.is_set()
+            with pytest.raises(ApiError) as caught:
+                await api.request("GET", path, _cancellable_read=True)
+            assert caught.value.status_code == 504
+            assert await api.request("GET", path, _cancellable_read=True) == {"items": [1]}
+            assert attempts == [path] * 3
+        finally:
+            await api.close()
+
+    asyncio.run(run())

@@ -54,6 +54,53 @@ def test_picker_agrees_with_storage_measures_for_loose_items(client, aggregation
             assert rows["items"][0]["available"] == expected[offset]
 
 
+def test_inventory_follows_each_location_path_through_nested_groups(client, aggregation):
+    """Check both paths when a child overrides only one location."""
+    base = "/api/v1/aggregations"
+    root = aggregation["id"]
+    members = [root]
+
+    def child(parent, number):
+        response = client.post(base, json=dict(parent_aggregation_id=parent, medium="mixed",
+                                               aggregation_number=number, title=number))
+        assert response.status_code == 201, response.text
+        key = response.json()["id"]
+        members.append(key)
+        return key
+
+    def place(key, **locations):
+        path = f"{base}/{key}"
+        version = ok(client.get(path))["version"]
+        ok(client.post(path + "/location", headers={"If-Match": str(version)},
+                       json=dict(reason="Confirm storage", **locations)))
+
+    leaf = root
+    for depth in range(5):
+        leaf = child(leaf, f"DEPTH-{depth}")
+    siblings = [child(root, f"SIDE-{index}") for index in range(5)]
+    site, role, (first, second) = setup_storage(client, slots=False)
+    for member in members:
+        _set_aggregation_acl(member, role, {"aggregation.view", "aggregation.location.change"})
+    place(root, current_space_id=first, assigned_space_id=first)
+    place(leaf, assigned_space_id=second)
+    for key in siblings:
+        place(key, current_space_id=second)
+
+    with psycopg.connect(os.environ["DATABASE_URL"]) as db:
+        def claims(space):
+            return set(db.execute(
+                "SELECT aggregation_id, present, home FROM physical_space_claims(%s)", (space,)
+            ).fetchall())
+
+        assert claims(first) == {(root, True, True), (leaf, True, False)} | {
+            (key, False, True) for key in siblings
+        }
+        assert claims(second) == {(leaf, False, True)} | {(key, True, False) for key in siblings}
+    work = Work(client, site, "inventory", subtree=True)
+    result = work.take(label(client, "space", site["id"])["payload"])
+    assert result["unscanned"] == len(siblings) + 2
+
+
 def test_inventory_rechecks_the_home_site_after_freeze(client):
     local, role, (here,) = setup_storage(client, count=1)
     other, _, (home,) = setup_storage(client, count=1, role=role)

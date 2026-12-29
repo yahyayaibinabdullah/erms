@@ -238,11 +238,14 @@ def exercise(client, connection, output, repeats, identity, oracle):
                 received = []
                 while True:
                     from backend.services.api import search_cache
-                    from tools.search_benchmark_support import trace_operations, trace_request
+                    from tools.search_benchmark_support import trace_cache_sql, trace_operations, trace_request
                     details = {}
-                    trace = label == 'location_null'
+                    broad = label in ('broad_combined', 'saved_broad_combined')
+                    trace = label == 'location_null' or broad
+                    names = ('cached_search_rows', 'page_details') if broad else ('cached_search_rows',)
                     with (trace_request(details) if trace else nullcontext(),
-                          trace_operations(search_cache, ('cached_search_rows',)) if trace else nullcontext()):
+                          trace_cache_sql() if broad else nullcontext(),
+                          trace_operations(search_cache, names) if trace else nullcontext()):
                         started = time.perf_counter()
                         response = client.post(endpoint, json=request, params=params)
                         elapsed = time.perf_counter() - started

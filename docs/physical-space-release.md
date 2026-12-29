@@ -691,6 +691,40 @@ Check the following values for each recipient count in `summary.json`.
 
 ## Space performance check after each change
 
+For revision 1.61, apply [migration 170](../database/migrations/170_physical_claim_children.sql)
+after 169 on existing installations. Use the canonical schema for new
+installations. Deploy and restart the API and WebUI. Synchronize the
+catalogue and add the missing Arabic draft for `spaces.ui.bulk_timeout`.
+Review the draft before publication.
+
+Compare the source and destination queries on the large Site with only
+the Site and the security level set. Include the slot filter in a separate
+test. Check the actual plan for repeated tree scans. Force a timeout in
+a disposable database. Check retry, cancellation and navigation in the
+same tab. Check the parent index in the populated inventory plan.
+See the [revision 1.61 checks](physical-space-implementation.md#revision-161).
+
+For revision 1.60, deploy the API, WebUI and scheme illustrations together.
+Synchronize the catalogue. Add the 49 Arabic drafts with the missing-only
+seed. Keep the translation history of the three retired keys. Review the
+new drafts before publication. No database migration is necessary.
+Run the placement journey and the [SPM-05 checks](physical-space-implementation.md#revision-160).
+Check the **Group** measurements for sources, destinations, security
+levels, waiting boxes, location branches, classification roots and child
+aggregations. **Group roots** checks the top-level aggregations in a
+selected classification.
+Compare only equivalent profiles. See the
+[verification record](verification/bulk-selectors-2026-12-29.md).
+
+For revision 1.59, deploy the WebUI and synchronize the catalogue. Use
+the missing-only seed for the 29 Arabic drafts. Review them before publication.
+No database migration is necessary. Run the physical placement browser
+journey before the performance check. Check **Immediate boxes** and
+**Immediate aggregations** on the populated shelf. Check **Bulk space search**,
+**Bulk space address**, **Bulk space empty**, **Bulk Site** and **Bulk browse**
+with the permitted and denied identities. Compare only unchanged groups
+with the earlier baseline. See the [revision 1.59 checks and timings](verification/assignment-contents-2026-12-29.md).
+
 Keep the 40-box case with 56 members in one box. Measure the box lookup,
 membership, movement permissions, storage requirements and placement.
 Check the statement counts and database CPU time in `space-tree.json`.

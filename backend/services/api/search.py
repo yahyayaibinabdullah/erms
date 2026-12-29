@@ -1347,7 +1347,9 @@ def _indexed_global_candidates(
             score=sql.SQL("ts_rank_cd(search_vector, {})").format(
                 _parsed_query("record_search_documents")) if metadata_scores else None,
         )
-        ctes.append(sql.SQL("metadata_matches AS MATERIALIZED ({})").format(metadata))
+        # Only combined searches read the metadata matches more than once.
+        ctes.append(sql.SQL("metadata_matches AS {} ({})").format(
+            sql.SQL("MATERIALIZED" if metadata_scores else "NOT MATERIALIZED"), metadata))
         candidates.append(sql.SQL("SELECT id FROM metadata_matches"))
         parameters.extend(metadata_parameters)
     if "components" in sources:
@@ -1429,14 +1431,14 @@ def _indexed_global_candidates(
         UNION ALL
         SELECT id,NULL::real FROM component_matches
     """) if metadata_scores else sql.SQL(" UNION ").join(candidates)
-    ctes.append(sql.SQL("{} AS MATERIALIZED ({})").format(
+    ctes.append(sql.SQL("{} AS NOT MATERIALIZED ({})").format(
         sql.Identifier(candidate_name), candidate_query))
     if structured_filter is not None:
         clause, arguments = _compile_expression(
             structured_filter, SEARCH_FIELDS[resource], resource=resource, depth=1, condition_counter=[0],
         )
         source = _search_from(sql.Identifier(f"authorized_{resource}_for_search"), resource, structured_filter)
-        ctes.append(sql.SQL("""candidate_ids AS MATERIALIZED (
+        ctes.append(sql.SQL("""candidate_ids AS NOT MATERIALIZED (
             SELECT candidate.* FROM {} JOIN text_candidate_ids candidate ON candidate.id=resource.id
             WHERE {})""").format(source, clause))
         parameters.extend(arguments)
@@ -1446,6 +1448,29 @@ def _indexed_global_candidates(
         shared_authority=shared_authority,
     )))
     return sql.SQL(", ").join(ctes) + sql.SQL(", "), parameters
+
+
+def _combined_record_scores():
+    """Combine numeric contributions from authorized records and their current files."""
+    # A record has one metadata score. A file-only match can still have
+    # a metadata score for an exclusion. Keep its row even without chunks.
+    # Use the existing file map once to assign chunk scores to records.
+    # This removes the join from the record maxima back to the candidates.
+    return sql.SQL("""
+        SELECT part.id, (coalesce(max(part.metadata_score), 0)
+                       + coalesce(max(part.chunk_score), 0))::double precision AS score
+        FROM (
+            SELECT id, metadata_score, NULL::real AS chunk_score
+            FROM authorized_records WHERE metadata_score IS NOT NULL
+            UNION ALL
+            SELECT id, score, NULL::real FROM metadata_scores
+            UNION ALL
+            SELECT file.id, NULL::real, chunk.score
+            FROM eligible_components file
+            JOIN scored_component_chunks chunk USING (digital_component_id)
+        ) part
+        GROUP BY part.id
+    """)
 
 
 def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, protect_component_scores=True, shared_authority=False):
@@ -1473,6 +1498,7 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
     ranking_source = f"authorized_{resource}"
     match = sql.SQL("true")
     scores = []
+    combined = protect_component_scores and "components" in sources and "metadata" in sources
     if "components" in sources:
         # Global ranking protects scores with component access/current content.
         # Advanced Search historically uses all indexed chunks for its score;
@@ -1532,18 +1558,20 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
                   AND chunk.digital_component_id IN (
                       SELECT digital_component_id FROM eligible_components)
                 OFFSET 0
-            ), component_scores AS MATERIALIZED (
-                SELECT file.id, max(chunk.score) AS score
-                FROM eligible_components file
-                JOIN scored_component_chunks chunk USING (digital_component_id)
-                GROUP BY file.id
             ),
         """).format(query=_parsed_query("chunk"),
             current_content=sql.SQL('component.active_content_set_id = document.content_set_id' if protect_component_scores else 'true'),
             component_join=sql.SQL('JOIN digital_components component ON component.id=document.digital_component_id' if protect_component_scores else ''),
             rescore=sql.SQL("AND NOT (SELECT ok FROM single_term)" if score_hits else ""),
             score_access=sql.SQL('candidate.can_view_component' if protect_component_scores else 'true'))
-        joins.append(sql.SQL("LEFT JOIN component_scores component USING (id)"))
+        if not combined:
+            ctes += sql.SQL("""component_scores AS MATERIALIZED (
+                SELECT file.id, max(chunk.score) AS score
+                FROM eligible_components file
+                JOIN scored_component_chunks chunk USING (digital_component_id)
+                GROUP BY file.id
+            ), """)
+            joins.append(sql.SQL("LEFT JOIN component_scores component USING (id)"))
         if "metadata" not in sources:
             match = sql.SQL("candidate.can_view_component")
     if "metadata" in sources:
@@ -1551,13 +1579,17 @@ def _indexed_global_ranking(resource, leaf, limit, structured_filter=None, *, pr
         if "components" in sources:
             # A nonmatching metadata document can still add to the score
             # for a query with an exclusion. Keep that calculation for files.
-            ctes += sql.SQL("""metadata_scores AS MATERIALIZED (
+            ctes += sql.SQL("""metadata_scores AS NOT MATERIALIZED (
                 SELECT candidate.id, ts_rank_cd(metadata.search_vector, {}) AS score
                 FROM (SELECT id FROM authorized_records
                       WHERE metadata_score IS NULL AND can_view_component OFFSET 0) candidate
                 LEFT JOIN record_search_documents metadata ON metadata.record_id=candidate.id
                 OFFSET 0
             ), """).format(_parsed_query("metadata"))
+            if combined:
+                return sql.SQL("""WITH RECURSIVE {} ranked AS ({})
+                    SELECT * FROM ranked ORDER BY score DESC, id ASC LIMIT %s
+                """).format(ctes, _combined_record_scores()), [*parameters, limit]
             # Keep the score from the matching document on its authorized row.
             # Only the remaining file matches need a separate score.
             joins.append(sql.SQL("LEFT JOIN metadata_scores extra USING (id)"))

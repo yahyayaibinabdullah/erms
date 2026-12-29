@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.58, 28 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.61, 29 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -996,6 +996,71 @@ different hierarchy. For an intermediate destination, map each unit to a termina
 Support explicit source-to-destination branch mappings. Do not infer a match from similar
 codes.
 
+In **Assign or move a group**, show the movement illustration and the Site.
+Keep **Operation**, **Source** and **Destination** in this order. Show the effect
+of the selected operation. Use **Move now**, **Change assigned location** and
+**Move and reassign** for the three modes in the table. Keep the scan labels.
+
+Start with the selected space as the source. Do not preselect a destination.
+Let the user select individual boxes and aggregations instead. Keep explicit
+grouping available. Show changes to the current selection before review.
+Offer a single terminal destination, contiguous recommendations in a selected
+area, explicit destinations per item and branch rules. A recommendation can
+start at the Site without a destination. Do not count the capacity of the same
+space twice. Discard obsolete mappings when the group or mode changes.
+Use a separate review. **Back** restores the draft. Require physical confirmation
+for **Move and reassign**. Do not require a reason for a routine move.
+
+Use the illustrated location browser for the source, destination, recommendation
+area and mappings. Keep the mode controls, search fields, breadcrumb path,
+paging controls and selection outside the scrolling results. Read up to five
+search results, six branches or twelve slot tiles per page. Apply submitted
+criteria to all pages. A new search starts at page one. Keep the selected
+address visible. Apply it only on **Use this space**. **Cancel** keeps the
+previous value. Support keyboard operation and both reading directions.
+
+Open **Search** without results. A Site limits the scope. The Site alone
+does not start a search. Require a name, code, address, space type or
+**Security level**. Match the selected level to the exact maximum security
+level of the space. Apply all submitted filters together. Do not send a
+search request when the user clears the filters.
+
+Include occupied and reserved spaces in source results. For destinations,
+check active ancestry, capacity, reservations and the applicable box rules
+before page selection. Exclude full spaces and reserved slots. Include a
+branch only if it contains a suitable destination. In **Browse spaces**,
+show unavailable terminal spaces for reference. Disable their selection.
+Check the full group again at review and confirmation.
+
+For a destination search, calculate availability once for each permitted
+terminal space. Include each applicable ancestor once. Keep the response
+target of three seconds. Test a Site with 78,524 spaces below it. Include
+a search with only a Site and a security level.
+
+Keep the interface available during a search. Prevent duplicate submissions.
+Cancel obsolete reads when the user closes the selector or changes the view.
+Stop a group selector statement after five seconds or at the shorter database
+limit. Use this limit only in the selector transaction. On timeout, keep the
+inputs, show a message and let the user retry. Do not apply a late result.
+
+For **Individual items**, use separate **Boxes** and **Aggregations** tabs.
+Require a box number, aggregation number or title for a text search. Permit
+part of the number or title. Alternatively, browse boxes by location or
+open **Browse by classification**. Show the classification schemes first.
+After selection, show the root classifications, then the children of the
+selected classification. At a terminal classification, show the eligible
+root aggregations. Let the user open a parent to see its child aggregations.
+Read only the selected branch. Show up to four schemes, six branches or
+five items per page. Keep selections across tabs, branches and pages.
+
+Show each item's number and locations. Show the medium for an aggregation
+and the capacity for a box if available. Selecting both does not create a
+packing instruction. Show the optional assignment step only when the
+selection contains both types. Use the operation to distinguish a physical
+move, a home reservation and a change to both. Remove related assignments
+when the user removes an item. Apply the selection to the draft only on
+**Use selection**. These steps do not change storage or custody.
+
 Preview the mode, items, counts, source and destination addresses, inherited effects,
 membership, reservations, and conflicts. Apply the movement reason rules. Check each affected unit, source and
 destination permissions, security, capacity, versions, and custody. A new destination must be
@@ -1104,6 +1169,10 @@ reason in user event history. Exclude the badge codes. A reprint does not issue 
 Keep existing labels valid. Omit the issue date if no issue event exists.
 
 ### 7.1 Inventory — SPM-07
+
+For each manifest, follow child aggregations from the applicable parents.
+Keep current and assigned locations separate. Do not scan all aggregations
+again for each level. Preserve the snapshot and all access checks.
 
 Start a direct-space or subtree inventory. Capture the expected manifest and its version from
 current physical placements. Exclude confirmed destroyed items. Scan the space and each
@@ -2293,6 +2362,16 @@ the name in the tooltip and accessible name. Use a square for occupied, a diamon
 for reserved and a circle for available. Show both marks if both claims apply.
 Page children in physical order, up to 24 per page. Page the holdings preview
 separately. Keep the selected space and page when the user returns from Details.
+
+At a terminal space, show counts and aligned **Box or aggregation**, **Occupied**
+and **Reserved** columns. Use the authorized Holdings pages in code order.
+Show up to five boxes and five aggregations at each page position. Keep paging
+until both lists end. Link the box code and aggregation number to their details.
+Show the aggregation title. Nest a row under a box only if its claims in this
+space identify that one visible box on the page. Otherwise show it separately
+with the permitted box references. A disclosure control hides or shows the
+nested rows. It must not open the box. Keep the selected space, page and
+disclosure state when a details dialog closes.
 
 On **Holdings**, show illustrated controls for **Boxes** and **Aggregations**.
 Include authorized items with a current or assigned location in the selected

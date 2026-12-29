@@ -165,3 +165,20 @@ def test_component_ranking_reuses_only_equivalent_scores(client, record):
             assert [(r["record"]["id"], r["score"]) for r in response.json()["items"]] == [
                 (record["id"], combined)
             ], term
+
+
+def test_combined_ranking_keeps_hits_without_chunks(client, record):
+    """A file name or the metadata alone can identify a visible record."""
+    from .test_application_settings import save
+    assert save(client, {'FULL_TEXT_SEARCH_ENABLED': True}).status_code == 200
+    _grant_phase3_privileges()
+    component = _upload(client, record, "onlyfilenameprobe.txt")
+    _publish_component(component, "temporaryprobe", configuration="pg_catalog.simple")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+        c.execute("DELETE FROM digital_component_search_chunks WHERE digital_component_id=%s", (component['id'],))
+    response = client.post("/api/v1/full-text-search", json={
+        "record_where": {"full_text": {"query": "onlyfilenameprobe.txt"}},
+        "result_types": ["records"],
+    })
+    assert response.status_code == 200, response.text
+    assert [(r['record']['id'], r['score']) for r in response.json()['items']] == [(record['id'], 0)]

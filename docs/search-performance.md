@@ -202,7 +202,11 @@ Join the numeric scores to the records after scoring. For combined searches,
 use the eligible record IDs and metadata scores together for the final ranking.
 Only the chosen path executes. This internal scan threshold does not cap results
 or skip candidates. Keep PostgreSQL statistics current. Retain shared numeric
-chunk scores, metadata scores and completed per-record score aggregates once per statement.
+chunk scores and calculate each record score once. In combined Global Search,
+use `UNION ALL` for the metadata contributions and permitted chunk scores.
+Group by record ID once. This removes the join from the record maxima back
+to the list of authorized records. Only Global Search uses this combination.
+Preserve the Advanced Search formula and the separate file-only path.
 An apparently single-use CTE can still be rescanned by a nested-loop join when
 row estimates are wrong. Verify actual scoring-node loop counts for selective
 AND/phrase queries as well as broad queries. Keep full vectors/text out of
@@ -221,10 +225,25 @@ to `waits-and-host-io.jsonl`. The monitor can miss short waits.
 See the [18 December comparison](verification/space-search-2026-12-18.md).
 
 `search_execution.py` disables JIT only during interactive search SQL and
-restores the caller's prior setting. `work_mem` remains unchanged: 8/12/16 MB
-experiments reduced spills without establishing a reliable complete-request
-benefit. Tests protect lower/higher memory settings, nesting, separate
-connections, Python errors, SQL rollback and transaction completion.
+restores the caller's prior setting. The November 8, 12 and 16 MB trials
+reduced temporary writes. They did not establish a consistent benefit for
+complete requests. Keep these results in the benchmark history.
+
+PostgreSQL controls `work_mem` for the whole request. Wathiq keeps the
+effective value, including the PostgreSQL default. See the
+[installation procedure](deployment.md#postgresql-working-memory).
+The [execution tests](../backend/services/api/tests/test_search_execution.py)
+cover nested use, separate connections, errors, rollback and connection reuse.
+Check that `work_mem`, `search_execution.work_mem` and
+`global_ranking_work_mem` agree in each benchmark report.
+
+The limit applies to each operation. Hash operations also use
+`hash_mem_multiplier`. Several operations can run at the same time in
+each session. Check peak memory with the planned number of active clients.
+Keep an explicit lower limit if the host has insufficient memory.
+PostgreSQL uses `shared_buffers` to cache database pages. An increase in
+that setting does not raise the memory limit for a sort or hash table.
+See [PostgreSQL memory settings](https://www.postgresql.org/docs/18/runtime-config-resource.html).
 
 For future memory experiments, the optional `--probe-concurrency` diagnostic
 runs after the HTTP gate. It compares two simultaneous complete ranking
@@ -267,6 +286,86 @@ In the paired Linux cold-cache test with two readers, zero improved throughput f
 The production-path verification passed 230 regressions, all 1,524 standard responses and all 428 larger-text responses. [Verification report](verification/aggregation-record-types-phase-0.md#verification-of-the-application-ranking-override-19-november)
 
 **Reverification.** Run both large-data gates on the ordinary application path with no ranking override argument. Compare whole responses and the complete rankings against the independent oracle. For an A/B experiment, `--ranking-io-concurrency 16` in the disposable larger-text runner selects the asynchronous control. Both arms use the same setting and restoration implementation. Retest on a new PostgreSQL version or materially different storage and concurrency before extending or removing the exception. [PostgreSQL I/O setting](https://www.postgresql.org/docs/18/runtime-config-resource.html#GUC-EFFECTIVE-IO-CONCURRENCY)
+
+## Paired Global Search ranking check
+
+Both search runners accept `--ranking-baseline DIRECTORY`. Use this option
+only with trusted Python code. The test imports three files from that
+directory. Copy `search.py`, `search_execution.py` and `dashboard_visibility.py`
+from the earlier API before the change. For the revision 0.51 comparison,
+the three files match commit `6e665472`. Keep all other code the same.
+Check the file hashes in `before-hashes.json` against the previous run.
+
+Run each gate on its own private server. Use new output directories.
+Start the second gate after the first server stops. The examples supply
+`--work-mem-mb 16` to the private server for this test only.
+Omit this option to keep the server default. Do not use `PGOPTIONS` for
+this test. The API pool supplies its own connection options for UTC.
+The comparison checks that the API pool and the connection that collects
+plans have the same `work_mem`.
+
+```sh
+export PYTHONPATH=.
+python_api=backend/services/api/.venv/bin/python
+run=$(mktemp -d /tmp/wathiq-paired-XXXXXXXX)
+mkdir "$run/original"
+for module in search search_execution dashboard_visibility
+do
+    git show "6e665472:backend/services/api/$module.py" > "$run/original/$module.py"
+done
+env -u PGOPTIONS "$python_api" tools/isolated_postgres.py --work-mem-mb 16 \
+    "$run/search.log" tools/check_search_performance.py \
+    --output "$run/search" --repeats 3 --ranking-baseline "$run/original"
+env -u PGOPTIONS "$python_api" tools/isolated_postgres.py --work-mem-mb 16 \
+    "$run/large.log" tools/check_large_text_search_performance.py \
+    --output "$run/large" --repeats 3 --sample-waits-and-io --capture-ranking-plans \
+    --ranking-baseline "$run/original"
+```
+
+The [comparison](../tools/compare_ranking_revisions.py) runs after the
+normal checks. It uses the same API process, data, reader account and
+query for both SQL versions. Both versions use the same memory setting.
+Each version runs first in four of the eight rounds in each series.
+The second series uses two independent login sessions in parallel.
+Each request starts a new result list and shows 25 items.
+
+Check `paired-http.json` for all 48 response times, host load, database
+CPU time and peak sampled resident memory per backend. Shared pages
+can occur in several processes. Do not add these figures to estimate
+private memory. Compare `paired-*-plan.json` for actual rows, loops,
+settings and temporary blocks. Each variant must return identical page
+details, totals, all 1,000 saved hits and the same extra row.
+
+The large-text gate uses a local HTTP server. The paired test uses the
+API test client for both versions. Compare times within each test.
+The optional `--capture-ranking-plans` flag adds `auto_explain` to the
+large-text gate. The paired test collects its plans after the timers stop.
+See the [equal memory comparison](verification/ranking-rerun-2026-12-29.md)
+and the [earlier four variants](verification/ranking-revision-2026-12-29.md).
+Report all responses above three seconds separately from the main gate.
+
+## Diagnostic comparison of file scores
+
+For the full search gate and the large-text gate, use the optional
+`--compare-file-scores` flag to run a separate SQL comparison after the
+response measurements. Use each runner with a new output directory and
+a separate disposable database. Run the two tests in sequence.
+
+The [comparison](../tools/compare_broad_ranking.py) uses the captured
+combined Global Search statement for `common OR universal`. It compares
+the application query with a query that groups numeric chunk scores by
+file before the join. The alternative retains the materialized score
+boundary. Both queries use the same access rules, ranking I/O setting
+and transaction limits. The test compares all 1,001 returned rows.
+It alternates the order for four rounds. First it uses one session.
+Then it starts two sessions for the same permitted reader together.
+
+Read `ranking-comparison.json` for elapsed time, database CPU and host
+load. Compare `ranking-current-plan.json` with `ranking-per_file-plan.json`
+for rows, loops and temporary data. Read the response failures separately.
+The ordinary and saved combined searches also record `cache_sql` and
+`stages` in the tab cache results. These intervals overlap. Do not add
+the SQL time to the stage time. See the [results](verification/broad-ranking-2026-12-29.md).
 
 ## Required repeatable gate
 

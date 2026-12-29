@@ -317,6 +317,25 @@ a transaction pooler, budget its actual maximum PostgreSQL server connections
 instead of counting each application-to-pooler connection as a server connection;
 then add the dedicated listeners and other direct clients separately.
 
+### PostgreSQL working memory
+
+Wathiq uses the effective PostgreSQL `work_mem` setting for each connection.
+Select a value for each installation. Allow for simultaneous queries, sort
+and hash operations, parallel workers and `hash_mem_multiplier`.
+Check memory use and response times at peak load.
+See [PostgreSQL memory settings](https://www.postgresql.org/docs/18/runtime-config-resource.html#GUC-WORK-MEM).
+
+1. Connect to the target server as an administrator. Run `SHOW config_file;`
+   to find the active configuration file.
+2. Set `work_mem` in that file. Remove the initial `#` if present.
+   This value is the default for all databases in the cluster.
+3. Check all pending changes. Run `SELECT pg_reload_conf();` to reload
+   the configuration. A change to `work_mem` does not require a restart.
+4. Open a new connection to the application database with the application
+   role. Run `SHOW work_mem;` to check the effective value. Check for
+   settings in `postgresql.auto.conf`, the database, the role and the
+   connection if the value differs.
+
 ### Relate the budget to concurrent users
 
 There is no fixed conversion from concurrent users to PostgreSQL connections.
@@ -1491,6 +1510,16 @@ It does not resend notices. Check that each Site has a request manager
 with access to the applicable aggregations. Use the
 [Staff queue](physical-space-operations.md#find-an-extension-request)
 to find proposals that were pending before the upgrade.
+
+### Group selectors and inventory, revision 1.61
+
+On an existing database, apply [migration 170](../database/migrations/170_physical_claim_children.sql)
+after 169. The transaction replaces one function. It does not rewrite
+data or create an index. If the lock wait exceeds five seconds, retry
+after the conflicting operation ends. Use the current schema and baseline
+for a new database. Deploy and restart the API and WebUI. Synchronize the
+catalogue. Use the missing-only Arabic seed for the new timeout draft.
+See the [release checks](physical-space-release.md#space-performance-check-after-each-change).
 
 ### Physical request notification events
 

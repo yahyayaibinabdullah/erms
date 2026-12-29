@@ -4,8 +4,9 @@ from uuid import uuid4
 
 from nicegui import ui
 
+from . import physical_location_views as view
 from .api_client import ApiError
-from .physical_location_controls import location_control, display_location
+from .physical_location_controls import display_location
 from .physical_space_messages import space_text as t
 
 BASE = "/api/v1/physical-spaces"
@@ -58,43 +59,58 @@ def box_picker(browser, label, *, unplaced=False):
     return selected
 
 
+def _review_location(data, side, *, highlight=False):
+    address = data.get(side + "_address")
+    with ui.column().classes("min-w-0 gap-0 " + ("text-primary font-semibold" if highlight else "")):
+        view.technical(display_location(address) or "—").classes("text-xs")
+        if data.get(side + "_box_code"):
+            view.technical(data[side + "_box_code"]).classes("text-xs text-slate-600")
+
+
 def show_review(result):
-    ui.label(t("changed_items")+" · "+str(result["count"])).classes("font-semibold")
-    for item in result["items"]:
-        with ui.card().props("flat bordered").classes("w-full gap-1"):
-            ui.label(item["code"]).props("dir=ltr").classes("font-mono")
-            for side,label in (("current","current_claim"),("assigned","home_claim")):
-                with ui.row().classes("items-center"):
-                    ui.label(t(label))
-                    for idx,state in enumerate(("before","after")):
-                        if idx:
-                            ui.label("→").props("aria-hidden=true")
-                        data = item[state]
-                        ui.label(display_location(data.get(side+"_address")) or "—").props("dir=ltr")
-                        if data.get(side+"_box_code"):
-                            ui.label(data[side+"_box_code"]).props("dir=ltr")
-            if item.get("inherited_count"):
-                ui.label(t("affected_locations")+" · "+str(item["inherited_count"]))
-                for row in item["inherited"]:
-                    ui.label(row["number"]+" · "+row["title"])
-    for space in result.get("spaces",[]):
-        with ui.card().props("flat bordered").classes("w-full gap-1"):
-            ui.label(space["address"]).props("dir=ltr").classes("font-mono")
-            for key in ("occupied","reserved","available"):
-                before,after=space["before"][key],space["after"][key]
-                if before is not None and after is not None:
-                    with ui.row():
-                        ui.label(t(key))
-                        ui.label(f"{before} → {after}").props("dir=ltr")
+    """Compare current and assigned locations. Keep the same column order for all items."""
+    from .physical_space_capacity import swatch
+
+    ui.label(t("changed_items") + " · " + str(result["count"])).classes("font-bold")
+    with ui.column().classes("w-full gap-0 rounded-lg border border-slate-200 divide-y divide-slate-200"):
+        for item in result["items"]:
+            with ui.column().classes("w-full gap-1.5 p-3"):
+                with view.action_row().classes("items-center gap-2"):
+                    ui.icon("inventory_2" if item["kind"] == "box" else "folder", color="primary", size="20px")
+                    view.technical(item["code"]).classes("font-bold")
+                for side, label in (("current", "current_claim"), ("assigned", "home_claim")):
+                    with ui.grid().classes(
+                            "w-full grid-cols-[1fr_auto_1fr] sm:grid-cols-[8rem_1fr_auto_1fr] gap-2 items-center"):
+                        ui.label(t(label)).classes("max-sm:col-span-3 text-xs text-slate-600")
+                        _review_location(item["before"], side)
+                        ui.icon("arrow_forward", size="16px").classes("rtl:-scale-x-100 text-slate-400")
+                        changed = any(item["before"].get(side + field) != item["after"].get(side + field)
+                                      for field in ("_address", "_box_code"))
+                        _review_location(item["after"], side, highlight=changed)
+                if item.get("inherited_count"):
+                    with ui.expansion(t("affected_locations") + " · " + str(item["inherited_count"]),
+                                      icon="account_tree").props("dense").classes("w-full text-sm bg-slate-50 rounded-md"):
+                        for row in item["inherited"]:
+                            with view.action_row().classes("items-center gap-2"):
+                                view.technical(row["number"])
+                                ui.label(row["title"]).props("dir=auto")
+    for space in result.get("spaces", []):
+        with ui.column().classes(view.GROUP + " bg-slate-50"):
+            view.technical(space["address"]).classes("font-semibold text-sm")
+            with view.action_row().classes(view.LINE + " justify-between"):
+                for claim in ("occupied", "reserved", "available"):
+                    before, after = space["before"][claim], space["after"][claim]
+                    if before is not None and after is not None:
+                        with view.action_row().classes("gap-1.5 items-center text-xs"):
+                            swatch(claim)
+                            ui.label(t(claim))
+                            view.technical(f"{before} → {after}")
 
 
-def confirmation(browser, dialog, base, review_path, confirm_path, body, revision, on_done=None, *, mode=None, replacement=False):
+def confirmation(browser, dialog, base, review_path, confirm_path, body, revision, on_done=None, *, replacement=False):
     reason = ui.textarea(t("move_reason") + (" *" if replacement else "")).props("outlined").classes("w-full")
     if replacement:
         reason.props("aria-required=true")
-    elif mode is not None:
-        reason.bind_visibility_from(mode, "value", backward=lambda value: value in ("home", "relocate"))
-        mode.on_value_change(lambda: reason.set_value(""))
     else:
         reason.set_visibility(False)
     feedback = ui.label().classes("text-negative")
@@ -164,149 +180,10 @@ def replacement(browser,box,detail,revision):
     dialog.open()
 
 
-def bulk_dialog(browser,node,revision):
-    selected, grouping, edits, branches = {}, {}, {}, []
-    review_state = {"recommendation":None}
-    def pick(label, *, initial=False, branch=False):
-        return location_control(browser.api,t(label),side="current",unit=False,bulk=True,branches=branch,
-            value=node["id"] if initial else None,display=node["full_address"] if initial else None,error_text=browser.error_text)
+def bulk_dialog(browser, node, revision):
+    from .physical_bulk_form import BulkAssignment
 
-    with ui.dialog() as dialog, ui.card().props("data-bulk-assignment").classes("w-[760px] max-w-full"):
-        ui.label(t("bulk_assignment")).classes("text-lg font-semibold")
-        mode=ui.select({k:t(k) for k in ("move","home","relocate")},value="move",label=t("bulk_mode")).props("outlined")
-        selection_mode=ui.radio({"source":t("bulk_source"),"items":t("select_items")},value="source").props("inline")
-        with ui.column().classes("w-full").bind_visibility_from(selection_mode,"value",backward=lambda v:v=="source"):
-            source=pick("bulk_source",initial=True,branch=True)
-            subtree=ui.checkbox(t("include_descendants"),value=True)
-            match=ui.select({k:t(v) for k,v in (("current","current_claim"),("assigned","home_claim"),("both","both_claims"))},
-                            label=t("source_matches"),value="current").props("outlined")
-        with ui.column().classes("w-full").bind_visibility_from(selection_mode,"value",backward=lambda v:v=="items"):
-            item=ui.select({},label=t("choose_item"),with_input=True).props("outlined").classes("w-full")
-            browser.bind_selector(item,"aggregations",("aggregation_number","title"),("aggregation_number","title"))
-            container=box_picker(browser,t("choose_box"))
-            picked=ui.column()
-            def draw_picks():
-                picked.clear()
-                with picked:
-                    for key,code in selected.items():
-                        with ui.row():
-                            ui.label(code)
-                            if key[0]=="aggregation" and key[1] in grouping:
-                                ui.label(selected["box",grouping[key[1]]])
-                            ui.button(icon="close",on_click=partial(remove,key)).props("flat round").tooltip(t("delete"))
-            def remove(key):
-                selected.pop(key,None)
-                if key[0]=="aggregation":
-                    grouping.pop(key[1],None)
-                else:
-                    for k in list(grouping):
-                        if grouping[k]==key[1]:
-                            del grouping[k]
-                draw_picks()
-            def add(group=False):
-                if group and not (item.value and container.value):
-                    ui.notify(t("select_item_box"))
-                    return
-                for kind,field in (("aggregation",item),("box",container)):
-                    if field.value:
-                        selected[kind,field.value]=str(field.options[field.value])
-                if group:
-                    grouping[item.value]=container.value
-                draw_picks()
-            ui.button(t("add_selected"),on_click=lambda:add())
-            ui.button(t("group_in_box"),on_click=partial(add,True))
-        def group_body():
-            if selection_mode.value=="source":
-                return dict(items=[],source_id=source.value,subtree=subtree.value,match=match.value,mode=mode.value)
-            return dict(items=[dict(kind=k,id=i) for k,i in selected],mode=mode.value,grouping=dict(grouping))
-        dest=location_control(browser.api,t("bulk_destination"),side="current",unit=False,bulk=True,branches=True,
-            value=node["site_id"],display="/".join(node["full_address"].split("/")[:2]),error_text=browser.error_text)
-        with ui.expansion(t("branch_mapping"),icon="account_tree").classes("w-full"):
-            origin_branch=pick("bulk_source",branch=True)
-            target_branch=pick("bulk_destination",branch=True)
-            branch_rows=ui.column()
-            def add_branch():
-                if origin_branch.value and target_branch.value:
-                    rule={"source_id":origin_branch.value,"destination_id":target_branch.value}
-                    branches.append(rule)
-                    with branch_rows, ui.row() as line:
-                        ui.label(origin_branch.options[origin_branch.value]+" → "+target_branch.options[target_branch.value]).props("dir=ltr")
-                        def remove_rule():
-                            branches.remove(rule)
-                            line.delete()
-                        ui.button(icon="close",on_click=remove_rule).props("flat round").tooltip(t("delete"))
-            ui.button(t("add_mapping"),on_click=add_branch)
-        mappings=ui.column().classes("w-full")
-        feedback=ui.label().classes("text-negative")
-        def render_mappings(items):
-            edits.clear()
-            mappings.clear()
-            with mappings:
-                for row in items:
-                    with ui.card().props("flat bordered").classes("w-full"):
-                        ui.label(row["code"] if "code" in row else str(row["id"])).props("dir=ltr")
-                        for side in ("current","assigned"):
-                            if row.get(side+"_address"):
-                                ui.label(display_location(row[side+"_address"])).props("dir=ltr")
-                        if "required" in row:
-                            ui.label(t("capacity_needed")+" · "+str(row["required"])+" / "+str(row["capacity"]))
-                        field=location_control(browser.api,t("bulk_destination"),side="current",unit=False,bulk=True,
-                            value=row.get("destination_id"),display=row.get("address"),error_text=browser.error_text)
-                        edits[row["kind"],row["id"]]=field
-        async def map_items():
-            submitted=group_body()
-            try:
-                rows=await browser.api.request("POST",BASE+"/bulk/selection",json=submitted)
-            except ApiError as error:
-                feedback.set_text(browser.error_text(error))
-                return
-            if dialog.value and submitted==group_body():
-                review_state["recommendation"]=None
-                feedback.set_text("")
-                render_mappings(rows["items"])
-        ui.button(t("map_items"),on_click=map_items)
-        results=ui.column().classes("w-full")
-        async def recommend(page=0):
-            scope_id=dest.value
-            if not scope_id:
-                feedback.set_text(t("choose_scope"))
-                return
-            submitted=group_body()
-            try:
-                response=await browser.api.request("POST",f"{BASE}/nodes/{scope_id}/recommendations",
-                    json=submitted,params={"limit":5,"offset":page*5})
-            except ApiError as error:
-                feedback.set_text(browser.error_text(error))
-                return
-            if not dialog.value or scope_id!=dest.value or submitted!=group_body():
-                return
-            feedback.set_text("")
-            results.clear()
-            def apply(run):
-                render_mappings(run["mappings"])
-                review_state["recommendation"]=scope_id
-            with results:
-                if not response["items"]:
-                    ui.label(t("no_run"))
-                for run in response["items"]:
-                    label=" · ".join(dict.fromkeys(r["address"] for r in run["mappings"]))
-                    ui.button(label,on_click=partial(apply,run)).props("flat no-caps dir=ltr")
-                browser.pager(page,response["has_more"],recommend)
-        ui.button(t("recommend_run"),icon="view_week",on_click=recommend)
-        physical=ui.checkbox(t("physical_confirmation"))
-        physical.bind_visibility_from(mode,"value",backward=lambda v:v=="relocate")
-        def body():
-            rules=list(branches)
-            maps=[dict(kind=kind,id=k,destination_id=f.value or dest.value) for (kind,k),f in edits.items() if f.value or dest.value]
-            if not maps and not rules and dest.value:
-                if selection_mode.value=="source" and source.value:
-                    rules.append(dict(source_id=source.value,destination_id=dest.value))
-                elif selection_mode.value=="items":
-                    maps=[dict(kind=kind,id=k,destination_id=dest.value) for kind,k in selected]
-            return {**group_body(),"mappings":maps,"branches":rules,"recommendation_scope":review_state["recommendation"],
-                    "physical_confirmed":physical.value}
-        confirmation(browser,dialog,BASE+"/bulk","/preview","/confirm",body,revision,mode=mode)
-    dialog.open()
+    BulkAssignment(browser, node, revision).open()
 
 
 def assign_waiting(browser, node, revision):
@@ -351,8 +228,12 @@ def assign_waiting(browser, node, revision):
             page_controls(page, data["total"], load, 5)
 
     def advanced():
+        if not dialog.value or not browser.current(revision):
+            return
+        # Keep the full form outside the dialog that closes.
+        with dialog.parent_slot:
+            bulk_dialog(browser, node, revision)
         dialog.close()
-        bulk_dialog(browser, node, revision)
 
     async def propose():
         if not selected or not browser.current(revision) or not review.enabled:
@@ -415,4 +296,5 @@ def assign_waiting(browser, node, revision):
             review = ui.button(t("holdings_review"), on_click=propose).props("unelevated no-caps")
             review.disable()
     dialog.on("show", load)
+    dialog.on("hide", dialog.delete)
     dialog.open()

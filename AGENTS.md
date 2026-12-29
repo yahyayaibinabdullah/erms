@@ -122,6 +122,30 @@ documentation, and code comments.
 - Report database creation and cleanup failures; do not silently leave test
   databases behind.
 
+## Independent SQL review
+
+- Before you write SQL, identify the expected data volume, access rules,
+  result order and work limit. Consider empty, selective and broad inputs.
+  Check how often each table, function and recursive step can run.
+- A different agent must review **all new or changed SQL** for correctness
+  and efficiency before you mark the work complete. This includes SQL in
+  application code, generated statements, schema definitions, migrations,
+  scripts, test fixtures and diagnostics. Give the reviewer the requirements,
+  SQL, test results and relevant execution plans. Self-review is insufficient.
+- For queries, use representative data and worst-case data. Inspect actual
+  rows, loops, rows removed, index use, buffers and temporary I/O with
+  `EXPLAIN (ANALYZE, BUFFERS)` where applicable. Use disposable databases
+  for tests. Check repeated scans, row estimates, join growth, repeated
+  authorization checks and work before pagination. Justify necessary scans.
+  A small result, a fast small test or an available index is insufficient.
+- Check correctness, permissions, concurrency and transaction boundaries.
+  For DDL and migrations, also check locks, rewrites, data preservation
+  and agreement between fresh installations and upgrades.
+- Resolve findings. Repeat the affected tests and have the other agent
+  review the final SQL. Record the review, evidence and disposition of
+  findings in the handoff. If independent review is unavailable, report
+  the outstanding review and leave the SQL work incomplete.
+
 ## Search and filtering performance
 
 - Limit changes to search code to those required by the feature the user has

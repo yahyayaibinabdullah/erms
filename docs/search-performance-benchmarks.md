@@ -1,5 +1,25 @@
 # Search performance benchmarks and acceptance — 14 November 2026
 
+## Revision 0.51, 29 December 2026
+
+See the [ranking comparison at the same memory setting](verification/ranking-rerun-2026-12-29.md).
+PostgreSQL supplied 16 MB per operation for both SQL versions in this test.
+Wathiq keeps the effective memory setting for each installation.
+
+## Revision 0.50, 29 December 2026
+
+See the [ranking and memory checks](verification/ranking-revision-2026-12-29.md)
+for the two search gates. The comparison changes SQL and working memory
+independently on each database. A separate check changes the shared
+buffer pool on a private server. Keep the previous results below.
+
+## Broad ranking, 29 December 2026
+
+See the [paired comparison](verification/broad-ranking-2026-12-29.md)
+for first pages, cached pages, permission checks and the effect of grouping
+scores by file. Each gate retains the response times above three seconds.
+The application ranking and response limit did not change.
+
 ## Combined search and location filters, 28 December 2026
 
 See the [verification record](verification/bounded-reads-2026-12-28.md)

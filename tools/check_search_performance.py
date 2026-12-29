@@ -190,7 +190,8 @@ def oracle(c, query, sources, maximum_id=None, kind=None, order_by_id=False):
     return rows
 
 
-def exercise(output, repeats, *, type_text=False, code_generators=False, upgraded_reader_check=None):
+def exercise(output, repeats, *, type_text=False, code_generators=False, upgraded_reader_check=None,
+             compare_file_scores=False, ranking_baseline=None):
     """The populated-upgrade rehearsal reuses the three broad cases and the reader session."""
     from fastapi.testclient import TestClient
     from backend.services.api.main import app
@@ -364,6 +365,13 @@ def exercise(output, repeats, *, type_text=False, code_generators=False, upgrade
             definitions = seed_code_order(c, output)
             failures.extend(exercise_code_order(client, c, output, repeats, definitions))
             (output/'results.json').write_text(json.dumps({'results':results,'failures':failures},indent=2))
+        if ranking_baseline:
+            from tools.compare_ranking_revisions import compare as compare_revisions
+            compare_revisions(output, os.environ['DATABASE_URL'], ranking_baseline, client)
+        if compare_file_scores:
+            from tools.compare_broad_ranking import compare
+            stmt, args = plans['_rank_global_search']
+            compare(output, os.environ['DATABASE_URL'], stmt.as_string(c), args)
         assert not failures, f'{len(failures)} responses exceeded their time limit; see {output}/results.json'
 
 
@@ -371,6 +379,10 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output',type=Path,default=ROOT/'.runtime'/'search-performance'/uuid4().hex)
     parser.add_argument('--repeats',type=int,default=3)
+    parser.add_argument('--ranking-baseline', type=Path,
+                        help='Load trusted earlier API modules for the paired Global Search check')
+    parser.add_argument('--compare-file-scores', action='store_true',
+                        help='After the search gate, compare broad ranking with per-file grouping')
     parser.add_argument('--read-contention', action='store_true',
                         help='Compare search or box recommendations with zero and four competing readers')
     parser.add_argument('--controlled', action='store_true',
@@ -406,6 +418,9 @@ def main():
     parser.add_argument('--role-profiles-only', action='store_true',
                         help='Measure the Profile selector on the large document fixture')
     args=parser.parse_args()
+    if (args.compare_file_scores or args.ranking_baseline) and (args.controlled or args.read_contention or
+                                     any(v for k, v in vars(args).items() if k.endswith('_only'))):
+        parser.error('Ranking comparisons require the full search workload')
     if args.controlled and args.read_contention:
         parser.error('Select one controlled workload')
     if args.retain_test_approvers and (not args.space_tree_only or args.advance_booking_workers or args.controlled or args.read_contention):
@@ -453,6 +468,7 @@ def main():
         parser.error('mailbox-page-size must be between 1 and 50')
     args.output.mkdir(parents=True,exist_ok=False)
     source_hashes = {name: hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in (
+        'tools/compare_broad_ranking.py', 'tools/compare_ranking_revisions.py',
         'tools/controlled_performance.py', 'tools/read_performance.py',
         'tools/check_search_performance.py', 'tools/audit_search_performance.py', 'backend/services/api/search.py',
         'backend/services/api/type_search.py', 'backend/services/api/saved_searches.py',
@@ -538,9 +554,11 @@ def main():
                 seed_mailboxes(c)
             assert c.execute('SELECT count(*) AS n FROM aggregations').fetchone()['n']>50000
             assert c.execute('SELECT count(*) AS n FROM records').fetchone()['n']>150000
-            from backend.services.api.search_execution import search_sql_execution
+            from backend.services.api.search_execution import global_ranking_io, search_sql_execution
             with search_sql_execution(c):
                 search_settings=c.execute("SELECT current_setting('jit') AS jit,current_setting('work_mem') AS work_mem").fetchone()
+                with global_ranking_io(c):
+                    ranking_memory=c.execute('SHOW work_mem').fetchone()['work_mem']
             (args.output/'environment.json').write_text(json.dumps({
                 'database':name,'postgres':c.execute('SELECT version() AS v').fetchone()['v'],
                 'platform':platform.platform(),'aggregations':AGGREGATIONS,'records':RECORDS,
@@ -566,8 +584,11 @@ def main():
                 'audit_trail':args.audit_only,
                 'mailbox_rows_per_folder':2400 if args.mailbox_only else None,
                 'source_sha256':source_hashes,
+                'compare_file_scores':args.compare_file_scores,
                 'storage_experiment':inspect(c, args.vector_storage),
                 'work_mem':c.execute('SHOW work_mem').fetchone()['work_mem'],
+                'shared_buffers':c.execute('SHOW shared_buffers').fetchone()['shared_buffers'],
+                'global_ranking_work_mem':ranking_memory,
                 'search_execution':search_settings,
                 'jit_default':c.execute('SHOW jit').fetchone()['jit'],
                 'jit_available':c.execute('SELECT pg_jit_available() AS value').fetchone()['value'],
@@ -632,7 +653,9 @@ def main():
             else:
                 from tools.search_benchmark_support import sample_waits_and_io
                 with sample_waits_and_io(buffered, url):
-                    exercise(buffered,args.repeats,type_text=args.type_text,code_generators=args.code_generators)
+                    exercise(buffered,args.repeats,type_text=args.type_text,code_generators=args.code_generators,
+                             compare_file_scores=args.compare_file_scores,
+                             ranking_baseline=args.ranking_baseline)
         finally:
             buffered.flush()
     except BaseException as error:

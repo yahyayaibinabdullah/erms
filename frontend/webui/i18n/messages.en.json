@@ -38348,20 +38348,6 @@
     "is_html": false
   },
   {
-    "message_key": "spaces.ui.add_selected",
-    "context_group": "spaces.ui",
-    "default_text": "Add selected items",
-    "semantic_meaning": "Physical storage. Add selected items",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Add selected items",
-    "is_html": false
-  },
-  {
     "message_key": "spaces.ui.add_type",
     "context_group": "spaces.ui",
     "default_text": "Add {kind}",
@@ -38732,6 +38718,90 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_accept",
+    "context_group": "spaces.ui",
+    "default_text": "Use selection",
+    "semantic_meaning": "Apply the selection to the draft.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use selection",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_aggregation_location",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregation and location",
+    "semantic_meaning": "Aggregation details.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregation and location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_aggregation_query",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregation number or title",
+    "semantic_meaning": "Search for aggregations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregation number or title",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_apply_links",
+    "context_group": "spaces.ui",
+    "default_text": "Use assignments",
+    "semantic_meaning": "Apply links to the draft.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use assignments",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_area",
+    "context_group": "spaces.ui",
+    "default_text": "Search area",
+    "semantic_meaning": "Select the Site or branch for contiguous spaces.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search area",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_assigned",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned",
+    "semantic_meaning": "Assigned location.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_assignment",
     "context_group": "spaces.ui",
     "default_text": "Assign or move a group",
@@ -38743,6 +38813,204 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Assign or move a group",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_box_location",
+    "context_group": "spaces.ui",
+    "default_text": "Box and location",
+    "semantic_meaning": "Box details.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box and location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_box_query",
+    "context_group": "spaces.ui",
+    "default_text": "Box number",
+    "semantic_meaning": "Search by number.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box number",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_branches",
+    "context_group": "spaces.ui",
+    "default_text": "Map branches",
+    "semantic_meaning": "Specify pairs of source and destination branches.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Map branches",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_browse_site",
+    "context_group": "spaces.ui",
+    "default_text": "Browse this Site",
+    "semantic_meaning": "Open the hierarchy.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse this Site",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_by_class",
+    "context_group": "spaces.ui",
+    "default_text": "Browse by classification",
+    "semantic_meaning": "Browse aggregations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse by classification",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_by_place",
+    "context_group": "spaces.ui",
+    "default_text": "Browse by location",
+    "semantic_meaning": "Browse boxes.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Browse by location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_cancel",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel",
+    "semantic_meaning": "Discard the current draft and close the dialog.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancel",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_change",
+    "context_group": "spaces.ui",
+    "default_text": "Change",
+    "semantic_meaning": "Change the selected space.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_children",
+    "context_group": "spaces.ui",
+    "default_text": "Child classifications",
+    "semantic_meaning": "Next level in the scheme.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Child classifications",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Select a space",
+    "semantic_meaning": "Prompt the user to select a space.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_classifications",
+    "context_group": "spaces.ui",
+    "default_text": "Classifications",
+    "semantic_meaning": "Top level in the scheme.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Classifications",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_collapse",
+    "context_group": "spaces.ui",
+    "default_text": "Hide contents of {code}",
+    "semantic_meaning": "Collapse visible rows for this box.",
+    "common_locations": [
+      "Physical spaces · Immediate contents"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "code": "text"
+    },
+    "rendered_example": "Hide contents of BX000004",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_content",
+    "context_group": "spaces.ui",
+    "default_text": "Box or aggregation",
+    "semantic_meaning": "Identify the immediate contents of a space.",
+    "common_locations": [
+      "Physical spaces · Immediate contents"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Box or aggregation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_current",
+    "context_group": "spaces.ui",
+    "default_text": "Current",
+    "semantic_meaning": "Current location.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Current",
     "is_html": false
   },
   {
@@ -38760,6 +39028,388 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_destination_browse",
+    "context_group": "spaces.ui",
+    "default_text": "You can see unavailable spaces but you cannot select them.",
+    "semantic_meaning": "Explain disabled destinations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "You can see unavailable spaces but you cannot select them.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_destination_search",
+    "context_group": "spaces.ui",
+    "default_text": "Search excludes full spaces and reserved slots.",
+    "semantic_meaning": "Explain the destination filter.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search excludes full spaces and reserved slots.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_expand",
+    "context_group": "spaces.ui",
+    "default_text": "Show contents of {code}",
+    "semantic_meaning": "Expand visible rows for this box.",
+    "common_locations": [
+      "Physical spaces · Immediate contents"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "code": "text"
+    },
+    "rendered_example": "Show contents of BX000004",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_filter_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a name, code or address, or select a space type or security level.",
+    "semantic_meaning": "Supply a search filter.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter a name, code or address, or select a space type or security level.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_find_aggregation",
+    "context_group": "spaces.ui",
+    "default_text": "Find aggregations",
+    "semantic_meaning": "Start an aggregation search.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Find aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_find_box",
+    "context_group": "spaces.ui",
+    "default_text": "Find boxes",
+    "semantic_meaning": "Start a box search.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Find boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_find_space",
+    "context_group": "spaces.ui",
+    "default_text": "Find a space",
+    "semantic_meaning": "Empty search.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Find a space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_aggregation",
+    "context_group": "spaces.ui",
+    "default_text": "Enter all or part of an aggregation number or title.",
+    "semantic_meaning": "Specify a number or title.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter all or part of an aggregation number or title.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_box",
+    "context_group": "spaces.ui",
+    "default_text": "Enter all or part of a box number.",
+    "semantic_meaning": "Specify a box number.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Enter all or part of a box number.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_home",
+    "context_group": "spaces.ui",
+    "default_text": "Update the assigned location. Leave the items where they are.",
+    "semantic_meaning": "Explain reassignment without movement.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Update the assigned location. Leave the items where they are.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_move",
+    "context_group": "spaces.ui",
+    "default_text": "Update the current location. Keep the assigned location.",
+    "semantic_meaning": "Explain movement without reassignment.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Update the current location. Keep the assigned location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_hint_relocate",
+    "context_group": "spaces.ui",
+    "default_text": "Update both the current and assigned locations.",
+    "semantic_meaning": "Explain permanent relocation.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Update both the current and assigned locations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_home",
+    "context_group": "spaces.ui",
+    "default_text": "Change assigned location",
+    "semantic_meaning": "Change only the assigned location.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change assigned location",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_in_use",
+    "context_group": "spaces.ui",
+    "default_text": "In use",
+    "semantic_meaning": "A box contains items.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "In use",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_individual",
+    "context_group": "spaces.ui",
+    "default_text": "Individual items",
+    "semantic_meaning": "Choose individual boxes or aggregations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Individual items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_level",
+    "context_group": "spaces.ui",
+    "default_text": "Security level",
+    "semantic_meaning": "Match the maximum security level of a space.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Security level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_limit",
+    "context_group": "spaces.ui",
+    "default_text": "Select up to 100 items.",
+    "semantic_meaning": "Limit for explicit selection.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select up to 100 items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_link",
+    "context_group": "spaces.ui",
+    "default_text": "Assign aggregations to boxes",
+    "semantic_meaning": "Plan box contents.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign aggregations to boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_link_hint_home",
+    "context_group": "spaces.ui",
+    "default_text": "Reserve a place in a box without moving the aggregation.",
+    "semantic_meaning": "Change the assigned box only.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reserve a place in a box without moving the aggregation.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_link_hint_move",
+    "context_group": "spaces.ui",
+    "default_text": "Select a box for each aggregation that you want to pack.",
+    "semantic_meaning": "Move into the selected box.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a box for each aggregation that you want to pack.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_link_hint_relocate",
+    "context_group": "spaces.ui",
+    "default_text": "Pack the aggregation and assign the same box as its home.",
+    "semantic_meaning": "Change both boxes.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack the aggregation and assign the same box as its home.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_link_home",
+    "context_group": "spaces.ui",
+    "default_text": "Assign home boxes",
+    "semantic_meaning": "Set the assigned box.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assign home boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_links",
+    "context_group": "spaces.ui",
+    "default_text": "Box assignments · {count}",
+    "semantic_meaning": "Count of links in the draft.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "text"
+    },
+    "rendered_example": "Box assignments · 3",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_locations",
+    "context_group": "spaces.ui",
+    "default_text": "Locations",
+    "semantic_meaning": "Box locations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Locations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_lookup",
+    "context_group": "spaces.ui",
+    "default_text": "Name, code or address",
+    "semantic_meaning": "Search by space name, code or full address.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Name, code or address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_medium",
+    "context_group": "spaces.ui",
+    "default_text": "Medium",
+    "semantic_meaning": "Aggregation medium.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Medium",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_mixed",
+    "context_group": "spaces.ui",
+    "default_text": "Mixed",
+    "semantic_meaning": "Mixed medium.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Mixed",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_mode",
     "context_group": "spaces.ui",
     "default_text": "Operation",
@@ -38771,6 +39421,307 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Operation",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_no_destinations",
+    "context_group": "spaces.ui",
+    "default_text": "No available destinations",
+    "semantic_meaning": "No space meets the conditions.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No available destinations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_none",
+    "context_group": "spaces.ui",
+    "default_text": "No items selected",
+    "semantic_meaning": "Empty selection.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No items selected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_note",
+    "context_group": "spaces.ui",
+    "default_text": "Reason for the change (optional)",
+    "semantic_meaning": "Optional explanation for reassignment.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reason for the change (optional)",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_optional",
+    "context_group": "spaces.ui",
+    "default_text": "Optional",
+    "semantic_meaning": "This step is optional.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Optional",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_origin",
+    "context_group": "spaces.ui",
+    "default_text": "Source",
+    "semantic_meaning": "Identify the source of a group.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_pack",
+    "context_group": "spaces.ui",
+    "default_text": "Pack in",
+    "semantic_meaning": "Move into a box.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack in",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_pack_assign",
+    "context_group": "spaces.ui",
+    "default_text": "Pack and assign to",
+    "semantic_meaning": "Change both locations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pack and assign to",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_per_item",
+    "context_group": "spaces.ui",
+    "default_text": "Set per item",
+    "semantic_meaning": "Choose a destination for each item.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Set per item",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_physical",
+    "context_group": "spaces.ui",
+    "default_text": "Physical",
+    "semantic_meaning": "Physical medium.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_pick_aggregations",
+    "context_group": "spaces.ui",
+    "default_text": "Select aggregations",
+    "semantic_meaning": "Select from this classification.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_pick_items",
+    "context_group": "spaces.ui",
+    "default_text": "Select boxes or aggregations",
+    "semantic_meaning": "Select individual items.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select boxes or aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_pick_target",
+    "context_group": "spaces.ui",
+    "default_text": "Choose a destination",
+    "semantic_meaning": "Open the destination picker.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose a destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_places",
+    "context_group": "spaces.ui",
+    "default_text": "Spaces · {count}",
+    "semantic_meaning": "Number of distinct spaces in the suggested run.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "count": "text"
+    },
+    "rendered_example": "Spaces · 3",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_range",
+    "context_group": "spaces.ui",
+    "default_text": "{start}–{end}",
+    "semantic_meaning": "First and last positions on the current page.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "start": "text",
+      "end": "text"
+    },
+    "rendered_example": "1–5",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_relocate",
+    "context_group": "spaces.ui",
+    "default_text": "Move and reassign",
+    "semantic_meaning": "Permanently relocate items.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move and reassign",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_remove",
+    "context_group": "spaces.ui",
+    "default_text": "Remove {code}",
+    "semantic_meaning": "Remove a selected item.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "code": "text"
+    },
+    "rendered_example": "Remove BX000004",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_reserve",
+    "context_group": "spaces.ui",
+    "default_text": "Reserve in",
+    "semantic_meaning": "Reserve a box as the home.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reserve in",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_reset",
+    "context_group": "spaces.ui",
+    "default_text": "Clear destinations",
+    "semantic_meaning": "Remove all unconfirmed destinations.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Clear destinations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_restricted",
+    "context_group": "spaces.ui",
+    "default_text": "Restricted",
+    "semantic_meaning": "The location is hidden.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Restricted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_rule_hint",
+    "context_group": "spaces.ui",
+    "default_text": "For each destination branch, select the exact space for each item before review.",
+    "semantic_meaning": "Branch rules do not select a terminal space.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "For each destination branch, select the exact space for each item before review.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_same",
+    "context_group": "spaces.ui",
+    "default_text": "Current and assigned",
+    "semantic_meaning": "The two locations are the same.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Current and assigned",
     "is_html": false
   },
   {
@@ -38788,6 +39739,62 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.bulk_schemes",
+    "context_group": "spaces.ui",
+    "default_text": "Choose a classification scheme",
+    "semantic_meaning": "Select a scheme first.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose a classification scheme",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_selected",
+    "context_group": "spaces.ui",
+    "default_text": "Selected",
+    "semantic_meaning": "Indicate the current selection.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_selected_items",
+    "context_group": "spaces.ui",
+    "default_text": "Selected items",
+    "semantic_meaning": "Review selected items.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_selected_space",
+    "context_group": "spaces.ui",
+    "default_text": "Selected space",
+    "semantic_meaning": "Show the selected address.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected space",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.bulk_source",
     "context_group": "spaces.ui",
     "default_text": "Source space",
@@ -38799,6 +39806,106 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Source space",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_source_browse",
+    "context_group": "spaces.ui",
+    "default_text": "Select a space or a branch.",
+    "semantic_meaning": "Select a source.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a space or a branch.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_source_search",
+    "context_group": "spaces.ui",
+    "default_text": "Search includes occupied and reserved spaces.",
+    "semantic_meaning": "Explain the source filter.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search includes occupied and reserved spaces.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_target",
+    "context_group": "spaces.ui",
+    "default_text": "Destination",
+    "semantic_meaning": "Identify the destination of a group.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_target_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Select a space or use a recommendation below.",
+    "semantic_meaning": "Explain how to choose a destination.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select a space or use a recommendation below.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_timeout",
+    "context_group": "spaces.ui",
+    "default_text": "The search timed out. Try again or use Browse.",
+    "semantic_meaning": "A group selector exceeded its time limit.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Browse opens the hierarchy in this selector.",
+    "grammatical_role": "message",
+    "parameter_schema": {},
+    "rendered_example": "The search timed out. Try again or use Browse.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_unlink",
+    "context_group": "spaces.ui",
+    "default_text": "Remove assignment for {code}",
+    "semantic_meaning": "Remove a link from the draft.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "code": "text"
+    },
+    "rendered_example": "Remove assignment for BX000004",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_use",
+    "context_group": "spaces.ui",
+    "default_text": "Use this space",
+    "semantic_meaning": "Use the selected space in the draft.",
+    "common_locations": [
+      "Physical spaces · Assign or move a group"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use this space",
     "is_html": false
   },
   {
@@ -38953,20 +40060,6 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Select a box at this location",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.choose_item",
-    "context_group": "spaces.ui",
-    "default_text": "Select aggregation",
-    "semantic_meaning": "Physical storage. Select aggregation",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Select aggregation",
     "is_html": false
   },
   {
@@ -52746,20 +53839,6 @@
     "grammatical_role": "sentence",
     "parameter_schema": {},
     "rendered_example": "Select a free slot to place a box.",
-    "is_html": false
-  },
-  {
-    "message_key": "spaces.ui.select_item_box",
-    "context_group": "spaces.ui",
-    "default_text": "Select an aggregation and a box.",
-    "semantic_meaning": "Physical storage. Select an aggregation and a box.",
-    "common_locations": [
-      "Physical spaces"
-    ],
-    "translator_guidance": "Use the storage meaning of the space type. Keep the placeholders.",
-    "grammatical_role": "label",
-    "parameter_schema": {},
-    "rendered_example": "Select an aggregation and a box.",
     "is_html": false
   },
   {

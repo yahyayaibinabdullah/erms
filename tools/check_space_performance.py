@@ -114,7 +114,7 @@ def collect(folder):
                    aggregations=env["aggregations"], records=env["records"], sites=api["sites"],
                    api_profile="analyzed-v2" if api["post_selector_staff"] == 111 else "analyzed-v3",
                    repeats=env["repeats"])
-    clicks, cleanup = [], [read(folder / "api/cleanup.json")]
+    clicks, large_pages, cleanup = [], [], [read(folder / "api/cleanup.json")]
     for source in (folder / "tabs-1", folder / "tabs-2"):
         run = read(source / "lifecycle.json")
         report = read(source / "browser-results.json")
@@ -124,10 +124,15 @@ def collect(folder):
             raise ValueError("The Chrome versions differ.")
         cleanup.append(dict(database=run["database"], dropped=run["database_dropped"]))
         clicks.extend(json.loads(line) for line in (source / "tab-clicks.jsonl").read_text().splitlines())
+        pages = [json.loads(line) for line in (source / "group-pages.jsonl").read_text().splitlines()]
+        if len(pages) != 7:
+            raise ValueError("Incomplete large Site selector measurement.")
+        large_pages.extend(pages)
     if not all(r["dropped"] for r in cleanup) or len({r["database"] for r in cleanup}) != 3:
         raise ValueError("Check the creation and removal of all three disposable databases.")
-    results, slow = measure(clicks, api["samples"])
+    results, slow = measure(clicks, [*api["samples"], *large_pages])
     return dict(profile=profile, unit="ms", metrics=results, over_target=slow, cleanup=cleanup,
+                large_site_pages=large_pages,
                 post_selector_staff=api["post_selector_staff"],
                 clicks=clicks, phases=phases(api["samples"]), maintenance=api["maintenance"],
                 request_pages=request_pages(api["samples"]),

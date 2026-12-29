@@ -72,13 +72,13 @@ RECIPIENT_AUTHORITY_CTES = _AUTHORITY.format(account_id="role_group.member_id")
 
 
 _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
-    SELECT id,type_id,owning_org_unit_id,security_level_id,parent_aggregation_id,disposition_status,
+    SELECT id,type_id,owning_org_unit_id,security_level_id,parent_aggregation_id,{status_column}
            {aggregation_details}
            inherit_acl_from_parent,default_child_aggregation_acl_mode
       FROM aggregations {aggregation_candidates} WHERE {aggregation_scope}
 ), live_records AS MATERIALIZED (
     SELECT id,type_id,owning_org_unit_id,security_level_id,{record_details}
-           aggregation_id,disposition_status,inherit_acl_from_parent
+           aggregation_id,{status_column}inherit_acl_from_parent
       FROM records {record_candidates} WHERE {record_scope}
 ), required_aggregation_rows AS (
     SELECT id,parent_aggregation_id,inherit_acl_from_parent,default_child_aggregation_acl_mode
@@ -116,10 +116,10 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
     -- State that uniqueness explicitly; recursive row-count extrapolation can
     -- otherwise size a hash join for billions of rows in a shallow hierarchy.
     SELECT DISTINCT ON (id) id,source_id,is_child_default FROM aggregation_sources
-), aggregation_acl_targets AS MATERIALIZED (
+), aggregation_acl_targets AS {acl_storage} (
     SELECT DISTINCT source.source_id,source.is_child_default,resource.owning_org_unit_id
       FROM resolved_aggregation_sources source JOIN live_aggregations resource ON resource.id=source.id
-), record_acl_targets AS MATERIALIZED (
+), record_acl_targets AS {acl_storage} (
     SELECT DISTINCT CASE WHEN inherit_acl_from_parent THEN aggregation_id ELSE id END AS source_id,
            inherit_acl_from_parent AS is_child_default,owning_org_unit_id
       FROM live_records
@@ -145,7 +145,7 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
            permission.code='record.view',permission.code='record.component.view',permission.code='record.component.list'
       FROM aggregation_child_record_acl_defaults grant_row JOIN permissions permission ON permission.id=grant_row.permission_id
      WHERE permission.code IN ({record_permissions}){record_defaults}
-), matched_aggregation_acl AS MATERIALIZED (
+), matched_aggregation_acl AS {acl_storage} (
     SELECT DISTINCT target.*{aggregation_match_code} FROM aggregation_acl_targets target
       JOIN aggregation_view_grants grant_row USING(source_id,is_child_default)
  LEFT JOIN contextual_units unit ON unit.id=target.owning_org_unit_id
@@ -154,7 +154,7 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
         OR grant_row.principal_type='org_unit_members' AND unit.member
         OR grant_row.principal_type='owning_and_higher_level_unit_managers' AND unit.manager
         OR grant_row.principal_type='effective_file_administrator' AND unit.file_administrator
-), matched_record_acl AS MATERIALIZED (
+), matched_record_acl AS {acl_storage} (
     SELECT target.*,bool_or(grant_row.is_record) AS can_view_record,
            bool_or(grant_row.is_component) AS can_view_component,
            bool_or(grant_row.is_list) AS can_list_components
@@ -167,9 +167,8 @@ _RESOURCE_CTES = """live_aggregations AS MATERIALIZED (
         OR grant_row.principal_type='owning_and_higher_level_unit_managers' AND unit.manager
         OR grant_row.principal_type='effective_file_administrator' AND unit.file_administrator
     GROUP BY target.source_id,target.is_child_default,target.owning_org_unit_id
-), authorized_aggregations AS MATERIALIZED (
-    SELECT resource.id,{authorized_aggregation_details}{aggregation_acl_attribution}
-           resource.owning_org_unit_id,resource.parent_aggregation_id,resource.disposition_status{destination_flag}
+), authorized_aggregations AS {acl_storage} (
+    SELECT resource.id{authorized_aggregation_details}{aggregation_acl_attribution}{aggregation_context}{destination_flag}
       FROM live_aggregations resource {destination_source_join}
       JOIN security_levels required ON required.id=resource.security_level_id CROSS JOIN authority
      WHERE current_user_id() IS NOT NULL
@@ -326,7 +325,12 @@ def visibility_ctes(
         return f""" AND grant_row.{column} = ANY(ARRAY(
             SELECT DISTINCT source_id FROM {kind}_acl_targets WHERE {condition}))"""
 
+    # Ranking needs the status only in the source filter. Each group of
+    # matching grants has one consumer. Other callers can reuse these rows.
     return ("" if shared_authority else AUTHORITY_CTES + ", ") + destination_ctes + _RESOURCE_CTES.format(
+        status_column="" if ranking else "disposition_status,",
+        acl_storage="NOT MATERIALIZED" if ranking else "MATERIALIZED",
+        aggregation_context="" if ranking else ",resource.owning_org_unit_id,resource.parent_aggregation_id,resource.disposition_status",
         aggregation_grants=source_filter("aggregation", False),
         aggregation_defaults=source_filter("aggregation", True),
         record_grants=source_filter("record", False),
@@ -343,7 +347,7 @@ def visibility_ctes(
         aggregation_details="aggregation_number,title,medium,is_vital,date_closed,date_of_next_review,classification_id," if candidate_resource is None and not page_access else "",
         record_details=("record_number,title,medium,is_vital,date_of_next_review," if candidate_resource is None and not page_access else "")
             + ("metadata_score," if metadata_scores else "hit_score," if hit_scores else ""),
-        authorized_aggregation_details="resource.aggregation_number,resource.title,resource.medium,resource.is_vital,resource.date_closed,resource.date_of_next_review,resource.classification_id," if candidate_resource is None and not page_access else "",
+        authorized_aggregation_details=",resource.aggregation_number,resource.title,resource.medium,resource.is_vital,resource.date_closed,resource.date_of_next_review,resource.classification_id" if candidate_resource is None and not page_access else "",
         authorized_record_details=(
             (",resource.record_number,resource.title,resource.medium,resource.is_vital,resource.date_of_next_review"
              if candidate_resource is None and not page_access else "")
@@ -353,13 +357,13 @@ def visibility_ctes(
         record_grant_join=grant_join, record_grant=record_grant,
         record_permissions=", ".join(permissions),
         component_projection=component_projection,
-        aggregation_acl_attribution="""EXISTS (
+        aggregation_acl_attribution=""",EXISTS (
             SELECT 1 FROM resolved_aggregation_sources source
             JOIN matched_aggregation_acl acl USING (source_id,is_child_default)
             WHERE source.id=resource.id AND acl.owning_org_unit_id=resource.owning_org_unit_id
         ) AS has_view_acl,
             (resource.type_id IS NULL OR resource.type_id IN
-                (SELECT type_id FROM accessible_types WHERE kind='aggregation')) AS has_type_grant,""" if acl_attribution else "",
+                (SELECT type_id FROM accessible_types WHERE kind='aggregation')) AS has_type_grant""" if acl_attribution else "",
         record_acl_attribution=""", (
             (CASE WHEN resource.inherit_acl_from_parent THEN resource.aggregation_id ELSE resource.id END,
              resource.inherit_acl_from_parent,resource.owning_org_unit_id) IN (

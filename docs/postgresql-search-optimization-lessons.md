@@ -19,6 +19,31 @@ These are measured examples and diagnostic methods, not instructions to copy
 every CTE, index, scan threshold or `OFFSET 0` into another query. Recheck the
 actual endpoint, data distribution, permissions and PostgreSQL version.
 
+## 29 December 2026. Check which results need a second read
+
+A common table expression (CTE) gives a name to a query result.
+PostgreSQL can combine a CTE with its parent query. It can also store
+the rows for later use. A stored result can exceed the memory limit.
+See the [PostgreSQL CTE rules](https://www.postgresql.org/docs/18/queries-with.html#QUERIES-WITH-CTE-MATERIALIZATION).
+
+In combined Global Search, keep the map of permitted current file IDs
+and record IDs. Use it to choose a scan and to attach scores to records.
+Remove the status column after the status check. Pass only the fields
+that the next step needs. Keep the numeric chunk scores separate from
+the text vectors. Check the loop counts for the score calculations.
+
+Use a grouped maximum when the next step needs one row per record.
+A window maximum retains each input row. It would need another step
+to remove duplicate rows before the result limit.
+
+Compare the SQL change and the memory change separately. Check the
+complete response time and the database CPU time. A decrease in
+temporary writes alone does not prove that the response is faster.
+See the [four comparisons](verification/ranking-revision-2026-12-29.md).
+For a direct comparison of SQL versions, supply the same `work_mem`
+to all test connections. Check the value in the actual plans.
+See [both versions at 16 MB](verification/ranking-rerun-2026-12-29.md).
+
 ## 27 December 2026. Check the row width before grouping
 
 The first combined query joined the permitted file IDs to the chunks

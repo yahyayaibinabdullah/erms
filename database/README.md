@@ -175,6 +175,10 @@ API and workers first. Deploy the matching API and restart the workers.
 This migration adds the event, item and authority tables. It keeps pending
 groups, sent references, message links and all 28 configurations. See the
 [upgrade checks](../docs/deployment.md#physical-request-notification-events).
+Apply [170](migrations/170_physical_claim_children.sql) after 169.
+It replaces `physical_space_claims(bigint)` in one transaction. It uses the
+existing parent index. It does not change the stored locations. If the
+five-second lock limit expires, let the other operation finish and retry.
 Install the [Word picklist](../templates/physical-requests/README.md). Check the
 [notification setup](seeds/README.md#notification-installation) on this database.
 

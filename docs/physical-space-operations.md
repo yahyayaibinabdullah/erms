@@ -135,6 +135,14 @@ A blue square means occupied. An amber diamond means reserved. A green circle
 means available. A slot can show both the square and the diamond. The bar counts
 that slot once. A question mark means that the status is unavailable.
 
+At the last level, **Immediate contents** shows the boxes and aggregations
+that you can view. A check under **Occupied** indicates a current location.
+A check under **Reserved** indicates an assigned location. Both can apply.
+Select an aggregation number to check its title, locations and box. Select a
+box number to see its details. The arrow beside a box shows or hides the
+aggregations below it on this page. A separate row can refer to a box on
+another page. Use the page controls to see more items.
+
 Read the placement message above **Storage capacity**. For example, empty slots
 in a draft Site count as available capacity. You must publish the Site before placement.
 The drawing identifies the selected level. The campus with an amber location
@@ -361,8 +369,73 @@ if you can view only one aggregation. A box without a Site has no limit yet.
 
 For a Site, select **Awaiting placement** to see boxes with no location.
 To place several boxes, select **Bulk assignment**. Select the boxes and
-then **Review assignment**. Check the proposed locations. Review the movement and confirm it. Use **More assignment options** for
-other moves.
+then **Review assignment**. Check the proposed locations. Review the
+movement and confirm it.
+
+Select **More assignment options** to open **Assign or move a group**.
+You can open this form without selecting a box.
+
+### Assign or move a group
+
+If a search takes too long, the selector shows a message and keeps the
+filters. Refine the filters or select **Search** again. You can change to
+**Browse spaces** or close the selector while the search runs. You do
+not need to reload the page.
+
+1. Select an **Operation**. **Move now** keeps the assigned location.
+   **Change assigned location** keeps the current location. **Move and
+   reassign** changes both locations.
+2. Check **Source**. The form starts at the space you opened. Select **Change**
+   to choose another space. Check the location type and whether to include
+   spaces below the source. **Both locations** requires both to match.
+   To choose specific boxes or aggregations, select **Individual items**,
+   then follow the steps below.
+3. Under **Destination**, select a storage space. For several destinations,
+   use one of the options below. If you change the operation or source,
+   check the destinations again.
+4. Select **Review movement**. Check each address, the boxes, the items
+   that move with them and the effect on reservations and capacity.
+   Select **Back** to make a correction. The review does not move items.
+5. For **Move and reassign**, confirm that the items have moved.
+   Select **Confirm changes** to apply the whole group.
+
+| Option | When to use it |
+| --- | --- |
+| **Recommend contiguous spaces** | Start at the Site or change the search area. Choose a proposed run. Check the exact locations before confirmation. |
+| **Set per item** | Choose a specific location for each item or box. Items that move with a box use its location. |
+| **Map branches** | Add a source and a destination for each rule. If the destination has lower levels, use **Set per item** to select the final spaces in that branch. Similar codes do not create a mapping. |
+
+#### Find a space
+
+Use **Browse spaces** to open a level. Use the path to go back.
+To search, enter a name, code or address, or select a space type or
+**Security level**. The level must match the maximum level of the space
+exactly. A Site limits the results. You need at least one other filter.
+Select **Search** or press Enter in the text field. Only the results
+scroll. The page controls use the last submitted filters.
+
+A full space can be a source. Destination search omits full spaces and
+reserved slots. In the hierarchy, you can see unavailable slots but you
+cannot select them. Check the address and select **Use this space**.
+**Cancel** keeps the original choice. Review checks that the whole group
+fits before you confirm.
+
+#### Select individual items
+
+1. In **Boxes**, enter part of a box number and select **Search**, or
+   use **Browse by location**. Check the location and capacity.
+2. In **Aggregations**, search by number or title. To browse, select
+   **Browse by classification**. Select a scheme first. Open successive
+   classifications until you see the aggregations. Clear the Site filter
+   to include eligible items without a Site.
+3. Select the items you need on either tab. Use **Selected** to check
+   the list or remove items. You can change pages or schemes.
+4. If you select both types, you can assign specific aggregations to boxes.
+   This step is optional. Choose a box for each applicable aggregation
+   and select **Use assignments**. A change of assigned location reserves
+   a place and leaves the aggregation in its current location.
+5. Select **Use selection** to return to the group form. Select the
+   destination and review the movement. Only confirmation saves the change.
 
 ### Register and pack a box
 

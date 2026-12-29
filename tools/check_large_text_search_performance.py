@@ -43,7 +43,7 @@ from tools.search_benchmark_support import HostMonitor, sample_waits_and_io
 
 
 def exercise(output, url, repeats, settle_seconds, *, type_text=False, capture_plans=False, predecessor_probe=False,
-             ranking_io_concurrency=None):
+             ranking_io_concurrency=None, compare_file_scores=False, ranking_baseline=None):
     with socket.socket() as sock:
         sock.bind(('127.0.0.1', 0))
         port = sock.getsockname()[1]
@@ -198,8 +198,11 @@ def exercise(output, url, repeats, settle_seconds, *, type_text=False, capture_p
                 scoring = [node for node in nodes(plan[0]['Plan'])
                            if node.get('Subplan Name') == 'CTE scored_component_chunks']
                 for node in nodes(plan[0]['Plan']):
-                    if node.get('Subplan Name') in ('CTE metadata_scores', 'CTE component_scores'):
-                        assert node['Actual Loops'] <= 1, (case[0], node['Subplan Name'], 'Score batch rescanned')
+                    step = node.get('Subplan Name') or node.get('Alias')
+                    if step in ('CTE metadata_scores', 'CTE component_scores', 'CTE metadata_matches',
+                                'CTE eligible_components', 'metadata_scores') or (
+                            node.get('CTE Name') in ('authorized_records', 'scored_component_chunks')):
+                        assert node['Actual Loops'] <= 1, (case[0], step, 'Score batch rescanned')
                 if case[2] != 'metadata':
                     assert len(scoring) == 1, (case[0], 'Missing score reuse boundary')
                     assert scoring[0]['Actual Loops'] <= 1, (case[0], 'Scoring batch rescanned')
@@ -224,6 +227,13 @@ def exercise(output, url, repeats, settle_seconds, *, type_text=False, capture_p
                     membership_checks.append({'case': case[0], 'count': len(ids), 'equal': True,
                         'ids_sha256': hashlib.sha256(json.dumps(actual).encode()).hexdigest()})
                     dump(output / 'uncapped-membership.json', membership_checks)
+        if ranking_baseline:
+            from tools.compare_ranking_revisions import compare as compare_revisions
+            compare_revisions(output, url, ranking_baseline)
+        if compare_file_scores:
+            from tools.compare_broad_ranking import compare
+            packet, = [p for p in captured if p['query'] == 'common OR universal' and p['sources'] is None]
+            compare(output, url, packet['sql'], packet['parameters'], ranking_io)
         assert not failures, f'{len(failures)} responses exceeded 3 seconds; see {output}/results.json'
     finally:
         dump(output / 'results.json', {'samples': samples, 'failures': failures})
@@ -244,6 +254,10 @@ def main():
     parser.add_argument('--type-text', action='store_true', help='Exercise populated resource text, exact ranks and fresh pages')
     parser.add_argument('--resource-types', action='store_true', help='Include equivalent-access typed resources')
     parser.add_argument('--repeats', type=int, default=3)
+    parser.add_argument('--ranking-baseline', type=Path,
+                        help='Load trusted earlier API modules for the paired Global Search check')
+    parser.add_argument('--compare-file-scores', action='store_true',
+                        help='After the search gate, compare broad ranking with per-file grouping')
     parser.add_argument('--settle-seconds', type=int, default=0)
     parser.add_argument('--sample-waits-and-io', action='store_true',
                         help='Sample active database waits and cumulative host disk bytes about every 100 ms')
@@ -299,7 +313,9 @@ def main():
                            'capture_ranking_plans': args.capture_ranking_plans,
                            'predecessor_probe': args.predecessor_probe,
                            'ranking_io_concurrency': args.ranking_io_concurrency,
+                           'compare_file_scores': args.compare_file_scores,
                            'source_sha256': {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in (
+                               ROOT / 'tools/compare_broad_ranking.py', ROOT / 'tools/compare_ranking_revisions.py',
                                ROOT / 'backend/services/api/search.py', ROOT / 'backend/services/api/search_page.py',
                                ROOT / 'backend/services/api/search_cache.py', ROOT / 'tools/search_benchmark_app.py',
                                ROOT / 'backend/services/api/search_execution.py',
@@ -315,11 +331,13 @@ def main():
             for setting in ('jit', 'work_mem', 'shared_buffers', 'fsync', 'data_checksums', 'full_page_writes',
                             'effective_io_concurrency', 'io_method', 'io_workers', 'synchronize_seqscans'):
                 environment[setting] = c.execute('SHOW ' + setting).fetchone()[setting]
-            from backend.services.api.search_execution import GLOBAL_RANKING_IO_CONCURRENCY, search_sql_execution
+            from backend.services.api.search_execution import GLOBAL_RANKING_IO_CONCURRENCY, global_ranking_io, search_sql_execution
             ranking_io = GLOBAL_RANKING_IO_CONCURRENCY if args.ranking_io_concurrency is None else args.ranking_io_concurrency
             environment['effective_ranking_io_concurrency'] = ranking_io
             with search_sql_execution(c):
                 environment['search_execution'] = c.execute("SELECT current_setting('jit') AS jit,current_setting('work_mem') AS work_mem").fetchone()
+                with global_ranking_io(c, ranking_io):
+                    environment['global_ranking_work_mem'] = c.execute('SHOW work_mem').fetchone()['work_mem']
             environment['jit_available'] = c.execute('SELECT pg_jit_available() v').fetchone()['v']
             environment['vector_storage'] = c.execute('''SELECT attstorage,attcompression
                 FROM pg_attribute WHERE attrelid='digital_component_search_chunks'::regclass
@@ -345,7 +363,8 @@ def main():
         with sample_waits_and_io(output, url) if args.sample_waits_and_io else nullcontext():
             exercise(output, url, args.repeats, args.settle_seconds,
                      type_text=args.type_text, capture_plans=args.capture_ranking_plans, predecessor_probe=args.predecessor_probe,
-                     ranking_io_concurrency=args.ranking_io_concurrency)
+                     ranking_io_concurrency=args.ranking_io_concurrency, compare_file_scores=args.compare_file_scores,
+                     ranking_baseline=args.ranking_baseline)
         if args.probe_concurrency:
             from tools.search_memory_probe import probe
             probe(output, url, ranking_io)

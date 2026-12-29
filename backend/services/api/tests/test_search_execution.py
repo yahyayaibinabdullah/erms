@@ -98,13 +98,16 @@ def test_failed_ranking_rolls_back_before_pool_reuse():
         with pool.connection() as c:
             c.execute('SET effective_io_concurrency=37')
             pid = c.info.backend_pid
+            memory = _memory(c)
         with pytest.raises(psycopg.errors.DivisionByZero):
             with pool.connection() as c, global_ranking_io(c):
                 assert _ranking_io(c) == '0'
+                assert _memory(c) == memory
                 c.execute('SELECT 1/0')
         with pool.connection() as c:
             assert c.info.backend_pid == pid
             assert _ranking_io(c) == '37'
+            assert _memory(c) == memory
 
 
 def test_ranking_on_autocommit_connection_owns_its_transaction():
@@ -114,3 +117,37 @@ def test_ranking_on_autocommit_connection_owns_its_transaction():
             assert _ranking_io(c) == '0'
         assert c.info.transaction_status == psycopg.pq.TransactionStatus.IDLE
         assert _ranking_io(c) == '7'
+
+
+def _memory(connection):
+    return connection.execute('SHOW work_mem').fetchone()['work_mem']
+
+
+def test_ranking_keeps_postgresql_memory_during_nested_calls_and_errors():
+    with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row) as c, \
+            psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row) as other:
+        original = _memory(c)
+        for _ in range(2):
+            with pytest.raises(ValueError, match='stop'):
+                with global_ranking_io(c):
+                    assert _memory(c) == original
+                    with global_ranking_io(c):
+                        assert _memory(c) == original
+                        assert _memory(other) == original
+                    assert _memory(c) == original
+                    raise ValueError('stop')
+            assert _memory(c) == original
+        with pytest.raises(psycopg.errors.DivisionByZero):
+            with global_ranking_io(c):
+                c.execute('SELECT 1/0')
+        c.rollback()
+        assert _memory(c) == original
+
+
+@pytest.mark.parametrize('memory', ['64kB', '4MB', '16MB', '32MB'])
+def test_ranking_keeps_explicit_work_memory(memory):
+    with psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row) as c:
+        c.execute("SELECT set_config('work_mem', %s, true)", (memory,))
+        with global_ranking_io(c):
+            assert _memory(c) == memory
+        assert _memory(c) == memory

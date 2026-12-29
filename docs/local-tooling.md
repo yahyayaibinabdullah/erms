@@ -18,6 +18,11 @@ Successful `up`, `restart` and healthy `status` output includes the API, WebUI,
 MailDev inbox and MCP URLs. MailDev URLs use its recorded web port, including
 any custom port selected through `run-maildev.py`.
 
+The API launcher excludes the local `.runtime` directory from automatic
+reload when the directory exists at startup. A test file in this directory
+must not restart the API during a request. Restart the local stack after
+a change to the launcher.
+
 No mode retains the existing foreground workflow and also copies console output
 to `.runtime/local-stack/stack.log`. Background mode sends combined API, WebUI,
 worker and launcher output to that same append-only file. Lifecycle events go to

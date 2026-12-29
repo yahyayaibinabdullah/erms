@@ -14,6 +14,7 @@ from .physical_space_capacity import capacity
 from .physical_space_grid import GRID_SIZE, child_grid
 from .physical_space_finder import SpaceFinder
 from . import physical_box_directory as boxes
+from .physical_immediate_contents import immediate_contents, read_contents
 from .physical_holdings import Holdings, contents_status, full_badge, member_button, subject
 from .physical_space_progress import pending, show_operation
 
@@ -397,32 +398,14 @@ class SpaceBrowser:
         host.clear()
         with host:
             if terminal:
-                ui.label(t("contents")).classes("text-base font-bold")
-                with ui.grid().classes("w-full grid-cols-1 sm:grid-cols-2 gap-2"):
-                    self.holding_rows(node, data, revision)
-                self.pager(page, data["has_more"], change)
+                immediate_contents(self, node, data, page, revision, change)
             else:
                 child_grid(data, page, choose, change)
 
     async def _read_contents(self, key, page, terminal):
         if terminal:
-            return await self.api.request("GET", f"{BASE}/nodes/{key}/holdings",
-                                          params={"offset": 12 * page, "limit": 12})
+            return await read_contents(self.api, key, page)
         return await self.branch(key, page)
-
-    def holding_rows(self,node,placed,revision):
-        if not placed["items"]:
-            ui.label(t("no_holdings"))
-        for item in placed["items"]:
-            with ui.row().classes("items-center"):
-                if item["kind"]=="box":
-                    ui.button(item["code"],on_click=partial(self.box_details,node,item["id"],revision)).props("flat no-caps dir=ltr")
-                    full_badge(item)
-                else:
-                    ui.label(item["code"]).props("dir=ltr")
-                for field,label in (("present","occupied"),("home","reserved")):
-                    if item[field]:
-                        ui.badge(t(label))
 
     def heading(self, node, preview=False):
         name = (node.get("localized") or node)["name"]

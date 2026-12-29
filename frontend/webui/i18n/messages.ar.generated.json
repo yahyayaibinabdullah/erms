@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "9d865535d9b4bf5e5cb4d376f7840263bdcacb6399e1698cde81f2221f70db7b",
+  "catalogue_sha256": "4a7a625eb23792940565665cbe197fa2dbd26c6ce26b59b282545ea5e95ecaa0",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -32573,17 +32573,6 @@
       }
     },
     {
-      "message_key": "spaces.ui.add_selected",
-      "translated_text": "إضافة العناصر المحددة",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
       "message_key": "spaces.ui.add_type",
       "translated_text": "إضافة {kind}",
       "quality_flags": [],
@@ -32877,6 +32866,102 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_accept",
+      "translated_text": "استخدام التحديد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_aggregation_location",
+      "translated_text": "الملف والموقع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_aggregation_query",
+      "translated_text": "رقم الملف أو عنوانه",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_apply_links",
+      "translated_text": "استخدام التخصيصات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_area",
+      "translated_text": "نطاق البحث",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_assigned",
+      "translated_text": "المخصص",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_assignment",
       "translated_text": "تعيين مجموعة أو نقلها",
       "quality_flags": [],
@@ -32885,6 +32970,234 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_box_location",
+      "translated_text": "الصندوق والموقع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_box_query",
+      "translated_text": "رقم الصندوق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_branches",
+      "translated_text": "ربط الفروع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_browse_site",
+      "translated_text": "تصفح هذا الموقع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_by_class",
+      "translated_text": "التصفح حسب التصنيف",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_by_place",
+      "translated_text": "التصفح حسب الموقع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_cancel",
+      "translated_text": "إلغاء",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_change",
+      "translated_text": "تغيير",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_children",
+      "translated_text": "التصنيفات الفرعية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_choose",
+      "translated_text": "اختر مساحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_classifications",
+      "translated_text": "التصنيفات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_collapse",
+      "translated_text": "إخفاء محتويات {code}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_content",
+      "translated_text": "الصندوق أو الملف",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_current",
+      "translated_text": "الحالي",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
       }
     },
     {
@@ -32899,6 +33212,432 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_destination_browse",
+      "translated_text": "يمكنك رؤية المساحات غير المتاحة ولكن لا يمكنك اختيارها.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_destination_search",
+      "translated_text": "يستبعد البحث المساحات الممتلئة والخانات المحجوزة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_expand",
+      "translated_text": "عرض محتويات {code}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_filter_hint",
+      "translated_text": "أدخل اسمًا أو رمزًا أو عنوانًا، أو اختر نوع المساحة أو درجة السرية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_find_aggregation",
+      "translated_text": "البحث عن ملفات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_find_box",
+      "translated_text": "البحث عن صناديق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_find_space",
+      "translated_text": "البحث عن مساحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_aggregation",
+      "translated_text": "أدخل رقم الملف أو عنوانه كاملًا أو جزءًا منه.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_box",
+      "translated_text": "أدخل رقم الصندوق كاملًا أو جزءًا منه.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_home",
+      "translated_text": "يتغير الموقع المخصص وتبقى العناصر في أماكنها الحالية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_move",
+      "translated_text": "يتغير الموقع الحالي ويبقى الموقع المخصص كما هو.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_hint_relocate",
+      "translated_text": "يتغير الموقع الحالي والموقع المخصص معًا.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_home",
+      "translated_text": "تغيير الموقع المخصص",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_in_use",
+      "translated_text": "قيد الاستخدام",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_individual",
+      "translated_text": "عناصر محددة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_level",
+      "translated_text": "درجة السرية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_limit",
+      "translated_text": "اختر 100 عنصر بحد أقصى.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_link",
+      "translated_text": "تخصيص الملفات للصناديق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_link_hint_home",
+      "translated_text": "احجز مكانًا في صندوق دون نقل الملف.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_link_hint_move",
+      "translated_text": "اختر صندوقًا لكل ملف تريد وضعه في صندوق.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_link_hint_relocate",
+      "translated_text": "ضع الملف في صندوق وخصص له الصندوق نفسه.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_link_home",
+      "translated_text": "تحديد الصناديق المخصصة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_links",
+      "translated_text": "تخصيصات الصناديق · {count}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_locations",
+      "translated_text": "المواقع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_lookup",
+      "translated_text": "الاسم أو الرمز أو العنوان",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_medium",
+      "translated_text": "الوسيط",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_mixed",
+      "translated_text": "هجين",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_mode",
       "translated_text": "العملية",
       "quality_flags": [],
@@ -32907,6 +33646,348 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_no_destinations",
+      "translated_text": "لا توجد وجهات متاحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_none",
+      "translated_text": "لم يتم اختيار أي عناصر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_note",
+      "translated_text": "سبب التغيير (اختياري)",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_optional",
+      "translated_text": "اختياري",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_origin",
+      "translated_text": "المصدر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_pack",
+      "translated_text": "وضع في",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_pack_assign",
+      "translated_text": "وضع وتخصيص في",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_per_item",
+      "translated_text": "تحديد وجهة لكل عنصر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_physical",
+      "translated_text": "مادي",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_pick_aggregations",
+      "translated_text": "اختيار الملفات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_pick_items",
+      "translated_text": "اختيار الصناديق أو الملفات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_pick_target",
+      "translated_text": "اختر وجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_places",
+      "translated_text": "المساحات · {count}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_range",
+      "translated_text": "{start}–{end}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_relocate",
+      "translated_text": "النقل وتغيير التخصيص",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_remove",
+      "translated_text": "إزالة {code}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_reserve",
+      "translated_text": "حجز في",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_reset",
+      "translated_text": "مسح الوجهات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_restricted",
+      "translated_text": "مقيد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_rule_hint",
+      "translated_text": "لكل فرع وجهة، حدد المساحة الدقيقة لكل عنصر قبل المراجعة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_same",
+      "translated_text": "الحالي والمخصص",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
       }
     },
     {
@@ -32921,6 +34002,72 @@
       }
     },
     {
+      "message_key": "spaces.ui.bulk_schemes",
+      "translated_text": "اختر نظام التصنيف",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_selected",
+      "translated_text": "المحدد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_selected_items",
+      "translated_text": "العناصر المختارة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_selected_space",
+      "translated_text": "المساحة المحددة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
       "message_key": "spaces.ui.bulk_source",
       "translated_text": "المساحة المصدر",
       "quality_flags": [],
@@ -32929,6 +34076,120 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_source_browse",
+      "translated_text": "اختر مساحة أو فرعًا.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_source_search",
+      "translated_text": "يشمل البحث المساحات المشغولة والمحجوزة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_target",
+      "translated_text": "الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_target_hint",
+      "translated_text": "اختر مساحة أو استخدم أحد الاقتراحات أدناه.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_timeout",
+      "translated_text": "انتهت مهلة البحث. حاول مرة أخرى أو استخدم التصفح.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-timeout-01",
+        "generated_at": "2026-12-29T14:54:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_unlink",
+      "translated_text": "إلغاء تخصيص {code}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-picker-v2",
+        "batch_id": "bulk-picker-review-02",
+        "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_use",
+      "translated_text": "استخدام هذه المساحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-bulk-space-v1",
+        "batch_id": "bulk-space-review-01",
+        "generated_at": "2026-12-29T07:28:45Z",
+        "catalogue_sha256": "d3bcb716b6a82a1da46c5f31296be4fe83f7e9fe4ce5946c1a3083930cca76a4",
+        "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
+        "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7"
       }
     },
     {
@@ -33051,17 +34312,6 @@
     {
       "message_key": "spaces.ui.choose_container",
       "translated_text": "اختر صندوقًا في هذا الموقع",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
-      }
-    },
-    {
-      "message_key": "spaces.ui.choose_item",
-      "translated_text": "اختيار ملف",
       "quality_flags": [],
       "provenance": {
         "kind": "generated_draft",
@@ -45015,17 +46265,6 @@
         "prompt_version": "wathiq-space-summary-v1",
         "batch_id": "space-summary-20261216072207",
         "generated_at": "2026-12-16T07:22:07+00:00"
-      }
-    },
-    {
-      "message_key": "spaces.ui.select_item_box",
-      "translated_text": "اختر ملفًا وصندوقًا.",
-      "quality_flags": [],
-      "provenance": {
-        "kind": "generated_draft",
-        "source_origin": "generated",
-        "source_status": "draft",
-        "generator": "Codex"
       }
     },
     {

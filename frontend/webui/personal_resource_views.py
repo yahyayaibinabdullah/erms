@@ -106,7 +106,8 @@ def build_personal_resource_views(api: Any, personal: PersonalResourceState, *,
     show_record_details: Callable, toggle_favourite: Callable,
     error_message: Callable, format_timestamp: Callable, personal_dialog_list_height: Callable):
     async def refresh_favourite_preview(resource):
-        if len(personal.favourites[resource]) < dashboard_favourite_item_limit(get_configuration()):
+        configuration = get_configuration()
+        if not configuration or len(personal.favourites[resource]) < dashboard_favourite_item_limit(configuration):
             return
         revision = personal.navigation_revision
         try:
@@ -119,8 +120,11 @@ def build_personal_resource_views(api: Any, personal: PersonalResourceState, *,
             personal.favourites[resource] = favourites[resource]
 
     def render_entity_favourites_section(spec: EntitySpec) -> None:
+        configuration = get_configuration()
+        if not configuration:
+            return
         preview_host = ui.column().classes("w-full px-5 pt-5")
-        limit = dashboard_favourite_item_limit(get_configuration())
+        limit = dashboard_favourite_item_limit(configuration)
         resource = spec.key
         singular = "aggregation" if resource == "aggregations" else "record"
         localized_singular = render_message(
@@ -229,7 +233,10 @@ def build_personal_resource_views(api: Any, personal: PersonalResourceState, *,
         spec: EntitySpec, *, container: Any | None = None,
     ) -> None:
         """Render resource favourites and activity using the Dashboard treatment."""
-        limit = dashboard_favourite_item_limit(get_configuration())
+        configuration = get_configuration()
+        if not configuration:
+            return
+        limit = dashboard_favourite_item_limit(configuration)
         resource = spec.key
         icon = "folder" if resource == "aggregations" else "description"
         number_field = "aggregation_number" if resource == "aggregations" else "record_number"

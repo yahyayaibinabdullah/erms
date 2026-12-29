@@ -260,9 +260,12 @@ class Holdings:
     def _buttons(actions, dialog=None):
         for label, icon, callback in actions:
             def activate(command=callback):
-                if dialog:
+                if dialog is None:
+                    command()
+                elif dialog.value:
+                    with dialog.parent_slot:
+                        command()
                     dialog.close()
-                command()
             ui.button(t(label), icon=icon, on_click=activate).props(
                 "flat dense no-caps align=left aria-haspopup=dialog").classes(
                 "detail-action-row w-full justify-start text-start text-sm")
@@ -316,6 +319,7 @@ class Holdings:
                         with ui.dialog() as popup, ui.card().classes("w-80 max-w-full"):
                             dialog_title(popup, t("holdings_actions"), "tune")
                             self._buttons(actions, popup)
+                        popup.on("hide", popup.delete)
                         popup.open()
                     ui.button(t("holdings_menu"), icon="tune", on_click=mobile).props("outline dense no-caps")
         if not items:
