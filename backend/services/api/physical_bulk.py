@@ -17,6 +17,8 @@ from .physical_placement import (
     prepare_unit, unit_change, unit_preview, write_box_locations,
 )
 from .physical_spaces import Database
+from .physical_bulk_options import SelectorDatabase
+from .physical_branches import allocate, branch_paths, matches, paths
 from .resource_authorization import audit_resource_bypass
 from .schemas import ApiModel, NonBlankString
 from .space_commands import SpaceCommand
@@ -69,12 +71,15 @@ class Assignment(Group):
     mappings: list[Mapping] = Field(default_factory=list, max_length=LIMIT)
     branches: list[Branch] = Field(default_factory=list, max_length=LIMIT)
     recommendation_scope: Positive | None = None
+    mapped_only: bool = Field(False, exclude_if=lambda value: not value)
     reason: NonBlankString | None = None
     physical_confirmed: bool = False
     review_token: str | None = None
 
     @model_validator(mode="after")
     def one_plan(self):
+        if self.mapped_only and (not self.branches or self.recommendation_scope):
+            raise ValueError("Select the mapped branches.")
         if self.placement:
             if self.mappings or self.branches or self.recommendation_scope:
                 raise ValueError("Use one placement method.")
@@ -145,13 +150,6 @@ def scope(c, space):
     if not row:
         raise HTTPException(404, detail="Space not found")
     return row
-
-
-def in_branch(c, location, parent):
-    return c.execute("""WITH RECURSIVE path AS (
-        SELECT id,parent_id FROM spaces WHERE id=%s UNION ALL
-        SELECT s.id,s.parent_id FROM spaces s JOIN path p ON s.id=p.parent_id)
-        SELECT EXISTS(SELECT FROM path WHERE id=%s) AS inside""", (location, parent)).fetchone()["inside"]
 
 
 def selection(c, group):
@@ -327,24 +325,23 @@ def target_map(c, group, keys, boxes, units, carriers):
     direct = {(m.kind,m.id):m for m in group.mappings}
     if len(direct)!=len(group.mappings) or direct.keys()-keys:
         conflict("Review the selected items and their mappings")
-    for rule in group.branches:
-        scope(c,rule.source_id)
-        scope(c,rule.destination_id)
+    sources = {k: origins(k, boxes, units, group) for k in carriers} if group.branches else {}
+    tree = branch_paths(c, group, sources)
     targets = {}
     for key in sorted(carriers):
-        rules = [r.destination_id for r in group.branches
-                 if all(in_branch(c,old,r.source_id) for old in origins(key,boxes,units,group))]
+        rules = matches(sources[key], group.branches, tree) if group.branches else []
+        if group.mapped_only and (len(rules) != 1 or key not in direct):
+            conflict("Map each selected item to one terminal space")
         mapping = direct.get(key)
         if mapping:
-            if not all(in_branch(c,mapping.destination_id,branch) for branch in rules):
+            if set(rules) - {node["id"] for node in tree[mapping.destination_id]}:
                 conflict("The terminal space is outside the mapped destination branch")
             target = mapping.destination_id
         elif len(set(rules))==1:
             target = rules[0]
         else:
             conflict("Map each selected item to one terminal space")
-        dest = scope(c,target)
-        if dest["space_type"]!=dest["levels"][-1]:
+        if not tree[target][-1]["is_terminal"]:
             conflict("Select a terminal space within the destination branch")
         targets[key] = target
     return targets
@@ -653,12 +650,28 @@ def describe_selection(p:Group,connection:Database):
     owner = owners(p,keys,boxes,units)
     carriers = set(owner.values()) | {("box",k) for k in boxes}
     items = []
+    positions = {k: origins(k, boxes, units, p) for k in carriers}
+    tree = paths(connection, {v for places in positions.values() for v in places})
     for kind,k in sorted(carriers):
         data = boxes[k] if kind=="box" else units[k]
         effective = None if kind=="box" else {s:data["effective"][s+"_id"] for s in ("current","assigned")}
-        items.append(dict(kind=kind,id=k,code=data["code"] if kind=="box" else data["aggregation_number"],
+        places = positions[kind, k]
+        common = set.intersection(*({r["id"] for r in tree.get(v, [])} for v in places))
+        branch = [r for r in tree.get(places[0], []) if r["id"] in common]
+        items.append(dict(kind=kind,id=k,branch=branch,code=data["code"] if kind=="box" else data["aggregation_number"],
                           **location_snapshot(connection,data,effective)))
     return {"items":items,"count":len(keys)}
+
+
+class BranchRequest(Group):
+    branches: list[Branch] = Field(min_length=1, max_length=LIMIT)
+    mappings: list[Mapping] = Field(default_factory=list, max_length=LIMIT)
+
+
+@router.post("/bulk/branch-allocations")
+@operation_policy("resource_scoped", "aggregation.location.change", "aggregation.location.change")
+def branch_allocations(p: BranchRequest, connection: SelectorDatabase):
+    return allocate(connection, p)
 
 
 @router.get("/bulk/box-options")

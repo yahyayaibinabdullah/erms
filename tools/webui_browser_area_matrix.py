@@ -123,10 +123,11 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
             field_box = page.visible("[data-bulk-filters] .q-field", picker)[0]
             field_box.find_element(By.CSS_SELECTOR, "input").send_keys(address, Keys.ENTER)
             press(picker, f'[data-space-choice={kinds[address]}][aria-label^="{address} "]')
+        use = "mo_slot_use" if field is None and kinds[address]=="slot" else "bulk_use"
         page.wait.until(
-            lambda _: address in picker.text and page.button(wording("bulk_use"), picker).is_enabled()
+            lambda _: address in picker.text and page.button(wording(use), picker).is_enabled()
         )
-        button("bulk_use", picker)
+        button(use, picker)
         page.wait.until(lambda _: not page.visible("[data-bulk-picker]"))
         if field is not None:
             page.one(f"[data-bulk-open={field}] [dir=ltr]", address, scope=work)
@@ -164,13 +165,13 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
                     controls = [
                         item
                         for item in page.visible("button", work)
-                        if item.text.endswith(wording("bulk_pick_target"))
+                        if item.text.endswith(wording("mo_item_choose"))
                     ]
                     assert controls, work.text
                     controls[0].send_keys(Keys.ENTER)
                     pick(work, None, address)
                     page.one("[dir=ltr]", address, scope=work)
-                button("bulk_accept", work)
+                button("mo_item_use", work)
             else:
                 pick(work, "destination", destination, browse=method == "relative")
             if method in ("manual", "exact"):

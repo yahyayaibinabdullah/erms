@@ -272,3 +272,57 @@ def test_available_positions_without_a_matching_origin():
     d.set_destination(dict(id=9, space_type="room", is_terminal=False))
     assert not d.can_preserve and d.proposal()["placement"] == dict(strategy="available", destination_id=9)
     assert d.proposal()["items"] == [dict(kind="box", id=7)]
+
+def test_reopen_one_branch_preserves_exact_slots_and_review_scope():
+    from frontend.webui.physical_moves import restore
+    from frontend.webui.physical_bulk_destinations import Destinations
+
+    draft = Assignment(source())
+    branch = dict(source_id=3, destination_id=10)
+    mappings = [dict(kind="box",id=i,destination_id=i+10) for i in range(1, 21)]
+    proposal = dict(draft.proposal(), branches=[branch], mappings=mappings, mapped_only=True,
+                    grouping={}, recommendation_scope=None)
+    destinations = [dict(id=i+10,space_type="slot",address=f"S/B/SL{i:02}") for i in range(1,21)]
+    room = dict(id=10,space_type="room",terminal="slot",address="S/B")
+    form = SimpleNamespace(draft=draft,main=Mock())
+    asyncio.run(restore(form,dict(proposal=proposal,edit_spaces=[draft.source,room,*destinations])))
+    assert draft.destination is None
+    assert draft.proposal()["mappings"] == mappings
+    assert draft.proposal()["branches"] == [branch] and draft.proposal()["mapped_only"]
+    rows = [dict(m,branch=[draft.source]) for m in mappings]
+    plan = Destinations(form,rows)
+    assert all(plan.constraint(row) == room for row in rows)
+    plan.edits.pop(("box", 17))
+    assert len(draft.mappings) == 20
+    draft.clear_targets()
+    assert not draft.mapped_only and not draft.mappings and not draft.branches
+
+
+def test_edit_range_as_manual_only_after_an_address_changes():
+    from frontend.webui.physical_bulk_destinations import Destinations, ordered_span
+
+    draft = Assignment(source())
+    form = SimpleNamespace(draft=draft,main=Mock())
+    draft.scope = dict(id=10,address="S/B")
+    rows = [dict(kind="box",id=i,code=f"BX{i:06}",destination_id=10+i,
+                 address=f"S/B/SH01/SL{i:02}") for i in range(1, 6)]
+    assert ordered_span(dict(mappings=rows, ordered=[11,12,13,14,15]))=="S/B/SH01/SL01 – SL05"
+    draft.mappings = {("box",r["id"]):r for r in rows}
+    Destinations(form,rows).save()
+    assert draft.proposal()["recommendation_scope"]==10
+    plan = Destinations(form,rows)
+    plan.edits["box",5] = dict(rows[-1],destination_id=22,address="S/B/SH02/SL02")
+    plan.save()
+    assert draft.proposal()["recommendation_scope"] is None
+    assert draft.proposal()["mappings"][-1]["destination_id"]==22
+
+
+def test_default_range_area_can_be_used_after_an_explicit_switch_to_available():
+    from frontend.webui.physical_bulk_form import BulkAssignment
+
+    form = BulkAssignment(SimpleNamespace(pages={}), dict(source(), levels=["site","room","slot"]), 1)
+    assert form.site_area["name"] == "S" and form.site_area["terminal"]=="slot"
+    form.draft.set_destination(form.site_area)
+    assert form.draft.proposal()["placement"] == dict(strategy="available", destination_id=1)
+    one_level = dict(source(),space_type="site",id=1,levels=["site"],full_address="S")
+    assert BulkAssignment(SimpleNamespace(pages={}), one_level, 1).site_area["is_terminal"]

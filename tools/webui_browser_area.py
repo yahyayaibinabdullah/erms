@@ -62,10 +62,10 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
             version(parent),
         )["id"]
 
-    def make_bay(room, number):
+    def make_bay(room, number, size=3):
         bay = child(room, f"BY0{number}", number)
         shelf = child(child(bay, "RW01"), "SH01")
-        return [child(shelf, f"SL0{i}", i) for i in (1, 2, 3)]
+        return [child(shelf, f"SL{i:02d}", i) for i in range(1, size + 1)]
 
     def press(scope, selector):
         page.one(selector, scope=scope).send_keys(Keys.ENTER)
@@ -93,7 +93,23 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
             sid = site["id"]
             room = child(sid, "RM01")
             a, b = make_bay(room, 1), make_bay(room, 2)
+            if page.args.scope == "physical-orders":
+                sample = make_bay(room, 3, 5)
+                make_bay(room, 4, 10)
             post(f"/sites/{sid}/publish", headers=version(sid))
+            if page.args.scope == "physical-orders":
+                for place in sample:
+                    unit = post(f"/sites/{sid}/boxes", headers={"Idempotency-Key": str(uuid4())})
+                    path = f"/boxes/{unit['id']}"
+                    location = dict(
+                        current_space_id=place, assigned_space_id=place, reason="Initial placement"
+                    )
+                    preview = post(path + "/placement-preview", location)
+                    post(
+                        path + "/placement",
+                        dict(location, review_token=preview["review_token"]),
+                        {"If-Match": str(unit["version"]), "Idempotency-Key": str(uuid4())},
+                    )
             box = post(f"/sites/{sid}/boxes", headers={"Idempotency-Key": str(uuid4())})
             url = f"/boxes/{box['id']}"
             data = dict(current_space_id=a[2], assigned_space_id=a[2], reason="Initial placement")
@@ -109,6 +125,65 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
             if site_button.get_attribute("aria-current") != "true":
                 page.activate(site_button)
             wait_for_selection(code)
+            if page.args.scope == "physical-orders":
+                with page.check("Plan five boxes together and check five different slots"):
+                    page.activate(page.one("button[data-space-child=room] [dir=ltr]", "RM01"))
+                    wait_for_selection(code + "/RM01")
+                    page.activate(page.one("button[data-space-child=bay] [dir=ltr]", "BY03"))
+                    wait_for_selection(code + "/RM01/BY03")
+                    button("open_details")
+                    button("holdings")
+                    button("holdings_bulk")
+                    work = page.one("[data-bulk-assignment]")
+                    press(work, "[data-bulk-open=destination]")
+                    picker = page.one("[data-bulk-picker]")
+                    press(picker, "[data-space-choice=room]")
+                    press(picker, '[data-space-choice=bay][aria-label^="BY04 "]')
+                    page.one("[data-space-choice=row]", scope=picker)
+                    button("bulk_use", picker)
+                    page.one("[data-bulk-strategy]", scope=work)
+                    press(work, "[data-plan=recommend_run]")
+                    page.wait.until(lambda _: len(page.visible("[data-bulk-run]", work)) == 5)
+                    page.capture("five-range-" + language, target=work)
+                    press(work, "[data-range-accept]")
+                    press(work, "[data-plan=bulk_per_item]")
+                    page.wait.until(lambda _: len(page.visible("[data-item-target]", work)) == 5)
+                    page.capture("five-items-" + language, target=work)
+                    page.visible("[data-item-choose]", work)[0].send_keys(Keys.ENTER)
+                    picker = page.one("[data-bulk-picker]")
+                    locked = page.one('[data-space-choice=slot][aria-label*="/SL02 "]', scope=picker)
+                    assert not locked.is_enabled()
+                    press(picker, '[data-space-choice=slot][aria-label*="/SL06 "]')
+                    page.capture("five-slot-" + language, target=picker)
+                    button("mo_slot_use", picker)
+                    button("loc_back", work)
+                    press(work, "[data-plan=bulk_branches]")
+                    press(work, "[data-map-branch]")
+                    picker = page.one("[data-bulk-picker]")
+                    press(picker, "[data-space-choice=row]")
+                    press(picker, "[data-space-choice=shelf]")
+                    page.wait.until(lambda _: page.visible("[data-space-choice=slot]", picker))
+                    button("bulk_use", picker)
+                    page.one("[data-change-branch]", scope=work)
+                    page.capture("five-map-" + language, target=work)
+                    press(work, "[data-branches-auto]")
+                    page.wait.until(lambda _: len(page.visible("[data-item-target]", work)) == 5)
+                    for i in range(1, 6):
+                        page.one(
+                            f'[dir=ltr][aria-label="{code}/RM01/BY04/RW01/SH01/SL0{i}"]',
+                            f"SH01/SL0{i}",
+                            scope=work,
+                        )
+                    page.capture("five-allocated-" + language, target=work)
+                    press(work, "[data-use-destinations]")
+                    button("review_move", work)
+                    page.one("[data-review-confirm]", scope=work)
+                    button("loc_back", work)
+                    button("bulk_cancel", work)
+                    page.wait.until(lambda _: not page.visible("[data-bulk-assignment]"))
+                    button("back_tree")
+                    page.activate(page.one("[data-space-tree] button", code + " · " + code))
+                    wait_for_selection(code)
             for strategy, source, destination, expected in (
                 ("relative", "BY01", "BY02", b[2]),
                 ("available", "BY02", "BY01", a[0]),
@@ -152,6 +227,61 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
                 button("bulk_use", picker)
                 page.one("[data-bulk-strategy]", scope=work)
                 assert not page.button(wording("review_move"), work).is_enabled()
+                if strategy == "relative":
+                    with page.check(
+                        language + " choose a range, edit a slot and allocate inside a mapped shelf"
+                    ):
+                        press(work, "[data-plan=recommend_run]")
+                        page.one("[data-range-map]", scope=work)
+                        page.wait.until(lambda _: len(page.visible("[data-bulk-run]", work)) == 3)
+                        page.visible("[data-bulk-run]", work)[1].send_keys(Keys.ENTER)
+                        page.one('[data-bulk-run][aria-pressed=true][aria-label$="SL02"]', scope=work)
+                        page.capture("range-" + language, target=work)
+                        press(work, "[data-range-accept]")
+                        page.one("[data-range-map]", scope=work)
+                        page.one("[data-plan=bulk_per_item]", scope=work)
+                        button("review_move", work)
+                        press(work, "[data-review-row=box]")
+                        assert (
+                            address + "/RW01/SH01/SL02"
+                            in page.one("[data-review-screen=detail]", scope=work).text
+                        )
+                        press(work, "[data-review-list]")
+                        button("loc_back", work)
+                        press(work, "[data-plan=bulk_per_item]")
+                        page.one("[data-item-target]", scope=work)
+                        page.capture("per-item-" + language, target=work)
+                        press(work, "[data-item-choose]")
+                        slot_picker = page.one("[data-bulk-picker]")
+                        press(slot_picker, '[data-space-choice=slot][aria-label*="/SL01 "]')
+                        page.capture("slot-picker-" + language, target=slot_picker)
+                        button("mo_slot_use", slot_picker)
+                        page.one("[dir=ltr]", address + "/RW01/SH01/SL01", scope=work)
+                        button("loc_back", work)
+                        page.one("[data-range-map]", scope=work)
+                        press(work, "[data-plan=bulk_branches]")
+                        press(work, "[data-map-branch]")
+                        branch_picker = page.one("[data-bulk-picker]")
+                        press(branch_picker, "[data-space-choice=row]")
+                        press(branch_picker, "[data-space-choice=shelf]")
+                        page.wait.until(lambda _: page.visible("[data-space-choice=slot]", branch_picker))
+                        button("bulk_use", branch_picker)
+                        page.one("[data-change-branch]", scope=work)
+                        page.capture("mapped-" + language, target=work)
+                        press(work, "[data-branches-auto]")
+                        page.one("[dir=ltr]", address + "/RW01/SH01/SL01", scope=work)
+                        page.capture("allocated-" + language, target=work)
+                        press(work, "[data-use-destinations]")
+                        button("review_move", work)
+                        page.one("[data-review-confirm]", scope=work)
+                        button("loc_back", work)
+                        button("bulk_reset", work)
+                        press(work, "[data-bulk-open=destination]")
+                        picker = page.one("[data-bulk-picker]")
+                        press(picker, "[data-space-choice=room]")
+                        press(picker, f'[data-space-choice=bay][aria-label^="{destination} "]')
+                        page.one("[data-space-choice=row]", scope=picker)
+                        button("bulk_use", picker)
                 press(work, f"[data-bulk-option={strategy}]")
                 page.wait.until(lambda _: page.button(wording("review_move"), work).is_enabled())
                 page.capture("strategy-" + strategy + "-" + language, target=work)

@@ -1267,6 +1267,7 @@ def check_spaces(page):
             button("recommend_run",work)
             next_address=site["full_address"]+"/RM01/SH02"
             page.button(next_address,work).send_keys(Keys.ENTER)
+            page.one("[data-range-accept]",scope=work).send_keys(Keys.ENTER)
             page.wait.until(lambda _:wording("capacity_needed") in work.text)
             assert not page.visible("textarea",scope=work)
             button("review_move",work)

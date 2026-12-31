@@ -322,14 +322,18 @@ async def restore(form, order):
     if p.get("placement"):
         d.destination = spaces[p["placement"]["destination_id"]]
         d.strategy = p["placement"]["strategy"]
-    elif len(p["branches"]) == 1 and p["branches"][0]["source_id"] == p["source_id"]:
+    elif not p["mappings"] and len(p["branches"]) == 1 and p["branches"][0]["source_id"] == p["source_id"]:
         d.destination = spaces[p["branches"][0]["destination_id"]]
     else:
+        d.mapped_only = p.get("mapped_only", False)
         d.branches = [(spaces[b["source_id"]], spaces[b["destination_id"]]) for b in p["branches"]]
         for item in p["mappings"]:
             k = item["kind"], item["id"]
             d.mappings[k] = dict(
-                item, code=d.selected.get(k, str(k[1])), address=spaces[item["destination_id"]]["address"]
+                item,
+                code=d.selected.get(k, str(k[1])),
+                address=spaces[item["destination_id"]]["address"],
+                space_type=spaces[item["destination_id"]]["space_type"],
             )
         if p["recommendation_scope"]:
             d.scope = spaces[p["recommendation_scope"]]

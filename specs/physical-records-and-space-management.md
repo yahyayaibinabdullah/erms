@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.65, 31 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.66, 31 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,10 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.66 applies the approved [range, individual and branch
+screens](physical-move-orders.md#plan-the-destination-of-each-box) to
+SPM-05 and SPM-18. The same filters apply to each location selector.
 
 Revision 1.65 applies [the approved Move orders workspace](physical-move-orders.md)
 to planning and trip work. The space selector keeps the same criteria, access
@@ -1034,12 +1038,35 @@ space twice. Discard obsolete mappings when the group or mode changes.
 Use a separate review. **Back** restores the draft. Require physical confirmation
 for **Move and reassign**. Do not require a reason for a routine move.
 
+Use [MO-04 and its placement screens](physical-move-orders.md#plan-the-destination-of-each-box)
+to show the selected group. Use the existing box or space illustration for
+each unit or branch. Retain edits across five-row pages. Accept the edits
+as a group. Keep the last accepted plan if the worker goes back.
+
+For **Set per item**, require one final location per independent unit.
+Show the source and destination. Keep the full address available when
+the table omits a common prefix. Disable a slot already in use by another
+box in the plan. An aggregation in a moving box follows that box.
+
+For **Map branches**, group the units by their source at the selected
+level. Require one destination branch per source. Check all applicable
+origins if the worker selected both location types. A mapped destination
+can have a different level. When all units are boxes and each destination
+uses slots, offer **Allocate slots automatically**. Check all pairs
+together. A slot can occur only once, including when branches overlap.
+Honor explicit choices inside a branch. Allow a manual correction in that
+branch. Clear only the affected assignments if the worker changes one pair.
+If the plan cannot fit, return no allocation. Do not substitute a nearby
+branch or release part of an order. For other terminal types, apply the
+capacity and physical checks in MO-06.
+
 Use the illustrated location browser for the source, destination, recommendation
 area and mappings. Keep the mode controls, search fields, breadcrumb path,
 paging controls and selection outside the scrolling results. Read up to five
 search results, six branches or twelve slot tiles per page. Apply submitted
 criteria to all pages. A new search starts at page one. Keep the selected
-address visible. Apply it only on **Use this space**. **Cancel** keeps the
+address visible. Apply it only on **Use this space** or, for an individual
+slot, **Use this slot**. **Cancel** keeps the
 previous value. Support keyboard operation and both reading directions.
 
 Open **Search** without results. Show **Name, code or address** and **Site**.
@@ -1184,6 +1211,14 @@ confirmation if the resulting mapping differs from the reviewed mapping.
 A preview creates no reservation.
 
 ### 6.1 Contiguous empty-space recommendations — SPM-18
+
+Show one [complete range](physical-move-orders.md#choose-a-complete-range)
+per choice. Show up to five choices at a time. Show the first and last
+addresses, the number of spaces and, where applicable, a numbered slot
+map. Link each number to a box in **View boxes**. A one-box group can
+have a one-slot range. Select a row to inspect the proposal. Require
+**Use this range** to accept it. If no complete run exists, the worker
+can change the area or select a different method.
 
 Offer **Recommend contiguous spaces** for a selected group in one Site. Use the selected mode
 and the actual demand. Find a run of empty terminal spaces that can hold the whole group. Use

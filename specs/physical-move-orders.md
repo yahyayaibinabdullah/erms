@@ -2,11 +2,11 @@
 
 | Document | Status |
 | --- | --- |
-| Wathiq · MO · Revision 1.1 | Approved design and mockups. See section 10 for the operating decisions. |
+| Wathiq · MO · Revision 1.2 | Approved design and mockups. See section 10 for the operating decisions. |
 | Author and revision date | Codex, 31 December 2026 |
 | Approval | Product owner, 31 December 2026. This revision retains the six operating decisions. |
-| Implementation and verification | [Implementation](../docs/physical-space-implementation.md) · [Operator instructions](../docs/physical-space-operations.md#work-with-a-move-order) · [Verification](../docs/verification/physical-move-ui-2026-12-31.md) |
-| Existing contract | [Physical records and space management, revision 1.65](physical-records-and-space-management.md) |
+| Implementation and verification | [Implementation](../docs/physical-space-implementation.md) · [Operator instructions](../docs/physical-space-operations.md#work-with-a-move-order) · [Verification](../docs/verification/physical-placement-2026-12-31.md) |
+| Existing contract | [Physical records and space management, revision 1.66](physical-records-and-space-management.md) |
 | Navigation agreed for the design | **Move orders** beside **Sites** and **Boxes** on **Physical spaces** |
 | Review material | [Open the interactive examples](../mockups/move-orders/index.html) · [Approved decisions](#10-approved-decisions) · [Acceptance checks](#11-acceptance-checks) |
 
@@ -30,6 +30,11 @@
 - [6. User interface and workflows](#6-user-interface-and-workflows)
   - [MO-08 · Separate the order from the units](#mo-08--separate-the-order-from-the-units)
   - [MO-09 · Confirm work and handle changes](#mo-09--confirm-work-and-handle-changes)
+  - [Plan the destination of each box](#plan-the-destination-of-each-box)
+    - [Choose a complete range](#choose-a-complete-range)
+    - [Set each destination](#set-each-destination)
+    - [Map branches and allocate slots](#map-branches-and-allocate-slots)
+    - [Screens in the application](#screens-in-the-application)
   - [Review the mockups](#review-the-mockups)
 - [7. Paper and electronic work lists](#7-paper-and-electronic-work-lists)
   - [MO-10 · Group by the route that the worker walks](#mo-10--group-by-the-route-that-the-worker-walks)
@@ -100,6 +105,16 @@ establishes transit. A placement establishes the final position.
 ![The yellow box stays at its source at release, travels on a trolley and arrives only after placement.](assets/physical-move-orders/location-over-time.svg)
 
 [↑ Contents](#table-of-contents)
+
+| Workload | Example for review | Design consequence |
+| --- | --- | --- |
+| One box with many records | One box in Room 1 | Count one slot. Show the records in the review by box. |
+| One trip or several trips | 5, 10 or 20 boxes in the examples | Show five choices or five units per page. Keep the plan when the page changes. |
+| Large storage area | 76,800 slots below a test Site | Read one result page. Show a small part of the physical layout. Do not ask staff to select from all the slots. |
+
+These values describe test cases. The number of boxes in each live order
+depends on the Site. The [SPM-05 limit](physical-records-and-space-management.md#6-bulk-relocation-and-reassignment--spm-05)
+still applies.
 
 ## 4. Capacity and competing workers
 
@@ -526,7 +541,121 @@ unaffected confirmed work. Review any effect on other units before proceeding.
 
 [↑ Contents](#table-of-contents)
 
+### Plan the destination of each box
+
+Use these screens at **Destination** in **Assign or move a group**.
+They apply to the same group that the worker will review. Keep the operation,
+source, location basis and source scope visible or accessible. Use the
+illustrated space browser and its search filters for location changes.
+Each method answers a different question.
+
+| Worker needs to | Method | What the worker accepts | If the group does not fit |
+| --- | --- | --- | --- |
+| Keep boxes together in storage order | **Recommend contiguous spaces** | One complete range with a destination for each unit | Select a different area or explicitly choose available spaces with gaps. |
+| Choose a particular place for each unit | **Set per item** | An exact location for every box or loose aggregation | Change the affected location. Keep the other choices. |
+| Keep each source group in its own destination area | **Map branches** | The branch pairs and all final destinations | Correct the affected branch or its slots. Never use another branch to complete the plan. |
+
+The choices above supplement **Preserve relative positions** and
+**Recommend available spaces**. A branch rule does not require matching
+positions, and an automatic allocation does not require adjacent slots.
+Only the contiguous method requires adjacency.
+
+#### Choose a complete range
+
+[Try the range selector](../mockups/move-orders/placement.html#contiguous).
+Select five boxes. One recommendation starts at SL03 and ends at SL07.
+The other rows are alternatives for the **same five boxes**. With only one
+box, each row has just one slot. Never ask the worker to select five ranges.
+
+![The numbers 1 to 5 link the boxes to the proposed slots. The other colours show free, occupied and reserved slots.](assets/physical-move-orders/contiguous-spaces-first.png)
+
+1. Check the source, search area and count. Use **View boxes** to check each
+   number against its box code and full addresses.
+2. Select a range. Update the map and the proposed addresses together.
+   Identify occupied and reserved slots only when access permits it.
+   Keep the technical codes in their original direction in Arabic.
+3. Select **Use this range** to copy the plan. **Back** discards the trial
+   selection. The summary must identify a contiguous plan.
+4. If staff change an address separately, treat the changed plan as manual.
+   Opening the plan without changing it must keep the range check.
+
+Show up to 40 nearby slots for orientation. The map is a window on the
+area. The complete list of destinations determines the move. A long range
+can extend past the map. A Site without slots can have a different
+capacity for each terminal space. Apply SPM-18 without drawing fictitious slots.
+Never infer a fit from an unknown limit.
+
+#### Set each destination
+
+[Try the per-item editor](../mockups/move-orders/placement.html#peritem).
+In this example, two boxes already have destinations. Select **Choose** for
+the third box. The source and the proposed destination must be distinguishable.
+Keep unresolved rows visible and count completed items across pages.
+
+![Two boxes have a destination. The worker must still choose a place for the other three.](assets/physical-move-orders/set-per-item-first.png)
+
+![The slot picker identifies the box and prevents reuse of a slot in this plan.](assets/physical-move-orders/set-per-item-picker.png)
+
+Use **Change** to replace one choice. A slot already in the plan must
+identify its box and remain unavailable to another box. An occupied slot
+and a proposed slot have different causes. The worker can change the
+proposal. The worker cannot remove a physical occupant from this screen.
+Enable **Use destinations** only when every unit has a destination. Check
+capacity again at review. Where the Site permits shared terminal spaces,
+two units can use one address within the applicable limits.
+
+#### Map branches and allocate slots
+
+[Try the branch editor](../mockups/move-orders/placement.html#branches).
+The example uses Shelves. In the application, select a source level that
+all units have. Use each distinct source at that level once. Do not require
+the same level at the destination. When there is no common source level,
+use the per-item editor.
+
+![Shelf 1 in Room 1 maps to Shelf 3 in Room 2. Shelf 2 still needs a destination.](assets/physical-move-orders/map-branches-first.png)
+
+Map the second source Shelf to Shelf 1 in Room 2. Select **Allocate slots
+automatically**. Wathiq must keep the first three boxes in Shelf 3 and the
+other two in Shelf 1. Check the addresses. Use **Change** for an exception
+within that branch. Select **Use destinations** to accept the complete plan.
+
+![The automatic allocation gives five boxes five different slots within the two selected Shelves.](assets/physical-move-orders/map-branches-automatic.png)
+
+| Condition | Required result | Reason |
+| --- | --- | --- |
+| Some units have no rule or match two rules | Stop. Identify the incomplete mapping. | Each unit must have one destination branch. |
+| All units are boxes and all mapped Sites use slots | Offer automatic allocation and manual selection. Keep valid explicit choices. | Staff can keep a particular box near the aisle. |
+| One branch contains another, or two rules use the same branch | Allocate distinct slots across the entire order. Keep the narrower choice feasible. | Two independent allocations could use the same slot. |
+| A worker changes a branch | Clear that branch’s old assignments. Keep the unaffected pairs and choices. | A previous address can now be outside the branch. |
+| The destination is a terminal Room or Shelf, or a unit is loose | Use terminal destinations and the Site capacity rules. Do not allocate slots. | The Site has no slot for that unit. |
+| A slot is held or cannot meet the security level of the contents | Exclude it. If no complete solution exists, keep the draft and report the conflict. | A free slot in a different branch is not a valid substitute. |
+
+For example, a Room has two free slots. One is on Shelf A and one is on
+Shelf B. One rule allows the whole Room. Another allows only Shelf A.
+Give the second box the slot on A and the first box the slot on B.
+If B becomes unavailable, neither box can obtain a hold for this order.
+This rule prevents partial release even when a worker made a manual edit.
+
+#### Screens in the application
+
+The following screens use a disposable Site with five boxes in Bay BY03.
+The target is BY04. The clickable examples above use two Rooms. Both
+examples use the same rules. The application can change the search area
+at any supported level. The example limits the choice to sample Shelves.
+
+| Task | English | Arabic |
+| --- | --- | --- |
+| Choose a complete range | [English](assets/physical-move-orders/placement-range-en.png) | [Arabic](assets/physical-move-orders/placement-range-ar.png) |
+| Inspect the per-item addresses | [English](assets/physical-move-orders/placement-items-en.png) | [Arabic](assets/physical-move-orders/placement-items-ar.png) |
+| Change one slot | [English](assets/physical-move-orders/placement-slot-en.png) | [Arabic](assets/physical-move-orders/placement-slot-ar.png) |
+| Map a Shelf | [English](assets/physical-move-orders/placement-map-en.png) | [Arabic](assets/physical-move-orders/placement-map-ar.png) |
+| Check the automatic allocation | [English](assets/physical-move-orders/placement-allocated-en.png) | [Arabic](assets/physical-move-orders/placement-allocated-ar.png) |
+
 ### Review the mockups
+
+Use the [three placement examples](#plan-the-destination-of-each-box)
+for the destination step. The sample sizes and preset plans are review
+controls. The live application uses the selected group.
 
 Use the [approved workspace](../mockups/move-orders/workspace.html) for the
 current order directory, controls and dialogs. Open [the source search](../mockups/move-orders/workspace.html#search)
@@ -606,6 +735,20 @@ units appear when the final address is a room or shelf.
 
 ## 8. Technical considerations
 
+**MO-04, MO-07.** Read the source paths for the selected units together.
+Match stable space IDs. A path label is for display. For a mapped plan,
+resolve one rule per unit. Validate the exact destination against that
+rule during review and release. When staff reopen a saved plan, keep
+the exact addresses even if the plan contains only one branch pair.
+A preview cannot change either location, reserve a slot or start a trip.
+
+The allocation must use active destinations, Site access, box policy,
+content security, existing claims and move holds. Use a complete match of
+boxes to slots. Where several slots qualify, prefer the lowest sufficient
+security level and then use physical order with stable IDs for ties.
+Keep a manual choice fixed. Do not move a box to an unrelated branch
+when a destination becomes unavailable.
+
 Start with the [order service](../backend/services/api/physical_moves.py),
 [work screens](../frontend/webui/physical_moves.py) and [functional tests](../backend/services/api/tests/test_physical_moves.py).
 Use the following modules for the existing rules.
@@ -677,6 +820,10 @@ also apply when a mockup omits a control or uses a different example.
 
 [↑ Contents](#table-of-contents)
 
+On 31 December 2026 the product owner approved the three
+[placement dialogs](#plan-the-destination-of-each-box) and automatic slot
+allocation inside each mapped branch. This decision preserves A to F.
+
 ### Authority, idle review and issued paper
 
 | Decision | Who can act | Required safeguards |
@@ -712,7 +859,8 @@ protection until staff account for it. Never use a print event as proof of picku
 ## 11. Acceptance checks
 
 See the [initial checks](../docs/verification/physical-move-orders-2026-12-30.md)
-and the [revision 1.1 checks](../docs/verification/physical-move-ui-2026-12-31.md).
+the [revision 1.1 checks](../docs/verification/physical-move-ui-2026-12-31.md)
+and the [placement checks](../docs/verification/physical-placement-2026-12-31.md).
 They identify the tests that ran and the work that remains.
 Use independent sessions and a disposable database for concurrency checks.
 Do not use the mockup as evidence of database behavior.
@@ -724,6 +872,9 @@ Do not use the mockup as evidence of database behavior.
 | T02 | MO-02, 08 | Run each operation with one, two, twenty and one hundred units. Verify the exact current and assigned values at every stage. A change of home alone must not create an order or a pickup. |
 | T03 | MO-03, 04 | Exercise each configured terminal type including Site alone, skipped levels, incomplete branches and all three box policies. Reject a slot Site that does not use boxes. |
 | T04 | MO-04 | Test Room to Room, Bay to Bay, Row to Row, Shelf to Shelf, Row to Shelves and different Site templates. Verify correct method, missing paths, no automatic fallback and exact addresses. |
+| T04a | MO-04, 05, 11 | Compare a single box with five boxes. Change ranges. Inspect the map, codes and full addresses. Verify paging, restricted slots, a complete fit and no fit. |
+| T04b | MO-04, 08 | Select exact slots. Prevent duplicates, keep changes across pages and discard unaccepted edits. Verify the complete review in English and Arabic. |
+| T04c | MO-04, 07, 12 | Map one or more branches. Verify automatic and explicit choices, overlapping areas, capacity shortage, denied access and a competing hold. Check exact destinations after review. |
 | T05 | MO-05, 06 | Test all loose, all boxed, mixed, empty box, absent assigned member, inherited child, explicit child and repeated selection. Verify workload and distinct capacity separately. |
 | T06 | MO-06 | With the 40-place example, verify seven free, exact fit, shortage by one, retained home and cancellation. Repeat with two simultaneous orders that fit together. |
 | T07 | MO-06, 07 | With no limit, block automatic fit, prevent simultaneous inbound holds for one room and permit a different room. Verify an existing home, a protected return and a new arrival after the physical check. |
@@ -742,6 +893,7 @@ Do not use the mockup as evidence of database behavior.
 
 | Revision | Date | Change |
 | --- | --- | --- |
+| 1.2 | 31 December 2026 | Approved range, per-item and branch screens. Add automatic slot allocation inside each mapped branch and checks T04a to T04c. |
 | 1.1 | 31 December 2026 | Approved directory, filters, illustrations, work and issue dialogs, and bilingual route preview. Preserve the storage search and the operating decisions. |
 | 1.0 | 30 December 2026 | Approved physical work, capacity protection, handover, review interval and paper controls. |
 

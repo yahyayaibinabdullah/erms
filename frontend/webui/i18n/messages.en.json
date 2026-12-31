@@ -43345,6 +43345,202 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.mo_branch_absent",
+    "context_group": "spaces.ui",
+    "default_text": "These items have no common source level. Set their destinations per item.",
+    "semantic_meaning": "Move order. These items have no common source level. Set their destinations per item.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "These items have no common source level. Set their destinations per item.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_automatic",
+    "context_group": "spaces.ui",
+    "default_text": "Allocate slots automatically",
+    "semantic_meaning": "Move order. Allocate slots automatically",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Allocate slots automatically",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_change",
+    "context_group": "spaces.ui",
+    "default_text": "Changing a branch clears the destinations for its items.",
+    "semantic_meaning": "Move order. Changing a branch clears the destinations for its items.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Changing a branch clears the destinations for its items.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_count",
+    "context_group": "spaces.ui",
+    "default_text": "Items mapped",
+    "semantic_meaning": "Move order. Items mapped",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Items mapped",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_done",
+    "context_group": "spaces.ui",
+    "default_text": "Each box has a slot in its mapped branch. Check the destinations before you use them.",
+    "semantic_meaning": "Move order. Each box has a slot in its mapped branch. Check the destinations before you use them.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Each box has a slot in its mapped branch. Check the destinations before you use them.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_edit",
+    "context_group": "spaces.ui",
+    "default_text": "Edit slots",
+    "semantic_meaning": "Move order. Edit slots",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Edit slots",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_info",
+    "context_group": "spaces.ui",
+    "default_text": "Map each source to a destination. Allocate slots automatically or choose each destination yourself.",
+    "semantic_meaning": "Move order. Map each source to a destination. Allocate slots automatically or choose each destination yourself.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Map each source to a destination. Allocate slots automatically or choose each destination yourself.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_manual",
+    "context_group": "spaces.ui",
+    "default_text": "Select the final space for each item. Automatic allocation requires boxes and a destination with slots.",
+    "semantic_meaning": "Move order. Select the final space for each item. Automatic allocation requires boxes and a destination with slots.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Select the final space for each item. Automatic allocation requires boxes and a destination with slots.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_map",
+    "context_group": "spaces.ui",
+    "default_text": "Map branch",
+    "semantic_meaning": "Move order. Map branch",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Map branch",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_missing",
+    "context_group": "spaces.ui",
+    "default_text": "The selection changed. Open the branch map again.",
+    "semantic_meaning": "Move order. The selection changed. Open the branch map again.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "The selection changed. Open the branch map again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_plan",
+    "context_group": "spaces.ui",
+    "default_text": "Mapped branches and destinations",
+    "semantic_meaning": "Move order. Mapped branches and destinations",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Mapped branches and destinations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_select",
+    "context_group": "spaces.ui",
+    "default_text": "Source level",
+    "semantic_meaning": "Move order. Source level",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source level",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_shelf",
+    "context_group": "spaces.ui",
+    "default_text": "Map shelf",
+    "semantic_meaning": "Move order. Map shelf",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Map shelf",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_branch_unset",
+    "context_group": "spaces.ui",
+    "default_text": "Unmapped",
+    "semantic_meaning": "Move order. Unmapped",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unmapped",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.mo_cancel",
     "context_group": "spaces.ui",
     "default_text": "Cancel order",
@@ -43821,6 +44017,76 @@
     "is_html": false
   },
   {
+    "message_key": "spaces.ui.mo_item_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Choose",
+    "semantic_meaning": "Move order. Choose",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_item_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Select one destination for each item",
+    "semantic_meaning": "Move order. Select one destination for each item",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select one destination for each item",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_item_set",
+    "context_group": "spaces.ui",
+    "default_text": "Destinations set",
+    "semantic_meaning": "Move order. Destinations set",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destinations set",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_item_unset",
+    "context_group": "spaces.ui",
+    "default_text": "Not set",
+    "semantic_meaning": "Move order. Not set",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Not set",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_item_use",
+    "context_group": "spaces.ui",
+    "default_text": "Use destinations",
+    "semantic_meaning": "Move order. Use destinations",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use destinations",
+    "is_html": false
+  },
+  {
     "message_key": "spaces.ui.mo_loading",
     "context_group": "spaces.ui",
     "default_text": "Loading move orders…",
@@ -44252,6 +44518,132 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Order, box, aggregation or address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range",
+    "context_group": "spaces.ui",
+    "default_text": "Contiguous spaces",
+    "semantic_meaning": "Move order. Contiguous spaces",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Contiguous spaces",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "View boxes",
+    "semantic_meaning": "Move order. View boxes",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Choose one range for the whole group",
+    "semantic_meaning": "Move order. Choose one range for the whole group",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose one range for the whole group",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_free",
+    "context_group": "spaces.ui",
+    "default_text": "Free",
+    "semantic_meaning": "Move order. Free",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Free",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_items",
+    "context_group": "spaces.ui",
+    "default_text": "View items",
+    "semantic_meaning": "Move order. View items",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_missing",
+    "context_group": "spaces.ui",
+    "default_text": "No complete range is available here. Try another area or allow gaps.",
+    "semantic_meaning": "Move order. No complete range is available here. Try another area or allow gaps.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "No complete range is available here. Try another area or allow gaps.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_more",
+    "context_group": "spaces.ui",
+    "default_text": "View all destinations",
+    "semantic_meaning": "Move order. View all destinations",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "View all destinations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_offer",
+    "context_group": "spaces.ui",
+    "default_text": "Proposed",
+    "semantic_meaning": "Move order. Proposed",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Proposed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_range_use",
+    "context_group": "spaces.ui",
+    "default_text": "Use this range",
+    "semantic_meaning": "Move order. Use this range",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use this range",
     "is_html": false
   },
   {
@@ -44770,6 +45162,76 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Units per trip",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_slot_chosen",
+    "context_group": "spaces.ui",
+    "default_text": "In this plan",
+    "semantic_meaning": "Move order. In this plan",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "In this plan",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_slot_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Select one slot for each box",
+    "semantic_meaning": "Move order. Select one slot for each box",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select one slot for each box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_slot_other",
+    "context_group": "spaces.ui",
+    "default_text": "Outside the mapped branch",
+    "semantic_meaning": "Move order. Outside the mapped branch",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Outside the mapped branch",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_slot_title",
+    "context_group": "spaces.ui",
+    "default_text": "Destination slot",
+    "semantic_meaning": "Move order. Destination slot",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination slot",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_slot_use",
+    "context_group": "spaces.ui",
+    "default_text": "Use this slot",
+    "semantic_meaning": "Move order. Use this slot",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use this slot",
     "is_html": false
   },
   {

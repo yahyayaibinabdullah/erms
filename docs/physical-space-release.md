@@ -733,6 +733,33 @@ the review sends one preview request. Confirm once and check all
 
 See the [checks for revision 1.63](verification/group-review-by-box-2026-12-30.md).
 
+## Group placement and branch checks
+
+See the [31 December placement report](verification/physical-placement-2026-12-31.md).
+Synchronize the English catalogue and load missing Arabic drafts. Keep
+published translations. No schema migration is necessary.
+
+Run the [branch tests](../backend/services/api/tests/test_physical_branches.py)
+with the disposable ACL test runner. Use the fixed browser fixture and
+the `physical-orders` scope. Check the range, the slot picker and the
+branch allocation in English and Arabic. Compare one box with five.
+Repeat with a competing release. Verify that a failed plan changes no
+location and takes no partial hold.
+
+Run the [placement benchmark](../backend/services/api/tests/benchmark_placement.py)
+on a private instance from the project root. The runner creates and drops
+a disposable database. Keep the timing file and the separate execution plans.
+
+```sh
+PYTHONPATH=. backend/services/api/.venv/bin/python tools/isolated_postgres.py \
+  --work-mem-mb 16 .runtime/placement-postgres.log tools/run_disposable_acl_tests.py \
+  backend/services/api/tests/benchmark_placement.py -s
+```
+
+The no-fit case injects a security requirement above all fixture levels.
+Report it separately from ordinary requests. Run the standard large-space
+check separately. Do not run other suites during browser timing.
+
 ## Group placement in an area
 
 For revision 1.62, deploy the API and WebUI together. Restart both services.

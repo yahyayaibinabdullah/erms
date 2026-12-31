@@ -9,6 +9,7 @@ from .physical_bulk import (
     owners, scope, selection,
 )
 from .physical_spaces import Database
+from .physical_branches import BLOCKED
 
 router = APIRouter(prefix="/api/v1/physical-spaces", tags=["physical spaces"])
 
@@ -20,23 +21,23 @@ RUNS = """WITH RECURSIVE tree AS (
     UNION ALL
     SELECT s.id,s.space_type,s.site_id,s.hierarchy_id,s.security_level_id,t.active AND NOT s.deactivated,
         t.path||ARRAY[s.storage_order::bigint,s.id],
-        array_append(t.ties,EXISTS(SELECT FROM spaces peer WHERE peer.parent_id=s.parent_id
+        array_append(t.ties,EXISTS(SELECT FROM spaces peer WHERE peer.id>0 AND peer.parent_id=s.parent_id
             AND peer.storage_order=s.storage_order AND peer.id<>s.id))
     FROM tree t JOIN spaces s ON s.parent_id=t.id
-), leaves AS (
+), subtree AS MATERIALIZED (
+    SELECT t.id FROM tree t WHERE NOT EXISTS (SELECT FROM spaces child WHERE child.parent_id=t.id)
+), """ + BLOCKED + """, leaves AS (
     SELECT t.*,cfg.box_usage,cfg.box_limit,CASE WHEN t.space_type='slot' THEN 1 ELSE cfg.terminal_limit END AS capacity,
         sl.level_number AS ceiling,
         t.active AND t.space_type=h.levels[cardinality(h.levels)]
-        AND NOT EXISTS (SELECT FROM physical_boxes b WHERE b.current_space_id=t.id OR b.assigned_space_id=t.id)
-        AND NOT EXISTS (SELECT FROM physical_move_holds WHERE destination=t.id)
-        AND NOT EXISTS (SELECT FROM physical_space_claims(t.id)) AS empty
-    FROM tree t JOIN space_sites cfg ON cfg.id=t.site_id JOIN space_hierarchies h ON h.id=t.hierarchy_id
+        AND b.id IS NULL AS empty,b.occupied
+    FROM tree t JOIN subtree u ON u.id=t.id LEFT JOIN blocked b ON b.id=t.id
+    JOIN space_sites cfg ON cfg.id=t.site_id JOIN space_hierarchies h ON h.id=t.hierarchy_id
     JOIN security_levels sl ON sl.id=t.security_level_id
-    WHERE NOT EXISTS (SELECT FROM spaces child WHERE child.parent_id=t.id)
 ), adjacent AS (
     SELECT l.*,lag(path) OVER w AS prev,lag(ties) OVER w AS prev_ties,row_number() OVER w AS seq FROM leaves l WINDOW w AS (ORDER BY path)
 ), places AS MATERIALIZED (
-    SELECT a.*,coalesce(path[pos]=prev[pos]+1 AND NOT ties[(pos+1)/2] AND NOT prev_ties[(pos+1)/2] AND NOT EXISTS (
+    SELECT id,space_type,box_usage,box_limit,capacity,ceiling,active,empty,occupied,seq,coalesce(path[pos]=prev[pos]+1 AND NOT ties[(pos+1)/2] AND NOT prev_ties[(pos+1)/2] AND NOT EXISTS (
         SELECT FROM generate_series(pos+2,cardinality(path),2) rest WHERE path[rest]<>1),false) AS follows
     FROM adjacent a LEFT JOIN LATERAL (
         SELECT i AS pos FROM generate_series(1,least(cardinality(path),cardinality(prev)),2) i
@@ -47,29 +48,57 @@ RUNS = """WITH RECURSIVE tree AS (
       AS d(ord int,kind text,id bigint,code text,load int,members int,ceiling int)
 ), demand_order AS (
     SELECT d.*,row_number() OVER(ORDER BY ceiling DESC,load DESC,ord) AS pos FROM demand d
+), requirements AS MATERIALIZED (
+    SELECT array_agg(load ORDER BY pos) AS loads, array_agg(ceiling ORDER BY pos) AS levels,
+           bool_and(kind='box') AS boxed, bool_or(kind='box') AS any_box,
+           max(members) FILTER (WHERE kind='box') AS members
+    FROM demand_order
 ), segments AS (
     SELECT p.*,sum((NOT p.follows OR NOT p.empty OR p.capacity IS NULL)::integer) OVER (ORDER BY seq) AS segment
     FROM places p
 ), candidates AS (
     SELECT p.*,array_agg(id) OVER nearby AS space_ids,array_agg(ceiling) OVER nearby AS ceilings
     FROM segments p WHERE empty AND capacity IS NOT NULL
-    WINDOW nearby AS (PARTITION BY segment ORDER BY seq ROWS BETWEEN CURRENT ROW AND 99 FOLLOWING)
+    WINDOW nearby AS (PARTITION BY segment ORDER BY seq ROWS BETWEEN CURRENT ROW AND %(ahead)s FOLLOWING)
 ), attempts AS (
-    SELECT p.*,x.bins FROM candidates p CROSS JOIN LATERAL (
-        SELECT physical_pack_run(
-            array_agg(CASE WHEN p.space_type='slot' THEN 1 ELSE d.load END ORDER BY d.pos),
-            array_agg(d.ceiling ORDER BY d.pos),p.ceilings,p.capacity) AS bins
-        FROM demand_order d HAVING bool_and(
-            CASE WHEN d.kind='box' THEN p.box_usage<>'not_used' AND d.members<=p.box_limit
-                ELSE p.space_type<>'slot' AND p.box_usage<>'required' END)
-    ) x WHERE (%(first)s::bigint IS NULL OR p.id=%(first)s) AND x.bins IS NOT NULL
+    SELECT p.*,CASE WHEN p.space_type='slot' THEN
+        CASE WHEN r.boxed AND p.box_usage<>'not_used' AND r.members<=p.box_limit
+                  AND cardinality(p.ceilings)=cardinality(r.levels)
+                  AND r.levels[1]<=ANY(p.ceilings) THEN
+            physical_pack_run(array_fill(1,ARRAY[cardinality(r.levels)]),r.levels,p.ceilings,1) END
+        WHEN (NOT r.any_box OR (p.box_usage<>'not_used' AND r.members<=p.box_limit))
+             AND (r.boxed OR p.box_usage<>'required') THEN
+            physical_pack_run(r.loads,r.levels,p.ceilings,p.capacity)
+        END AS bins
+    FROM candidates p CROSS JOIN requirements r WHERE %(first)s::bigint IS NULL OR p.id=%(first)s
+    ORDER BY p.segment,p.seq OFFSET 0
 ), page AS MATERIALIZED (
-    SELECT * FROM attempts ORDER BY seq LIMIT %(limit)s OFFSET %(offset)s
-) SELECT p.id AS start_id,array_agg(p.space_ids[p.bins[d.pos]] ORDER BY d.ord) AS targets,
+    SELECT * FROM attempts WHERE bins IS NOT NULL ORDER BY segment,seq LIMIT %(limit)s OFFSET %(offset)s
+), frame_rows AS MATERIALIZED (
+    SELECT id,active,occupied,empty,seq FROM places WHERE %(layout)s AND space_type='slot'
+    AND seq BETWEEN (SELECT greatest(1,min(seq)-2) FROM page)
+                AND (SELECT greatest(1,min(seq)-2)+39 FROM page)
+), frame AS (
+    WITH RECURSIVE claims AS MATERIALIZED (
+        SELECT x.space_id,x.aggregation_id FROM by_space x JOIN frame_rows f ON f.id=x.space_id
+        UNION ALL SELECT h.destination,h.item_id FROM physical_move_holds h
+            JOIN frame_rows f ON f.id=h.destination WHERE h.kind='aggregation'
+    ), candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM claims),
+    """ + visibility_ctes(candidate_resource="aggregations",ordinary_access=True) + """,
+    restricted AS (SELECT DISTINCT c.space_id FROM claims c LEFT JOIN authorized_aggregations a
+        ON a.id=c.aggregation_id WHERE a.id IS NULL)
+    SELECT jsonb_agg(jsonb_build_object('id',f.id,'address',space_full_address(f.id),
+        'state',CASE WHEN r.space_id IS NOT NULL THEN 'unknown' WHEN NOT f.active THEN 'inactive'
+                     WHEN f.occupied THEN 'occupied' WHEN f.empty THEN 'available' ELSE 'reserved' END)
+        ORDER BY f.seq) AS cells
+    FROM frame_rows f LEFT JOIN restricted r ON r.space_id=f.id
+) SELECT p.id AS start_id,CASE WHEN %(layout)s AND p.seq=(SELECT min(seq) FROM page)
+    THEN (SELECT cells FROM frame) END AS cells,
+    p.space_type,array_agg(p.space_ids[p.bins[d.pos]] ORDER BY p.bins[d.pos],d.ord) AS ordered,array_agg(p.space_ids[p.bins[d.pos]] ORDER BY d.ord) AS targets,
     jsonb_agg(jsonb_build_object('kind',d.kind,'id',d.id,'code',d.code,'destination_id',p.space_ids[p.bins[d.pos]],
         'address',space_full_address(p.space_ids[p.bins[d.pos]]),
         'required',CASE WHEN p.space_type='slot' THEN 1 ELSE d.load END,'capacity',p.capacity) ORDER BY d.ord) AS mappings
-    FROM page p CROSS JOIN demand_order d GROUP BY p.id,p.seq ORDER BY p.seq"""
+    FROM page p CROSS JOIN demand_order d GROUP BY p.id,p.seq,p.space_type ORDER BY p.seq"""
 
 
 def recommendation_inventory(c, group):
@@ -180,9 +209,9 @@ def demand_rows(c, p, boxes, units, owner):
     return rows
 
 
-def runs(c,scope_id,demand,first,limit,offset):
+def runs(c,scope_id,demand,first,limit,offset,layout=False):
     scope(c,scope_id)
-    return c.execute(RUNS,dict(scope=scope_id,demand=Jsonb(demand),first=first,limit=limit,offset=offset)).fetchall()
+    return c.execute(RUNS,dict(scope=scope_id,demand=Jsonb(demand),first=first,ahead=max(0,len(demand)-1),limit=limit,offset=offset,layout=layout)).fetchall()
 
 
 def check_run(c,p,boxes,units,owner,targets):
@@ -201,10 +230,13 @@ def check_run(c,p,boxes,units,owner,targets):
 
 @router.post("/nodes/{scope_id}/recommendations")
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
-def recommendations(scope_id:int,p:Group,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(10,ge=1,le=50)):
+def recommendations(scope_id:int,p:Group,connection:Database,offset:int=Query(0,ge=0),limit:int=Query(10,ge=1,le=50),layout:bool=False):
     scope(connection,scope_id)
     keys,boxes,units = recommendation_inventory(connection,p)
     owner = owners(p,keys,boxes,units)
     demand = demand_rows(connection,p,boxes,units,owner)
-    rows = runs(connection,scope_id,demand,None,limit+1,offset)
-    return {"items":rows[:limit],"has_more":len(rows)>limit}
+    rows = runs(connection,scope_id,demand,None,limit+1,offset,layout)
+    cells = rows[0]["cells"] if rows else []
+    for row in rows:
+        row.pop("cells")
+    return {"items":rows[:limit],"has_more":len(rows)>limit,"layout":cells or []}

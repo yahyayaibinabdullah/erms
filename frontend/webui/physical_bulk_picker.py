@@ -181,6 +181,11 @@ async def pick_space(
     site_code="",
     loose=False,
     boxed=False,
+    carrier=None,
+    taken=None,
+    branch=None,
+    branch_source=None,
+    carriers=(),
 ):
     """Keep navigation, selection and submitted search criteria independent."""
     path = []
@@ -195,8 +200,30 @@ async def pick_space(
     def valid(token):
         return token == sequence and dialog.value and not dialog.is_deleted and active()
 
+    taken = taken or {}
+
+    def restriction(row):
+        if row["space_type"] == "slot" and row["id"] in taken:
+            return "mo_slot_chosen"
+        if (
+            branch
+            and row["is_terminal"]
+            and not (
+                row["id"] == branch["id"]
+                or (
+                    row["site_id"] == branch["site_id"] and row["address"].startswith(branch["address"] + "/")
+                )
+            )
+        ):
+            return "mo_slot_other"
+        if row["space_type"] == "slot" and (
+            len(carriers) > 1 or ((carrier or branch_source) and row.get("available") is None)
+        ):
+            return "ineligible"
+        return "ineligible" if unavailable(row, source, loose, boxed) else None
+
     def blocked(row):
-        return unavailable(row, source, loose, boxed)
+        return bool(restriction(row))
 
     def stage(row):
         nonlocal selected
@@ -366,13 +393,13 @@ async def pick_space(
                 ui.label(t("no_locations")).props("role=status").classes("p-4 text-slate-600")
             elif searching:
                 for row in rows:
-                    branch = not row["is_terminal"]
+                    area_hit = not row["is_terminal"]
                     with ui.grid(columns="minmax(0,1fr) auto").classes("w-full items-center gap-2"):
                         view.node_card(
                             row,
-                            locate if terminal and branch else stage,
+                            locate if terminal and area_hit else stage,
                             search=True,
-                            blocked="ineligible" if blocked(row) else None,
+                            blocked=restriction(row),
                             selected=bool(selected and selected["id"] == row["id"]),
                         )
                         with ui.column().classes("items-end gap-1"):
@@ -397,10 +424,13 @@ async def pick_space(
                 )
                 with ui.grid().classes("w-full gap-2 " + cols).props("data-bulk-grid"):
                     for row in rows:
+                        if carrier and row["space_type"] == "slot":
+                            slot_choice(row, descend, restriction(row), selected, taken)
+                            continue
                         view.node_card(
                             row,
                             descend,
-                            blocked="ineligible" if blocked(row) else None,
+                            blocked=restriction(row),
                             selected=bool(selected and selected["id"] == row["id"]),
                         )
         with pages:
@@ -416,12 +446,16 @@ async def pick_space(
             )
             if selected:
                 view.technical(selected["address"]).classes("text-sm font-semibold text-primary")
+            elif branch:
+                view.technical(branch["address"]).classes("text-xs text-slate-600")
+        if carrier:
+            use.set_text(use_slot if selected and selected["space_type"] == "slot" else use_space)
         use.set_enabled(
             bool(selected and not blocked(selected) and (not terminal or selected["is_terminal"]))
         )
 
     async def load(index=0):
-        nonlocal page, result, sequence, search_page, pending
+        nonlocal page, result, sequence, search_page, pending, selected
         sequence += 1
         token = sequence
         cancel_search()
@@ -445,6 +479,17 @@ async def pick_space(
                 if not valid(token):
                     return
                 parent = next(iter(response["items"]), None)
+                if parent and parent["is_terminal"] and (carrier or branch_source):
+                    selected = parent if not blocked(parent) else None
+                    if parent.get("parent_id"):
+                        response = await browser.api.request(
+                            "GET",
+                            OPTIONS,
+                            params={"selected_id": parent["parent_id"], "include_branches": True, "limit": 1},
+                        )
+                        if not valid(token):
+                            return
+                        parent = next(iter(response["items"]), None)
                 if parent and not parent["is_terminal"]:
                     path[-1] = (parent, 0)
                 else:
@@ -488,8 +533,27 @@ async def pick_space(
         .classes(view.CARD)
         .classes(remove="!max-w-[750px]", add="!max-w-[880px]"),
     ):
+        if carrier and (selected or {}).get("terminal") == "slot":
+            label = t("mo_slot_title")
         heading(dialog, label, side="from" if source else "to")
+        if carrier or branch_source:
+            from .physical_move_views import art
+            from .physical_location_controls import display_location
+
+            with view.action_row().classes("px-4 pt-2 items-center gap-2 w-full shrink-0"):
+                if carrier:
+                    art("box" if carrier["kind"] == "box" else "folder", "42px")
+                    view.technical(carrier["code"]).classes("font-bold")
+                    view.technical(display_location(carrier.get("current_address"))).classes(
+                        "text-xs text-slate-600"
+                    )
+                else:
+                    view.picture(branch_source["space_type"], "44px", occupied=True)
+                    view.technical(branch_source["address"]).classes("text-sm font-bold")
+                    ui.label(t("mo_unit") + " · " + str(len(carriers))).classes(view.MUTED)
+                    ui.button(t("mo_range_items"), on_click=partial(branch_units, carriers)).props(view.FLAT)
         # Get both captions before the tab change removes the button and its client context.
+        use_slot, use_space = t("mo_slot_use"), t("bulk_use")
         browse_hint = t(
             "bulk_source_browse" if source else "bulk_destination_browse" if terminal else "bulk_area_browse"
         )
@@ -566,7 +630,12 @@ async def pick_space(
                 view.PRIMARY
             )
             use.disable()
-        if selected and not selected["is_terminal"]:
+        anchor = selected
+        if carrier or branch_source:
+            selected = None
+        if anchor and (carrier or branch_source):
+            path.append(({"id": anchor["id"]}, 0))
+        elif selected and not selected["is_terminal"]:
             path.append(({"id": selected["id"]}, 0))
         elif selected and selected.get("parent_id"):
             path.append(({"id": selected["parent_id"]}, 0))
@@ -580,8 +649,76 @@ async def pick_space(
 
         dialog.on("show", initial_load)
     try:
-        return await dialog
+        choice = await dialog
+        if choice and branch_source and not choice.get("terminal"):
+            # A search hit does not include the last level of the Site.
+            try:
+                item = await browser.api.request(
+                    "GET", OPTIONS, params={"selected_id": choice["id"], "include_branches": True, "limit": 1}
+                )
+                return next(iter(item["items"]), None)
+            except ApiError as error:
+                if active():
+                    ui.notify(selector_error(browser, error), type="negative")
+                return None
+        return choice
     finally:
         cancel_search()
         if not dialog.is_deleted:
             dialog.delete()
+
+
+def branch_units(rows):
+    from .physical_bulk_destinations import show_list
+
+    show_list(rows, "current")
+
+
+def slot_choice(row, choose, reason, selected, taken):
+    active = bool(selected and selected["id"] == row["id"])
+    if row.get("available") is None:
+        state = "unknown"
+    elif reason in ("mo_slot_chosen", "mo_slot_other"):
+        state = reason
+    elif not row["active"]:
+        state = "inactive"
+    elif row.get("slot_box"):
+        state = "occupied"
+    elif not row["available"]:
+        state = "reserved"
+    else:
+        state = "mo_range_free"
+    style = (
+        "bg-blue-50 border-primary text-primary"
+        if active
+        else (
+            "bg-amber-50 border-amber-300 text-amber-800"
+            if state in ("reserved", "mo_slot_chosen")
+            else (
+                "bg-slate-50 border-slate-200 text-slate-600"
+                if reason
+                else "border-blue-200 text-[#0966a6] hover:bg-sky-50"
+            )
+        )
+    )
+    with (
+        ui.button(color=None, on_click=partial(choose, row))
+        .props(f"flat dense no-caps data-space-choice=slot aria-pressed={str(active).lower()}")
+        .classes("w-full border rounded-lg p-1 " + style) as button
+    ):
+        text = t(state)
+        if state == "mo_slot_chosen":
+            text += " · " + taken[row["id"]]
+        button.props["aria-label"] = row["address"] + " · " + text
+        button.set_enabled(not reason)
+        with ui.column().classes("gap-0 items-center"):
+            ui.icon(
+                (
+                    "check_circle"
+                    if active
+                    else "inventory_2" if state == "occupied" else "lock" if reason else "crop_square"
+                ),
+                size="16px",
+            )
+            view.technical(row["code"]).classes("font-bold text-sm")
+            ui.label(text).classes("text-xs break-all")

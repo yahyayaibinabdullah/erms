@@ -408,13 +408,40 @@ not need to reload the page.
 | **Recommend available spaces** | Find suitable locations in the selected area. The locations can have gaps. Use this option if the layout is different or you selected individual items. Check the capacity settings if the system cannot find a complete placement. |
 | **Recommend contiguous spaces** | Start at the Site or change the search area. Choose a proposed run. Check the exact locations before confirmation. |
 | **Set per item** | Choose a specific location for each item or box. Items that move with a box use its location. |
-| **Map branches** | Add a source and a destination for each rule. If the destination has lower levels, use **Set per item** to select the final spaces in that branch. Similar codes do not create a mapping. |
+| **Map branches** | Pair each source with a destination. Allocate slots automatically for boxes or set the final locations yourself. Each unit must stay in its mapped branch. |
 
 The same steps apply at the Site, Building, Floor, Room, Bay, Row and
 Shelf levels, if those levels have lower levels. For a Slot or any other
 final level, select the exact location directly. If another worker takes
 a location after review, go back and review the group again. Wathiq does
 not substitute another location during confirmation.
+
+#### Choose destinations for five boxes
+
+Use the [illustrated examples](../specs/physical-move-orders.md#plan-the-destination-of-each-box)
+to compare the three methods. Each example starts with the same five boxes.
+You can also try one, ten or twenty boxes.
+
+- **Recommend contiguous spaces.** Choose one row. For example, SL03 to
+  SL07 includes all five boxes. The numbers on the map show their order.
+  Select **View boxes** for the code and complete address of each box.
+  Select **Use this range**. If no range fits, change the search area.
+  Use **Recommend available spaces** only if gaps are acceptable.
+- **Set per item.** Select **Choose** or **Change** on a row. Browse to a
+  shelf or use **Search**. **Filters** includes the security level.
+  Select a slot and then **Use this slot**. A slot marked **In this plan**
+  already has a box. Change that box first to free the slot in the plan.
+  Use the page controls to check each row. Select **Use destinations**.
+- **Map branches.** Select the source level. For example, map Shelf 1 to
+  Shelf 3 and Shelf 2 to Shelf 1. Select **Allocate slots automatically**.
+  Check the five proposed slots. You can change an address within its
+  branch. If a branch has too few suitable slots, change that pair.
+  Select **Use destinations** when all addresses are correct.
+
+Automatic slot allocation applies to boxes at Sites with slots. If a Room
+or Shelf is the final location, use the terminal location itself. Follow
+the physical check when its capacity is unknown. The plan creates no hold.
+A competing release can still make a slot unavailable.
 
 #### Review the group by box
 

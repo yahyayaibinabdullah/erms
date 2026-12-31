@@ -1,5 +1,42 @@
 # Physical space implementation record
 
+## Revision 1.66
+
+See [MO revision 1.2](../specs/physical-move-orders.md#plan-the-destination-of-each-box)
+and the [test record](verification/physical-placement-2026-12-31.md).
+
+| Requirement | Implementation | Check |
+| --- | --- | --- |
+| SPM-18, MO-04 | [Complete ranges](../backend/services/api/physical_runs.py) use physical order and an optional map. | T04a checks page edges, protected locations and the selected range. |
+| SPM-05, MO-04 | [Destination editor](../frontend/webui/physical_bulk_destinations.py) and [space picker](../frontend/webui/physical_bulk_picker.py) keep trial edits separate. | T04b checks reuse, selection and return to the previous screen. |
+| MO-04, MO-07 | [Branch allocation](../backend/services/api/physical_branches.py) and [final validation](../backend/services/api/physical_bulk.py) use stable space IDs. | T04c checks coverage, distinct slots, access and a competing claim. |
+
+All paths below use the existing physical spaces API prefix.
+The selection response includes the permitted path common to the relevant
+origins of each carrier. The editor uses it to group the selected units.
+A request for recommendations can include `layout=true`. It returns up
+to 40 nearby slots for orientation. A restricted claim has an unknown
+state. The server returns the full assignment for each proposed range.
+It orders the segments in physical sequence. It reads only as many
+eligible ranges as the page and the next-page check require. A failed
+search can still inspect every candidate.
+
+`POST /bulk/branch-allocations` takes the group, source and destination
+ID pairs and any fixed choices. It makes no reservation. Resolve the
+outer roots once. Exclude current and assigned claims and active holds.
+For N units, keep at most N candidates per branch and required level.
+At most N minus one other units can occupy those choices. Match the most
+constrained units first. If a later unit needs an occupied choice, try to
+reroute the tentative match. A fixed choice has only one candidate.
+Return exact mappings or a conflict.
+
+The editor sends the rules, mappings and `mapped_only` for a complete
+branch plan. Review and release must reject an incomplete selection or
+a target outside its branch. Omit a false flag from the serialized proposal
+to preserve earlier retry digests. Restore a draft with its exact mappings.
+Use the existing Site grants and movement privileges. This change needs no
+schema migration and does not change the space search statements.
+
 ## Revision 1.65
 
 See [MO revision 1.1](../specs/physical-move-orders.md) and the

@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "5fc36d3f1b3a5e4bd176c03816826a08b26e0c1d8acb4d1a9fd0fc3c6688d3a8",
+  "catalogue_sha256": "8bcd83ffa6deed389b78e0792dd9198920bcb51747100eb8d7e44bad9e0994d7",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -37199,6 +37199,216 @@
       }
     },
     {
+      "message_key": "spaces.ui.mo_branch_absent",
+      "translated_text": "لا يوجد مستوى مصدر مشترك لهذه العناصر. حدّد وجهة كل عنصر على حدة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_automatic",
+      "translated_text": "تخصيص المواضع تلقائيًا",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_change",
+      "translated_text": "يؤدي تغيير الفرع إلى مسح وجهات عناصره.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_count",
+      "translated_text": "العناصر المرتبطة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_done",
+      "translated_text": "لكل صندوق موضع في الفرع المرتبط به. راجع الوجهات قبل استخدامها.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_edit",
+      "translated_text": "تعديل المواضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_info",
+      "translated_text": "اربط كل مصدر بوجهة. خصّص المواضع تلقائيًا أو اختر كل وجهة بنفسك.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_manual",
+      "translated_text": "اختر المكان النهائي لكل عنصر. يتطلب التخصيص التلقائي صناديق ووجهة فيها مواضع.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_map",
+      "translated_text": "ربط الفرع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_missing",
+      "translated_text": "تغيّر التحديد. افتح شاشة ربط الفروع مرة أخرى.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_plan",
+      "translated_text": "الفروع المرتبطة والوجهات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_select",
+      "translated_text": "مستوى المصدر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_shelf",
+      "translated_text": "ربط الرف",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_branch_unset",
+      "translated_text": "غير مرتبط",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.mo_cancel",
       "translated_text": "إلغاء الأمر",
       "quality_flags": [],
@@ -37709,6 +37919,81 @@
       }
     },
     {
+      "message_key": "spaces.ui.mo_item_choose",
+      "translated_text": "اختيار",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_item_hint",
+      "translated_text": "اختر وجهة واحدة لكل عنصر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_item_set",
+      "translated_text": "الوجهات المحددة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_item_unset",
+      "translated_text": "غير محدد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_item_use",
+      "translated_text": "استخدام الوجهات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
       "message_key": "spaces.ui.mo_loading",
       "translated_text": "جارٍ تحميل أوامر النقل…",
       "quality_flags": [],
@@ -38171,6 +38456,141 @@
         "prompt_version": "wathiq-move-orders-v1",
         "batch_id": "move-orders-01",
         "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range",
+      "translated_text": "أماكن متجاورة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_boxes",
+      "translated_text": "عرض الصناديق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_choose",
+      "translated_text": "اختر نطاقًا واحدًا للمجموعة بأكملها",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_free",
+      "translated_text": "متاح",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_items",
+      "translated_text": "عرض العناصر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_missing",
+      "translated_text": "لا يوجد نطاق كامل هنا. جرّب منطقة أخرى أو اسمح بوجود فواصل.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_more",
+      "translated_text": "عرض جميع الوجهات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_offer",
+      "translated_text": "مقترح",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_range_use",
+      "translated_text": "استخدام هذا النطاق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
       }
     },
     {
@@ -38726,6 +39146,81 @@
         "prompt_version": "wathiq-move-orders-v1",
         "batch_id": "move-orders-01",
         "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_slot_chosen",
+      "translated_text": "في هذه الخطة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_slot_hint",
+      "translated_text": "اختر موضعًا واحدًا لكل صندوق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_slot_other",
+      "translated_text": "خارج الفرع المرتبط",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_slot_title",
+      "translated_text": "موضع الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_slot_use",
+      "translated_text": "استخدام هذا الموضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-placement-v1",
+        "batch_id": "placement-01",
+        "generated_at": "2026-12-31T08:43:07Z"
       }
     },
     {

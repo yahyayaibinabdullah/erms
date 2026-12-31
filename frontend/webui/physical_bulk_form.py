@@ -10,8 +10,8 @@ from .api_client import ApiError
 from .physical_bulk_dialogs import BASE
 from .physical_bulk_review import MovementReview
 from .physical_bulk_items import ItemPicker
-from .physical_bulk_picker import choices, heading, pages_bar, pick_space
-from .physical_location_controls import display_location
+from .physical_bulk_picker import choices, heading, pick_space
+from .physical_bulk_destinations import Destinations, slot_frame, target as target
 from .physical_space_messages import space_text as t
 
 MODES = (
@@ -25,20 +25,6 @@ STRATEGIES = (
     ("available", "bulk_available", "auto_awesome"),
 )
 SIZE = 5
-
-
-def key(row):
-    return row["kind"], row["id"]
-
-
-def target(row, destination):
-    return dict(
-        kind=row["kind"],
-        id=row["id"],
-        destination_id=destination["id"],
-        address=destination["address"],
-        code=row["code"],
-    )
 
 
 class Assignment:
@@ -66,7 +52,10 @@ class Assignment:
         self.strategy = None
         self.branches = []
         self.mappings = {}
-        self.scope = None
+        self.scope = self.context = None
+        self.layout = []
+        self.range_label = None
+        self.mapped_only = False
 
     @property
     def area(self):
@@ -118,6 +107,8 @@ class Assignment:
                 branches.append(dict(source_id=self.source["id"], destination_id=self.destination["id"]))
             else:
                 mappings = [dict(item, destination_id=self.destination["id"]) for item in data["items"]]
+        if self.mapped_only:
+            data["mapped_only"] = True
         if self.mode != "move" and self.note.strip():
             data["reason"] = self.note.strip()
         return dict(
@@ -185,6 +176,16 @@ class BulkAssignment:
         self.subtitle = self.site_code
         root = node if node["space_type"] == "site" else site
         name = (root.get("localized") or root).get("name")
+        levels = root.get("levels") or self.draft.source.get("levels") or []
+        self.site_area = dict(
+            id=self.site,
+            site_id=self.site,
+            name=name or self.site_code,
+            address=self.site_code,
+            space_type="site",
+            is_terminal=levels == ["site"],
+            terminal=levels[-1] if levels else None,
+        )
         if name:
             self.subtitle = name + " · " + self.subtitle
         self.physical_only = False
@@ -212,7 +213,7 @@ class BulkAssignment:
         self.cancel_item_read()
         self.panel.clear()
         with self.panel:
-            if caption == "bulk_assignment":
+            if caption in ("bulk_assignment", "bulk_per_item"):
                 from .physical_move_views import heading as order_heading
 
                 self.close = order_heading(self.dialog, t(caption), subtitle or self.subtitle)
@@ -256,7 +257,7 @@ class BulkAssignment:
             return response
         return None
 
-    async def choose(self, field, value=None, *, terminal=False, unit=None):
+    async def choose(self, field, value=None, *, terminal=False, unit=None, **context):
         d = self.draft
         items = d.details if d.method == "items" else {}
         loose = any(
@@ -281,6 +282,7 @@ class BulkAssignment:
                 site_code=(value or {}).get("address", self.site_code).split("/")[0],
                 loose=loose,
                 boxed=boxed,
+                **context,
             )
         if self.active() and token == self.sequence:
             return row
@@ -392,11 +394,18 @@ class BulkAssignment:
                         ui.button(t("bulk_reset"), icon="close", on_click=self.reset).props(view.FLAT)
                     if d.mappings:
                         rows = list(d.mappings.values())
-                        ui.button(
-                            t("bulk_per_item") + " · " + str(len(rows)), icon="list", on_click=self.per_item
-                        ).props(view.FLAT)
+                        method = (
+                            "mo_range" if d.scope else "mo_branch_plan" if d.branches else "bulk_per_item"
+                        )
+                        with view.action_row().classes(view.LINE + " justify-between"):
+                            ui.label(t(method) + " · " + str(len(rows))).classes("font-bold")
+                            ui.button(t("mo_range_more"), icon="list", on_click=self.per_item).props(
+                                view.FLAT
+                            )
                         if d.scope:
-                            view.technical(span(rows))
+                            view.technical(d.range_label or span(rows))
+                            slot_frame(d.layout, rows)
+                        if d.scope and all("required" in r for r in rows):
                             view.fact(
                                 t("capacity_needed"),
                                 f"{sum(r['required'] for r in rows)} / {sum({r['destination_id']:r['capacity'] for r in rows}.values())}",
@@ -417,9 +426,9 @@ class BulkAssignment:
                     ("bulk_per_item", "list_alt", self.per_item),
                     ("bulk_branches", "account_tree", self.branch_map),
                 ):
-                    ui.button(t(caption), icon=icon, on_click=callback).props(view.FLAT).classes(
-                        "text-[13px]"
-                    ).set_enabled(can_plan)
+                    ui.button(t(caption), icon=icon, on_click=callback).props(
+                        view.FLAT + " data-plan=" + caption
+                    ).classes("text-[13px]").set_enabled(can_plan)
             if d.mode != "move":
                 ui.input(t("bulk_note"), value=d.note, on_change=lambda e: setattr(d, "note", e.value)).props(
                     "outlined dense"
@@ -439,168 +448,25 @@ class BulkAssignment:
     async def individual(self):
         await ItemPicker(self).open()
 
+    async def planner(self):
+        data = await self.request("/bulk/selection", self.draft.group())
+        if data and data["items"]:
+            return Destinations(self, data["items"])
+        if data:
+            self.feedback.set_text(t("empty_selection"))
+        return None
+
     async def recommend(self):
-        d = self.draft
-        scope = d.destination or d.scope or {"id": self.site, "address": self.subtitle}
-        self.screen("recommend_run")
-
-        async def change():
-            nonlocal scope
-            row = await self.choose("area", scope if "name" in scope else None)
-            if row:
-                scope = row
-                await load(0)
-
-        def accept(rows):
-            d.clear_targets()
-            d.mappings = {key(row): row for row in rows}
-            d.scope = scope
-            self.main()
-
-        async def load(index):
-            label.set_text(scope["address"])
-            panel.clear()
-            pages.clear()
-            data = await self.request(
-                f"/nodes/{scope['id']}/recommendations",
-                d.group(),
-                params={"offset": index * SIZE, "limit": SIZE},
-            )
-            if data is None:
-                return
-            with panel:
-                if not data["items"]:
-                    view.note(t("no_run"), warning=True)
-                for run in data["items"]:
-                    rows = run["mappings"]
-                    with (
-                        ui.button(on_click=partial(accept, rows))
-                        .props("flat no-caps align=start data-bulk-run")
-                        .classes("w-full p-3 rounded-lg border border-slate-200 hover:bg-blue-50") as pick
-                    ):
-                        pick.props["aria-label"] = span(rows)
-                        with view.action_row().classes(view.LINE + " flex-nowrap text-start"):
-                            view.picture("slot" if scope.get("child_type") == "slot" else "shelf", "48px")
-                            with ui.column().classes("flex-1 gap-1 min-w-0"):
-                                view.technical(span(rows)).classes("font-bold text-sm")
-                                ui.label(
-                                    t("bulk_places", count=str(len({r["destination_id"] for r in rows})))
-                                ).classes(view.MUTED)
-                            ui.icon("chevron_right").classes("rtl:-scale-x-100")
-            with pages:
-                pages_bar(index, data["has_more"], load)
-
-        with self.body:
-            with view.action_row().classes(view.LINE + " justify-between"):
-                label = ui.label().classes("font-semibold").props("dir=auto")
-                ui.button(t("bulk_area"), icon="account_tree", on_click=change).props(view.OUTLINE)
-            panel = ui.column().classes("w-full gap-2")
-        with self.footer:
-            pages = view.action_row().classes("gap-1")
-        await load(0)
+        if plan := await self.planner():
+            await plan.ranges()
 
     async def per_item(self):
-        d = self.draft
-        data = await self.request("/bulk/selection", d.group())
-        if data is None:
-            return
-        if not data["items"]:
-            self.feedback.set_text(t("empty_selection"))
-            return
-        self.screen("map_items")
-        rows = data["items"]
-        edits = {key(r): d.mappings[key(r)] for r in rows if key(r) in d.mappings}
-        if d.destination and not d.area:
-            edits = {key(r): target(r, d.destination) for r in rows}
+        if plan := await self.planner():
+            plan.per_item()
 
-        async def edit(row, index):
-            choice = await self.choose("destination", terminal=True, unit=row["kind"])
-            if choice:
-                edits[key(row)] = target(row, choice)
-                draw(index)
-
-        def draw(index):
-            listing.clear()
-            with listing:
-                ui.label(t("bulk_selected") + f" · {len(edits)} / {len(rows)}").classes("font-semibold")
-                for row in rows[index * SIZE : (index + 1) * SIZE]:
-                    with ui.column().classes(view.GROUP):
-                        with view.action_row().classes(view.LINE + " justify-between"):
-                            view.technical(row["code"]).classes("font-bold")
-                            ui.button(
-                                t("bulk_change" if key(row) in edits else "bulk_pick_target"),
-                                icon="place",
-                                on_click=partial(edit, row, index),
-                            ).props(view.FLAT)
-                        for side in ("current", "assigned"):
-                            address = row.get(side + "_address")
-                            if address:
-                                view.fact(view.caption(side), display_location(address), code=True)
-                        if key(row) in edits:
-                            view.fact(t("bulk_target"), edits[key(row)]["address"], code=True)
-                pages_bar(index, (index + 1) * SIZE < len(rows), draw)
-            use.set_enabled(len(edits) == len(rows))
-
-        def accept():
-            if edits != d.mappings:
-                d.mappings, d.scope, d.destination, d.strategy = edits, None, None, None
-            self.main()
-
-        with self.body:
-            listing = ui.column().classes("w-full gap-2")
-        with self.footer:
-            use = ui.button(t("bulk_accept"), icon="check", on_click=accept).props(view.PRIMARY)
-        draw(0)
-
-    def branch_map(self):
-        d = self.draft
-        self.screen("branch_mapping")
-        rules = d.branches.copy()
-        pair = {"source": d.source if d.method == "source" else None, "destination": d.destination}
-
-        async def edit(field):
-            row = await self.choose(field, pair[field])
-            if row:
-                pair[field] = row
-                draw()
-
-        def add():
-            rule = pair["source"], pair["destination"]
-            if rule not in rules:
-                rules.append(rule)
-            pair.update(source=None, destination=None)
-            draw()
-
-        def remove(index):
-            rules.pop(index)
-            draw()
-
-        def accept():
-            if rules != d.branches:
-                d.branches, d.destination, d.strategy = rules, None, None
-            self.main()
-
-        def draw():
-            self.body.clear()
-            with self.body:
-                view.note(t("bulk_rule_hint"))
-                for field, row in pair.items():
-                    ui.label(t("bulk_" + field)).classes("font-semibold")
-                    tile(field, row, partial(edit, field))
-                ui.button(t("add_mapping"), icon="add", on_click=add).props(view.OUTLINE).set_enabled(
-                    all(pair.values())
-                )
-                for i, (a, b) in enumerate(rules):
-                    with view.action_row().classes(view.LINE + " flex-nowrap"):
-                        view.technical(a["address"] + " → " + b["address"]).classes("flex-1 text-sm min-w-0")
-                        ui.button(icon="close", on_click=partial(remove, i)).props(
-                            "flat dense round"
-                        ).tooltip(t("delete"))
-            use.set_enabled(bool(rules or d.branches))
-
-        with self.footer:
-            use = ui.button(t("bulk_accept"), icon="check", on_click=accept).props(view.PRIMARY)
-        draw()
+    async def branch_map(self):
+        if plan := await self.planner():
+            plan.branches()
 
     async def review(self):
         proposal = self.draft.proposal()
