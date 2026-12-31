@@ -1,5 +1,67 @@
 # Physical space implementation record
 
+## Revision 1.65
+
+See [MO revision 1.1](../specs/physical-move-orders.md) and the
+[verification record](verification/physical-move-ui-2026-12-31.md).
+
+| Area | Implementation | Reason |
+| --- | --- | --- |
+| Directory | [Orders](../frontend/webui/physical_moves.py) owns the submitted criteria, page, sort and scope. [Views](../frontend/webui/physical_move_views.py) reuse the Boxes pager and count labels. | Edits must not change a later page of a submitted search. Use the same controls at either entry point. |
+| Authorization | The [order service](../backend/services/api/physical_moves.py) computes permitted orders before the All and My counts. The worker list uses the same area or box scope. The filter sends the selected worker ID. | An empty page or a worker option must not reveal a restricted order. Workers can share a name. |
+| Cost | Resolve the Site code once. Use one set of access decisions. Sort by placement progress only when requested. Expand the lines of the returned orders for the three counts. | A five-row page must not require a separate request for each progress bar. A progress sort still needs a placed count for each authorized candidate in scope. |
+| Space selector | The [picker](../frontend/webui/physical_bulk_picker.py) keeps the same controls mounted. Only their visibility changes. The Site and security fields use bounded option lists. | Keep the established source and destination search, five-row results and cancellation behavior. |
+| Preview | Reuse the current trip page. Request the other route in server order. For a different page, request both routes together. Reject a different order version. | A preview must never issue a sheet. Only the existing issue command produces the tracked PDF. |
+
+The header, rows and dialogs use symbols from [the move illustration file](../frontend/webui/static/physical-spaces/move-orders.svg).
+Use the shared field layout in the directory. The application reverses ordinary
+rows in Arabic. The native select also inherits RTL. The shared correction
+keeps the field actions at the reading end and anchors floating labels.
+Keep native date segments and technical identifiers in their original order.
+
+## Revision 1.64
+
+Use the [move order rules](../specs/physical-move-orders.md) and the
+[verification record](verification/physical-move-orders-2026-12-30.md).
+The [bulk service](../backend/services/api/physical_bulk.py) still validates
+the full mapping. It rolls back the rehearsal. Only an assignment can use
+direct group confirmation. The [order service](../backend/services/api/physical_moves.py)
+checks the same evidence inside the release transaction. A stale token
+requires a new review.
+
+Two workers can share a destination with a known limit in aggregations.
+For this type of destination, the review token excludes the number of
+available places. It still covers the selected units, the mapping, the
+limit and the physical counts. At release, check access and calculate the
+remaining capacity again under lock. Reject the whole release if any unit
+does not fit. Keep the exclusive checks for a Slot or a space with no limit.
+See the [40-place example](../specs/physical-move-orders.md#example-a--a-shelf-with-a-limit).
+
+Store the order, its events and its outstanding holds in PostgreSQL.
+A resource hold survives a restart. It does not require an open connection.
+Keep the order version for concurrent edits. Increase the instruction
+revision when work changes hands or a destination changes. Compare both
+values at confirmation. Use the same command key to retry a lost response.
+The [trip sheet service](../backend/services/api/physical_move_sheets.py)
+checks the revision again after PDF conversion.
+
+## Revision 1.63
+
+| Requirement | Implementation | Checks |
+| --- | --- | --- |
+| SPM-05. Review the group by box | The [movement plan](../frontend/webui/physical_bulk_plan.py) groups affected aggregations by the resulting box ID. It keeps separate rows for other aggregations. It counts each affected space once. | [Plan tests](../frontend/webui/tests/test_bulk_movement_plan.py) cover different membership, shared locations, incomplete measures, different Shelves and exchanges. |
+| SPM-05. Confirm the complete proposal | The [group form](../frontend/webui/physical_bulk_form.py) keeps the original proposal, review token and retry key. Navigation does not request a new placement. | [Interaction tests](../frontend/webui/interaction/tests/test_bulk_review.py) check both methods and all three operations. [Chrome](../tools/webui_browser_area_matrix.py) checks the saved current and assigned locations. |
+| SPM-13. Review in English and Arabic | The [review](../frontend/webui/physical_bulk_review.py) uses the movement and closed box illustrations, five rows per page, box details and a separate capacity summary. | The [browser cases](../tools/webui_browser_area.py) check the selected method after **Back**. The group cases check the narrow layout, all four pages and the expanded record list. |
+
+Use the existing authorized preview for every view. Only the visible
+page of each list needs controls. Do not fetch a list of box contents
+or calculate the storage positions again. The WebUI uses the Site
+levels that the browser already has. If it cannot identify Slot units,
+the heading is **Capacity changes**. If the units differ or the same
+space occurs on both sides, show the individual spaces without totals.
+
+See the [verification record](verification/group-review-by-box-2026-12-30.md).
+
 ## Revision 1.62
 
 | Requirement | Implementation | Checks |

@@ -586,17 +586,17 @@ def index(q: str = "") -> None:
         /* These native components already inherit RTL. The legacy global row
            reversal flips them twice; Quasar floating labels remain left-anchored.
            Native direction/card/row props do not reset those internal styles. */
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field, .physical-request-queue, .physical-request-dialog, [data-space-finder]) .row {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .mailbox-letter, .application-settings-page, .application-settings-browser, .resource-number-field, .resource-date-field, .physical-request-queue, .physical-request-dialog, [data-space-finder], [data-move-orders]) .row {
             flex-direction: row;
         }
         html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page,
-            .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder]) .q-field__label {
+            .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder], [data-move-orders]) .q-field__label {
             left: auto; right: 0; transform-origin: right top; text-align: right;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder]) .q-field__append {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .resource-number-field, .resource-date-field, .physical-request-queue, .q-dialog, [data-space-finder], [data-move-orders]) .q-field__append {
             padding-left: 0; padding-right: 12px;
         }
-        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog, [data-space-finder]) .q-field__prepend {
+        html[dir="rtl"] :is(.wathiq-login-card, .messaging-workspace, .application-settings-page, .q-dialog, [data-space-finder], [data-move-orders]) .q-field__prepend {
             padding-right: 0; padding-left: 12px;
         }
         /* NiceGUI passes direction to the portal, but its bundled Quasar field

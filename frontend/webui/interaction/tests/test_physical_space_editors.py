@@ -1546,8 +1546,11 @@ async def test_terminal_summary_shows_the_paged_holdings(user):
     api=AsyncMock()
     node={"id":7,"space_type":"slot","levels":["site","slot"]}
     api.get.return_value=node
-    api.request.return_value={"items":[{"kind":"box","id":5,"code":"BX000005","present":True,"home":True},
-                                      {"kind":"aggregation","id":10,"code":"FILE-12","present":True,"home":False}],"has_more":False}
+    totals = dict(boxes=1, aggregations=1)
+    box = dict(kind="box", id=5, code="BX000005", present=True, home=True)
+    unit = dict(kind="aggregation", id=10, code="FILE-12", title="File 12", present=True,
+                home=False, current=dict(box_id=5), assigned={})
+    api.request.side_effect = [dict(items=[item], totals=totals, has_more=False) for item in (box, unit)]
     @ui.page("/slot-contents")
     async def slot_contents():
         pane=ui.column()
@@ -1559,7 +1562,11 @@ async def test_terminal_summary_shows_the_paged_holdings(user):
     await user.open("/slot-contents")
     await user.should_see("BX000005")
     await user.should_see("FILE-12")
-    api.request.assert_awaited_once_with("GET","/api/v1/physical-spaces/nodes/7/holdings",params={"offset":0,"limit":12})
+    await user.should_see("File 12")
+    assert api.request.await_count == 2
+    for view in ("boxes", "aggregations"):
+        api.request.assert_any_await("GET", "/api/v1/physical-spaces/nodes/7/holdings",
+                                     params=dict(view=view, offset=0, limit=5, sort="code"))
 
 
 async def test_permissions_stage_multiple_roles_and_cancel(user):

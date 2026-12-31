@@ -40,6 +40,7 @@ class Setting:
 
 CATEGORIES = MappingProxyType({
     "general": "General application behavior",
+    "physical_spaces": "Physical space management",
     "physical_requests": "Physical requests",
     "content": "Content and document viewing",
     "authentication": "Authentication and sessions",
@@ -59,6 +60,7 @@ _DEFINITIONS = (
     Setting("WORKING_DAYS", "general", "workdays", [1, 2, 3, 4], "Working days", "Select the working days for the application. Times use the default working time zone."),
     integer("WORKING_START_HOUR", "general", 8, "Start of working day", "Select the start of the working day.", 0, 23),
     integer("WORKING_END_HOUR", "general", 15, "End of working day", "Select the end of the working day. It must be after the start.", 1, 24),
+    integer("MOVE_REVIEW_HOURS", "physical_spaces", 48, "Move order review interval (hours)", "Flag open orders after this many hours without activity. Keep all holds until staff verify the work.", 1, 2147483647),
     integer("ACK_REMINDER_HOURS", "physical_requests", 4, "Remind the recipient to acknowledge delivery", "Remind the recipient before the first escalation.", 1, 8759),
     integer("ACK_ADMIN_DAYS", "physical_requests", 1, "Alert Site administrators about unacknowledged delivery", "Notify the Site administrator before the Records Manager.", 1, 364),
     integer("ACK_MANAGER_DAYS", "physical_requests", 2, "Escalate unacknowledged delivery to the Records Manager", "Notify the Records Manager if the recipient has not replied.", 2, 365),

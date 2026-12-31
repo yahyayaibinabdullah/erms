@@ -568,7 +568,9 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
     ), subtree AS MATERIALIZED (
         SELECT id,space_type FROM page WHERE space_type=terminal
     ), """ + _LOCATION_CLAIMS + """,
-    candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM by_space), """+visibility_ctes(
+    incoming_members AS MATERIALIZED (SELECT h.destination,h.item_id FROM physical_move_holds h
+        JOIN subtree s ON s.id=h.destination WHERE h.kind='aggregation'),
+    candidate_ids AS MATERIALIZED (SELECT aggregation_id AS id FROM by_space UNION SELECT item_id FROM incoming_members), """+visibility_ctes(
         candidate_resource="aggregations",ordinary_access=True)+""",
     usage AS (
         SELECT c.space_id,count(*) AS claimed,bool_or(c.home) AS reserved,
@@ -589,11 +591,14 @@ def placement_options(connection:Database,request:Request,q:str=Query("",max_len
         sl.name AS ceiling,coalesce(sl.level_number<%(rank)s::integer,false) AS security_blocked,p.space_type=p.terminal AS is_terminal,space_full_address(p.id) AS address,
         coalesce(u.has_claim,false) AS has_claim,
         NOT (EXISTS(SELECT FROM ancestor a WHERE a.id=p.id AND a.deactivated)) AS active,
-        CASE WHEN p.space_type<>p.terminal OR u.restricted THEN NULL
+        CASE WHEN p.space_type<>p.terminal OR u.restricted OR EXISTS(
+            SELECT 1 FROM incoming_members h LEFT JOIN authorized_aggregations a ON a.id=h.item_id
+            WHERE h.destination=p.id AND a.id IS NULL) THEN NULL
+             WHEN incoming.exclusive THEN 0
              WHEN p.space_type='slot' THEN (b.space_id IS NULL AND NOT coalesce(u.reserved,false))::int
-             ELSE root.terminal_limit-coalesce(u.claimed,0) END AS available
+             ELSE root.terminal_limit-coalesce(u.claimed,0)-coalesce(incoming.demand,0) END AS available
     FROM page p JOIN security_levels sl ON sl.id=p.security_level_id JOIN roots root ON root.id=p.site_id
-    LEFT JOIN usage u ON u.space_id=p.id LEFT JOIN slot_boxes b ON b.space_id=p.id
+    LEFT JOIN LATERAL (SELECT * FROM physical_incoming WHERE id=p.id OFFSET 0) incoming ON true LEFT JOIN usage u ON u.space_id=p.id LEFT JOIN slot_boxes b ON b.space_id=p.id
     ORDER BY p.sort_path""",params).fetchall()
     return {"items":rows[:limit],"has_more":len(rows)>limit}
 
@@ -722,7 +727,12 @@ def storage_candidates(node, *, slot_page=False):
         {_LOCATION_CLAIMS}, claims AS MATERIALIZED (
             SELECT aggregation_id AS id,bool_or(present) AS present,bool_or(home) AS home
             FROM by_space GROUP BY aggregation_id
-        ), candidate_ids AS MATERIALIZED (SELECT id FROM claims), """ + visibility_ctes(
+        ), scoped_holds AS MATERIALIZED (
+            SELECT destination,kind,item_id,order_id,line FROM physical_move_holds
+            WHERE destination=ANY(ARRAY(SELECT id FROM subtree))
+        ), incoming_claims AS MATERIALIZED (
+            SELECT destination AS space_id,item_id AS aggregation_id FROM scoped_holds WHERE kind='aggregation'
+        ), candidate_ids AS MATERIALIZED (SELECT id FROM claims UNION SELECT aggregation_id FROM incoming_claims), """ + visibility_ctes(
             candidate_resource="aggregations", ordinary_access=True)
 
 
@@ -742,7 +752,8 @@ def add_slot_states(connection, parent, page):
     """Check all claims on the authorized page together. Hide both flags for a restricted slot."""
     rows = connection.execute(storage_candidates(parent, slot_page=True) + ", " + _SLOT_POSITIONS + """,
         restricted AS (
-            SELECT DISTINCT b.space_id FROM by_space b LEFT JOIN authorized_aggregations a
+            SELECT DISTINCT b.space_id FROM (SELECT space_id,aggregation_id FROM by_space
+                UNION ALL SELECT * FROM incoming_claims) b LEFT JOIN authorized_aggregations a
                 ON a.id=b.aggregation_id WHERE a.id IS NULL
         )
         SELECT s.id,coalesce(bool_or(p.here),false) AS occupied,
@@ -766,7 +777,8 @@ _SLOT_TOTALS = _SLOT_POSITIONS + """, used AS (
         SELECT count(*) AS terminal_count FROM subtree WHERE space_type='slot'
     )
     SELECT terminal_count,terminal_count AS slot_count,occupied,reserved,
-           CASE WHEN terminal_count>0 THEN terminal_count-taken END AS available,
+           CASE WHEN terminal_count>0 THEN terminal_count-taken-(SELECT count(DISTINCT destination) FROM scoped_holds i
+              WHERE NOT EXISTS(SELECT FROM positions p WHERE p.space_id=i.destination)) END AS available,
            CASE WHEN terminal_count>0 THEN terminal_count=occupied END AS full
     FROM slots CROSS JOIN used"""
 
@@ -776,12 +788,16 @@ _DIRECT_TOTALS = """
         SELECT space_id,count(*) FILTER (WHERE present) AS here,
                count(*) FILTER (WHERE home) AS homes,count(*) AS claimed
         FROM by_space GROUP BY space_id
+    ), demand AS (
+        SELECT space_id,count(*) AS claimed FROM (
+            SELECT space_id,aggregation_id FROM by_space UNION SELECT * FROM incoming_claims
+        ) x GROUP BY space_id
     )
     SELECT count(*) AS terminal_count,0 AS slot_count,
            coalesce(sum(u.here),0)::bigint AS occupied,coalesce(sum(u.homes),0)::bigint AS reserved,
-           sum(%(capacity)s::bigint-coalesce(u.claimed,0))::bigint AS available,
+           sum(%(capacity)s::bigint-coalesce(i.claimed,0))::bigint AS available,
            bool_and(coalesce(u.here,0)>=%(capacity)s::bigint) AS full
-    FROM subtree s LEFT JOIN units u ON u.space_id=s.id WHERE s.space_type=%(terminal)s"""
+    FROM subtree s LEFT JOIN demand i ON i.space_id=s.id LEFT JOIN units u ON u.space_id=s.id WHERE s.space_type=%(terminal)s"""
 
 
 def visible_measures(connection, node, terminal_limit):
@@ -789,12 +805,14 @@ def visible_measures(connection, node, terminal_limit):
     totals = _SLOT_TOTALS if terminal == "slot" else _DIRECT_TOTALS
     row = connection.execute(storage_candidates(node) + f""",
         measures AS (WITH {totals})
-        SELECT measures.*,NOT EXISTS (
+        SELECT measures.*,(SELECT count(DISTINCT (order_id,line)) FROM scoped_holds) AS move_holds,NOT EXISTS (
             SELECT id FROM candidate_ids EXCEPT SELECT id FROM authorized_aggregations
         ) AS visible FROM measures""",
         {"space": node["id"], "terminal": terminal, "capacity": terminal_limit}).fetchone()
     if not row.pop("visible"):
-        row.update(dict.fromkeys(("occupied", "reserved", "available", "full")))
+        row.update(dict.fromkeys(("occupied", "reserved", "available", "full", "move_holds")))
+    if not row.get("move_holds"):
+        row.pop("move_holds",None)
     return row
 
 
@@ -840,7 +858,8 @@ def box_detail(box_id:int,connection:Database,request:Request=None):
     ) SELECT b.*,{BOX_FULL} AS full,{BOX_LIMIT} AS box_limit,physical_box_reference_editable(b) AS can_edit_reference,
         (SELECT name FROM roles WHERE id=b.registering_role_id AND b.site_id IS NULL) AS registering_role_name,
         CASE WHEN reg.admin OR reg.viewer THEN space_full_address(b.site_id) END AS registration_address,
-        physical_location_address(b.current_space_id) AS current_address,physical_location_address(b.assigned_space_id) AS assigned_address,
+        physical_location_address(CASE WHEN EXISTS(SELECT FROM physical_move_holds h
+            WHERE h.kind='box' AND h.item_id=b.id AND h.transit) THEN -4 ELSE b.current_space_id END) AS current_address,physical_location_address(b.assigned_space_id) AS assigned_address,
         (CASE WHEN b.site_id IS NULL THEN initial.mover ELSE rights.can_move END)
             AND b.replaced_by_id IS NULL AS can_move,
         ((b.site_id IS NULL AND initial.mover) OR b.current_space_id IS NOT NULL OR (reg.mover AND space_active_path(reg.id) AND EXISTS(

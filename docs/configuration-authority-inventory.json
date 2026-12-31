@@ -1942,6 +1942,24 @@
       "service": "API"
     },
     {
+      "setting": "MOVE_REVIEW_HOURS",
+      "authority": "database",
+      "contract": "specs/physical-move-orders.md section 10",
+      "default_or_requirement": 48,
+      "category": "physical_spaces",
+      "consumers": [
+        {
+          "path": "backend/services/api/physical_moves.py",
+          "scope": "Flags idle move orders for review."
+        }
+      ],
+      "templates": [],
+      "purpose": "Flag open orders after this many hours without activity. Keep all holds until staff verify the work.",
+      "runtime_status": "database_only_move_review",
+      "restart": "No; API 30-second cache (current committed capture at specified workflow boundaries)",
+      "service": "API"
+    },
+    {
       "setting": "NICEGUI_REDIS_KEY_PREFIX",
       "authority": "deployment",
       "contract": "specs/application-configuration.md section 4.2",
@@ -3023,7 +3041,7 @@
     }
   ],
   "reconciliation": [
-    "All 70 database settings have explicit API registry categories.",
+    "All 71 database settings have explicit API registry categories.",
     "All six environment templates are checked, including the generated API and standalone indexer examples.",
     "Later request-presentation settings follow the approved Administration Settings amendment; original phase evidence remains historical.",
     "SSL_CERT_FILE is optional process TLS infrastructure; public certificates use platform trust.",

@@ -179,6 +179,8 @@ def test_exact_registry_defaults_and_protected_public_metadata(client, monkeypat
         assert result[key]["category"] == "general"
     assert result["DEFAULT_WORKING_TIMEZONE"]["effective_value"] == REGISTRY["DEFAULT_WORKING_TIMEZONE"].default
     assert result["ACK_MANAGER_DAYS"]["category_label"] == "Physical requests"
+    assert result["MOVE_REVIEW_HOURS"]["category_label"] == "Physical space management"
+    assert result["MOVE_REVIEW_HOURS"]["default"] == 48
     for key, definition in REGISTRY.items():
         assert result[key]["default"] == definition.default
         assert result[key]["value"] == definition.default

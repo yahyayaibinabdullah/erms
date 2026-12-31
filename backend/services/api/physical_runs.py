@@ -28,6 +28,7 @@ RUNS = """WITH RECURSIVE tree AS (
         sl.level_number AS ceiling,
         t.active AND t.space_type=h.levels[cardinality(h.levels)]
         AND NOT EXISTS (SELECT FROM physical_boxes b WHERE b.current_space_id=t.id OR b.assigned_space_id=t.id)
+        AND NOT EXISTS (SELECT FROM physical_move_holds WHERE destination=t.id)
         AND NOT EXISTS (SELECT FROM physical_space_claims(t.id)) AS empty
     FROM tree t JOIN space_sites cfg ON cfg.id=t.site_id JOIN space_hierarchies h ON h.id=t.hierarchy_id
     JOIN security_levels sl ON sl.id=t.security_level_id

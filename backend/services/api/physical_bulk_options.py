@@ -100,11 +100,18 @@ def capacity_ctes(*, planning: bool) -> str:
     """Share the claims and access checks. Keep the search row unchanged."""
     columns = "s.id,s.path,s.ceiling" if planning else "s.id,s.active,s.space_type,s.box_usage"
     return f"""{_LOCATION_CLAIMS},
-    candidate_ids AS MATERIALIZED (SELECT DISTINCT aggregation_id AS id FROM by_space),
+    all_claims AS MATERIALIZED (
+        SELECT space_id,aggregation_id,home,false AS exclusive FROM by_space
+        UNION ALL SELECT h.destination,CASE WHEN h.kind='aggregation' THEN h.item_id END,false,h.exclusive
+        FROM physical_move_holds h WHERE h.destination=ANY(ARRAY(SELECT id FROM subtree))
+    ), candidate_ids AS MATERIALIZED (
+        SELECT DISTINCT aggregation_id AS id FROM all_claims WHERE aggregation_id IS NOT NULL
+    ),
     {visibility_ctes(candidate_resource="aggregations",ordinary_access=True)},
     claims AS (
-        SELECT x.space_id,count(*) AS used,bool_or(x.home) AS reserved,bool_or(a.id IS NULL) AS restricted
-        FROM by_space x LEFT JOIN authorized_aggregations a ON a.id=x.aggregation_id GROUP BY x.space_id
+        SELECT x.space_id,count(DISTINCT x.aggregation_id) AS used,bool_or(x.home) AS reserved,
+               bool_or(x.aggregation_id IS NOT NULL AND a.id IS NULL) AS restricted,bool_or(x.exclusive) AS held
+        FROM all_claims x LEFT JOIN authorized_aggregations a ON a.id=x.aggregation_id GROUP BY x.space_id
     ), boxes AS (
         SELECT b.current_space_id AS id,b.code FROM physical_boxes b JOIN subtree s ON s.id=b.current_space_id
         WHERE s.space_type='slot'
@@ -112,7 +119,9 @@ def capacity_ctes(*, planning: bool) -> str:
         WHERE s.space_type='slot'
     ), slots AS (SELECT id,max(code) AS code FROM boxes GROUP BY id),
     capacity AS MATERIALIZED (
-        SELECT {columns},b.code AS slot_box,CASE WHEN c.restricted THEN NULL
+        SELECT {columns},b.code AS slot_box,(s.space_type<>'slot' AND s.terminal_limit IS NULL AND NOT coalesce(c.held,false) AND NOT coalesce(c.restricted,false)) AS manual_fit,
+            CASE WHEN c.restricted THEN NULL
+            WHEN c.held THEN 0
             WHEN s.space_type='slot' THEN (b.id IS NULL AND NOT coalesce(c.reserved,false))::int
             ELSE s.terminal_limit-coalesce(c.used,0) END AS available
         FROM subtree s
@@ -139,7 +148,7 @@ _TREE = f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
         JOIN roots r ON r.id=t.site_id WHERE s.space_type=r.terminal
     ), {capacity_ctes(planning=False)}, free(id) AS (
         SELECT c.id FROM capacity c
-        WHERE %(destination)s AND c.active AND c.available>0
+        WHERE %(destination)s AND c.active AND (c.available>0 OR c.manual_fit)
           AND (NOT %(loose)s OR (c.space_type<>'slot' AND c.box_usage<>'required'))
           AND (NOT %(boxed)s OR c.box_usage<>'not_used')
         UNION
@@ -209,6 +218,7 @@ _BOXES = f"""WITH RECURSIVE allowed AS MATERIALIZED ({_MOVABLE_SITES}),
         FROM physical_boxes b
         LEFT JOIN spaces curr ON curr.id=b.current_space_id LEFT JOIN spaces home ON home.id=b.assigned_space_id
         WHERE b.replaced_by_id IS NULL
+          AND NOT EXISTS(SELECT FROM physical_move_holds h WHERE h.kind='box' AND h.item_id=b.id)
           AND (curr.id IS NULL OR curr.site_id IN (SELECT id FROM allowed))
           AND (home.id IS NULL OR home.site_id IN (SELECT id FROM allowed))
           AND (b.site_id IS NOT NULL OR b.registering_role_id IN (SELECT id FROM movement_roles))
@@ -299,6 +309,7 @@ def aggregations(connection, params):
             LEFT JOIN spaces home ON home.id=o.assigned_id AND o.assigned_id>0
             LEFT JOIN physical_boxes b ON b.id=o.carrier AND o.current_id IS NULL
             WHERE (o.parent IS NULL OR (o.assigned_id IS NOT NULL AND (o.current_id IS NOT NULL OR o.carrier IS NOT NULL)))
+              AND NOT EXISTS(SELECT FROM physical_move_holds h WHERE h.kind='aggregation' AND h.item_id=a.id)
               AND (curr.id IS NULL OR curr.site_id IN (SELECT id FROM allowed))
               AND (home.id IS NULL OR home.site_id IN (SELECT id FROM allowed))
               AND (b.id IS NULL OR b.site_id IN (SELECT id FROM allowed)

@@ -2,7 +2,7 @@
 
 | Project | Plan approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.33, 29 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
+| ERMS / Wathiq | 21 October 2026 | 1.35, 30 December 2026 | Phase 9 passed the local release rehearsal on 10 December 2026. See the [release results](../docs/physical-space-release.md) and the [earlier phase results](../docs/physical-space-implementation.md). |
 
 ## 1. Authority and approach
 
@@ -12,6 +12,12 @@ Its requirement IDs and approved decisions define the scope. Follow the nine pha
 Each phase has one completion check. Test new behavior in its own phase. Use Phase 9 for the
 integrated release rehearsal.
 
+Revision 1.35 applies the [move order specification](physical-move-orders.md)
+to Phase 4. Use the [acceptance checks](physical-move-orders.md#11-acceptance-checks)
+and [verification record](../docs/verification/physical-move-orders-2026-12-30.md).
+Keep the original Phase 9 result separate from checks for this change.
+
+Revision 1.34 adds [review by box](physical-records-and-space-management.md#review-by-box) to Phase 4.
 Revision 1.32 adds checks for Word, Excel and PowerPoint conversions to Phase 7.
 Revision 1.31 adds embedded PyUNO and shared viewer checks to Phase 7.
 Revision 1.30 adds checks for picklist transfers and worker warnings to Phase 7.
@@ -330,6 +336,12 @@ SPM-18.
 4. Use the same transaction for physical box replacement. Transfer present and assigned members
    separately. Keep absent members' actual location and custody. Release the old box claim,
    retire its identity, and link the new box history.
+
+For SPM-05 and SPM-13, check 1, 2, 10 and 20 boxes in both languages.
+Check both placement methods, separate aggregations, shared destinations,
+unchanged assignments and retained reservations. Open the last box and
+return to its page. Check that navigation uses one preview and one
+confirmation applies to all pages.
 
 **Completion check.** Race two confirmations for the last available capacity. Verify that the
 loser has no partial writes or successful-change events. Test all three modes, both Sites,

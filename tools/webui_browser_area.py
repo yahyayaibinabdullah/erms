@@ -1,9 +1,47 @@
 """Select the Bay itself and check the final box positions in both languages."""
 
+from urllib.parse import parse_qs
 from uuid import uuid4
 
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+
+
+def finish_order(page, count):
+    """Release the reviewed plan. Check each trip before and after the handover."""
+    page.one("[data-move-release]").send_keys(Keys.ENTER)
+    page.wait.until(lambda _: not page.visible("[data-bulk-assignment]"))
+    version = 1
+    for trip, first in enumerate(range(0, count, 5), 1):
+        if trip > 1:
+            page.one('[data-work-trip="1"]').send_keys(Keys.ENTER)
+        for stage, index in (("pick", 0), ("place", 1)):
+            scope = page.one(f'[data-order-work][data-order-trip="{trip}"][data-order-version="{version}"]')
+            if scope.get_attribute("data-order-stage") != stage:
+                page.visible("[data-work-tabs] button", scope)[index].send_keys(Keys.ENTER)
+            page.wait.until(lambda _: page.visible(f'[data-order-stage="{stage}"] [data-move-unit]'))
+            if count == 1 and page.args.scope == "physical-orders":
+                page.capture(f"work-{stage}-{page.language}", target=scope)
+                if stage == "pick":
+                    page.one("[data-order-print]").send_keys(Keys.ENTER)
+                    sheet = page.one("[data-paper-preview]")
+                    page.one("[data-paper-submit]")
+                    page.capture("picklist-preview-" + page.language, target=sheet)
+                    page.one("[data-work-back]").send_keys(Keys.ENTER)
+                    page.wait.until(lambda _: not page.visible("[data-paper-preview]"))
+                    assert scope.get_attribute("data-order-version") == str(version)
+            units = page.visible("[data-move-unit]", scope)
+            assert len(units) == min(5, count - first)
+            for unit in units:
+                unit.send_keys(Keys.SPACE)
+            page.wait.until(lambda _: page.one("[data-work-review]").is_enabled())
+            page.one("[data-work-review]").send_keys(Keys.ENTER)
+            page.one("[data-work-verified]").send_keys(Keys.SPACE)
+            page.one("[data-work-submit]").send_keys(Keys.ENTER)
+            version += 1
+            page.one(f'[data-order-work][data-order-version="{version}"]')
+    page.one("[data-work-close]").send_keys(Keys.ENTER)
+    page.wait.until(lambda _: not page.visible("[data-order-work]"))
 
 
 def check_area(page, role, level, contact, wording, button, wait_for_selection):
@@ -33,9 +71,9 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
         page.one(selector, scope=scope).send_keys(Keys.ENTER)
 
     for language in ("en", "ar"):
+        if page.language != language:
+            page.language_change(language, on_settings=False)
         with page.check(language + " select a Bay as a destination and confirm both placement methods"):
-            if page.language != language:
-                page.language_change(language, on_settings=False)
             code = "AREA-" + language.upper()
             site = post(
                 "/sites",
@@ -105,8 +143,11 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
                 )
                 page.capture("bay-" + strategy + "-" + language, target=picker)
                 if strategy == "available":
-                    reads = [r for r in page.events("requests-started.jsonl")[start:]
-                             if r["path"] == base + "/bulk/spaces"]
+                    reads = [
+                        r
+                        for r in page.events("requests-started.jsonl")[start:]
+                        if r["path"] == base + "/bulk/spaces"
+                    ]
                     assert len(reads) == 1, reads
                 button("bulk_use", picker)
                 page.one("[data-bulk-strategy]", scope=work)
@@ -115,17 +156,162 @@ def check_area(page, role, level, contact, wording, button, wait_for_selection):
                 page.wait.until(lambda _: page.button(wording("review_move"), work).is_enabled())
                 page.capture("strategy-" + strategy + "-" + language, target=work)
                 button("review_move", work)
-                page.button(wording("confirm_assignment"), work)
+                page.one("[data-review-confirm]", scope=work)
                 slot = "SL03" if strategy == "relative" else "SL01"
-                assert address + "/RW01/SH01/" + slot in work.text
                 assert wording("bulk_" + strategy) in work.text
+                press(work, "[data-review-row=box]")
+                assert (
+                    address + "/RW01/SH01/" + slot in page.one("[data-review-screen=detail]", scope=work).text
+                )
+                press(work, "[data-review-list]")
                 button("loc_back", work)
                 page.one(f"[data-bulk-option={strategy}][aria-pressed=true]", scope=work)
                 button("review_move", work)
-                page.button(wording("confirm_assignment"), work)
+                page.one("[data-review-confirm]", scope=work)
                 page.capture("review-" + strategy + "-" + language, target=work)
-                button("confirm_assignment", work)
-                page.wait.until(lambda _: not page.visible("[data-bulk-assignment]"))
+                press(work, "[data-review-confirm]")
+                if strategy == "relative" and page.args.scope == "physical-orders":
+                    with page.check("Review a competing hold and recover the original plan"):
+                        page.one("[data-move-release]")
+                        rival = post(f"/sites/{sid}/boxes", headers={"Idempotency-Key": str(uuid4())})
+                        item = dict(kind="box", id=rival["id"])
+                        plan = dict(mode="move", items=[item], mappings=[dict(item, destination_id=expected)])
+                        plan["review_token"] = post("/bulk/preview", plan)["review_token"]
+                        held = post("/moves", dict(proposal=plan), {"Idempotency-Key": str(uuid4())})
+                        page.one("[data-move-release]").send_keys(Keys.ENTER)
+                        panel = page.one("[data-order-conflicts]")
+                        page.wait.until(
+                            lambda _: box["code"] in panel.text
+                            and f"MV-{held['id']:03d}" in panel.text
+                            and address + "/RW01/SH01/" + slot in panel.text
+                        )
+                        assert rival["code"] not in panel.text
+                        assert page.api.get(base + url).json()["current_space_id"] == a[2]
+                        page.capture("move-conflict-" + language, target=panel)
+                        post(
+                            f"/moves/{held['id']}/actions",
+                            dict(
+                                action="cancel",
+                                version=held["version"],
+                                revision=held["revision"],
+                                confirmed=True,
+                                reason="Withdraw competing trip",
+                            ),
+                            {"Idempotency-Key": str(uuid4())},
+                        )
+                        press(panel, "button")
+                        page.one("[data-bulk-option=relative][aria-pressed=true]", scope=work)
+                        button("review_move", work)
+                        press(work, "[data-review-confirm]")
+                finish_order(page, 1)
                 saved = page.api.get(base + url).json()
                 assert (saved["current_space_id"], saved["assigned_space_id"]) == (expected, a[2])
                 button("back_tree")
+        with page.check("Find the completed move in the order list and check its history"):
+            page.activate(page.one("[data-boxes]"))
+            boxes = page.one("[data-box-directory]")
+            page.wait.until(lambda _: page.visible("[data-box-row]", boxes))
+            page.capture("box-directory-" + language, target=boxes)
+            page.activate(page.one("[data-moves]"))
+            board = page.one("[data-move-orders]")
+            press(board, "[data-order-filters]")
+            page.one("[data-order-extra]", scope=board)
+            page.capture("order-filters-" + language, target=board)
+            page.check_dialog_field_layout(board)
+            workers = page.field(wording("mo_worker"))
+            workers.send_keys(Keys.ARROW_DOWN)
+            page.wait.until(lambda _: page.visible('[role="option"]'))
+            workers.send_keys(Keys.ESCAPE)
+            press(board, "[data-order-filters]")
+            press(board, "[data-order-new]")
+            picker = page.one("[data-bulk-picker]")
+            press(picker, "[data-bulk-option=search]")
+            page.one("[data-bulk-empty]", scope=picker)
+            start = len(page.events("requests-started.jsonl"))
+            assert len(page.visible("[data-bulk-filters] .q-field", picker)) == 2
+            press(picker, "[data-space-filters]")
+            page.one("[data-space-extra]", scope=picker)
+            assert len(page.visible("[data-bulk-filters] .q-field", picker)) == 4
+            assert not page.one("[data-bulk-search]", scope=picker).is_enabled()
+            page.capture("order-search-" + language, target=picker)
+            assert not any(
+                r["path"] == base + "/bulk/spaces" for r in page.events("requests-started.jsonl")[start:]
+            )
+            fields = page.visible("[data-bulk-filters] .q-field", picker)
+            fields[-1].click()
+            security = page.api.get(
+                base + "/bulk/filters", params={"kind": "security", "selected_id": level}
+            ).json()["items"][0]
+            level_choice = page.wait.until(
+                lambda _: next(
+                    (el for el in page.visible(".q-menu [role=option]") if security["name"] in el.text), False
+                )
+            )
+            level_choice.click()
+            page.wait.until(lambda _: page.one("[data-bulk-search]", scope=picker).is_enabled())
+            press(picker, "[data-space-filters]")
+            page.one('[data-space-filters][aria-expanded="false"]', scope=picker)
+            assert "1" in page.one("[data-space-filters]", scope=picker).text
+            search_text = fields[0].find_element(By.CSS_SELECTOR, "input")
+            search_text.send_keys(code, Keys.ENTER)
+            page.wait.until(lambda _: len(page.visible("[data-bulk-locate]", picker)) == 5)
+            press(picker, "[data-space-filters]")
+            press(picker, "[data-reset-options]")
+            press(picker, "[data-bulk-next]")
+            page.wait.until(
+                lambda _: any(el.text == "2" for el in page.visible("[aria-current=page]", picker))
+            )
+            reads = [
+                parse_qs(r["query"])
+                for r in page.events("requests-started.jsonl")[start:]
+                if r["path"] == base + "/bulk/spaces"
+            ]
+            assert len(reads) == 2 and [q["offset"] for q in reads] == [["0"], ["5"]], reads
+            assert all(
+                q["q"] == [code] and q["ceiling_id"] == [str(level)] and q["limit"] == ["5"] for q in reads
+            ), reads
+            button("finder_clear", picker)
+            page.one("[data-bulk-empty]", scope=picker)
+            assert not page.one("[data-bulk-search]", scope=picker).is_enabled()
+            search_text.send_keys(code + "/RM01/BY01", Keys.ENTER)
+            press(picker, "[data-space-choice=bay]")
+            page.wait.until(lambda _: page.button(wording("bulk_use"), picker).is_enabled())
+            button("bulk_use", picker)
+            draft = page.one("[data-bulk-assignment]")
+            assert not page.visible("[data-bulk-option=home]", draft)
+            page.capture("new-order-" + language, target=draft)
+            button("bulk_cancel", draft)
+            page.wait.until(lambda _: not page.visible("[data-bulk-assignment]"))
+            query = page.field(wording("mo_query"))
+            query.send_keys(box["code"], Keys.ENTER)
+            page.wait.until(
+                lambda _: len(page.visible("[data-move-open]", board)) == 2
+                and code in board.text
+                and wording("mo_complete") in board.text
+            )
+            orders = page.visible("[data-move-open]", board)
+            expected = [item.text for item in orders]
+            page.capture("orders-" + language, target=board)
+            page.check_dialog_field_layout(board)
+            original = page.driver.get_window_size()
+            try:
+                page.driver.set_window_size(390, 940)
+                page.capture("order-narrow-" + language, target=board)
+                page.check_dialog_field_layout(board)
+                assert page.driver.execute_script(
+                    "return arguments[0].scrollWidth <= arguments[0].clientWidth + 1", board
+                )
+            finally:
+                page.driver.set_window_size(original["width"], original["height"])
+            orders[0].send_keys(Keys.ENTER)
+            work = page.one("[data-order-work][data-order-stage=pick]")
+            assert box["code"] in work.text and not page.visible("[data-work-review]", work)
+            page.visible("[data-work-tabs] button", work)[2].send_keys(Keys.ENTER)
+            page.one("[data-order-stage=history]")
+            page.wait.until(lambda _: all(wording(name) in work.text for name in ("mo_pick", "mo_place")))
+            page.capture("order-history-" + language, target=work)
+            press(work, "[data-work-close]")
+            page.wait.until(lambda _: not page.visible("[data-order-work]"))
+            assert [item.text for item in page.visible("[data-move-open]", board)] == expected
+            assert query.get_attribute("value") == box["code"]
+            page.activate(page.one("[data-sites]"))

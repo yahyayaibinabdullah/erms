@@ -24,6 +24,7 @@ SYSTEM_HINT_KEYS = {
 PRESERVED_TEXT = {
     EXAMPLE_KEY: frozenset({"INV-1", "UNT-1", "REG-1"}),
     REPLY_KEY: frozenset({"Re:"}),
+    "spaces.ui.mo_paper": frozenset({"A4"}),
 }
 
 

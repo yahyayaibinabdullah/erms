@@ -102,7 +102,8 @@ async def open_page(user,language='en',configured=False,initial_setting_key=None
 
 
 @pytest.mark.parametrize('key,category',[('DISPOSITION_GENERATED_REPORTS_CLASSIFICATION_ID','disposition'),('SMTP_HOST','email'),('REVIEW_WARNING_WINDOW_DAYS','general'),
-                                           ('WORKING_DAYS','general'),('ACK_ADMIN_DAYS','physical_requests')])
+                                           ('WORKING_DAYS','general'),('ACK_ADMIN_DAYS','physical_requests'),
+                                           ('MOVE_REVIEW_HOURS','physical_spaces')])
 async def test_audit_target_opens_api_category_with_one_settings_read(user:User,key,category):
     api,_,_=await open_page(user,initial_setting_key=key)
     assert next(iter(user.find(ui.tabs).elements)).value==category

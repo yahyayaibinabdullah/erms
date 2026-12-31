@@ -382,7 +382,7 @@ filters. Refine the filters or select **Search** again. You can change to
 **Browse spaces** or close the selector while the search runs. You do
 not need to reload the page.
 
-1. Select an **Operation**. **Move now** keeps the assigned location.
+1. Select an **Operation**. **Move only** keeps the assigned location.
    **Change assigned location** keeps the current location. **Move and
    reassign** changes both locations.
 2. Check **Source**. The form starts at the space you opened. Select **Change**
@@ -397,8 +397,10 @@ not need to reload the page.
 4. Select **Review movement**. Check each address, the boxes, the items
    that move with them and the effect on reservations and capacity.
    Select **Back** to make a correction. The review does not move items.
-5. For **Move and reassign**, confirm that the items have moved.
-   Select **Confirm changes** to apply the whole group.
+5. For **Change assigned location**, confirm the assignment. For a physical
+   move, select **Review and release**. Check the number of units per trip.
+   Save a draft if the plan can change. Release the order when the route
+   is ready. See [work with a move order](#work-with-a-move-order).
 
 | Option | When to use it |
 | --- | --- |
@@ -413,6 +415,93 @@ Shelf levels, if those levels have lower levels. For a Slot or any other
 final level, select the exact location directly. If another worker takes
 a location after review, go back and review the group again. Wathiq does
 not substitute another location during confirmation.
+
+#### Review the group by box
+
+Both area methods use the same review. Check the method above the list.
+**Preserve relative positions** uses the corresponding position in the
+new area. **Recommend available spaces** can skip a reserved Slot or
+use a different Shelf. Check **To** for each box.
+
+The totals apply to the whole group. Each page shows up to five rows.
+**Contents** counts the affected aggregations in a box. An aggregation
+that does not belong to a box in this group has its own row.
+
+1. Select a row to check both complete addresses. For **Move only**,
+   the box moves to the new address. Its assigned address stays the same.
+2. Expand an aggregation to check which records change location with it.
+   Use **Previous** or **Next** to check another box. Select **All boxes**
+   or **All items** to return to the page for that box or item.
+3. Select **Slot changes** or **Capacity changes** to check each space.
+   The first number is the value before the change. The second is the
+   value after the change. For example, if **Occupied** changes from 1
+   to 0 and **Reserved** stays at 1, the original Slot is empty. It
+   remains reserved for the box. **Available** stays at 0. If you see
+   totals for several spaces, select **Details** to check each address.
+4. Return to the list. For 20 boxes, release applies to all 20 boxes,
+   even on page 4. At five per trip, make four trips.
+
+#### Work with a move order
+
+Open **Physical spaces → Move orders** beside **Sites** and **Boxes**.
+Use **All orders** to see the work you can access. **My orders** includes only
+orders assigned to you. The numbers on the buttons use your last search.
+
+1. Enter an order number, address, box code or aggregation number. You can
+   also select a worker and a status. Use **Filters** for a Site and the
+   first and last dates of activity. Both dates use your working time zone.
+2. Select **Search**. To change the order of the rows, select a column heading.
+   On a narrow screen, use **Sort by**. If you edit a field, the next page
+   still uses your previous search until you submit the edit.
+3. Open a row. Check the worker and revision. The bars show how many units
+   are placed, in transit or still at the source. A warning can apply to
+   one unit. Use **Review issue** to find it, even on another trip.
+4. Select the trip and the pickup or placement view. **Select this page**
+   selects only the units you can confirm on this page. For example, if
+   two of five boxes are already in transit, you can pick only the other three.
+5. Use **A4 picklist** to check both routes. **Back** closes the preview.
+   **Issue picklist** creates a tracked PDF for the trip. Account for each
+   issued copy before a handover.
+
+To plan new work, select **New move order**. Browse the hierarchy or open
+**Search**. Enter a name, code or address, or use **Filters** to choose a
+space type or a security level. A Site alone does not start a search.
+The number on **Filters** shows how many of the two secondary fields have
+values. Collapse the panel to keep more space for results. Use **Reset filters**
+to remove those values. Use **Clear search** to remove the submitted search.
+
+In the release dialog, check the route, responsible worker and units per trip.
+An empty worker field assigns the order to you. Check that the load fits
+before release at a destination with no recorded capacity. For examples,
+see [the illustrated workflow](../specs/physical-move-orders.md#6-user-interface-and-workflows).
+
+| Step | What to do | Result |
+| --- | --- | --- |
+| Plan | Select **New move order** or start from the holdings at a space. Review the complete group. | A draft leaves the items and destinations free for other work. |
+| Release | Check each unknown capacity in person. Select **Release move**. | All holds succeed together. If another order has taken a place, review the plan again. Nothing has moved yet. |
+| Prepare | Select a trip. Use **A4 picklist** if you need paper. Check the revision on each copy. | The [Word template](../templates/physical-moves/README.md) gives a pickup route and a placement route for the same units. Printing records the issue. |
+| Pick | Follow the source order. Select only the units you picked. Review and confirm pickup. Record a trolley reference if useful. | Those units are in storage transit. Other units stay at their sources. All outstanding destinations stay protected. |
+| Place | Follow the destination order. Check the physical location and unit. Review and confirm only the units you put there. | Wathiq records each placement. The home changes only for **Move and reassign**. The last placement completes the order. |
+
+If you use scans, enter one code per line. For pickup, scan each unit.
+For placement, scan the destination and then the unit for each pair.
+Scan your own worker badge last. A scan alone does not confirm a change.
+
+**If a shelf is damaged**, use **Report an issue** for that unit. Keep it
+under control. The responsible worker or an authorized manager for all
+affected Sites can record the result or change the destination. Both need
+access to the affected items. Account for every copy of the old instructions
+before you change the destination, hand over work or cancel. Check the new
+revision. A handover pauses work. The new worker checks the physical position
+before resuming. Only the responsible worker can confirm pickup and placement.
+
+**Review due** means that the order has had no recorded activity for the
+configured interval. Opening it does not restart the clock. An administrator
+can change **Settings → Physical space management → Move order review
+interval (hours)**. The default is 48 elapsed hours, including weekends.
+The review flag never releases a hold. Close an unstarted release only after
+you check the items and account for the paper. Resolve issues and account for
+items in transit before you cancel. Completed placements stay recorded.
 
 #### Find a space
 

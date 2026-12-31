@@ -262,7 +262,13 @@ def check_spaces(page):
             assert not page.visible("[data-bulk-locate]", picker)
             assert not page.one("[data-bulk-search]", scope=picker).is_enabled()
             fields = page.visible("[data-bulk-filters] .q-field", picker)
+            assert len(fields) == 2
+            before_open = len(page.events("requests-started.jsonl"))
+            page.one("[data-space-filters]", scope=picker).send_keys(Keys.ENTER)
+            page.one("[data-space-extra]", scope=picker)
+            fields = page.visible("[data-bulk-filters] .q-field", picker)
             assert len(fields) == 4 and all(field.size["width"] >= 92 for field in fields)
+            assert not any(r["path"].endswith("/bulk/spaces") for r in page.events("requests-started.jsonl")[before_open:])
             if not narrow:
                 fields[-1].click()
                 levels = page.wait.until(lambda _: page.visible(".q-menu [role=option]"))
@@ -401,6 +407,10 @@ def check_spaces(page):
     def wait_for_selection(address):
         page.wait.until(lambda _:not page.visible(".q-dialog") and any(
             plain(node.text)==address for node in page.visible("[data-space-summary] [dir=ltr]")))
+    if page.args.scope == "physical-orders":
+        from tools.webui_browser_area import check_area
+        check_area(page, role, level, contact, wording, button, wait_for_selection)
+        return
     if page.args.scope == "physical-area":
         from tools.webui_browser_area import check_area
         from tools.webui_browser_area_matrix import check_matrix
@@ -1260,10 +1270,12 @@ def check_spaces(page):
             page.wait.until(lambda _:wording("capacity_needed") in work.text)
             assert not page.visible("textarea",scope=work)
             button("review_move",work)
-            page.wait.until(lambda _:page.button(wording("confirm_assignment"),work).is_enabled())
+            page.wait.until(lambda _:page.one("[data-review-confirm]", scope=work).is_enabled())
             page.capture("bulk-review-"+language)
-            button("confirm_assignment",work)
-            page.wait.until(lambda _:not page.visible("[data-bulk-assignment]"))
+            from tools.webui_browser_area import finish_order
+            count = len(page.visible("[data-review-row]",work))
+            page.activate(page.one("[data-review-confirm]", scope=work))
+            finish_order(page, count)
             button("back_tree")
             page.click(code+" · "+name,page.one("[data-space-tree]"))
             wait_for_selection(site["full_address"])

@@ -4,7 +4,7 @@
   "model_version": "1",
   "prompt_version": "manual-admin-export-v1",
   "specification_sha256": "e723e0d09ae168860b2d83be10412a2715a4f36cc069c5cde3b9daf0df0f413e",
-  "catalogue_sha256": "3413dc0c69f43706c75eee5ff1306b0de3767b8ac90b0c79b5557186ee6c58e6",
+  "catalogue_sha256": "5fc36d3f1b3a5e4bd176c03816826a08b26e0c1d8acb4d1a9fd0fc3c6688d3a8",
   "terminology_sha256": "4002e4006f4b987bebec880d803962e1caad8636783bd5fc4ef82a9f4885e8a7",
   "batch_id": "admin-export-ar-20261201103519",
   "generated_at": "2026-12-01T10:35:19.833649+04:00",
@@ -29880,6 +29880,21 @@
       }
     },
     {
+      "message_key": "settings.category.physical_spaces",
+      "translated_text": "إدارة الأماكن المادية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
+      }
+    },
+    {
       "message_key": "settings.category.search",
       "translated_text": "البحث والفهرسة",
       "quality_flags": [],
@@ -31620,6 +31635,36 @@
         "source_status": "published",
         "date_reviewed": "2026-11-17T08:46:09.004395+00:00",
         "date_published": "2026-11-17T08:46:09.004395+00:00"
+      }
+    },
+    {
+      "message_key": "settings.field.move_review_hours.description",
+      "translated_text": "ضع علامة على الأوامر المفتوحة بعد انقضاء هذه المدة دون نشاط. أبقِ جميع الحجوزات حتى يتحقق الموظفون من العمل.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
+      }
+    },
+    {
+      "message_key": "settings.field.move_review_hours.label",
+      "translated_text": "الفترة قبل مراجعة أمر النقل (بالساعات)",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
       }
     },
     {
@@ -34105,6 +34150,261 @@
         "prompt_version": "wathiq-bulk-picker-v2",
         "batch_id": "bulk-picker-review-02",
         "generated_at": "2026-12-29T09:49:09Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_after",
+      "translated_text": "بعد النقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_all_boxes",
+      "translated_text": "كل الصناديق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_all_items",
+      "translated_text": "كل العناصر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_assigned",
+      "translated_text": "الملفات المخصصة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_box_index",
+      "translated_text": "الصندوق {number} من {count}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_capacity",
+      "translated_text": "التغييرات في السعة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_contents",
+      "translated_text": "المحتويات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_current_stays",
+      "translated_text": "تبقى المواقع الحالية كما هي.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_destination",
+      "translated_text": "الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_effects",
+      "translated_text": "الوثائق المتأثرة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_from",
+      "translated_text": "من",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_home_stays",
+      "translated_text": "تبقى المواقع المخصصة كما هي.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_item_index",
+      "translated_text": "العنصر {number} من {count}",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_reserved",
+      "translated_text": "ستكون المواضع الأصلية فارغة ولكنها ستبقى محجوزة. وستكون مواضع الوجهة مشغولة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_slots",
+      "translated_text": "التغييرات في المواضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_source",
+      "translated_text": "المصدر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.bulk_review_to",
+      "translated_text": "إلى",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-box-review-v1",
+        "batch_id": "box-review-01",
+        "generated_at": "2026-12-30T04:51:07Z"
       }
     },
     {
@@ -36851,6 +37151,1866 @@
         "source_origin": "generated",
         "source_status": "draft",
         "generator": "Codex"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_active",
+      "translated_text": "قيد التنفيذ",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_all",
+      "translated_text": "كل الأوامر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_both",
+      "translated_text": "يتغير الموقعان الحالي والمخصص عند تأكيد الوضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_cancel",
+      "translated_text": "إلغاء الأمر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_cancelled",
+      "translated_text": "ملغى",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_change_location",
+      "translated_text": "عند الوضع، حدّث الموقع الحالي وأبقِ الموقع المخصص.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_check",
+      "translated_text": "أكمل عمليات التحقق المطلوبة قبل المتابعة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_choose",
+      "translated_text": "اختيار الموظف",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_complete",
+      "translated_text": "مكتمل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_confirm",
+      "translated_text": "تحققت من العناصر ومواقعها.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_confirm_pick",
+      "translated_text": "سحبت هذه الوحدات من المصادر الموضحة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_confirm_place",
+      "translated_text": "وضعت هذه الوحدات في الوجهات الموضحة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_conflict",
+      "translated_text": "يحجز أمر آخر عنصرًا أو وجهة. راجع الخطة مجددًا.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_controls",
+      "translated_text": "إجراءات الأمر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_count",
+      "translated_text": "وحدات للنقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_destination",
+      "translated_text": "الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_draft",
+      "translated_text": "مسودة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_draft_note",
+      "translated_text": "مسودة فقط. لا تنقل هذه العناصر الآن.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_edit",
+      "translated_text": "تعديل المسودة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_empty",
+      "translated_text": "لا توجد أوامر مطابقة. غيّر عوامل التصفية أو ابدأ عملية نقل.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_expire",
+      "translated_text": "إنهاء أمر لم يبدأ تنفيذه",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_expired",
+      "translated_text": "منتهي الصلاحية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_fit",
+      "translated_text": "فحصت هذا المكان. يتسع للحمولة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_fit_error",
+      "translated_text": "تحقق من أن المكان يتسع للحمولة قبل إصدار الأمر.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_from",
+      "translated_text": "من",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_handover",
+      "translated_text": "تسليم العمل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_held",
+      "translated_text": "وحدات لها حجوزات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_history",
+      "translated_text": "سجل الأمر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_hold",
+      "translated_text": "يحجز إصدار الأمر الوجهات. يجب تأكيد السحب والوضع كل على حدة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_hold_count",
+      "translated_text": "حجوزات مؤقتة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_holding",
+      "translated_text": "محجوز لأمر نقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_id",
+      "translated_text": "الأمر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_inspect",
+      "translated_text": "المراجعة والإصدار",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_invalid",
+      "translated_text": "تحقق من التواريخ وحجم الرحلة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_issue",
+      "translated_text": "يحتاج إلى متابعة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_issue_copy",
+      "translated_text": "إصدار قائمة السحب",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:13:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_issued",
+      "translated_text": "الرحلات ذات القوائم الصادرة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_loading",
+      "translated_text": "جارٍ تحميل أوامر النقل…",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:05:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_mine",
+      "translated_text": "أوامري",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_need",
+      "translated_text": "الأماكن اللازمة للملفات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_never",
+      "translated_text": "لا تتغير المواقع قبل السحب.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_new",
+      "translated_text": "أمر نقل جديد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_no_matches",
+      "translated_text": "لا توجد أوامر مطابقة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_none",
+      "translated_text": "لا توجد أوامر نقل بعد",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_none_mine",
+      "translated_text": "لا توجد أوامر نقل مسندة إليك",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_only",
+      "translated_text": "نقل فقط",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_orders",
+      "translated_text": "أوامر النقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_owner_only",
+      "translated_text": "يمكن للموظف المسؤول فقط تأكيد العمل الفعلي.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pack",
+      "translated_text": "اسحب الملف وضعه في هذا الصندوق",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pair",
+      "translated_text": "المسح اختياري. امسح الوجهة ثم الوحدة لكل وحدة. امسح شارتك في النهاية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_paper",
+      "translated_text": "قائمة السحب A4",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_paper_check",
+      "translated_text": "تحقق من جميع القوائم الصادرة قبل تغيير الأمر.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pause",
+      "translated_text": "إيقاف مؤقت",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_paused",
+      "translated_text": "متوقف مؤقتًا",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pending",
+      "translated_text": "بانتظار السحب",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pending_home",
+      "translated_text": "يبقى الموقع المخصص كما هو",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pick",
+      "translated_text": "تأكيد السحب",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pick_scan",
+      "translated_text": "المسح اختياري. امسح كل وحدة ثم شارتك. أدخل رمزًا واحدًا في كل سطر.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pick_tab",
+      "translated_text": "السحب بترتيب المصدر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_pickup_location",
+      "translated_text": "مكان السحب",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_place",
+      "translated_text": "تأكيد الوضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_place_tab",
+      "translated_text": "الوضع بترتيب الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_placed",
+      "translated_text": "تم الوضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_placement_location",
+      "translated_text": "مكان الوضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_preview",
+      "translated_text": "معاينة ثنائية اللغة بحجم A4. أصدر قائمة السحب لتسجيل هذه الرحلة وهذا الإصدار.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_print_note",
+      "translated_text": "لا تؤكد القائمة المطبوعة أي حركة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_progress",
+      "translated_text": "التقدم",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_query",
+      "translated_text": "الأمر أو الصندوق أو الملف أو العنوان",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_reason",
+      "translated_text": "صِف المشكلة أو وضّح سبب هذا التدخل.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_reconcile",
+      "translated_text": "حصر القوائم الصادرة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_refresh",
+      "translated_text": "تحديث",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_release",
+      "translated_text": "إصدار أمر النقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_released",
+      "translated_text": "صادر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_reload",
+      "translated_text": "إعادة تحميل الأمر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_replace",
+      "translated_text": "تغيير الوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_report",
+      "translated_text": "الإبلاغ عن مشكلة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_reprint",
+      "translated_text": "استخدم أحدث إصدار فقط. تحقق من النسخ السابقة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_required",
+      "translated_text": "أصدر أمر نقل قبل بدء العمل الفعلي.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_reset_filters",
+      "translated_text": "إعادة ضبط عوامل التصفية",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_resolve",
+      "translated_text": "حل المشكلة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_resume",
+      "translated_text": "استئناف العمل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_review_due",
+      "translated_text": "حان وقت المراجعة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_review_issue",
+      "translated_text": "مراجعة التباين",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:13:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_review_pick",
+      "translated_text": "مراجعة السحب",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_review_place",
+      "translated_text": "مراجعة الوضع",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_review_warning",
+      "translated_text": "تحقق من التقدم مع الموظف. تظل جميع الحجوزات القائمة سارية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_revision",
+      "translated_text": "الإصدار",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_route",
+      "translated_text": "المصدر والوجهة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_safety",
+      "translated_text": "تحققت من عدم بدء العمل وعدم استخدام أي نسخة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_save",
+      "translated_text": "حفظ المسودة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_scan",
+      "translated_text": "تحقق من ملصقات المواقع والوحدات وشارة الموظف.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_scan_labels",
+      "translated_text": "مسح الملصقات (اختياري)",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_scope",
+      "translated_text": "أوامر التحديد الحالي",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_search",
+      "translated_text": "بحث",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:59:20Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_select_page",
+      "translated_text": "تحديد هذه الصفحة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_selection",
+      "translated_text": "الوحدات المحددة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_pick",
+      "translated_text": "المصدر / Pick from",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_place",
+      "translated_text": "الوجهة / Place at",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_revision",
+      "translated_text": "الإصدار / Revision",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_sign",
+      "translated_text": "التوقيع / Signature",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_title",
+      "translated_text": "وثق · قائمة النقل / Wathiq · Move picklist",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_trip",
+      "translated_text": "الرحلة / Trip",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheet_unit",
+      "translated_text": "الوحدة / Unit",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:08:10Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_sheets",
+      "translated_text": "تحققت من جميع النسخ الصادرة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_size",
+      "translated_text": "عدد الوحدات لكل رحلة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_source",
+      "translated_text": "المصدر",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_space_hint",
+      "translated_text": "أدخل الاسم أو الرمز أو العنوان. افتح عوامل التصفية لتحديد نوع المساحة أو درجة السرية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_start_hint",
+      "translated_text": "أنشئ أمر نقل لحجز الوجهات قبل السحب.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_state",
+      "translated_text": "الحالة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_ticket",
+      "translated_text": "مرجع العربة أو مكان التجميع (اختياري)",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_to",
+      "translated_text": "إلى",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_transit",
+      "translated_text": "قيد النقل بين أماكن الحفظ",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_trip",
+      "translated_text": "الرحلة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_trip_total",
+      "translated_text": "عدد الرحلات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:13:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_unavailable",
+      "translated_text": "هذا الأمر غير متاح.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_unit",
+      "translated_text": "وحدة",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:05:22Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_units",
+      "translated_text": "المحتويات",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_unknown",
+      "translated_text": "السعة غير معروفة. تحقق من وجود مساحة كافية للحمولة في كل وجهة.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_updated_at",
+      "translated_text": "آخر نشاط",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_wait",
+      "translated_text": "العمل متوقف مؤقتًا. تظل الحجوزات المتبقية سارية.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_why",
+      "translated_text": "ماذا حدث؟",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_work",
+      "translated_text": "أمر النقل",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_worker",
+      "translated_text": "الموظف المسؤول",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v1",
+        "batch_id": "move-orders-01",
+        "generated_at": "2026-12-30T06:55:21Z"
+      }
+    },
+    {
+      "message_key": "spaces.ui.mo_worker_default",
+      "translated_text": "اترك هذا الحقل فارغًا لإسناد الأمر إلى نفسك.",
+      "quality_flags": [],
+      "origin": "generated",
+      "status": "draft",
+      "generation_metadata": {
+        "generator": "Codex",
+        "model": "GPT-6",
+        "model_version": "6",
+        "prompt_version": "wathiq-move-orders-v2",
+        "batch_id": "move-order-review-02",
+        "generated_at": "2026-12-31T06:02:48Z"
       }
     },
     {

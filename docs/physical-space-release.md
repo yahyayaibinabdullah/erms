@@ -689,6 +689,50 @@ Check the following values for each recipient count in `summary.json`.
    and the separate queue test with 99,900 pending references. Compare
    with the [event results](verification/physical-notice-events-2026-12-28.md).
 
+## Review movement by box
+
+For revision 1.64, upgrade a database at 170 with
+[migration 171](../database/migrations/171_physical_move_orders.sql).
+For a new database, use the complete schema. Deploy the API, WebUI, move
+illustrations and [trip template](../templates/physical-moves/README.md)
+together. Restart the services. Synchronize the message definitions. Fill
+only missing Arabic drafts. Keep published translations and review the drafts.
+
+Check **Settings → Physical space management**. The initial interval is
+48 elapsed hours. Check **Move orders** next to **Sites** and **Boxes**.
+For revision 1.65, deploy the API, WebUI, SVG file and catalogue together.
+An existing installation with migration 171 needs no additional migration
+for this revision. Synchronize definitions and add only missing Arabic drafts.
+Use the [workspace verification record](verification/physical-move-ui-2026-12-31.md).
+Check both counts after a worker loses access. Open **New move order**.
+Verify that **Filters** exposes space type and security level. Opening or
+closing the panel must not request space results. Close the A4 preview
+without issuing a copy and check that the revision and version are unchanged.
+Release does not move a box. Verify pickup and placement separately in a
+disposable database. See [the verification record](verification/physical-move-orders-2026-12-30.md).
+Run the `physical-orders` browser check in English and Arabic. In each
+language, a second order takes the reviewed slot before release. Expect
+one HTTP 409 response. Check the affected box, the slot and the other
+order number. Withdraw the hold. Review the same plan again. Confirm pickup
+and placement and check the final addresses.
+
+If you must stop the service, retain the orders, their holds and the printed
+revisions. Reconcile open work before any rollback to software without holds.
+
+For revision 1.63, deploy the WebUI with the English and Arabic
+catalogues. Restart the WebUI. The API and schema do not change.
+Synchronize the catalogue and use the missing-only seed for the
+18 new Arabic drafts. Review the drafts before publication.
+
+Run the [area browser procedure](#group-placement-in-an-area) below.
+In both languages, check the two placement methods and inspect the
+exact addresses. For 20 boxes, check the four pages, 40 Slot changes,
+the contents of the first box and the last box on page 4. Check that
+the review sends one preview request. Confirm once and check all
+20 saved boxes. Compare the desktop view with the narrow view.
+
+See the [checks for revision 1.63](verification/group-review-by-box-2026-12-30.md).
+
 ## Group placement in an area
 
 For revision 1.62, deploy the API and WebUI together. Restart both services.

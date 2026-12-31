@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 462" width="1100" height="462" role="img" aria-labelledby="title desc">
+<title id="title">Three workers request places on one shelf</title>
+<desc id="desc">Omar holds 01 and 02. Rana requests 02 and 03 and gets neither. Maha holds 04 and 05. Slots 03 and 06 are free.</desc>
+<rect x="1" y="1" width="1098" height="460" rx="18" fill="#ffffff" stroke="#cfdfeb"/>
+<text x="34" y="43" font-family="Arial, sans-serif" font-size="27" font-weight="700" fill="#14233b" text-anchor="start">Three workers request places on one shelf</text>
+<text x="34" y="73" font-family="Arial, sans-serif" font-size="18" font-weight="500" fill="#455e77" text-anchor="start">Each order needs two slots. Omar’s order gets slot 02 first. A lock marks a held slot. It is still empty.</text>
+<path d="M34 93H1066" fill="none" stroke="#cfdfeb" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(65 144)">
+<circle cx="0" cy="0" r="31" fill="#e5f0fb"/>
+<path d="M-22 18 Q-20 -1 0 0 Q20 -1 22 18 Q0 38 -22 18Z" fill="#067d73" stroke="#067d73" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="0" cy="-9" r="12" fill="#f6c39e"/>
+<path d="M-12 -9 Q-12 -25 2 -23Q16 -22 12 -8 L6 -16 Q-1 -10 -12 -9Z" fill="#14233b" stroke="#14233b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="20" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="white" text-anchor="middle">O</text>
+</g>
+<text x="110" y="140" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#14233b" text-anchor="start">Omar</text>
+<text x="110" y="164" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#455e77" text-anchor="start">Slots 01 + 02</text>
+<path d="M241 144H282m-10 -8 10 8 -10 8" fill="none" stroke="#067d73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="305" y="128" width="124" height="32" rx="16" fill="#e2f6f0" stroke="none"/>
+<text x="367.0" y="150" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#067d73" text-anchor="middle">Released</text>
+<g transform="translate(65 232)">
+<circle cx="0" cy="0" r="31" fill="#e5f0fb"/>
+<path d="M-22 18 Q-20 -1 0 0 Q20 -1 22 18 Q0 38 -22 18Z" fill="#b13335" stroke="#b13335" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="0" cy="-9" r="12" fill="#f6c39e"/>
+<path d="M-12 -9 Q-12 -25 2 -23Q16 -22 12 -8 L6 -16 Q-1 -10 -12 -9Z" fill="#14233b" stroke="#14233b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="20" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="white" text-anchor="middle">R</text>
+</g>
+<text x="110" y="228" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#14233b" text-anchor="start">Rana</text>
+<text x="110" y="252" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#455e77" text-anchor="start">Slots 02 + 03</text>
+<path d="M241 232H282m-10 -8 10 8 -10 8" fill="none" stroke="#b13335" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="305" y="216" width="124" height="32" rx="16" fill="#feeceb" stroke="none"/>
+<text x="367.0" y="238" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#b13335" text-anchor="middle">Conflict</text>
+<g transform="translate(65 320)">
+<circle cx="0" cy="0" r="31" fill="#e5f0fb"/>
+<path d="M-22 18 Q-20 -1 0 0 Q20 -1 22 18 Q0 38 -22 18Z" fill="#136da8" stroke="#136da8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="0" cy="-9" r="12" fill="#f6c39e"/>
+<path d="M-12 -9 Q-12 -25 2 -23Q16 -22 12 -8 L6 -16 Q-1 -10 -12 -9Z" fill="#14233b" stroke="#14233b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="0" y="20" font-family="Arial, sans-serif" font-size="15" font-weight="700" fill="white" text-anchor="middle">M</text>
+</g>
+<text x="110" y="316" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#14233b" text-anchor="start">Maha</text>
+<text x="110" y="340" font-family="Arial, sans-serif" font-size="16" font-weight="500" fill="#455e77" text-anchor="start">Slots 04 + 05</text>
+<path d="M241 320H282m-10 -8 10 8 -10 8" fill="none" stroke="#136da8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="305" y="304" width="124" height="32" rx="16" fill="#e7f4ff" stroke="none"/>
+<text x="367.0" y="326" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#136da8" text-anchor="middle">Released</text>
+<path d="M458 115V357" fill="none" stroke="#cfdfeb" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="493" y="130" font-family="Arial, sans-serif" font-size="19" font-weight="700" fill="#14233b" text-anchor="start">Shelf 3 after all three attempts</text>
+<rect x="492" y="159" width="86" height="114" rx="6" fill="#e2f6f0" stroke="#067d73"/>
+<text x="535" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#067d73" text-anchor="middle">01</text>
+<path d="M524 215v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#067d73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="519" y="213" width="32" height="22" rx="4" fill="#067d73" stroke="none"/>
+<circle cx="535" cy="222" r="3" fill="white"/>
+<text x="535" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#067d73" text-anchor="middle">Omar</text>
+<rect x="587" y="159" width="86" height="114" rx="6" fill="#e2f6f0" stroke="#067d73"/>
+<text x="630" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#067d73" text-anchor="middle">02</text>
+<path d="M619 215v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#067d73" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="614" y="213" width="32" height="22" rx="4" fill="#067d73" stroke="none"/>
+<circle cx="630" cy="222" r="3" fill="white"/>
+<text x="630" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#067d73" text-anchor="middle">Omar</text>
+<rect x="682" y="159" width="86" height="114" rx="6" fill="#f6f9fd" stroke="#455e77"/>
+<text x="725" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#455e77" text-anchor="middle">03</text>
+<path d="M715 221h20" fill="none" stroke="#455e77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="725" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#455e77" text-anchor="middle">Free</text>
+<rect x="777" y="159" width="86" height="114" rx="6" fill="#e7f4ff" stroke="#136da8"/>
+<text x="820" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#136da8" text-anchor="middle">04</text>
+<path d="M809 215v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#136da8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="804" y="213" width="32" height="22" rx="4" fill="#136da8" stroke="none"/>
+<circle cx="820" cy="222" r="3" fill="white"/>
+<text x="820" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#136da8" text-anchor="middle">Maha</text>
+<rect x="872" y="159" width="86" height="114" rx="6" fill="#e7f4ff" stroke="#136da8"/>
+<text x="915" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#136da8" text-anchor="middle">05</text>
+<path d="M904 215v-7a11 11 0 0 1 22 0v7" fill="none" stroke="#136da8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="899" y="213" width="32" height="22" rx="4" fill="#136da8" stroke="none"/>
+<circle cx="915" cy="222" r="3" fill="white"/>
+<text x="915" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#136da8" text-anchor="middle">Maha</text>
+<rect x="967" y="159" width="86" height="114" rx="6" fill="#f6f9fd" stroke="#455e77"/>
+<text x="1010" y="184" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#455e77" text-anchor="middle">06</text>
+<path d="M1000 221h20" fill="none" stroke="#455e77" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1010" y="257" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#455e77" text-anchor="middle">Free</text>
+<rect x="485" y="276" width="575" height="8" rx="2" fill="#82b8de" stroke="#136da8"/>
+<path d="M630 292v18h95v-18" fill="none" stroke="#b13335" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="735" y="337" font-family="Arial, sans-serif" font-size="17" font-weight="600" fill="#b13335" text-anchor="middle">Slot 02 blocks Rana’s entire order. Slot 03 stays free.</text>
+<rect x="32" y="384" width="1036" height="55" rx="10" fill="#eef6fe" stroke="none"/>
+<text x="51" y="418" font-family="Arial, sans-serif" font-size="18" font-weight="700" fill="#136da8" text-anchor="start">Next step</text>
+<text x="160" y="418" font-family="Arial, sans-serif" font-size="18" font-weight="500" fill="#14233b" text-anchor="start">Rana reviews slots 03 and 06. Wathiq checks both slots again when she releases the order.</text>
+</svg>

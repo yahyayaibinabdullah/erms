@@ -178,6 +178,8 @@ def changed_locations(controls,item):
 
 
 def display_location(address):
+    if address=="In storage transit":
+        return t("mo_transit")
     if address=="Awaiting box placement":
         return t("awaiting_placement")
     if address=="Missing":

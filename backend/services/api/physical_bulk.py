@@ -90,6 +90,7 @@ class Replacement(ApiModel):
 
 
 CONFLICT_KEYS = {
+ 'An active move order protects this item or destination': 'mo_conflict',
  'The relative position is missing or ambiguous': 'bulk_position_conflict',
  'Select compatible source and destination areas': 'bulk_area_conflict',
  'Area placement took too long': 'bulk_plan_timeout',
@@ -245,15 +246,17 @@ def check_sources(c, units, *, locked):
         if old["pending_box"]:
             pending.add(old["pending_box"])
     if spaces:
-        allowed = c.execute("""SELECT count(*) AS n FROM spaces
-            WHERE id=ANY(%s) AND space_site_access(site_id,'aggregation.location.change')""",
+        allowed = c.execute(f"""WITH allowed AS MATERIALIZED ({_MOVABLE_SITES})
+            SELECT count(*) AS n FROM spaces WHERE id=ANY(%s) AND site_id IN (SELECT id FROM allowed)""",
             (sorted(spaces),)).fetchone()
         if allowed["n"] != len(spaces):
             raise HTTPException(404, detail="Space not found")
     if pending:
-        rows = c.execute("""SELECT site_id FROM physical_boxes WHERE id=ANY(%s)
-            AND (space_site_access(site_id,'aggregation.location.change') OR (site_id IS NULL
-                 AND physical_box_role_access(registering_role_id,'aggregation.location.change')))""",
+        rows = c.execute(f"""WITH allowed AS MATERIALIZED ({_MOVABLE_SITES}),
+            box_roles AS MATERIALIZED (SELECT physical_box_roles('aggregation.location.change') AS id)
+            SELECT site_id FROM physical_boxes WHERE id=ANY(%s)
+            AND (site_id IN (SELECT id FROM allowed) OR (site_id IS NULL
+                 AND registering_role_id IN (SELECT id FROM box_roles)))""",
             (sorted(pending),)).fetchall()
         if len(rows) != len(pending):
             raise HTTPException(404, detail="Box unavailable for this location")
@@ -263,22 +266,26 @@ def check_sources(c, units, *, locked):
 
 def inventory(c, group):
     keys = selection(c, group)
-    boxes, units = {}, {}
-    ids = {k for kind,k in keys if kind=="aggregation"}
-    for kind,k in sorted(keys):
-        if kind=="box":
-            b,_ = box_scope(c,k,{},lock=False)
-            content = members(c,k)
-            ids.update(r["id"] for r in content)
-            boxes[k] = b
+    carriers=sorted(k for kind,k in keys if kind=="box")
+    boxes={r["id"]:r for r in c.execute(f"""WITH allowed AS MATERIALIZED ({_MOVABLE_SITES}),
+        box_roles AS MATERIALIZED (SELECT physical_box_roles('aggregation.location.change') AS id)
+        SELECT b.* FROM physical_boxes b LEFT JOIN spaces cur ON cur.id=b.current_space_id
+            LEFT JOIN spaces home ON home.id=b.assigned_space_id
+        WHERE b.id=ANY(%s) AND b.replaced_by_id IS NULL
+            AND (b.site_id IS NOT NULL OR b.registering_role_id IN (SELECT id FROM box_roles))
+            AND (cur.site_id IN (SELECT id FROM allowed) OR (cur.id IS NULL AND
+                 (b.site_id IS NULL OR b.site_id IN (SELECT id FROM allowed))))
+            AND (home.id IS NULL OR home.site_id IN (SELECT id FROM allowed)) ORDER BY b.id""",(carriers,)).fetchall()} if carriers else {}
+    if len(boxes)!=len(carriers):
+        raise HTTPException(404,detail="Box not found")
+    ids={k for kind,k in keys if kind=="aggregation"}
+    if carriers:
+        ids.update(row["id"] for row in c.execute("""SELECT id FROM aggregations
+            WHERE current_box_id=ANY(%s) OR assigned_box_id=ANY(%s) ORDER BY id LIMIT %s""",
+            (carriers,carriers,LIMIT+1)).fetchall())
     bounded(len(boxes)+len(ids))
-    for k in sorted(ids):
-        a,_,old,_ = prepare_unit(c,k,{},lock=False)
-        if a["medium"]=="digital" or not c.execute(
-            "SELECT disposition_private.physical_item_remaining('aggregations',%s) AS live",(k,)
-        ).fetchone()["live"]:
-            conflict("An aggregation has no physical unit")
-        units[k] = {**a,"effective":old}
+    units=movement_inventory(c,sorted(ids)) if ids else {}
+    check_sources(c,units,locked=False)
     check_grouping(group, keys, boxes)
     return keys,boxes,units
 
@@ -395,6 +402,8 @@ def claim_summary(c,space_ids):
         WHERE s.id=ANY(%s) AND s.space_type=h.levels[cardinality(h.levels)]
     ), claims AS MATERIALIZED (
         SELECT t.id AS space_id,a.aggregation_id AS id FROM terminals t CROSS JOIN LATERAL physical_space_claims(t.id) a
+        UNION ALL SELECT t.id,h.item_id FROM terminals t JOIN physical_move_holds h ON h.destination=t.id
+        WHERE h.kind='aggregation'
     ), candidate_ids AS MATERIALIZED (SELECT DISTINCT id FROM claims), """+visibility_ctes(
         candidate_resource="aggregations",ordinary_access=True)+"""
         SELECT t.id,space_full_address(t.id) AS address,m.occupied,m.reserved,m.available
@@ -408,18 +417,33 @@ def claim_summary(c,space_ids):
 def check_affected_limit(c,boxes,units,changes):
     seeds = [{"id":k,"side":side} for (k,side),dest in changes.items() if units[k]["effective"][side+"_id"]!=dest]
     if not seeds:
-        return
-    extra = c.execute("""WITH RECURSIVE moving(id,side) AS (
-        SELECT id,side FROM jsonb_to_recordset(%s) AS data(id bigint,side text)
-        UNION SELECT a.id,p.side FROM moving p JOIN aggregations a ON a.parent_aggregation_id=p.id
-        WHERE CASE p.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
-          AND disposition_private.physical_item_remaining('aggregations',a.id))
-        SELECT DISTINCT id FROM moving WHERE NOT (id=ANY(%s)) LIMIT %s""",
+        return []
+    # Track an inherited place on the carrier. Do not create a second pickup.
+    extra = c.execute("""WITH RECURSIVE seeds AS MATERIALIZED (
+            SELECT id,side FROM jsonb_to_recordset(%s) AS data(id bigint,side text)
+        ), moving(id,side,root) AS (
+            SELECT id,side,id FROM seeds
+            UNION ALL SELECT a.id,p.side,p.root FROM moving p
+            CROSS JOIN LATERAL (
+                SELECT id,current_space_id,current_box_id,assigned_space_id
+                FROM aggregations WHERE parent_aggregation_id=p.id OFFSET 0
+            ) a
+            WHERE CASE p.side WHEN 'current' THEN a.current_space_id IS NULL AND a.current_box_id IS NULL
+                    ELSE a.assigned_space_id IS NULL END
+              AND NOT EXISTS (SELECT FROM seeds s WHERE s.id=a.id AND s.side=p.side)
+        )
+        SELECT DISTINCT ON (m.id) m.id,m.root,m.side,
+            (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL) AS tracked
+        FROM moving m JOIN aggregations a ON a.id=m.id
+        WHERE NOT (m.id=ANY(%s)) AND a.medium IN ('physical','mixed') AND a.disposition_status<>10
+            AND disposition_private.physical_item_remaining('aggregations',m.id)
+        ORDER BY m.id,m.side DESC,m.root LIMIT %s""",
         (Jsonb(seeds),list(units),LIMIT+1)).fetchall()
     bounded(len(boxes)+len(units)+len(extra))
+    return extra
 
 
-def run_assignment(c,p):
+def run_assignment(c,p,*,order=False):
     keys,boxes,units = inventory(c,p)
     owner = owners(p,keys,boxes,units)
     carriers = set(owner.values()) | {("box",k) for k in boxes}
@@ -459,14 +483,24 @@ def run_assignment(c,p):
     if p.recommendation_scope:
         from .physical_runs import check_run
         evidence.append(check_run(c,p,boxes,units,owner,targets))
-    for target in sorted(set(targets.values())):
-        state = c.execute("""WITH RECURSIVE path AS (
-            SELECT * FROM spaces WHERE id=%s UNION ALL SELECT s.* FROM spaces s JOIN path p ON s.id=p.parent_id)
-            SELECT p.id,p.version,h.version AS template_version,c.box_limit,c.terminal_limit,c.box_usage,
-                   m.occupied,m.reserved,m.available FROM path p JOIN space_sites c ON c.id=p.site_id
-              JOIN space_hierarchies h ON h.id=p.hierarchy_id CROSS JOIN physical_space_measures(%s) m ORDER BY p.id""",(target,target)).fetchall()
-        evidence.append(state)
-    check_affected_limit(c,boxes,units,{k:targets[carrier] for k,carrier in owner.items()})
+    if order:
+        evidence.append(c.execute("""SELECT s.id,
+            ARRAY(SELECT x.aggregation_id FROM physical_space_claims(s.id) x ORDER BY 1) AS claims,
+            ARRAY(SELECT b.id FROM physical_boxes b WHERE b.current_space_id=s.id OR b.assigned_space_id=s.id ORDER BY 1) AS boxes
+            FROM spaces s JOIN space_sites cfg ON cfg.id=s.site_id
+            WHERE s.id=ANY(%s) AND s.space_type<>'slot' AND cfg.terminal_limit IS NULL ORDER BY s.id""",
+            (sorted(set(targets.values())),)).fetchall())
+    target_checks = c.execute("""WITH RECURSIVE paths AS (
+        SELECT id,parent_id,id AS leaf FROM spaces WHERE id=ANY(%s)
+        UNION ALL SELECT s.id,s.parent_id,p.leaf FROM spaces s JOIN paths p ON s.id=p.parent_id
+    ), measures AS MATERIALIZED (
+        SELECT t.id,m.occupied,m.reserved,m.available FROM (SELECT DISTINCT leaf AS id FROM paths) t
+        CROSS JOIN LATERAL physical_space_measures(t.id) m
+    ) SELECT a.leaf,p.id,p.version,h.version AS template_version,c.box_limit,c.terminal_limit,c.box_usage,
+        m.occupied,m.reserved,m.available FROM paths a JOIN spaces p USING(id)
+        JOIN space_sites c ON c.id=p.site_id JOIN space_hierarchies h ON h.id=p.hierarchy_id
+        JOIN measures m ON m.id=a.leaf ORDER BY a.leaf,p.id""",(sorted(set(targets.values())),)).fetchall()
+    inherited=check_affected_limit(c,boxes,units,{k:targets[carrier] for k,carrier in owner.items()})
     places=set(targets.values())
     for b in boxes.values():
         places.update(b[s+"_space_id"] for s in SIDES[p.mode] if b[s+"_space_id"])
@@ -475,6 +509,22 @@ def run_assignment(c,p):
         if old and old>0:
             places.add(old)
     initial_claims=claim_summary(c,places)
+    manifest = {}
+    if order:
+        from .physical_moves import movement_lines
+        if any(m.box_id for m in p.mappings):
+            conflict("Select the aggregation and its box before grouping them")
+        manifest = movement_lines(c,p,boxes,units,targets,owner,inherited)
+        # Other orders can share a shelf with a limit. Keep the exact
+        # mapping and physical counts. Check remaining capacity under lock.
+        shared = {line["destination"] for line in manifest["lines"]
+                  if line["level"] != "slot" and line["limit"] is not None}
+        for check in target_checks:
+            if check["leaf"] in shared:
+                check.pop("available")
+    evidence.append(target_checks)
+    if order:
+        evidence.extend((manifest,inherited))
     set_reason(c,p.reason)
     c.execute("SELECT set_config('app.bulk_storage','authorized',true)")
     rows = []
@@ -489,7 +539,7 @@ def run_assignment(c,p):
     for (k,side),key in owner.items():
         dest = targets[key]
         a = units[k]
-        if side=="current" and (a["effective"]["current_id"]==-3 or protected_custody(c,k)):
+        if side=="current" and (a["effective"]["current_id"]==-3 or a["custody"]):
             conflict("An item in custody can only have its home reassigned")
         if side=="current" and a["effective"]["current_id"]==-2:
             conflict("Confirm the location of the missing item before moving it")
@@ -499,8 +549,8 @@ def run_assignment(c,p):
     c.execute("SET CONSTRAINTS ALL IMMEDIATE")
     final_claims=claim_summary(c,places)
     reservations=[dict(address=before["address"],before=before,after=final_claims[k]) for k,before in initial_claims.items()]
-    return dict(items=rows,spaces=reservations,review_token=digest(evidence),count=len(rows),mode=p.mode,
-                access={"spaces":sorted({v for v in locations if v and v>0}),"units":sorted(units)})
+    return dict(**manifest,items=rows,spaces=reservations,review_token=digest(evidence),count=len(rows),mode=p.mode,
+                access={"spaces":sorted({v for v in locations if v and v>0}),"units":sorted(set(units).union(r["id"] for r in inherited))})
 
 
 def replace(c,old_id,p):
@@ -573,14 +623,14 @@ def confirm(c,p,command_id,name,operation,*args):
 @router.post("/bulk/preview")
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
 def preview(p:Assignment,connection:Database):
-    return review(connection,run_assignment,p)
+    return review(connection,lambda c,p: run_assignment(c,p,order=p.mode!="home"),p)
 
 
 @router.post("/bulk/confirm")
 @operation_policy("resource_scoped","aggregation.location.change","aggregation.location.change")
 def commit_group(p:Assignment,connection:Database,command_id:CommandKey):
-    if p.mode=="relocate" and not p.physical_confirmed:
-        conflict("Confirm the physical relocation")
+    if p.mode!="home":
+        raise HTTPException(409,detail={"message_key":"spaces.ui.mo_required"})
     return confirm(connection,p,command_id,"bulk_assignment",run_assignment,p)
 
 

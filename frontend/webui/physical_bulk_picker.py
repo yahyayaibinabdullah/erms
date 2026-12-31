@@ -246,6 +246,20 @@ async def pick_space(
 
     def update_search():
         submit.set_enabled(pending is None and bool(criteria()))
+        count = int(bool(kind.value)) + int(bool(security.value))
+        filter_count.set_text(str(count))
+        filter_count.set_visibility(count > 0)
+
+    def expand_filters():
+        # Keep the four controls mounted. An edit does not replace the submitted criteria.
+        extra.set_visibility(not extra.visible)
+        toggle.props(f"aria-expanded={str(extra.visible).lower()}")
+        chevron.props("name=expand_less" if extra.visible else "name=expand_more")
+
+    def reset_options():
+        kind.set_value(None)
+        security.set_value(None)
+        update_search()
 
     def cancel_search():
         nonlocal pending
@@ -268,7 +282,7 @@ async def pick_space(
 
     async def clear():
         query.set_value("")
-        site.set_options({site_id: site_code}, value=site_id)
+        site.set_options({site_id: site_code} if site_id else {}, value=site_id)
         kind.set_value(None)
         security.set_value(None)
         applied.clear()
@@ -344,7 +358,7 @@ async def pick_space(
                         )
                     ).classes("font-bold")
                     if not applied:
-                        ui.label(t("bulk_filter_hint")).classes(view.MUTED)
+                        ui.label(t("mo_space_hint")).classes(view.MUTED)
                     ui.button(t("bulk_browse_site"), icon="account_tree", on_click=browse_site).props(
                         view.FLAT
                     )
@@ -480,39 +494,58 @@ async def pick_space(
             "bulk_source_browse" if source else "bulk_destination_browse" if terminal else "bulk_area_browse"
         )
         search_hint = t("bulk_source_search" if source else "bulk_destination_search")
-        subtitle = ui.label(browse_hint).classes(
-            "w-full px-4 pt-2 -mb-1 text-sm text-slate-600"
-        )
+        subtitle = ui.label(browse_hint).classes("w-full px-4 pt-2 -mb-1 text-sm text-slate-600")
         with ui.column().classes("w-full gap-2 px-4 pt-3 shrink-0"):
             tabs = ui.column().classes("w-full gap-0")
             with tabs:
                 tab_controls()
-            with (
-                ui.grid()
-                .classes(
-                    "w-full items-end gap-2 grid-cols-2 min-[900px]:grid-cols-[minmax(0,1fr)_8rem_9.5rem_11rem_auto]"
-                )
-                .props("data-bulk-filters") as filters
-            ):
-                query = (
-                    ui.input(t("bulk_lookup"))
-                    .props("outlined dense clearable maxlength=200")
-                    .classes("min-w-0 w-full col-span-2 min-[900px]:col-span-1")
-                )
-                site = filter_field(browser, "site", site_id, site_code)
-                kind = (
-                    ui.select({k: t(k) for k in LEVELS}, label=t("types"))
-                    .props("outlined dense clearable")
-                    .classes("w-full min-w-0")
-                )
-                show_level_icons(kind)
-                security = filter_field(browser, "security")
-                security.props("stack-label data-space-security")
+            with ui.column().classes("w-full gap-2").props("data-bulk-filters") as filters:
+                with ui.grid().classes(
+                    "w-full items-end gap-2 grid-cols-[minmax(0,1fr)_auto_auto] "
+                    "sm:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_auto_auto] max-[420px]:grid-cols-2"
+                ):
+                    query = (
+                        ui.input(t("bulk_lookup"))
+                        .props("outlined dense clearable maxlength=200")
+                        .classes("min-w-0 w-full max-sm:col-span-full")
+                    )
+                    site = filter_field(browser, "site", site_id, site_code)
+                    site.classes("max-[420px]:col-span-2")
+                    with (
+                        ui.button(on_click=expand_filters)
+                        .props("outline no-caps data-space-filters aria-expanded=false")
+                        .classes("h-10 px-2") as toggle
+                    ):
+                        with view.action_row().classes("items-center flex-nowrap gap-1"):
+                            ui.icon("tune", size="18px")
+                            ui.label(t("loc_filters"))
+                            filter_count = ui.badge("0").classes("rounded-md font-semibold")
+                            filter_count.set_visibility(False)
+                            chevron = ui.icon("expand_more", size="16px")
+                    submit = ui.button(t("find_location"), icon="search", on_click=search).props(
+                        view.PRIMARY + " data-bulk-search"
+                    )
+                    submit.disable()
+                with (
+                    ui.grid()
+                    .classes(
+                        "w-full items-center gap-2 grid-cols-2 sm:grid-cols-[1fr_1fr_auto] bg-slate-50 p-2 rounded-lg"
+                    )
+                    .props("data-space-extra") as extra
+                ):
+                    kind = (
+                        ui.select({k: t(k) for k in LEVELS}, label=t("types"))
+                        .props("outlined dense clearable bg-color=white")
+                        .classes("w-full min-w-0")
+                    )
+                    show_level_icons(kind)
+                    security = filter_field(browser, "security")
+                    security.props("stack-label data-space-security bg-color=white")
+                    ui.button(t("mo_reset_filters"), on_click=reset_options).props(
+                        view.FLAT + " data-reset-options"
+                    ).classes("max-sm:col-span-2")
+                extra.set_visibility(False)
                 query.on("keydown.enter", search)
-                submit = ui.button(t("find_location"), icon="search", on_click=search).props(
-                    view.PRIMARY + " data-bulk-search"
-                )
-                submit.disable()
                 for field in (query, kind, security):
                     field.on_value_change(update_search)
             filters.set_visibility(False)
@@ -539,6 +572,7 @@ async def pick_space(
             path.append(({"id": selected["parent_id"]}, 0))
         elif site_id:
             path.append(({"id": site_id}, 0))
+
         async def initial_load():
             # A user can open Search before the dialog finishes its opening transition.
             if sequence == 0:

@@ -7,13 +7,18 @@ from nicegui import ui
 
 from . import physical_location_views as view
 from .api_client import ApiError
-from .physical_bulk_dialogs import BASE, show_review
+from .physical_bulk_dialogs import BASE
+from .physical_bulk_review import MovementReview
 from .physical_bulk_items import ItemPicker
 from .physical_bulk_picker import choices, heading, pages_bar, pick_space
 from .physical_location_controls import display_location
 from .physical_space_messages import space_text as t
 
-MODES = (("move", "move", "swap_horiz"), ("home", "bulk_home", "home"), ("relocate", "bulk_relocate", "map"))
+MODES = (
+    ("move", "mo_only", "swap_horiz"),
+    ("home", "bulk_home", "home"),
+    ("relocate", "bulk_relocate", "map"),
+)
 MATCH = {"current": "current_claim", "assigned": "home_claim", "both": "both_claims"}
 STRATEGIES = (
     ("relative", "bulk_relative", "account_tree"),
@@ -70,7 +75,9 @@ class Assignment:
     @property
     def can_preserve(self):
         return (
-            self.area and self.method == "source" and not self.source["is_terminal"]
+            self.area
+            and self.method == "source"
+            and not self.source["is_terminal"]
             and self.source["space_type"] == self.destination["space_type"]
             and self.source["id"] != self.destination["id"]
         )
@@ -180,6 +187,7 @@ class BulkAssignment:
         name = (root.get("localized") or root).get("name")
         if name:
             self.subtitle = name + " · " + self.subtitle
+        self.physical_only = False
         self.sequence = 0
         self.item_read = None
 
@@ -204,7 +212,12 @@ class BulkAssignment:
         self.cancel_item_read()
         self.panel.clear()
         with self.panel:
-            self.close = heading(self.dialog, t(caption), subtitle=subtitle or self.subtitle, artwork=art)
+            if caption == "bulk_assignment":
+                from .physical_move_views import heading as order_heading
+
+                self.close = order_heading(self.dialog, t(caption), subtitle or self.subtitle)
+            else:
+                self.close = heading(self.dialog, t(caption), subtitle=subtitle or self.subtitle, artwork=art)
             self.body = ui.column().classes(view.BODY)
             self.feedback = (
                 ui.label().props("role=alert").classes("empty:hidden text-negative text-sm px-5 py-1")
@@ -322,10 +335,17 @@ class BulkAssignment:
         self.screen("bulk_assignment")
         with self.body:
             title(1, "bulk_mode")
-            choices(MODES, d.mode, partial(self.change, "mode"))
+            modes = [m for m in MODES if m[0] != "home" or not self.physical_only]
+            choices(modes, d.mode, partial(self.change, "mode"))
             with view.action_row().classes("items-center flex-nowrap gap-2 text-sm text-slate-600"):
                 ui.icon("info_outline", color="primary", size="17px")
-                ui.label(t("bulk_hint_" + d.mode))
+                ui.label(
+                    t(
+                        "mo_change_location"
+                        if self.physical_only and d.mode == "move"
+                        else "bulk_hint_" + d.mode
+                    )
+                )
             ui.separator()
             with view.action_row().classes(view.LINE + " justify-between"):
                 title(2, "bulk_origin")
@@ -588,54 +608,47 @@ class BulkAssignment:
         if not result or proposal != self.draft.proposal():
             return
         mode = next(label for code, label, _ in MODES if code == proposal["mode"])
-        self.screen("review_move", subtitle=t(mode) + " · " + self.subtitle)
+        with self.panel:
+            subtitle = t(mode) + " · " + self.subtitle
+        self.screen("review_move", subtitle=subtitle)
+        MovementReview(self, result, proposal)
+        if proposal["mode"] != "home":
+            from .physical_moves import release_controls
+
+            release_controls(self, proposal, result)
+            return
         retry = {"Idempotency-Key": str(uuid4())}
 
         async def confirm():
-            if not save.enabled or not self.active():
+            if not save.enabled or not self.active() or not self.footer.visible or save.is_deleted:
                 return
             save.disable()
+            self.body.props("inert")
             self.back.disable()
             self.close.disable()
             self.dialog.props("persistent")
-            if physical:
-                physical.disable()
             receipt = await self.request(
                 "/bulk/confirm",
                 dict(
                     proposal,
                     review_token=result["review_token"],
-                    physical_confirmed=bool(physical and physical.value),
+                    physical_confirmed=False,
                 ),
                 headers=retry,
             )
             if not receipt:
                 if self.active() and not save.is_deleted:
+                    self.body.props(remove="inert")
                     self.dialog.props(remove="persistent")
                     self.close.enable()
                     self.back.enable()
-                    if physical:
-                        physical.enable()
                     save.enable()
                 return
             self.dialog.close()
             ui.notify(t("bulk_saved") + " · " + str(receipt["count"]))
             await self.browser.details("holdings")
 
-        with self.body:
-            view.note(t("bulk_hint_" + proposal["mode"]))
-            if "placement" in proposal:
-                view.fact(t("bulk_" + proposal["placement"]["strategy"]), self.draft.destination["address"], code=True)
-            if proposal.get("reason"):
-                ui.label(proposal["reason"]).props("dir=auto")
-            show_review(result)
         with self.footer:
-            physical = None
-            if proposal["mode"] == "relocate":
-                physical = (
-                    ui.checkbox(t("physical_confirmation")).props("dense").classes("flex-1 min-w-44 text-sm")
-                )
-            save = ui.button(t("confirm_assignment"), icon="check", on_click=confirm).props(view.PRIMARY)
-            if physical:
-                save.disable()
-                physical.on_value_change(lambda e: save.set_enabled(e.value))
+            save = ui.button(t("confirm_assignment"), icon="check", on_click=confirm).props(
+                view.PRIMARY + " data-review-confirm"
+            )

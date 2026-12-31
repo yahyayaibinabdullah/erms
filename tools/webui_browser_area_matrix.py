@@ -5,6 +5,9 @@ from uuid import uuid4
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 
+from tools.check_webui_browser import plain
+from tools.webui_browser_area import finish_order
+
 BASE = "/api/v1/physical-spaces"
 LEVELS = ("site", "building", "floor", "room", "bay", "row", "shelf", "slot")
 
@@ -25,7 +28,7 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
     def version(node):
         return {"If-Match": str(page.api.get(f"{BASE}/nodes/{node}").json()["version"])}
 
-    def site(code, levels, branches):
+    def site(code, levels, branches, *, slots_per_shelf=2):
         data = dict(
             levels=levels,
             creating_role_id=role,
@@ -64,8 +67,8 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
             for n in (1, 2):
                 shelf = add(row, f"SH0{n}", n)
                 if levels[-1] == "slot":
-                    for slot in (1, 2):
-                        add(shelf, f"SL0{slot}", slot)
+                    for slot in range(1, slots_per_shelf + 1):
+                        add(shelf, f"SL{slot:02d}", slot)
         post(f"/sites/{ids[code]}/publish", headers=version(ids[code]))
 
     def place(address):
@@ -102,7 +105,11 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
             page.one("[aria-current=location]", scope=picker)
             if kinds[address] == "site":
                 button("sites", picker)
-                press(picker, f'[data-space-choice=site][aria-label^="{address} "]')
+                selector = f'[data-space-choice=site][aria-label^="{address} "]'
+                page.wait.until(lambda _: page.visible("[data-space-choice=site]", picker))
+                if not page.visible(selector, picker):
+                    press(picker, "[data-bulk-next]")
+                press(picker, selector)
             else:
                 parent, *children = address.split("/")
                 for child in children:
@@ -180,15 +187,23 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
                     assert not page.visible("[data-bulk-option=relative]", choices)
             page.wait.until(lambda _: page.button(wording("review_move"), work).is_enabled())
             button("review_move", work)
-            page.button(wording("confirm_assignment"), work)
+            confirm = page.one("[data-review-confirm]", scope=work)
+            assert wording("mo_inspect") in plain(confirm.text), repr(confirm.text)
             if method in ("relative", "available"):
-                assert wording("bulk_" + method) in work.text, work.text
-            for i, address in zip(moving, expected, strict=True):
-                assert boxes[i]["code"] in work.text and address in work.text, work.text
+                assert wording("bulk_" + method) in plain(work.text), work.text
+            assert len(page.visible("[data-review-row=box]", work)) == len(moving)
             if method == "manual" or kinds[source] == "site":
                 page.capture("matrix-" + page.language + "-" + method, target=work)
-            button("confirm_assignment", work)
-            page.wait.until(lambda _: not page.visible("[data-bulk-assignment]"))
+            for i, address in zip(moving, expected, strict=True):
+                press(work, f"""[data-review-row=box][data-review-id="{boxes[i]['id']}"]""")
+                detail = page.one("[data-review-screen=detail]", scope=work)
+                assert not page.visible("[data-review-confirm]", work)
+                for text in (boxes[i]["code"], current[i], address, homes[i]):
+                    assert text in detail.text, (text, detail.text)
+                press(work, "[data-review-list]")
+                page.one("[data-review-screen=list]", scope=work)
+            press(work, "[data-review-confirm]")
+            finish_order(page, len(moving))
             for i, address in zip(moving, expected, strict=True):
                 current[i] = address
             record["saved"] = []
@@ -198,9 +213,98 @@ def check_matrix(page, role, level, contact, wording, button, wait_for_selection
                 assert pair == (ids[current[i]], ids[homes[i]]), (label, pair, current[i], homes[i])
                 record["saved"].append(dict(box=box["code"], current=current[i], assigned=homes[i]))
 
+    def large_review(code, language):
+        """Check all four pages, the packed member, and the single group confirmation."""
+        source = code + "/RW01/SH01"
+        target = code + "/RW02/SH01"
+        site(code, ("site", "row", "shelf", "slot"), 2, slots_per_shelf=20)
+        for n in range(1, 21):
+            place(source + f"/SL{n:02d}")
+        fixture = page.api.get("/api/v1/aggregations", params={"limit": 50})
+        fixture.raise_for_status()
+        unit = next(row for row in fixture.json() if row["aggregation_number"] == "PACK-" + language)
+        path = f"/api/v1/aggregations/{unit['id']}"
+        page.api.post(path + "/location", headers={"If-Match": str(page.api.get(path).json()["version"])},
+                      json=dict(current_box_id=boxes[0]["id"], assigned_box_id=boxes[0]["id"],
+                                reason="Initial placement")).raise_for_status()
+        page.activate(page.one("button.erms-nav-link", wording("title")))
+        page.one("button[data-space-open-title]")
+        open_site(code)
+        button("holdings_bulk")
+        work = page.one("[data-bulk-assignment]")
+        pick(work, "source", source)
+        pick(work, "destination", target)
+        press(work, "[data-bulk-option=relative]")
+        start = len(page.events("requests-started.jsonl"))
+        button("review_move", work)
+        page.one("[data-review-screen=list]", scope=work)
+        assert wording("mo_inspect") in plain(page.one("[data-review-confirm]", scope=work).text)
+        assert "40" in page.one("[data-review-spaces]", scope=work).text
+        assert len(page.visible("[data-box-picture=closed]", work)) == 5
+        page.capture("group-20-" + language, target=work)
+        if page.args.browser in {"chrome", "edge"}:
+            page.driver.execute_cdp_cmd("Emulation.setDeviceMetricsOverride", {
+                "width": 390, "height": 844, "deviceScaleFactor": 1, "mobile": False})
+            try:
+                page.wait.until(lambda _: page.driver.execute_script("return innerWidth === 390"))
+                page.capture("group-narrow-" + language, target=work)
+                assert page.driver.execute_script("""
+                    const panel = arguments[0], list = panel.querySelector('[data-review-screen=list]');
+                    return list.scrollWidth <= list.clientWidth + 1 &&
+                        panel.querySelector('[data-review-confirm]').getBoundingClientRect().bottom <= innerHeight;
+                """, work)
+            finally:
+                page.driver.execute_cdp_cmd("Emulation.clearDeviceMetricsOverride", {})
+        press(work, "[data-review-spaces]")
+        page.one("[data-review-screen=capacity]", scope=work)
+        assert wording("bulk_review_reserved") in plain(work.text), work.text
+        page.capture("group-capacity-" + language, target=work)
+        assert len(page.visible("[data-review-capacity]", work)) == 2
+        page.activate(page.one("[data-review-breakdown] .q-item", scope=work))
+        page.wait.until(lambda _: len(page.visible("[data-review-capacity]", work)) == 7)
+        press(work, "[data-space-next]")
+        page.one("[data-review-capacity] [dir=ltr]", source + "/SL06", scope=work)
+        press(work, "[data-review-list]")
+        press(work, f"""[data-review-row=box][data-review-id="{boxes[0]['id']}"]""")
+        row = page.one("[data-review-aggregation]", scope=work)
+        assert "PACK-" + language in row.text
+        row.send_keys(Keys.ENTER)
+        page.one("[data-review-aggregation][aria-expanded=true]", scope=work)
+        page.capture("group-member-" + language, target=work)
+        press(work, "[data-review-list]")
+        for index in range(4):
+            if index:
+                press(work, "[data-space-next]")
+            page.one(f"""[data-review-row=box][data-review-id="{boxes[index * 5]['id']}"]""", scope=work)
+            rows = page.visible("[data-review-row=box]", work)
+            assert [int(r.get_attribute("data-review-id")) for r in rows] == [
+                b["id"] for b in boxes[index * 5:index * 5 + 5]]
+        press(work, f"""[data-review-row=box][data-review-id="{boxes[-1]['id']}"]""")
+        assert target + "/SL20" in page.one("[data-review-screen=detail]", scope=work).text
+        assert not page.one("[data-review-next]", scope=work).is_enabled()
+        press(work, "[data-review-previous]")
+        page.one("[data-review-screen=detail] [dir=ltr]", boxes[-2]["code"], scope=work)
+        press(work, "[data-review-list]")
+        page.one(f"""[data-review-row=box][data-review-id="{boxes[-2]['id']}"]""", scope=work)
+        press(work, "[data-review-confirm]")
+        finish_order(page, 20)
+        events = [r["path"] for r in page.events("requests-started.jsonl")[start:] if "/bulk/" in r["path"]]
+        assert events == [BASE + "/bulk/preview"], events
+        for i, box in enumerate(boxes, 1):
+            saved = page.api.get(f"{BASE}/boxes/{box['id']}").json()
+            assert saved["current_space_id"] == ids[target + f"/SL{i:02d}"]
+            assert saved["assigned_space_id"] == ids[source + f"/SL{i:02d}"]
+        assert page.api.get(path).json()["current_box_id"] == boxes[0]["id"]
+        button("back_tree")
+
     for language in ("en", "ar"):
         if page.language != language:
             page.language_change(language, on_settings=False)
+        with page.check("Review and move 20 boxes with a packed aggregation"):
+            boxes.clear()
+            homes.clear()
+            current.clear()
+            large_review("BATCH-" + language.upper(), language)
         boxes.clear()
         homes.clear()
         current.clear()

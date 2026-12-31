@@ -3561,7 +3561,7 @@ BEGIN
 END $$;
 
 CREATE FUNCTION public.physical_location_address(p_space bigint) RETURNS text LANGUAGE sql STABLE STRICT AS $$
-    SELECT CASE p_space WHEN -2 THEN 'Missing' WHEN -3 THEN 'Outside registered spaces'
+    SELECT CASE p_space WHEN -4 THEN 'In storage transit' WHEN -2 THEN 'Missing' WHEN -3 THEN 'Outside registered spaces'
            ELSE public.space_full_address(p_space) END
 $$;
 
@@ -3571,10 +3571,12 @@ CREATE FUNCTION public.physical_location_ids(p_id bigint)
 RETURNS TABLE(current_id bigint,assigned_id bigint,current_source bigint,assigned_source bigint)
 LANGUAGE sql STABLE AS $$
     WITH RECURSIVE parents AS (
-        SELECT id,parent_aggregation_id,current_space_id,assigned_space_id,current_box_id,0 AS depth FROM public.aggregations WHERE id=p_id
+        SELECT a.id,a.parent_aggregation_id,CASE WHEN h.transit THEN -4 ELSE a.current_space_id END AS current_space_id,
+            a.assigned_space_id,a.current_box_id,0 AS depth FROM public.aggregations a
+            LEFT JOIN public.physical_move_holds h ON h.kind='aggregation' AND h.item_id=a.id WHERE a.id=p_id
           AND disposition_private.physical_item_remaining('aggregations',id)
-        UNION ALL SELECT a.id,a.parent_aggregation_id,a.current_space_id,a.assigned_space_id,a.current_box_id,p.depth+1
-        FROM parents p JOIN public.aggregations a ON a.id=p.parent_aggregation_id
+        UNION ALL SELECT a.id,a.parent_aggregation_id,CASE WHEN h.transit THEN -4 ELSE a.current_space_id END,a.assigned_space_id,a.current_box_id,p.depth+1
+        FROM parents p JOIN public.aggregations a ON a.id=p.parent_aggregation_id LEFT JOIN public.physical_move_holds h ON h.kind='aggregation' AND h.item_id=a.id
     ) SELECT (array_agg(current_space_id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL OR current_box_id IS NOT NULL))[1],
              (array_agg(assigned_space_id ORDER BY depth) FILTER (WHERE assigned_space_id IS NOT NULL))[1],
              (array_agg(id ORDER BY depth) FILTER (WHERE current_space_id IS NOT NULL OR current_box_id IS NOT NULL))[1],
@@ -3782,6 +3784,7 @@ CREATE FUNCTION public.application_setting_value_valid(p_key text, p_value jsonb
        FROM jsonb_array_elements(p_value) d) ELSE false END
  WHEN 'WORKING_START_HOUR' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 0 AND 23)
  WHEN 'WORKING_END_HOUR' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 24)
+ WHEN 'MOVE_REVIEW_HOURS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 2147483647)
  WHEN 'ACK_REMINDER_HOURS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 8759)
  WHEN 'ACK_ADMIN_DAYS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 1 AND 364)
  WHEN 'ACK_MANAGER_DAYS' THEN p_secret IS NULL AND (jsonb_typeof(p_value)='number' AND p_value::text ~ '^[0-9]+$' AND (p_value#>>'{}')::numeric BETWEEN 2 AND 365)
@@ -4212,7 +4215,7 @@ CREATE FUNCTION public.physical_site_readable(p_site bigint) RETURNS boolean LAN
 $$;
 
 CREATE FUNCTION public.physical_readable_space(p_space bigint) RETURNS bigint LANGUAGE sql STABLE STRICT AS $$
-    SELECT CASE WHEN p_space IN (-2,-3) OR EXISTS(SELECT FROM public.spaces s
+    SELECT CASE WHEN p_space IN (-2,-3,-4) OR EXISTS(SELECT FROM public.spaces s
         WHERE s.id=p_space AND public.physical_site_readable(s.site_id)) THEN p_space END
 $$;
 
@@ -15314,7 +15317,9 @@ RETURNS TABLE(aggregation_id bigint,present boolean,home boolean) LANGUAGE sql S
             SELECT id,current_space_id,current_box_id,assigned_space_id
             FROM public.aggregations WHERE parent_aggregation_id=p.id OFFSET 0
         ) a
-        WHERE CASE p.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
+        WHERE CASE p.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL
+              AND NOT EXISTS(SELECT FROM public.physical_move_holds h
+                             WHERE h.kind='aggregation' AND h.item_id=a.id AND h.transit) ELSE a.assigned_space_id IS NULL END
     ) SELECT a.id,bool_or(p.side=1),bool_or(p.side=2) FROM paths p JOIN public.aggregations a ON a.id=p.id
       WHERE a.medium IN ('mixed','physical') AND (a.current_space_id IS NOT NULL OR a.assigned_space_id IS NOT NULL OR a.current_box_id IS NOT NULL)
         AND a.disposition_status<>10 AND disposition_private.physical_item_remaining('aggregations',a.id)
@@ -15332,10 +15337,10 @@ RETURNS TABLE(occupied bigint,reserved bigint,available bigint,full boolean) LAN
     ), totals AS (
         SELECT l.*,CASE WHEN l.space_type='slot' THEN x.here::int ELSE a.here END AS here,
             CASE WHEN l.space_type='slot' THEN (x.at_home OR a.at_home>0)::int ELSE a.at_home END AS at_home,
-            CASE WHEN l.space_type='slot' THEN (NOT (x.here OR x.at_home OR a.at_home>0))::int
-                 ELSE l.terminal_limit-a.claimed END AS free,
+            CASE WHEN l.space_type='slot' THEN (NOT (incoming.id IS NOT NULL OR x.here OR x.at_home OR a.at_home>0))::int
+                 ELSE l.terminal_limit-a.claimed-coalesce(incoming.demand,0) END AS free,
             CASE WHEN l.space_type='slot' THEN x.here ELSE a.here>=l.terminal_limit END AS is_full
-        FROM leaves l CROSS JOIN LATERAL (
+        FROM leaves l LEFT JOIN LATERAL (SELECT * FROM public.physical_incoming WHERE id=l.id OFFSET 0) incoming ON true CROSS JOIN LATERAL (
             SELECT EXISTS(SELECT FROM public.physical_boxes WHERE current_space_id=l.id) AS here,
                 EXISTS(SELECT FROM public.physical_boxes WHERE assigned_space_id=l.id) AS at_home
         ) x CROSS JOIN LATERAL (
@@ -15514,7 +15519,8 @@ BEGIN
         JOIN public.security_levels sl ON sl.id=s.security_level_id WHERE s.id=p_space;
     IF NOT FOUND THEN RETURN; END IF;
     IF dest.space_type<>'slot' AND dest.terminal_limit IS NOT NULL AND
-       (SELECT count(*) FROM public.physical_space_claims(p_space))>dest.terminal_limit THEN
+       (SELECT count(*) FROM (SELECT aggregation_id FROM public.physical_space_claims(p_space)
+           UNION SELECT item_id FROM public.physical_move_holds WHERE destination=p_space AND kind='aggregation') commitments)>dest.terminal_limit THEN
         RAISE EXCEPTION 'The space has insufficient capacity' USING ERRCODE='23514';
     END IF;
     -- Carry the security data with each unit. Only check items in this space.
@@ -15523,7 +15529,9 @@ BEGIN
              SELECT id,2,medium,security_level_id FROM public.aggregations WHERE assigned_space_id=p_space)
             UNION ALL SELECT a.id,u.side,a.medium,a.security_level_id
               FROM units u JOIN public.aggregations a ON a.parent_aggregation_id=u.id
-              WHERE CASE u.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL ELSE a.assigned_space_id IS NULL END
+              WHERE CASE u.side WHEN 1 THEN a.current_space_id IS NULL AND a.current_box_id IS NULL
+              AND NOT EXISTS(SELECT FROM public.physical_move_holds h
+                             WHERE h.kind='aggregation' AND h.item_id=a.id AND h.transit) ELSE a.assigned_space_id IS NULL END
         ), levels AS (
             SELECT u.security_level_id FROM units u WHERE u.medium<>'digital'
             AND disposition_private.physical_item_remaining('aggregations',u.id)
@@ -16921,5 +16929,126 @@ END $$;
 
 CREATE TRIGGER check_custody_medium BEFORE INSERT OR UPDATE OF received_at ON public.physical_custody
     FOR EACH ROW WHEN (NEW.received_at IS NULL) EXECUTE FUNCTION public.check_custody_medium();
+
+-- MO-01. Physical move orders.
+CREATE TABLE public.physical_move_orders (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    planner_id bigint NOT NULL REFERENCES public.users(id),
+    worker_id bigint NOT NULL REFERENCES public.users(id),
+    state text NOT NULL CHECK (state IN ('draft','released','active','paused','complete','cancelled','expired')),
+    version integer NOT NULL DEFAULT 1,
+    revision integer NOT NULL DEFAULT 1,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    trip_size integer NOT NULL CHECK (trip_size BETWEEN 1 AND 100),
+    issued integer[] NOT NULL DEFAULT '{}',
+    spaces bigint[] NOT NULL,
+    units bigint[] NOT NULL,
+    boxes bigint[] NOT NULL,
+    proposal jsonb NOT NULL,
+    lines jsonb NOT NULL CHECK (jsonb_array_length(lines) BETWEEN 1 AND 100),
+    route text NOT NULL,
+    terms text NOT NULL
+);
+CREATE INDEX move_order_latest ON public.physical_move_orders(updated_at DESC,id DESC);
+CREATE INDEX move_order_worker ON public.physical_move_orders(worker_id,updated_at DESC,id DESC);
+CREATE INDEX move_order_spaces ON public.physical_move_orders USING gin(spaces);
+CREATE INDEX move_order_boxes ON public.physical_move_orders USING gin(boxes);
+
+CREATE TABLE public.physical_move_events (
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    order_id bigint NOT NULL REFERENCES public.physical_move_orders(id),
+    actor_id bigint NOT NULL DEFAULT public.current_user_id() REFERENCES public.users(id),
+    worker_id bigint NOT NULL REFERENCES public.users(id),
+    command_id uuid NOT NULL,
+    occurred_at timestamptz NOT NULL DEFAULT now(),
+    revision integer NOT NULL,
+    action text NOT NULL,
+    evidence jsonb NOT NULL,
+    UNIQUE(actor_id,command_id)
+);
+CREATE INDEX move_history ON public.physical_move_events(order_id,id DESC);
+
+CREATE TABLE public.physical_move_holds (
+    kind text NOT NULL CHECK (kind IN ('aggregation','box')),
+    item_id bigint NOT NULL,
+    order_id bigint NOT NULL REFERENCES public.physical_move_orders(id),
+    line integer NOT NULL,
+    destination bigint REFERENCES public.spaces(id),
+    exclusive boolean NOT NULL,
+    transit boolean NOT NULL DEFAULT false,
+    PRIMARY KEY(kind,item_id)
+);
+CREATE INDEX move_held_destination ON public.physical_move_holds(destination,order_id);
+CREATE INDEX move_held_line ON public.physical_move_holds(order_id,line);
+REVOKE ALL ON public.physical_move_orders, public.physical_move_events, public.physical_move_holds FROM PUBLIC;
+
+CREATE FUNCTION public.move_history_guard() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    RAISE EXCEPTION 'Move history is permanent' USING ERRCODE='23514';
+END $$;
+CREATE TRIGGER immutable_move_history BEFORE UPDATE OR DELETE ON public.physical_move_events
+    FOR EACH ROW EXECUTE FUNCTION public.move_history_guard();
+
+-- Count a returning member only once. Store only active claims in the working set.
+CREATE VIEW public.physical_incoming AS
+    SELECT z.id,z.exclusive,CASE WHEN z.exclusive OR z.ids IS NULL THEN 0
+        ELSE cardinality(z.ids)-(SELECT count(*) FROM public.physical_space_claims(z.id) x
+        WHERE x.aggregation_id=ANY(z.ids)) END AS demand
+    FROM (SELECT destination AS id,bool_or(exclusive) AS exclusive,
+        array_agg(item_id) FILTER (WHERE kind='aggregation') AS ids FROM public.physical_move_holds
+        WHERE destination IS NOT NULL GROUP BY destination) z;
+
+CREATE FUNCTION public.guard_move_resources() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+    active_order bigint := nullif(current_setting('app.move_order',true),'')::bigint;
+    containers bigint[];
+    identities bigint[];
+    places bigint[];
+BEGIN
+    IF TG_TABLE_NAME='physical_boxes' THEN
+        containers:=ARRAY[OLD.id];
+        IF TG_OP='UPDATE' THEN
+            places:=ARRAY[CASE WHEN OLD.current_space_id IS DISTINCT FROM NEW.current_space_id THEN NEW.current_space_id END,
+                CASE WHEN OLD.assigned_space_id IS DISTINCT FROM NEW.assigned_space_id THEN NEW.assigned_space_id END];
+        END IF;
+    ELSIF TG_TABLE_NAME='aggregations' THEN
+        identities:=ARRAY[OLD.id,NEW.id,OLD.parent_aggregation_id,NEW.parent_aggregation_id];
+        containers:=ARRAY[OLD.current_box_id,OLD.assigned_box_id,NEW.current_box_id,NEW.assigned_box_id];
+        places:=ARRAY[CASE WHEN OLD.current_space_id IS DISTINCT FROM NEW.current_space_id THEN NEW.current_space_id END,
+            CASE WHEN OLD.assigned_space_id IS DISTINCT FROM NEW.assigned_space_id THEN NEW.assigned_space_id END];
+    ELSIF TG_TABLE_NAME='physical_custody' THEN
+        identities:=ARRAY[NEW.aggregation_id];
+    ELSE
+        identities:=ARRAY[OLD.aggregation_id,NEW.aggregation_id];
+    END IF;
+    IF EXISTS(SELECT FROM public.physical_move_holds h WHERE h.order_id IS DISTINCT FROM active_order
+        AND ((h.kind='box' AND h.item_id=ANY(containers)) OR (h.kind='aggregation' AND h.item_id=ANY(identities))
+            OR (h.exclusive AND h.destination=ANY(places)))) THEN
+        RAISE EXCEPTION 'An active move order protects this item or destination' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER check_order_box AFTER DELETE OR UPDATE OF current_space_id,assigned_space_id,replaced_by_id
+    ON public.physical_boxes FOR EACH ROW EXECUTE FUNCTION public.guard_move_resources();
+CREATE TRIGGER check_order_member AFTER INSERT OR DELETE OR UPDATE OF current_space_id,assigned_space_id,
+    current_box_id,assigned_box_id,parent_aggregation_id,security_level_id,medium,disposition_status
+    ON public.aggregations FOR EACH ROW EXECUTE FUNCTION public.guard_move_resources();
+CREATE TRIGGER check_order_record AFTER INSERT OR DELETE OR UPDATE OF aggregation_id,security_level_id,medium
+    ON public.records FOR EACH ROW EXECUTE FUNCTION public.guard_move_resources();
+CREATE TRIGGER check_order_custody AFTER INSERT ON public.physical_custody
+    FOR EACH ROW EXECUTE FUNCTION public.guard_move_resources();
+
+CREATE FUNCTION public.guard_move_path() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    IF EXISTS(SELECT FROM public.physical_move_orders
+        WHERE state IN ('released','active','paused') AND spaces @> ARRAY[OLD.id]) THEN
+        RAISE EXCEPTION 'An active move order protects this item or destination' USING ERRCODE='23514';
+    END IF;
+    RETURN NULL;
+END $$;
+CREATE TRIGGER check_move_path AFTER DELETE OR UPDATE OF parent_id,code,storage_order,deactivated,security_level_id,hierarchy_id
+    ON public.spaces FOR EACH ROW EXECUTE FUNCTION public.guard_move_path();
+CREATE TRIGGER check_move_site AFTER DELETE OR UPDATE OF box_usage,box_limit,terminal_limit,publication
+    ON public.space_sites FOR EACH ROW EXECUTE FUNCTION public.guard_move_path();
 
 COMMIT;

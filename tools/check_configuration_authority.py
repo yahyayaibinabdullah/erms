@@ -84,6 +84,12 @@ def inventory():
                           'runtime_status': 'database_only_delivery_calendar'}
         result[key] = {'setting': key, 'authority': 'database', 'contract': 'specs/application-configuration.md section ' + ('5.1' if setting.category == 'general' else '5.8'),
                        'default_or_requirement': setting.default, 'category': setting.category, 'consumers': [], 'templates': []}
+    key = 'MOVE_REVIEW_HOURS'
+    setting = REGISTRY[key]
+    contracts[key] = {'current_consumers': [{'path': 'backend/services/api/physical_moves.py', 'scope': 'Flags idle move orders for review.'}],
+                      'runtime_status': 'database_only_move_review'}
+    result[key] = {'setting': key, 'authority': 'database', 'contract': 'specs/physical-move-orders.md section 10',
+                   'default_or_requirement': setting.default, 'category': setting.category, 'consumers': [], 'templates': []}
     key = 'SITE_EXPORT_DOWNLOAD_PERIOD_HOURS'
     setting = REGISTRY[key]
     contracts[key] = {'current_consumers': [{'path': 'backend/services/api/space_wizard_work.py',

@@ -17,10 +17,11 @@ from .api_client import ApiError
 from .i18n_catalogue import render_message, render_message_plain
 from .remote_select import RemoteSelect
 
-CATEGORY_ORDER = ('general', 'physical_requests', 'content', 'authentication', 'interface_limits',
+CATEGORY_ORDER = ('general', 'physical_requests', 'physical_spaces', 'content', 'authentication', 'interface_limits',
                   'search', 'code_generation', 'disposition', 'email')
 FIELD_ORDER = {
     'general': ('DEFAULT_WORKING_TIMEZONE', 'WORKING_DAYS', 'WORKING_START_HOUR', 'WORKING_END_HOUR'),
+    'physical_spaces': ('MOVE_REVIEW_HOURS',),
     'physical_requests': ('ACK_REMINDER_HOURS', 'ACK_ADMIN_DAYS', 'ACK_MANAGER_DAYS'),
     'disposition': ('DISPOSITION_CLASSIFICATION_SCHEME_ID',
                     'DISPOSITION_UPLOADED_EVIDENCE_CLASSIFICATION_ID','DISPOSITION_GENERATED_REPORTS_CLASSIFICATION_ID',

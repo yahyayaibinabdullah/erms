@@ -4,7 +4,7 @@
 **Approved:** 12 October 2026
 **Project:** ERMS
 **Prepared:** 2 October 2026
-**Revision:** 1.5 — Shared working calendar and delivery intervals
+**Revision:** 1.6 — Move order review interval
 **Amendment approved:** 14 October 2026 (key storage); 13 October 2026 (Records Manager Only route); 28 October 2026 (ICU `ar` recommendation)
 
 ## 1. Purpose
@@ -379,6 +379,19 @@ For example, a Thursday report at 14:00 has a reminder on Monday at
 11:00 with the defaults. Store the resulting instants in UTC. Read
 the committed settings when staff confirm delivery or request another
 acknowledgement. Keep existing schedules. A restart is unnecessary.
+
+### 5.9 Physical space management
+
+| Key | Control | Type | Default | Range |
+| --- | --- | --- | --- | --- |
+| `MOVE_REVIEW_HOURS` | Move order review interval (hours) | Integer | 48 | 1 to 2147483647 |
+
+Use the Settings registry and the application settings table. No environment
+variable or service restart is necessary. Apply the effective setting to each
+open order when staff read the list or details. Show **Review due** when
+elapsed time since last activity reaches the interval. Include weekends.
+Do not use the delivery reminder calendar. Preserve the order and its holds.
+See [the example of a handover](physical-move-orders.md#authority-idle-review-and-issued-paper).
 
 ## 6. Runtime reads and short-expiry cache
 

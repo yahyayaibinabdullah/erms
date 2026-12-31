@@ -24,7 +24,7 @@ def _locations(connection, rows, language):
     keys = {kind: [r["id"] for r in rows if r["kind"] == kind] for kind in ("box", "aggregation")}
     data = connection.execute(READABLE_STORAGE + """,
         units AS (
-            SELECT 'box' AS kind,id,current_space_id AS current_id,assigned_space_id AS assigned_id,
+            SELECT 'box' AS kind,id,CASE WHEN EXISTS (SELECT FROM physical_move_holds h WHERE h.kind='box' AND h.item_id=physical_boxes.id AND h.transit) THEN -4 ELSE current_space_id END AS current_id,assigned_space_id AS assigned_id,
                    NULL::bigint AS current_box_id,NULL::bigint AS assigned_box_id
             FROM physical_boxes WHERE id=ANY(%(box)s)
             UNION ALL
@@ -155,7 +155,8 @@ def directory_page(connection, language, query, sort, descending, offset, limit)
                CASE WHEN NOT r.restricted THEN r.occupied END AS occupied,
                CASE WHEN NOT r.restricted THEN r.reserved END AS reserved,
                space_full_address(r.assigned_space_id) AS assigned_address,
-               space_full_address(r.current_space_id) AS current_address,
+               CASE WHEN EXISTS(SELECT FROM physical_move_holds h WHERE h.kind='box' AND h.item_id=r.id AND h.transit)
+               THEN 'In storage transit' ELSE space_full_address(r.current_space_id) END AS current_address,
                a.name AS assigned_name,a.translations AS assigned_translations,
                c.name AS current_name,c.translations AS current_translations
         FROM (SELECT count(*) AS total FROM visible) totals LEFT JOIN result r ON true
@@ -182,6 +183,7 @@ def waiting_page(connection, site_id, sort, descending, offset, limit, *, count_
     ), waiting AS MATERIALIZED (
         SELECT b.id,b.code,b.date_created FROM physical_boxes b JOIN allowed ON b.site_id=allowed.id
         WHERE b.current_space_id IS NULL AND b.assigned_space_id IS NULL AND b.replaced_by_id IS NULL
+          AND NOT EXISTS(SELECT FROM physical_move_holds h WHERE h.kind='box' AND h.item_id=b.id)
     )"""
     args = dict(site=site_id, limit=limit, offset=offset)
     if count_only:

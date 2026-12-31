@@ -108,3 +108,4 @@ erms on localhost:5433.session.sql
 
 # Keep the local Word layout when you update the API.
 /templates/physical-requests/picklist.custom.docx
+/templates/physical-moves/move.custom.docx

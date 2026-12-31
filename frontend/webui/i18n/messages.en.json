@@ -35278,6 +35278,20 @@
     "is_html": false
   },
   {
+    "message_key": "settings.category.physical_spaces",
+    "context_group": "settings.category",
+    "default_text": "Physical space management",
+    "semantic_meaning": "Physical move orders. Physical space management",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Physical space management",
+    "is_html": false
+  },
+  {
     "message_key": "settings.category.search",
     "context_group": "settings.category",
     "default_text": "Search and indexing",
@@ -37273,6 +37287,34 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Messages per page",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.move_review_hours.description",
+    "context_group": "settings.field.move_review_hours",
+    "default_text": "Flag open orders after this many hours without activity. Keep all holds until staff verify the work.",
+    "semantic_meaning": "Physical move orders. Flag open orders after this many hours without activity. Keep all holds until staff verify the work.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Flag open orders after this many hours without activity. Keep all holds until staff verify the work.",
+    "is_html": false
+  },
+  {
+    "message_key": "settings.field.move_review_hours.label",
+    "context_group": "settings.field.move_review_hours",
+    "default_text": "Move order review interval (hours)",
+    "semantic_meaning": "Physical move orders. Move order review interval (hours)",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move order review interval (hours)",
     "is_html": false
   },
   {
@@ -39834,6 +39876,250 @@
     "grammatical_role": "label",
     "parameter_schema": {},
     "rendered_example": "Restricted",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_after",
+    "context_group": "spaces.ui",
+    "default_text": "After the move",
+    "semantic_meaning": "Show the new physical location.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "After the move",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_all_boxes",
+    "context_group": "spaces.ui",
+    "default_text": "All boxes",
+    "semantic_meaning": "Return to the list of boxes in this review.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All boxes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_all_items",
+    "context_group": "spaces.ui",
+    "default_text": "All items",
+    "semantic_meaning": "Return to the group that contains individual aggregations.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All items",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_assigned",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned aggregations",
+    "semantic_meaning": "Count the aggregations assigned to this box after the change.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned aggregations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_box_index",
+    "context_group": "spaces.ui",
+    "default_text": "Box {number} of {count}",
+    "semantic_meaning": "Show the position of a box in the group.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text",
+      "count": "text"
+    },
+    "rendered_example": "Box 1 of 20",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_capacity",
+    "context_group": "spaces.ui",
+    "default_text": "Capacity changes",
+    "semantic_meaning": "Show the effect of the group on storage capacity.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Capacity changes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_contents",
+    "context_group": "spaces.ui",
+    "default_text": "Contents",
+    "semantic_meaning": "Count the affected aggregations in each box.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Contents",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_current_stays",
+    "context_group": "spaces.ui",
+    "default_text": "Current locations stay the same.",
+    "semantic_meaning": "A change of assignment does not move items.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Current locations stay the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Destination",
+    "semantic_meaning": "Show the total capacity at the destinations.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_effects",
+    "context_group": "spaces.ui",
+    "default_text": "Affected records",
+    "semantic_meaning": "Show the records that inherit the change when there are no affected child aggregations.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Affected records",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_from",
+    "context_group": "spaces.ui",
+    "default_text": "From",
+    "semantic_meaning": "Show the starting location for the operation.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "From",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_home_stays",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned locations stay the same.",
+    "semantic_meaning": "The move does not change the assigned locations.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned locations stay the same.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_item_index",
+    "context_group": "spaces.ui",
+    "default_text": "Item {number} of {count}",
+    "semantic_meaning": "Show the position of an item in the group.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {
+      "number": "text",
+      "count": "text"
+    },
+    "rendered_example": "Item 1 of 20",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_reserved",
+    "context_group": "spaces.ui",
+    "default_text": "The original slots will be empty but reserved. The destination slots will be occupied.",
+    "semantic_meaning": "Explain why the move does not release the original slots for other boxes.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The original slots will be empty but reserved. The destination slots will be occupied.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_slots",
+    "context_group": "spaces.ui",
+    "default_text": "Slot changes",
+    "semantic_meaning": "Show the effect of the group on the source and destination slots.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Slot changes",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_source",
+    "context_group": "spaces.ui",
+    "default_text": "Source",
+    "semantic_meaning": "Show the total capacity at the source locations.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.bulk_review_to",
+    "context_group": "spaces.ui",
+    "default_text": "To",
+    "semantic_meaning": "Show the destination for the operation.",
+    "common_locations": [
+      "Physical spaces · Review movement"
+    ],
+    "translator_guidance": "Use physical storage terms. Keep all placeholders.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "To",
     "is_html": false
   },
   {
@@ -43014,6 +43300,1742 @@
     "grammatical_role": "instruction",
     "parameter_schema": {},
     "rendered_example": "Enter a reason before you save.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_active",
+    "context_group": "spaces.ui",
+    "default_text": "In progress",
+    "semantic_meaning": "Physical move orders. In progress",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "In progress",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_all",
+    "context_group": "spaces.ui",
+    "default_text": "All orders",
+    "semantic_meaning": "Physical move orders. All orders",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "All orders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_both",
+    "context_group": "spaces.ui",
+    "default_text": "Placement changes the current and assigned locations",
+    "semantic_meaning": "Physical move orders. Placement changes the current and assigned locations",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Placement changes the current and assigned locations",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_cancel",
+    "context_group": "spaces.ui",
+    "default_text": "Cancel order",
+    "semantic_meaning": "Physical move orders. Cancel order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancel order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_cancelled",
+    "context_group": "spaces.ui",
+    "default_text": "Cancelled",
+    "semantic_meaning": "Physical move orders. Cancelled",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Cancelled",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_change_location",
+    "context_group": "spaces.ui",
+    "default_text": "At placement, update the current location and keep the assigned location.",
+    "semantic_meaning": "Move order. At placement, update the current location and keep the assigned location.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "At placement, update the current location and keep the assigned location.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_check",
+    "context_group": "spaces.ui",
+    "default_text": "Complete the required checks before you continue.",
+    "semantic_meaning": "Physical move orders. Complete the required checks before you continue.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Complete the required checks before you continue.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_choose",
+    "context_group": "spaces.ui",
+    "default_text": "Choose worker",
+    "semantic_meaning": "Physical move orders. Choose worker",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Choose worker",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_complete",
+    "context_group": "spaces.ui",
+    "default_text": "Completed",
+    "semantic_meaning": "Physical move orders. Completed",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Completed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_confirm",
+    "context_group": "spaces.ui",
+    "default_text": "I verified the items and their locations.",
+    "semantic_meaning": "Physical move orders. I verified the items and their locations.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I verified the items and their locations.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_confirm_pick",
+    "context_group": "spaces.ui",
+    "default_text": "I picked these units from the sources shown.",
+    "semantic_meaning": "Physical move orders. I picked these units from the sources shown.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I picked these units from the sources shown.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_confirm_place",
+    "context_group": "spaces.ui",
+    "default_text": "I placed these units at the destinations shown.",
+    "semantic_meaning": "Physical move orders. I placed these units at the destinations shown.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I placed these units at the destinations shown.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_conflict",
+    "context_group": "spaces.ui",
+    "default_text": "Another order holds an item or destination. Review the plan again.",
+    "semantic_meaning": "Physical move orders. Another order holds an item or destination. Review the plan again.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Another order holds an item or destination. Review the plan again.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_controls",
+    "context_group": "spaces.ui",
+    "default_text": "Order actions",
+    "semantic_meaning": "Physical move orders. Order actions",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Order actions",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_count",
+    "context_group": "spaces.ui",
+    "default_text": "Units to carry",
+    "semantic_meaning": "Physical move orders. Units to carry",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Units to carry",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_destination",
+    "context_group": "spaces.ui",
+    "default_text": "Destination",
+    "semantic_meaning": "Physical move orders. Destination",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_draft",
+    "context_group": "spaces.ui",
+    "default_text": "Draft",
+    "semantic_meaning": "Physical move orders. Draft",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Draft",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_draft_note",
+    "context_group": "spaces.ui",
+    "default_text": "Draft only. Do not move these items yet.",
+    "semantic_meaning": "Physical move orders. Draft only. Do not move these items yet.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Draft only. Do not move these items yet.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_edit",
+    "context_group": "spaces.ui",
+    "default_text": "Edit draft",
+    "semantic_meaning": "Physical move orders. Edit draft",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Edit draft",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_empty",
+    "context_group": "spaces.ui",
+    "default_text": "No matching orders. Change the filters or start a move.",
+    "semantic_meaning": "Physical move orders. No matching orders. Change the filters or start a move.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matching orders. Change the filters or start a move.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_expire",
+    "context_group": "spaces.ui",
+    "default_text": "Close unstarted release",
+    "semantic_meaning": "Physical move orders. Close unstarted release",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Close unstarted release",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_expired",
+    "context_group": "spaces.ui",
+    "default_text": "Expired",
+    "semantic_meaning": "Physical move orders. Expired",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Expired",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_fit",
+    "context_group": "spaces.ui",
+    "default_text": "I checked this space. The load fits.",
+    "semantic_meaning": "Physical move orders. I checked this space. The load fits.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I checked this space. The load fits.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_fit_error",
+    "context_group": "spaces.ui",
+    "default_text": "Check that the load fits before release.",
+    "semantic_meaning": "Physical move orders. Check that the load fits before release.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check that the load fits before release.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_from",
+    "context_group": "spaces.ui",
+    "default_text": "From",
+    "semantic_meaning": "Physical move orders. From",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "From",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_handover",
+    "context_group": "spaces.ui",
+    "default_text": "Hand over work",
+    "semantic_meaning": "Physical move orders. Hand over work",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Hand over work",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_held",
+    "context_group": "spaces.ui",
+    "default_text": "Units with holds",
+    "semantic_meaning": "Physical move orders. Units with holds",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Units with holds",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_history",
+    "context_group": "spaces.ui",
+    "default_text": "Order history",
+    "semantic_meaning": "Physical move orders. Order history",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Order history",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_hold",
+    "context_group": "spaces.ui",
+    "default_text": "Release holds the destinations. Pickup and placement require separate confirmation.",
+    "semantic_meaning": "Physical move orders. Release holds the destinations. Pickup and placement require separate confirmation.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Release holds the destinations. Pickup and placement require separate confirmation.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_hold_count",
+    "context_group": "spaces.ui",
+    "default_text": "Temporary holds",
+    "semantic_meaning": "Physical move orders. Temporary holds",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Temporary holds",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_holding",
+    "context_group": "spaces.ui",
+    "default_text": "Protected by a move order",
+    "semantic_meaning": "Physical move orders. Protected by a move order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Protected by a move order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_id",
+    "context_group": "spaces.ui",
+    "default_text": "Order",
+    "semantic_meaning": "Physical move orders. Order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_inspect",
+    "context_group": "spaces.ui",
+    "default_text": "Review and release",
+    "semantic_meaning": "Physical move orders. Review and release",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review and release",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_invalid",
+    "context_group": "spaces.ui",
+    "default_text": "Check the dates and trip size.",
+    "semantic_meaning": "Physical move orders. Check the dates and trip size.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check the dates and trip size.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_issue",
+    "context_group": "spaces.ui",
+    "default_text": "Needs attention",
+    "semantic_meaning": "Physical move orders. Needs attention",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Needs attention",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_issue_copy",
+    "context_group": "spaces.ui",
+    "default_text": "Issue picklist",
+    "semantic_meaning": "Move order. Issue picklist",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Issue picklist",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_issued",
+    "context_group": "spaces.ui",
+    "default_text": "Issued trips",
+    "semantic_meaning": "Physical move orders. Issued trips",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Issued trips",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_loading",
+    "context_group": "spaces.ui",
+    "default_text": "Loading move orders…",
+    "semantic_meaning": "Move order. Loading move orders…",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Loading move orders…",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_mine",
+    "context_group": "spaces.ui",
+    "default_text": "My orders",
+    "semantic_meaning": "Physical move orders. My orders",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "My orders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_need",
+    "context_group": "spaces.ui",
+    "default_text": "Aggregation places needed",
+    "semantic_meaning": "Physical move orders. Aggregation places needed",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Aggregation places needed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_never",
+    "context_group": "spaces.ui",
+    "default_text": "No location changes until pickup.",
+    "semantic_meaning": "Physical move orders. No location changes until pickup.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No location changes until pickup.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_new",
+    "context_group": "spaces.ui",
+    "default_text": "New move order",
+    "semantic_meaning": "Physical move orders. New move order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "New move order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_no_matches",
+    "context_group": "spaces.ui",
+    "default_text": "No matching orders",
+    "semantic_meaning": "Move order. No matching orders",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No matching orders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_none",
+    "context_group": "spaces.ui",
+    "default_text": "No move orders yet",
+    "semantic_meaning": "Move order. No move orders yet",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No move orders yet",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_none_mine",
+    "context_group": "spaces.ui",
+    "default_text": "No orders assigned to you",
+    "semantic_meaning": "Move order. No orders assigned to you",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "No orders assigned to you",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_only",
+    "context_group": "spaces.ui",
+    "default_text": "Move only",
+    "semantic_meaning": "Physical move orders. Move only",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move only",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_orders",
+    "context_group": "spaces.ui",
+    "default_text": "Move orders",
+    "semantic_meaning": "Physical move orders. Move orders",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move orders",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_owner_only",
+    "context_group": "spaces.ui",
+    "default_text": "Only the responsible worker can confirm physical work.",
+    "semantic_meaning": "Move order. Only the responsible worker can confirm physical work.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Only the responsible worker can confirm physical work.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pack",
+    "context_group": "spaces.ui",
+    "default_text": "Pick and pack in this box",
+    "semantic_meaning": "Physical move orders. Pick and pack in this box",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pick and pack in this box",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pair",
+    "context_group": "spaces.ui",
+    "default_text": "Optional scans. For each unit, scan the destination and then the unit. Scan your badge last.",
+    "semantic_meaning": "Physical move orders. Optional scans. For each unit, scan the destination and then the unit. Scan your badge last.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Optional scans. For each unit, scan the destination and then the unit. Scan your badge last.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_paper",
+    "context_group": "spaces.ui",
+    "default_text": "A4 picklist",
+    "semantic_meaning": "Physical move orders. A4 picklist",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "A4 picklist",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_paper_check",
+    "context_group": "spaces.ui",
+    "default_text": "Account for all issued sheets before changing the order.",
+    "semantic_meaning": "Physical move orders. Account for all issued sheets before changing the order.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Account for all issued sheets before changing the order.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pause",
+    "context_group": "spaces.ui",
+    "default_text": "Pause",
+    "semantic_meaning": "Physical move orders. Pause",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pause",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_paused",
+    "context_group": "spaces.ui",
+    "default_text": "Paused",
+    "semantic_meaning": "Physical move orders. Paused",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Paused",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pending",
+    "context_group": "spaces.ui",
+    "default_text": "To pick",
+    "semantic_meaning": "Physical move orders. To pick",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "To pick",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pending_home",
+    "context_group": "spaces.ui",
+    "default_text": "Assigned home stays the same",
+    "semantic_meaning": "Physical move orders. Assigned home stays the same",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Assigned home stays the same",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pick",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm pickup",
+    "semantic_meaning": "Physical move orders. Confirm pickup",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm pickup",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pick_scan",
+    "context_group": "spaces.ui",
+    "default_text": "Optional scans. Scan each unit, then scan your badge. Enter one code per line.",
+    "semantic_meaning": "Physical move orders. Optional scans. Scan each unit, then scan your badge. Enter one code per line.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Optional scans. Scan each unit, then scan your badge. Enter one code per line.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pick_tab",
+    "context_group": "spaces.ui",
+    "default_text": "Pick in source order",
+    "semantic_meaning": "Physical move orders. Pick in source order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pick in source order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_pickup_location",
+    "context_group": "spaces.ui",
+    "default_text": "Pick from",
+    "semantic_meaning": "Move order. Pick from",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Pick from",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_place",
+    "context_group": "spaces.ui",
+    "default_text": "Confirm placement",
+    "semantic_meaning": "Physical move orders. Confirm placement",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Confirm placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_place_tab",
+    "context_group": "spaces.ui",
+    "default_text": "Place in destination order",
+    "semantic_meaning": "Physical move orders. Place in destination order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place in destination order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_placed",
+    "context_group": "spaces.ui",
+    "default_text": "Placed",
+    "semantic_meaning": "Physical move orders. Placed",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Placed",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_placement_location",
+    "context_group": "spaces.ui",
+    "default_text": "Place at",
+    "semantic_meaning": "Move order. Place at",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Place at",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_preview",
+    "context_group": "spaces.ui",
+    "default_text": "Bilingual A4 preview. Issuing the picklist logs this trip and revision.",
+    "semantic_meaning": "Move order. Bilingual A4 preview. Issuing the picklist logs this trip and revision.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Bilingual A4 preview. Issuing the picklist logs this trip and revision.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_print_note",
+    "context_group": "spaces.ui",
+    "default_text": "The printed list does not confirm a movement.",
+    "semantic_meaning": "Physical move orders. The printed list does not confirm a movement.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "The printed list does not confirm a movement.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_progress",
+    "context_group": "spaces.ui",
+    "default_text": "Progress",
+    "semantic_meaning": "Physical move orders. Progress",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Progress",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_query",
+    "context_group": "spaces.ui",
+    "default_text": "Order, box, aggregation or address",
+    "semantic_meaning": "Physical move orders. Order, box, aggregation or address",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Order, box, aggregation or address",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_reason",
+    "context_group": "spaces.ui",
+    "default_text": "Describe the issue or explain this intervention.",
+    "semantic_meaning": "Physical move orders. Describe the issue or explain this intervention.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Describe the issue or explain this intervention.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_reconcile",
+    "context_group": "spaces.ui",
+    "default_text": "Account for issued sheets",
+    "semantic_meaning": "Physical move orders. Account for issued sheets",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Account for issued sheets",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_refresh",
+    "context_group": "spaces.ui",
+    "default_text": "Refresh",
+    "semantic_meaning": "Physical move orders. Refresh",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Refresh",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_release",
+    "context_group": "spaces.ui",
+    "default_text": "Release move",
+    "semantic_meaning": "Physical move orders. Release move",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Release move",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_released",
+    "context_group": "spaces.ui",
+    "default_text": "Released",
+    "semantic_meaning": "Physical move orders. Released",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Released",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_reload",
+    "context_group": "spaces.ui",
+    "default_text": "Reload order",
+    "semantic_meaning": "Physical move orders. Reload order",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reload order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_replace",
+    "context_group": "spaces.ui",
+    "default_text": "Change destination",
+    "semantic_meaning": "Physical move orders. Change destination",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Change destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_report",
+    "context_group": "spaces.ui",
+    "default_text": "Report an issue",
+    "semantic_meaning": "Physical move orders. Report an issue",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Report an issue",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_reprint",
+    "context_group": "spaces.ui",
+    "default_text": "Use only the latest revision. Account for earlier copies.",
+    "semantic_meaning": "Physical move orders. Use only the latest revision. Account for earlier copies.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Use only the latest revision. Account for earlier copies.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_required",
+    "context_group": "spaces.ui",
+    "default_text": "Release a move order before physical work starts.",
+    "semantic_meaning": "Physical move orders. Release a move order before physical work starts.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Release a move order before physical work starts.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_reset_filters",
+    "context_group": "spaces.ui",
+    "default_text": "Reset filters",
+    "semantic_meaning": "Move order. Reset filters",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Reset filters",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_resolve",
+    "context_group": "spaces.ui",
+    "default_text": "Resolve issue",
+    "semantic_meaning": "Physical move orders. Resolve issue",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Resolve issue",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_resume",
+    "context_group": "spaces.ui",
+    "default_text": "Resume work",
+    "semantic_meaning": "Physical move orders. Resume work",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Resume work",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_review_due",
+    "context_group": "spaces.ui",
+    "default_text": "Review due",
+    "semantic_meaning": "Physical move orders. Review due",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review due",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_review_issue",
+    "context_group": "spaces.ui",
+    "default_text": "Review issue",
+    "semantic_meaning": "Move order. Review issue",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review issue",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_review_pick",
+    "context_group": "spaces.ui",
+    "default_text": "Review pickup",
+    "semantic_meaning": "Physical move orders. Review pickup",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review pickup",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_review_place",
+    "context_group": "spaces.ui",
+    "default_text": "Review placement",
+    "semantic_meaning": "Physical move orders. Review placement",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Review placement",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_review_warning",
+    "context_group": "spaces.ui",
+    "default_text": "Check progress with the worker. All outstanding holds remain in place.",
+    "semantic_meaning": "Move order. Check progress with the worker. All outstanding holds remain in place.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Check progress with the worker. All outstanding holds remain in place.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_revision",
+    "context_group": "spaces.ui",
+    "default_text": "Revision",
+    "semantic_meaning": "Physical move orders. Revision",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Revision",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_route",
+    "context_group": "spaces.ui",
+    "default_text": "Source and destination",
+    "semantic_meaning": "Physical move orders. Source and destination",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source and destination",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_safety",
+    "context_group": "spaces.ui",
+    "default_text": "I checked that no work started and no copy is in use.",
+    "semantic_meaning": "Physical move orders. I checked that no work started and no copy is in use.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I checked that no work started and no copy is in use.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_save",
+    "context_group": "spaces.ui",
+    "default_text": "Save draft",
+    "semantic_meaning": "Physical move orders. Save draft",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Save draft",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_scan",
+    "context_group": "spaces.ui",
+    "default_text": "Check the location, unit and worker labels.",
+    "semantic_meaning": "Physical move orders. Check the location, unit and worker labels.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Check the location, unit and worker labels.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_scan_labels",
+    "context_group": "spaces.ui",
+    "default_text": "Scan labels (optional)",
+    "semantic_meaning": "Move order. Scan labels (optional)",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Scan labels (optional)",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_scope",
+    "context_group": "spaces.ui",
+    "default_text": "Orders for this selection",
+    "semantic_meaning": "Physical move orders. Orders for this selection",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Orders for this selection",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_search",
+    "context_group": "spaces.ui",
+    "default_text": "Search",
+    "semantic_meaning": "Physical move orders. Search",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Search",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_select_page",
+    "context_group": "spaces.ui",
+    "default_text": "Select this page",
+    "semantic_meaning": "Move order. Select this page",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Select this page",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_selection",
+    "context_group": "spaces.ui",
+    "default_text": "Selected units",
+    "semantic_meaning": "Move order. Selected units",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Selected units",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_pick",
+    "context_group": "spaces.ui",
+    "default_text": "المصدر / Pick from",
+    "semantic_meaning": "Move order. المصدر / Pick from",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "المصدر / Pick from",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_place",
+    "context_group": "spaces.ui",
+    "default_text": "الوجهة / Place at",
+    "semantic_meaning": "Move order. الوجهة / Place at",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "الوجهة / Place at",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_revision",
+    "context_group": "spaces.ui",
+    "default_text": "الإصدار / Revision",
+    "semantic_meaning": "Move order. الإصدار / Revision",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "الإصدار / Revision",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_sign",
+    "context_group": "spaces.ui",
+    "default_text": "التوقيع / Signature",
+    "semantic_meaning": "Move order. التوقيع / Signature",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "التوقيع / Signature",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_title",
+    "context_group": "spaces.ui",
+    "default_text": "وثق · قائمة النقل / Wathiq · Move picklist",
+    "semantic_meaning": "Move order. وثق · قائمة النقل / Wathiq · Move picklist",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "وثق · قائمة النقل / Wathiq · Move picklist",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_trip",
+    "context_group": "spaces.ui",
+    "default_text": "الرحلة / Trip",
+    "semantic_meaning": "Move order. الرحلة / Trip",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "الرحلة / Trip",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheet_unit",
+    "context_group": "spaces.ui",
+    "default_text": "الوحدة / Unit",
+    "semantic_meaning": "Move order. الوحدة / Unit",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "الوحدة / Unit",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_sheets",
+    "context_group": "spaces.ui",
+    "default_text": "I accounted for every issued copy.",
+    "semantic_meaning": "Physical move orders. I accounted for every issued copy.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "I accounted for every issued copy.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_size",
+    "context_group": "spaces.ui",
+    "default_text": "Units per trip",
+    "semantic_meaning": "Physical move orders. Units per trip",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Units per trip",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_source",
+    "context_group": "spaces.ui",
+    "default_text": "Source",
+    "semantic_meaning": "Physical move orders. Source",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Source",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_space_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Enter a name, code or address. Open Filters to select a space type or security level.",
+    "semantic_meaning": "Move order. Enter a name, code or address. Open Filters to select a space type or security level.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Enter a name, code or address. Open Filters to select a space type or security level.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_start_hint",
+    "context_group": "spaces.ui",
+    "default_text": "Create a move order to reserve destinations before pickup.",
+    "semantic_meaning": "Move order. Create a move order to reserve destinations before pickup.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Create a move order to reserve destinations before pickup.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_state",
+    "context_group": "spaces.ui",
+    "default_text": "Status",
+    "semantic_meaning": "Physical move orders. Status",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Status",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_ticket",
+    "context_group": "spaces.ui",
+    "default_text": "Trolley or staging reference (optional)",
+    "semantic_meaning": "Physical move orders. Trolley or staging reference (optional)",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Trolley or staging reference (optional)",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_to",
+    "context_group": "spaces.ui",
+    "default_text": "To",
+    "semantic_meaning": "Physical move orders. To",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "To",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_transit",
+    "context_group": "spaces.ui",
+    "default_text": "In storage transit",
+    "semantic_meaning": "Physical move orders. In storage transit",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "In storage transit",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_trip",
+    "context_group": "spaces.ui",
+    "default_text": "Trip",
+    "semantic_meaning": "Physical move orders. Trip",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Trip",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_trip_total",
+    "context_group": "spaces.ui",
+    "default_text": "Number of trips",
+    "semantic_meaning": "Move order. Number of trips",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Number of trips",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_unavailable",
+    "context_group": "spaces.ui",
+    "default_text": "This order is unavailable.",
+    "semantic_meaning": "Physical move orders. This order is unavailable.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "This order is unavailable.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_unit",
+    "context_group": "spaces.ui",
+    "default_text": "Unit",
+    "semantic_meaning": "Move order. Unit",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Unit",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_units",
+    "context_group": "spaces.ui",
+    "default_text": "Contents",
+    "semantic_meaning": "Physical move orders. Contents",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Contents",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_unknown",
+    "context_group": "spaces.ui",
+    "default_text": "Capacity unknown. Check that the load fits at each destination.",
+    "semantic_meaning": "Physical move orders. Capacity unknown. Check that the load fits at each destination.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Capacity unknown. Check that the load fits at each destination.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_updated_at",
+    "context_group": "spaces.ui",
+    "default_text": "Last activity",
+    "semantic_meaning": "Physical move orders. Last activity",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Last activity",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_wait",
+    "context_group": "spaces.ui",
+    "default_text": "Work is paused. Outstanding holds remain active.",
+    "semantic_meaning": "Physical move orders. Work is paused. Outstanding holds remain active.",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Work is paused. Outstanding holds remain active.",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_why",
+    "context_group": "spaces.ui",
+    "default_text": "What happened?",
+    "semantic_meaning": "Physical move orders. What happened?",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "What happened?",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_work",
+    "context_group": "spaces.ui",
+    "default_text": "Move order",
+    "semantic_meaning": "Move order. Move order",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Move order",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_worker",
+    "context_group": "spaces.ui",
+    "default_text": "Responsible worker",
+    "semantic_meaning": "Physical move orders. Responsible worker",
+    "common_locations": [
+      "Physical spaces, Move orders"
+    ],
+    "translator_guidance": "Use the terms for physical storage. Keep identifiers unchanged.",
+    "grammatical_role": "label",
+    "parameter_schema": {},
+    "rendered_example": "Responsible worker",
+    "is_html": false
+  },
+  {
+    "message_key": "spaces.ui.mo_worker_default",
+    "context_group": "spaces.ui",
+    "default_text": "Leave this field empty to assign the order to yourself.",
+    "semantic_meaning": "Move order. Leave this field empty to assign the order to yourself.",
+    "common_locations": [
+      "Physical spaces, Move orders and group movement dialogs"
+    ],
+    "translator_guidance": "Use the physical storage terminology. Pickup and placement are separate confirmations.",
+    "grammatical_role": "sentence",
+    "parameter_schema": {},
+    "rendered_example": "Leave this field empty to assign the order to yourself.",
     "is_html": false
   },
   {

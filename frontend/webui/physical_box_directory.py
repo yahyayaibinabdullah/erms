@@ -18,7 +18,7 @@ MUTED = "text-[12.5px] text-[#52637b] leading-normal"
 COLORS = {"occupied": "#2291db", "reserved": "#e7a133", "available": "#dfe8f1"}
 
 
-def _box_count(number):
+def box_count(number):
     if number in (1, 2):
         return t("directory_one" if number == 1 else "directory_two")
     return t("directory_few" if 3 <= number % 100 <= 10 else "directory_other", number=f"{number:,}")
@@ -82,7 +82,9 @@ def _location(box, side, caption):
             "min-w-0 gap-0.5 max-md:row-start-2 max-md:self-start " +
             ("max-md:col-span-2" if side == "current" else "")):
         ui.label(caption).classes("md:hidden text-xs text-slate-600")
-        if side == "assigned" and not address:
+        if address == "In storage transit":
+            ui.label(t("mo_transit")).classes("text-primary font-semibold")
+        elif side == "assigned" and not address:
             ui.label(t("holdings_unassigned")).classes(MUTED)
         elif side == "current" and (not address or address == box["assigned_address"]):
             with ui.grid(columns="auto minmax(0,1fr)").classes(
@@ -130,7 +132,7 @@ def directory(data, page, order, change, open_box):
               "current": render_message("entity_metadata.field.current_location"), "capacity": t("directory_capacity")}
     icons = {"assigned": "home", "current": "place", "capacity": "speed"}
     with ui.row().classes("detail-action-row w-full items-center justify-between gap-2"):
-        ui.label(_box_count(total)).classes("text-base font-bold").props("role=heading aria-level=2 aria-live=polite")
+        ui.label(box_count(total)).classes("text-base font-bold").props("role=heading aria-level=2 aria-live=polite")
         with ui.button(t("holdings_sort"), icon="sort").props("flat dense no-caps").classes("md:hidden"), ui.menu():
             for key, label in labels.items():
                 for desc in (False, True):

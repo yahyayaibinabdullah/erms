@@ -59,7 +59,7 @@ def _child(child, tiles, choose):
                 ui.label(code).props("dir=ltr").classes("truncate text-[13px] font-semibold text-primary")
 
 
-def page_controls(page, total, change, size=GRID_SIZE, *, captions=False):
+def page_controls(page, total, change, size=GRID_SIZE, *, captions=False, show_four=False):
     pages = (total + size - 1) // size
     if pages <= 1:
         return
@@ -82,7 +82,8 @@ def page_controls(page, total, change, size=GRID_SIZE, *, captions=False):
                 b.set_enabled(0 <= index < pages)
 
             arrow("previous", "chevron_left", page-1)
-            for index in range(max(0, page-1), min(pages, page+2)):
+            indices = range(pages) if show_four and pages <= 4 else range(max(0, page-1), min(pages, page+2))
+            for index in indices:
                 b = ui.button(str(index+1), on_click=partial(change, index)).classes("min-w-8 rounded-md")
                 b.props("dense " + ("unelevated aria-current=page" if page == index else "flat"))
                 b.props["aria-label"] = strip_diagnostic_metadata(t("page", number=index+1))

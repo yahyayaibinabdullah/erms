@@ -2,7 +2,7 @@
 
 | Project | Approval | Revision | Delivery status |
 | --- | --- | --- | --- |
-| ERMS / Wathiq | 21 October 2026 | 1.62, 29 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
+| ERMS / Wathiq | 21 October 2026 | 1.65, 31 December 2026 | See the [implementation record](../docs/physical-space-implementation.md) for completed work and verification by phase. |
 
 ## 1. Purpose and authority
 
@@ -10,6 +10,16 @@ Use Wathiq to find, store, move, lend, and receive physical records. This specif
 the storage rules. The
 [implementation plan](physical-records-and-space-management-implementation-plan.md) assigns
 each requirement to a phase.
+
+Revision 1.65 applies [the approved Move orders workspace](physical-move-orders.md)
+to planning and trip work. The space selector keeps the same criteria, access
+checks, result order and page size. The directory counts orders separately.
+
+Revision 1.64 applies [move orders](physical-move-orders.md) to physical group
+moves. See [the approved decisions](physical-move-orders.md#10-approved-decisions)
+for the worker, handover, review interval and paper controls.
+
+Revision 1.63 specifies [review by box](#review-by-box) for group movements.
 
 Revision 1.62 specifies [group placement in an area](#group-placement-in-an-area)
 at each configured level.
@@ -975,11 +985,21 @@ history after final destruction.
 
 ## 6. Bulk relocation and reassignment — SPM-05
 
-| Mode | Change on confirmation |
-| --- | --- |
-| **Move now** | Change current location. Keep the home. |
-| **Reassign home** | Change assigned location. Leave current placement and custody as recorded. |
-| **Relocate permanently** | Change both locations after physical confirmation. |
+Follow [MO-01 to MO-12](physical-move-orders.md) for group moves. This rule
+also applies to a group of one. A preview and a draft hold nothing. Release
+all the reviewed units and destinations in one transaction. Keep their
+recorded locations until the worker confirms the physical work.
+
+| Operation | At pickup | At placement or assignment |
+| --- | --- | --- |
+| **Move only** | Show storage transit. Keep the home. | Set the current location. Keep the home. |
+| **Change assigned location** | No pickup or order. | Change the home at confirmation. Keep current location and custody. |
+| **Move and reassign** | Show storage transit. Keep the home. | Set both locations. Keep the custody of absent members. |
+
+Include active holds in each check of an item or destination. Apply this
+rule to direct placement, scanning, changes to a Site and physical requests.
+Count a current place, a reserved home and a hold for the same unit at
+the same location once. See [capacity examples](physical-move-orders.md#4-capacity-and-competing-workers).
 
 Apply the **Place box → Place permanently** rule to manual and scanned permanent
 relocation. Set both locations of the box and each packed aggregation to the destination.
@@ -1001,7 +1021,7 @@ codes.
 
 In **Assign or move a group**, show the movement illustration and the Site.
 Keep **Operation**, **Source** and **Destination** in this order. Show the effect
-of the selected operation. Use **Move now**, **Change assigned location** and
+of the selected operation. Use **Move only**, **Change assigned location** and
 **Move and reassign** for the three modes in the table. Keep the scan labels.
 
 Start with the selected space as the source. Do not preselect a destination.
@@ -1022,7 +1042,15 @@ criteria to all pages. A new search starts at page one. Keep the selected
 address visible. Apply it only on **Use this space**. **Cancel** keeps the
 previous value. Support keyboard operation and both reading directions.
 
-Open **Search** without results. A Site limits the scope. The Site alone
+Open **Search** without results. Show **Name, code or address** and **Site**.
+Put **Space type** and **Security level** under **Filters** in both selectors.
+Show the number of these two criteria in use. Keep their values when the worker
+closes the panel. **Reset filters** clears the two secondary fields. The next
+search uses the edited fields. Paging still uses the last submitted criteria.
+
+Opening the panel, typing and changing a filter do not submit a space search.
+A bounded lookup can supply options for a field. Keep **Search** disabled
+until there is a criterion. A Site limits the scope. The Site alone
 does not start a search. Require a name, code, address, space type or
 **Security level**. Match the selected level to the exact maximum security
 level of the space. Apply all submitted filters together. Do not send a
@@ -1078,6 +1106,45 @@ cannot undo physical handling.
 
 A storage move cannot check an item out or change its custodian. A home change for an item on
 loan changes its planned return destination. Notify the responsible participants.
+
+#### Review by box
+
+For SPM-05 and SPM-13, use one **Review movement** design in **Assign or
+move a group**. Use it for both area methods, exact destinations, manual
+mappings and contiguous spaces. Show the operation, Site, movement
+illustration and any reason. For an area, show the selected method and
+destination address. Use the exact destinations from the server preview.
+Do not calculate a new route when the worker changes the page.
+
+Show the total number of boxes and affected aggregations. Show five
+rows per page. Show one row with a box illustration, code, source,
+destination and aggregation count for each box. Use the resulting current
+box for a physical move. Use the resulting assigned box for a change of
+assignment only. Match by ID. Show each other aggregation in a separate
+row. Count each affected aggregation once. Keep the group limits.
+
+Show shared address prefixes above the rows if the rows use short
+addresses. Distinguish areas that have the same name. Open a row to see
+the complete addresses, current and assigned changes and the related
+capacity changes. Let the worker expand an aggregation to see its
+affected aggregations and records. Identify a partial list if the
+preview contains only a sample. Show only authorized data. Support
+**Previous**, **Next** and return to the applicable list page.
+
+Show each affected space once in **Slot changes** or **Capacity changes**.
+Compare occupied, reserved and available counts before and after the
+operation. Keep unknown values unknown. Show source and destination
+totals only for separate sets with comparable units and complete coverage.
+Show **Before** and **After**. If a total includes several spaces, give
+access to each address through **Details**. Explain retained reservations
+only if the preview shows that result.
+
+Keep page controls and group actions outside the scrolling list. Use
+left-to-right codes in both languages. Permit confirmation only from
+the group list. For a physical move, show **Review and release**. Send the
+original proposal and preview token for the complete group. Permit **Save
+draft** or **Release move**. Confirm pickup and placement in the order.
+For an assignment alone, keep the direct confirmation.
 
 #### Group placement in an area
 

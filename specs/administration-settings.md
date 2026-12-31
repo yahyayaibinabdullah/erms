@@ -3,7 +3,7 @@
 **Status:** Approved
 **Approved:** 12 October 2026
 **Prepared:** 12 October 2026
-**Revision:** 1.4
+**Revision:** 1.5
 **Amendment approved:** 13 October 2026; 28 October 2026 (Email Test Send)
 
 ## 1. Purpose
@@ -20,6 +20,12 @@ The settings registry assigns each setting an explicit `category`. The API
 supplies the category and its translated label for UI grouping. Categories are
 application-defined, not inferred from setting keys or duplicated in the
 `application_settings` table. Administrators edit values, not categories.
+
+**Physical space management** contains **Move order review interval (hours)**.
+This setting applies to each Site. Use a positive whole number. The initial
+value is 48. Count elapsed hours, including all days without a work shift.
+The flag prompts a check. It does not expire an order or release a hold.
+See [the approved safeguards](physical-move-orders.md#10-approved-decisions).
 
 The search and indexing group includes the Audit Trail search result limit:
 a positive whole number, default 1,000, limiting matching results and count

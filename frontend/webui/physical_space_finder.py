@@ -17,7 +17,7 @@ class SpaceFinder:
         self.input = None
 
     def controls(self):
-        with ui.column().props("data-space-finder").classes("w-full min-w-0 gap-1 border-b border-slate-200 px-4 py-3"):
+        with ui.column().props("data-space-finder").classes("w-full min-w-0 gap-1 border-b border-slate-200 px-4 py-3") as self.bar:
             with ui.row().classes("detail-action-row w-full items-center gap-2"):
                 self.input = ui.input(t("finder_title"), value=self.query).props(
                     'outlined dense autofocus autocomplete=off input-style="unicode-bidi:plaintext"'

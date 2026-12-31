@@ -29,7 +29,20 @@ def reviewed(client,p):
 
 
 def commit(client,p,headers=None):
-    return client.post(BASE+"/bulk/confirm",json=p,headers=headers or key())
+    if p["mode"]=="home" or p.get("physical_confirmed") is False:
+        return client.post(BASE+"/bulk/confirm",json=p,headers=headers or key())
+    from uuid import UUID, uuid5
+    headers=headers or key()
+    reply=client.post(BASE+"/moves",json={"proposal":p},headers=headers)
+    for action in ("pick","place"):
+        if reply.status_code!=200:
+            return reply
+        order=reply.json()
+        token=uuid5(UUID(headers["Idempotency-Key"]),action)
+        reply=client.post(f"{BASE}/moves/{order['id']}/actions",headers={"Idempotency-Key":str(token)},
+            json=dict(action=action,confirmed=True,revision=order["revision"],version=order["version"],
+                      numbers=list(range(1,order["count"]+1))))
+    return reply
 
 
 def test_modes_cross_site_and_retry(client):
@@ -197,8 +210,11 @@ def test_duplicate_members_and_occupied_slot_exchange(client,aggregation):
     row=ok(client.get(path))
     assert row["assigned_space_id"]==row["current_space_id"]==b
     with psycopg.connect(os.environ["DATABASE_URL"]) as c:
-        assert c.execute("SELECT count(*) FROM event_history WHERE correlation_id=%s AND entity_type='aggregation'",
-                         (headers["Idempotency-Key"],)).fetchone()==(1,)
+        from uuid import UUID, uuid5
+        release=UUID(headers["Idempotency-Key"])
+        for correlation, count in ((release,0),(uuid5(release,"pick"),1),(uuid5(release,"place"),1)):
+            assert c.execute("SELECT count(*) FROM event_history WHERE correlation_id=%s AND entity_type='aggregation'",
+                             (correlation,)).fetchone()==(count,)
 
 
 def test_denied_box_selection_replacement_and_retry(client):

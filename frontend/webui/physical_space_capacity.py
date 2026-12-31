@@ -23,6 +23,8 @@ def placement(node, counts):
         return "lock", t("ineligible"), t("draft_slots" if slots else "draft_storage")
     if counts is None:
         return "pending", t("wizard_capacity"), ""
+    if terminal and counts.get("move_holds") and (slots or node.get("terminal_limit") is None):
+        return "lock", t("ineligible"), t("mo_holding")
     if counts.get("occupied") is None:
         return "info", t("unknown"), t("capacity_unavailable")
     if not counts.get("terminal_count"):
@@ -157,6 +159,8 @@ def capacity(node):
                 hint.set_text(t("shared_capacity"))
         elif not slots and not node.get("terminal_limit") and counts.get("occupied") is not None:
             hint.set_text(t("no_storage_limit"))
+        if counts.get("move_holds"):
+            hint.set_text(f'{t("mo_hold_count")} · {counts["move_holds"]}')
         card.props("aria-busy=false")
 
     if "slot_count" in node:

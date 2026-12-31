@@ -5,6 +5,22 @@
 Use ASD-STE100 Simplified Technical English (STE) for all specifications,
 documentation, and code comments.
 
+## Writing specifications
+
+Before you create or substantially revise a feature specification, read and
+follow the [illustrated specification prompt](docs/prompts/specifications/write-illustrated-specification.md).
+
+- Use the standard document structure. Explain each major design decision.
+- Include realistic examples, conceptual illustrations and clickable mockups
+  where applicable.
+- Complete the mandatory specification quality checklist before you present
+  the specification for approval. Report gaps and identify open decisions.
+- Preserve approved decisions and links from requirements to implementation
+  and acceptance checks.
+- Start implementation only when the user explicitly authorizes it.
+
+See the [agent prompt library](docs/prompts/README.md) for other tasks.
+
 ## Git workflow and user control
 
 - Work on the existing branch provided by the user. Keep all changes local and

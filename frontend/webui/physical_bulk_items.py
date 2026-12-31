@@ -172,7 +172,8 @@ class ItemPicker:
         self.draft = form.draft
         self.chosen = self.draft.details.copy()
         self.links = self.draft.grouping.copy()
-        self.kind = "box"
+        self.uses_boxes = self.draft.source.get("box_usage") != "not_used"
+        self.kind = "box" if self.uses_boxes else "aggregation"
         self.tabs = {key: Tab(form.site, form.site_code) for key, _, _ in TABS}
         self.result = None
         self.summary = False
@@ -189,7 +190,7 @@ class ItemPicker:
         f = self.form
         f.screen(
             title,
-            subtitle=t({"home": "bulk_home", "relocate": "bulk_relocate", "move": "move"}[self.draft.mode])
+            subtitle=t({"home": "bulk_home", "relocate": "bulk_relocate", "move": "mo_only"}[self.draft.mode])
             + " · "
             + t("bulk_individual"),
             art="boxes" if self.kind == "box" else "aggregations",
@@ -384,7 +385,8 @@ class ItemPicker:
         if not self.summary:
             self.types.clear()
             with self.types:
-                choices(TABS, self.kind, self.switch)
+                if self.uses_boxes:
+                    choices(TABS, self.kind, self.switch)
         self.actions.clear()
         show = bool(self.rows("box") and self.rows("aggregation"))
         self.actions.set_visibility(show)

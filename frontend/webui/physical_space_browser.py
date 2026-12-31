@@ -105,6 +105,9 @@ class SpaceBrowser:
                     self.expanded.add(key)
                     self.pages[key] = page,result
             self.paint_tree()
+            if self.workspace_view == "moves":
+                await self.moves()
+                return
             if self.finder.query and saved.get("tab") == "find":
                 self.workspace_view = saved.get("workspace", "sites")
                 await self.finder.resume()
@@ -133,9 +136,11 @@ class SpaceBrowser:
                     ).classes("text-slate-600") as self.workspace_tabs:
                         ui.tab("sites", t("sites"), "account_tree").props("data-sites content-class=detail-action-row")
                         ui.tab("boxes", t("boxes"), "inventory_2").props("data-boxes content-class=detail-action-row")
+                        ui.tab("moves", t("mo_orders"), "local_shipping").props("data-moves content-class=detail-action-row")
                     self.toolbar = ui.row().classes("detail-action-row items-center gap-2")
                 self.finder.controls()
                 self.body = ui.column().classes("w-full min-w-0 gap-0")
+        self.finder.bar.set_visibility(view != "moves")
         self.workspace_tabs.value = view
         self.toolbar.clear()
         self.toolbar.set_visibility(False)
@@ -146,8 +151,19 @@ class SpaceBrowser:
             return
         if event.value == "boxes":
             await self.directory()
+        elif event.value == "moves":
+            await self.moves()
         elif event.value == "sites":
             await self.back()
+
+    async def moves(self, **scope):
+        from .physical_moves import Orders
+        self.revision += 1
+        self.tab = "moves"
+        self.workspace("moves")
+        self.save_view()
+        self.order_list = Orders(self, scope)
+        await self.order_list.open()
 
     def site_actions(self):
         from .physical_site_transfer import import_dialog
@@ -505,6 +521,10 @@ class SpaceBrowser:
                 action(t("add_type", kind=t(levels[index+1])), "add", partial(self.editor, "add", node))
         label_button(self.api, "space", node["id"], self.error_text, can_retire=admin).props(props).classes(classes)
         if node["publication"] == "published":
+            if node.get("can_move"):
+                from .physical_bulk_form import BulkAssignment
+                action(t("mo_new"), "add", lambda: BulkAssignment(self, node, self.revision).open(), lock=False)
+                action(t("mo_orders"), "local_shipping", partial(self.moves, space_id=node["id"]), lock=False)
             action(t("scan_workbench"), "qr_code_scanner", partial(workbench, self, node), lock=False)
         if not admin:
             return
@@ -831,7 +851,7 @@ class SpaceBrowser:
                 reference_caption = t("external_reference")
                 facts = (
                     (render_message("entity_metadata.field.current_location"),
-                     box["current_address"] or t("awaiting_placement"), bool(box["current_address"]), box.get("current_name")),
+                     (t("mo_transit") if box["current_address"]=="In storage transit" else box["current_address"] or t("awaiting_placement")), bool(box["current_address"]), box.get("current_name")),
                     (render_message("entity_metadata.field.assigned_location"),
                      box["assigned_address"] or t("holdings_unassigned"), bool(box["assigned_address"]), box.get("assigned_name")),
                     (*owner, box.get("registration_name")),
@@ -871,6 +891,10 @@ class SpaceBrowser:
             with ui.row().classes("detail-action-row w-full items-center gap-2 border-t border-slate-200 px-4 py-3"):
                 ui.button(t("close"), on_click=detail.close).props("flat no-caps")
                 if manage and box["can_move"]:
+                    async def related_orders():
+                        detail.close()
+                        await self.moves(box_id=box_id)
+                    ui.button(t("mo_orders"), icon="local_shipping", on_click=related_orders).props("flat no-caps")
                     from .physical_bulk_dialogs import replacement
                     action_style = 'outline no-caps no-wrap padding="5px 9px"'
                     ui.button(t("replace_box"), icon="swap_horiz", on_click=partial(replacement,self,box,detail,revision)).props(action_style)
